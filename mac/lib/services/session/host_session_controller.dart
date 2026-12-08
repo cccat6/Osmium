@@ -170,6 +170,7 @@ class HostSessionController extends ChangeNotifier {
   _HostAttempt? _attempt;
   final Map<String, _ExtendedDisplayRuntime> _extendedDisplays = {};
   bool _enabled = false, _changing = false, _disposed = false;
+  bool _needsMacAuthorization = false;
   String? _controllerTargetId;
   String _code = '';
   String? _error;
@@ -201,6 +202,7 @@ class HostSessionController extends ChangeNotifier {
   bool get enabled => _enabled;
   bool get canAcceptConnection => _enabled && _attempt == null;
   bool get changing => _changing;
+  bool get needsMacAuthorization => _needsMacAuthorization;
   String get code => _enabled ? _code : '';
   String? get error => _error;
   String? get controllerName => _attempt?.request.clientName;
@@ -441,26 +443,46 @@ class HostSessionController extends ChangeNotifier {
     if (_changing || enabled == _enabled || _disposed) return;
     _error = null;
     if (!enabled) {
-      _enabled = false;
-      _end();
-      _signaling.setAllowRemote(false);
+      _updateEnabled(false);
       _changed();
       if (Platform.isLinux) await _platform.releaseHostPermissions();
       return;
     }
+    await _checkHostAuthorization(request: true);
+  }
+
+  Future<void> refreshMacAuthorization() async {
+    await _checkHostAuthorization(request: false);
+  }
+
+  Future<void> requestMacAuthorization() async {
+    final permission = await _checkHostAuthorization(request: true);
+    if (!_disposed && (permission == 'screen' || permission == 'input')) {
+      await _platform.openHostPermissionSettings(permission!);
+    }
+  }
+
+  Future<String?> _checkHostAuthorization({required bool request}) async {
+    if (_changing || _disposed) return null;
     _changing = true;
     _changed();
     final permission = await _platform.hostPermissions(
-      request: true,
+      request: request,
       input: _settings().hostAllowInputControl,
-      remember: _settings().hostRememberAuthorization,
+      remember: request && _settings().hostRememberAuthorization,
     );
-    if (_disposed) return;
+    if (_disposed) return null;
     _changing = false;
+    if (permission == null && !request) {
+      _changed();
+      return null;
+    }
+    _needsMacAuthorization =
+        Platform.isMacOS && (permission == 'screen' || permission == 'input');
     _error = switch (permission) {
       'ready' when _engine.isAvailable => null,
-      'screen' => '请在系统设置中允许 Osmium 屏幕录制，再开启远程控制。',
-      'input' => '请在系统设置中允许 Osmium 使用辅助功能，再开启远程控制。',
+      'screen' => '请在系统设置中允许 Osmium 屏幕录制。',
+      'input' => '请在系统设置中允许 Osmium 使用辅助功能。',
       'wayland_cancelled' => '已取消共享授权。点击「允许远程控制」可以重新申请。',
       'wayland_screen' => '请在系统弹窗中选择要共享的屏幕。',
       'wayland_input' => '请在系统弹窗中同时允许键盘和鼠标控制。',
@@ -471,14 +493,23 @@ class HostSessionController extends ChangeNotifier {
             : '受控需要 macOS 12.3 或更新版本。',
       _ => '受控引擎不可用。',
     };
-    if (_error == null) {
-      _enabled = true;
-      if (_code.isEmpty) _rotateCode();
-      _signaling.setAllowRemote(true);
-    } else if (Platform.isLinux) {
+    _updateEnabled(_error == null);
+    if (_error != null && Platform.isLinux) {
       unawaited(_platform.releaseHostPermissions());
     }
     _changed();
+    return permission;
+  }
+
+  void _updateEnabled(bool enabled) {
+    if (_enabled == enabled) return;
+    _enabled = enabled;
+    if (enabled) {
+      if (_code.isEmpty) _rotateCode();
+    } else {
+      _end();
+    }
+    _signaling.setAllowRemote(enabled);
   }
 
   void refreshCode() {
@@ -631,13 +662,17 @@ class HostSessionController extends ChangeNotifier {
           );
         }
       }
-      if (await _platform.hostPermissions(input: !viewOnly) != 'ready') {
+      final permission = await _platform.hostPermissions(input: !viewOnly);
+      if (permission != 'ready') {
         if (!attempt.active) return;
         _enabled = false;
+        _needsMacAuthorization =
+            Platform.isMacOS &&
+            (permission == 'screen' || permission == 'input');
         _signaling.setAllowRemote(false);
         _error = Platform.isLinux
             ? '受控权限已失效，请重新开启「允许远程控制」。'
-            : '受控权限已失效，请检查系统设置。';
+            : '受控权限已失效，请点击「授权远程连接」。';
         if (Platform.isLinux) unawaited(_platform.releaseHostPermissions());
         return _reject(
           request,

@@ -772,6 +772,13 @@ class _SidebarFooter extends ConsumerWidget {
     final label = loggedIn && account != null && account.username.isNotEmpty
         ? account.username
         : '账户管理';
+    final host = ref.read(appControllerProvider).host;
+    final settings = SidebarTile(
+      icon: CupertinoIcons.gear,
+      label: '设置',
+      selected: destination.section == ShellSection.settings,
+      onTap: () => onSelect(ShellDestination.settings),
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -781,12 +788,30 @@ class _SidebarFooter extends ConsumerWidget {
           selected: destination == ShellDestination.account,
           onTap: () => onSelect(ShellDestination.account),
         ),
-        SidebarTile(
-          icon: CupertinoIcons.gear,
-          label: '设置',
-          selected: destination.section == ShellSection.settings,
-          onTap: () => onSelect(ShellDestination.settings),
-        ),
+        if (Platform.isMacOS)
+          ListenableBuilder(
+            listenable: host,
+            builder: (context, _) {
+              if (!host.needsMacAuthorization) return settings;
+              return Row(
+                children: [
+                  Expanded(child: settings),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: OsmiumButton(
+                      controlSize: ControlSize.small,
+                      onPressed: host.changing
+                          ? null
+                          : () => unawaited(host.requestMacAuthorization()),
+                      child: const Text('授权远程连接'),
+                    ),
+                  ),
+                ],
+              );
+            },
+          )
+        else
+          settings,
       ],
     );
   }
