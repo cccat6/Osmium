@@ -140,8 +140,7 @@ public sealed partial class RemoteSessionWindow : Window
             isActive: () => !_isClosed && !_remoteSessionEnded && _clientHandle != IntPtr.Zero,
             canShare: () => _sharedClipboardEnabled,
             imagesEnabled: () => App.Engine.SettingsService.Settings.SharedClipboardSyncImages,
-            maxBytes: () => (long)Math.Clamp(App.Engine.SettingsService.Settings.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024,
-            isRelayTarget: () => IsSessionWindowForeground(out _));
+            maxBytes: () => (long)Math.Clamp(App.Engine.SettingsService.Settings.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024);
 
         channel.WriteClipboardText = text =>
             !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
