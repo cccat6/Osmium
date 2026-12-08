@@ -1888,7 +1888,7 @@ class RemoteSessionController extends ChangeNotifier {
       if (!_settings.sharedClipboardEnabled || !identical(_auxChannel, clipboardPeer)) {
         return false;
       }
-      await Clipboard.setData(ClipboardData(text: text));
+      if (!await platformBridge.writeRemoteClipboardText(text)) return false;
       if (identical(_auxChannel, clipboardPeer)) {
         _emitToast(OsmiumI18n.current.remoteClipboardSynced);
       }
@@ -2954,7 +2954,7 @@ class RemoteSessionController extends ChangeNotifier {
     String? text;
     for (var attempt = 1; attempt <= maxAttempts && isCurrent(); attempt++) {
       try {
-        text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        text = await platformBridge.readLocalClipboardText() ?? '';
         break;
       } on PlatformException {
         if (attempt < maxAttempts) {
