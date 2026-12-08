@@ -233,13 +233,10 @@ class PlatformBridge {
         _lastClipboardText = clip;
         ++_clipboardRevision;
       }
-      if (clip == null ||
-          (!manual &&
-              (clip == _remoteClipboardText ||
-                  previousRevision == _clipboardRevision))) {
-        return null;
-      }
+      if (clip == _remoteClipboardText) return null;
       _remoteClipboardText = null;
+      if (clip == null ||
+          (!manual && previousRevision == _clipboardRevision)) return null;
       return {'revision': _clipboardRevision, 'text': clip};
     }
     return _invoke<Map<Object?, Object?>>('readSessionClipboard', {

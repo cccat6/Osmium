@@ -28,6 +28,7 @@ public static class WindowsClipboardHelper
     private static readonly uint CfPreferredDropEffect = RegisterClipboardFormatW("Preferred DropEffect");
     private static readonly uint CfPng = RegisterClipboardFormatW("PNG");
     private static readonly uint CfOsmiumFileOffer = RegisterClipboardFormatW("Osmium File Clipboard Offer");
+    private static readonly uint CfRemoteClipboard = RegisterClipboardFormatW("Osmium Remote Clipboard");
 
     public static string StagingRootDir
     {
@@ -35,6 +36,10 @@ public static class WindowsClipboardHelper
     } = Path.Combine(Path.GetTempPath(), "OsmiumFileTransfer");
 
     public static uint GetSequenceNumber() => PInvoke.GetClipboardSequenceNumber();
+
+    internal static bool HasRemoteOrigin() =>
+        (CfRemoteClipboard != 0 && IsClipboardFormatAvailable(CfRemoteClipboard)) ||
+        (CfOsmiumFileOffer != 0 && IsClipboardFormatAvailable(CfOsmiumFileOffer));
 
     public static bool HasDropFiles() => IsClipboardFormatAvailable(CfHDrop);
 
@@ -174,7 +179,7 @@ public static class WindowsClipboardHelper
         if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
-            if (!EmptyClipboard() || !TryWriteFormatLocked(CfUnicodeText, bytes)) return false;
+            if (!BeginRemoteWrite() || !TryWriteFormatLocked(CfUnicodeText, bytes)) return false;
             onBeforeClose?.Invoke(PInvoke.GetClipboardSequenceNumber());
             return true;
         }
@@ -239,7 +244,7 @@ public static class WindowsClipboardHelper
         if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
-            if (!EmptyClipboard()) return false;
+            if (!BeginRemoteWrite()) return false;
             if (!TryWriteFormatLocked(primaryDibFormat, dibBytes)) return false;
 
             if (CfPng != 0 && pngBytes != null && pngBytes.Length >= 8)
@@ -568,7 +573,7 @@ public static class WindowsClipboardHelper
         try
         {
             if (expectedSequence.HasValue && PInvoke.GetClipboardSequenceNumber() != expectedSequence.Value) return false;
-            if (!EmptyClipboard()) return false;
+            if (!BeginRemoteWrite()) return false;
 
             IntPtr hDrop = GlobalAlloc(GmemMoveable | GmemZeroInit, (UIntPtr)totalBytes);
             if (hDrop == IntPtr.Zero) return false;
@@ -752,6 +757,9 @@ public static class WindowsClipboardHelper
     }
 
     private static bool DestroyWindow(IntPtr window) => PInvoke.DestroyWindow((HWND)window);
+
+    private static bool BeginRemoteWrite() =>
+        CfRemoteClipboard != 0 && EmptyClipboard() && TryWriteFormatLocked(CfRemoteClipboard, [1]);
 
     private static bool EmptyClipboard() => PInvoke.EmptyClipboard();
 

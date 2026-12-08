@@ -332,6 +332,7 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   private var sleepAssertion: IOPMAssertionID = 0
   private var gamepadTimer: Timer?
   private var hostGamepads: AnyObject?
+  private static let remoteClipboardType = NSPasteboard.PasteboardType("com.osmium.clipboard.remote")
   private var remoteClipboardRevision: Int?
   private var pads: [GCController] = []
   private var lastStates: [Int: [String: Int]] = [:]
@@ -473,9 +474,10 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       let revision = board.changeCount
       var snapshot: [String: Any] = ["revision": revision]
       let manual = args["manual"] as? Bool == true
-      guard manual || ((args["previousRevision"] as? Int).map {
-        $0 != revision && remoteClipboardRevision != revision
-      } ?? false) else { result(snapshot); return }
+      guard remoteClipboardRevision != revision,
+            board.availableType(from: [Self.remoteClipboardType]) == nil,
+            manual || ((args["previousRevision"] as? Int).map { $0 != revision } ?? false)
+      else { result(snapshot); return }
       let includeFiles = args["includeFiles"] as? Bool == true
       let includeFormats = args["includeTextAndImage"] as? Bool == true
       if includeFiles,
@@ -500,23 +502,34 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       }
       result(board.changeCount == revision ? snapshot : ["revision": revision, "retry": true])
     case "writeSessionClipboard":
-      let objects: [NSPasteboardWriting]
+      let items: [NSPasteboardItem]
       switch args["value"] {
       case let text as String:
-        objects = [text as NSString]
+        let item = NSPasteboardItem()
+        guard item.setString(text, forType: .string) else { result(false); return }
+        items = [item]
       case let bmp as FlutterStandardTypedData:
         guard bmp.data.count <= 64 * 1024 * 1024,
-              let image = NSImage(data: bmp.data) else { result(false); return }
-        objects = [image]
+              let image = NSImage(data: bmp.data),
+              let tiff = image.tiffRepresentation else { result(false); return }
+        let item = NSPasteboardItem()
+        guard item.setData(tiff, forType: .tiff) else { result(false); return }
+        items = [item]
       case let paths as [String] where !paths.isEmpty:
-        objects = paths.map { NSURL(fileURLWithPath: $0) }
+        items = paths.map { path in
+          let item = NSPasteboardItem()
+          item.setString(URL(fileURLWithPath: path).absoluteString, forType: .fileURL)
+          return item
+        }
       default:
         result(false)
         return
       }
+      guard items.allSatisfy({ $0.setData(Data([1]), forType: Self.remoteClipboardType) })
+      else { result(false); return }
       let board = NSPasteboard.general
       board.clearContents()
-      let written = board.writeObjects(objects)
+      let written = board.writeObjects(items)
       remoteClipboardRevision = board.changeCount
       result(written)
     case "launchApplication":

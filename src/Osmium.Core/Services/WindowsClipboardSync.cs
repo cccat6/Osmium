@@ -24,7 +24,8 @@ public sealed class WindowsClipboardSync(
         lock (_gate)
         {
             uint sequence = WindowsClipboardHelper.GetSequenceNumber();
-            if (_stopped || sequence == Volatile.Read(ref _remoteWriteSequence)) return;
+            if (_stopped || sequence == Volatile.Read(ref _remoteWriteSequence) ||
+                WindowsClipboardHelper.HasRemoteOrigin()) return;
 
             bool hasFiles = WindowsClipboardHelper.HasDropFiles();
             bool sharing = canShare();
