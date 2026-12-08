@@ -4,19 +4,22 @@ using Osmium.Core.Network;
 namespace Osmium.Core.Services;
 
 public sealed class WindowsClipboardSync(
-    AuxTransferChannel channel, Func<bool> isActive, Func<bool> canShare, Func<bool> imagesEnabled, Func<long> maxBytes)
+    AuxTransferChannel channel, Func<bool> isActive, Func<bool> canShare, Func<bool> imagesEnabled, Func<long> maxBytes,
+    Func<bool>? isRelayTarget = null)
 {
     private const int MaxAttempts = 3;
     private const int MaxRawImageBytes = 64 * 1024 * 1024;
 
+    private sealed record RemoteWrite(uint Sequence, object Source);
+
+    private static RemoteWrite? _remoteWrite;
+    private readonly object _source = new();
     private readonly object _gate = new();
     private uint? _scheduledSequence;
     private bool _scheduledWithSharing;
     private int _generation;
     private bool _stopped;
-    private static long _remoteWriteSequence = -1;
-
-    public void RecordRemoteWrite(uint sequence) => Volatile.Write(ref _remoteWriteSequence, sequence);
+    public void RecordRemoteWrite(uint sequence) => Volatile.Write(ref _remoteWrite, new RemoteWrite(sequence, _source));
 
     public void Check(bool refresh = false, bool refreshFiles = false)
     {
@@ -24,7 +27,11 @@ public sealed class WindowsClipboardSync(
         lock (_gate)
         {
             uint sequence = WindowsClipboardHelper.GetSequenceNumber();
-            if (_stopped || sequence == Volatile.Read(ref _remoteWriteSequence)) return;
+            if (_stopped) return;
+            // A remote write is eligible only for a different foreground controller window.
+            var remoteWrite = Volatile.Read(ref _remoteWrite);
+            bool relaying = remoteWrite?.Sequence == sequence;
+            if (relaying && (ReferenceEquals(remoteWrite!.Source, _source) || isRelayTarget?.Invoke() != true)) return;
 
             bool hasFiles = WindowsClipboardHelper.HasDropFiles();
             bool sharing = canShare();
@@ -50,7 +57,8 @@ public sealed class WindowsClipboardSync(
     private async Task SyncAsync(int generation, uint sequence, bool hasFiles)
     {
         bool IsCurrent() => generation == Volatile.Read(ref _generation) && isActive() &&
-            sequence != Volatile.Read(ref _remoteWriteSequence);
+            !(Volatile.Read(ref _remoteWrite) is { } write && write.Sequence == sequence &&
+              ReferenceEquals(write.Source, _source));
         bool CanSendContent() => IsCurrent() && canShare();
         bool CanSendSnapshot() => CanSendContent() && WindowsClipboardHelper.GetSequenceNumber() == sequence;
 
