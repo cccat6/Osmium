@@ -1199,8 +1199,8 @@ class AuxTransferChannel {
       receive(bytes);
       return true;
     } else if (_isClipboard(inc.type)) {
-      if (_disposed || !canSendClipboard || inc.id != _latestIncomingClipboard ||
-          bytes.length != inc.totalBytes) {
+      if (_disposed || !canSendClipboard || bytes.length != inc.totalBytes ||
+          (inc.clipboardVersion == null && inc.id != _latestIncomingClipboard)) {
         return false;
       }
       final Object? value;

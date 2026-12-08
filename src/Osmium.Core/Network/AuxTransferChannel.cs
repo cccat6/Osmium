@@ -1601,8 +1601,8 @@ public sealed class AuxTransferChannel : IDisposable
         bool written = false;
         lock (_clipboardWriteLock)
         {
-            if (!_disposed && inc.TransferId == Volatile.Read(ref _latestIncomingClipboard) &&
-                _incoming.ContainsKey(inc.TransferId))
+            if (!_disposed && _incoming.ContainsKey(inc.TransferId) &&
+                (inc.ClipboardVersion != null || inc.TransferId == Volatile.Read(ref _latestIncomingClipboard)))
             {
                 try
                 {

@@ -275,6 +275,7 @@ class AuxTransferChannel {
 
   Future<bool> Function(String)? writeClipboardText;
   int? _latestIncomingClipboard;
+  Future<void> _clipboardWrites = Future<void>.value();
   final _filesReceivedCtrl = StreamController<List<String>>.broadcast();
   final _desktopWallpaperCtrl = StreamController<Uint8List>.broadcast();
   final _portPacketCtrl = StreamController<Uint8List>.broadcast();
@@ -784,7 +785,7 @@ class AuxTransferChannel {
 
   void _completeIncoming(_IncomingTransfer inc) {
     if (inc.type == AuxTransferType.clipboardText) {
-      unawaited(_completeClipboard(inc));
+      _clipboardWrites = _clipboardWrites.then((_) => _completeClipboard(inc));
       return;
     }
     _acknowledgeIncoming(inc);
@@ -795,8 +796,8 @@ class AuxTransferChannel {
     bool written = false;
     try {
       final bytes = inc.assembled.takeBytes();
-      if (!_disposed && inc.id == _latestIncomingClipboard &&
-          bytes.length == inc.totalBytes) {
+      if (!_disposed && identical(_incoming[inc.id], inc) && bytes.length == inc.totalBytes &&
+          (inc.clipboardVersion != null || inc.id == _latestIncomingClipboard)) {
         final incoming = inc.clipboardVersion;
         final current = _lastClipboardVersion;
         if (incoming != null && current != null && !incoming.winsOver(current)) {
