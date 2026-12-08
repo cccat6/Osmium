@@ -139,8 +139,6 @@ public sealed partial class RemoteSessionWindow : Window
     private int _remoteCursorShape = IdcArrow;
     private readonly Dictionary<int, InputCursor> _remoteInputCursors = new();
 
-    private LowLevelKeyboardProc? _llKeyProcDel;
-    private IntPtr _llKeyHook = IntPtr.Zero;
     private volatile bool _llLCtrlDown;
     private volatile bool _llRCtrlDown;
     private volatile bool _llLAltDown;
@@ -377,6 +375,8 @@ public sealed partial class RemoteSessionWindow : Window
         TitleNetworkPanel.SizeChanged += (_, args) =>
             TitleNetworkClip.Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height);
         RootSessionGrid.Loaded += RootSessionGrid_Loaded;
+        RootSessionGrid.GotFocus += (_, _) => UpdateKeyboardForwarding();
+        RootSessionGrid.LostFocus += (_, _) => DispatcherQueue.TryEnqueue(UpdateKeyboardForwarding);
         RootSessionGrid.PreviewKeyDown += RootSessionGrid_PreviewKeyDown;
         RootSessionGrid.PreviewKeyUp += RootSessionGrid_PreviewKeyUp;
         RootSessionGrid.ActualThemeChanged += (_, _) =>
