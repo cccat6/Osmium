@@ -366,6 +366,7 @@ class AppController extends ChangeNotifier {
       _hostAccountActions.handle,
     );
     await _publishAccountActions();
+    if (Platform.isMacOS) await host.refreshMacAuthorization();
     signaling.start(
       serverUrl: _settings.signalingServerUrl,
       deviceId: _identity.deviceId,
@@ -473,6 +474,7 @@ class AppController extends ChangeNotifier {
   Future<void> onAppResumed() async {
     _appInForeground = true;
     if (!_initialized) return;
+    if (Platform.isMacOS) unawaited(host.refreshMacAuthorization());
     signaling.ensureAlive(forceProbe: true);
     unawaited(_publishAccountActions());
     if (!accountService.isLoggedIn) return;

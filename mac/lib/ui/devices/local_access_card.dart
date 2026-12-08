@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
@@ -62,7 +63,7 @@ class _LocalAccessCardState extends State<LocalAccessCard> {
           );
         }
 
-        final toggle = app.initialized && !host.changing
+        final toggle = !Platform.isMacOS && app.initialized && !host.changing
             ? host.setEnabled
             : null;
         Future<void> copy() async {
@@ -183,21 +184,23 @@ class _LocalAccessCardState extends State<LocalAccessCard> {
                     '本设备',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(width: 16),
-                  const Text('允许他人远程协助', style: TextStyle(fontSize: 13)),
-                  const SizedBox(width: 10),
-                  GlassFocus(
-                    onActivate: toggle == null
-                        ? null
-                        : () => toggle(!host.enabled),
-                    child: Semantics(
-                      label: '允许他人远程协助',
-                      child: GlassSwitch(
-                        value: host.enabled,
-                        onChanged: toggle,
+                  if (!Platform.isMacOS) ...[
+                    const SizedBox(width: 16),
+                    const Text('允许他人远程协助', style: TextStyle(fontSize: 13)),
+                    const SizedBox(width: 10),
+                    GlassFocus(
+                      onActivate: toggle == null
+                          ? null
+                          : () => toggle(!host.enabled),
+                      child: Semantics(
+                        label: '允许他人远程协助',
+                        child: GlassSwitch(
+                          value: host.enabled,
+                          onChanged: toggle,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
               LayoutBuilder(

@@ -131,11 +131,14 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
                 },
               ),
               const MacosPulldownMenuDivider(),
-              MacosPulldownMenuItem(
-                title: Text(host.enabled ? '关闭允许远程协助' : '开启允许远程协助'),
-                enabled: app.initialized && !host.changing,
-                onTap: () => host.setEnabled(!host.enabled),
-              ),
+              if (!Platform.isMacOS)
+                MacosPulldownMenuItem(
+                  title: Text(
+                    host.enabled ? '关闭允许远程协助' : '开启允许远程协助',
+                  ),
+                  enabled: app.initialized && !host.changing,
+                  onTap: () => host.setEnabled(!host.enabled),
+                ),
               MacosPulldownMenuItem(
                 title: const Text('重新连接设备'),
                 onTap: app.retrySignaling,
