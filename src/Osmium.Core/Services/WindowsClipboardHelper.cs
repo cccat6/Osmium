@@ -21,6 +21,9 @@ public static class WindowsClipboardHelper
     private const uint GmemMoveable = 0x0002;
     private const uint GmemZeroInit = 0x0040;
     private const uint DropEffectCopy = 1;
+    // 64 MiB of UTF-8 clipboard text can require twice the space as UTF-16.
+    private const int MaxClipboardTextBytes = 128 * 1024 * 1024 + sizeof(char);
+    private static readonly SemaphoreSlim ClipboardAccess = new(1, 1);
 
     private static readonly uint CfPreferredDropEffect = RegisterClipboardFormatW("Preferred DropEffect");
     private static readonly uint CfPng = RegisterClipboardFormatW("PNG");
@@ -129,21 +132,30 @@ public static class WindowsClipboardHelper
     {
         text = string.Empty;
         if (!IsClipboardFormatAvailable(CfUnicodeText)) return false;
-        if (!TryOpenClipboardWithRetry()) return false;
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
-            IntPtr hData = GetClipboardData(CfUnicodeText);
-            if (hData == IntPtr.Zero) return false;
-            IntPtr ptr = GlobalLock(hData);
+            IntPtr data = GetClipboardData(CfUnicodeText);
+            if (data == IntPtr.Zero) return false;
+
+            nuint bytes = GlobalSize(data);
+            if (bytes < sizeof(char) || bytes > MaxClipboardTextBytes) return false;
+            IntPtr ptr = GlobalLock(data);
             if (ptr == IntPtr.Zero) return false;
             try
             {
-                text = Marshal.PtrToStringUni(ptr) ?? string.Empty;
-                return true;
+                unsafe
+                {
+                    var chars = new ReadOnlySpan<char>((void*)ptr, (int)bytes / sizeof(char));
+                    int terminator = chars.IndexOf('\0');
+                    if (terminator < 0) return false;
+                    text = new string(chars[..terminator]);
+                    return true;
+                }
             }
             finally
             {
-                GlobalUnlock(hData);
+                GlobalUnlock(data);
             }
         }
         catch
@@ -152,44 +164,17 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
+            ReleaseClipboard(owner);
         }
     }
 
     public static bool TrySetText(string text, Action<uint>? onBeforeClose = null)
     {
-        text ??= string.Empty;
-        if (!TryOpenClipboardWithRetry()) return false;
+        byte[] bytes = Encoding.Unicode.GetBytes((text ?? string.Empty) + "\0");
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
-            if (!EmptyClipboard()) return false;
-
-            byte[] bytes = Encoding.Unicode.GetBytes(text + "\0");
-            IntPtr hGlobal = GlobalAlloc(GmemMoveable | GmemZeroInit, (UIntPtr)bytes.Length);
-            if (hGlobal == IntPtr.Zero) return false;
-
-            IntPtr ptr = GlobalLock(hGlobal);
-            if (ptr == IntPtr.Zero)
-            {
-                GlobalFree(hGlobal);
-                return false;
-            }
-
-            try
-            {
-                Marshal.Copy(bytes, 0, ptr, bytes.Length);
-            }
-            finally
-            {
-                GlobalUnlock(hGlobal);
-            }
-
-            if (SetClipboardData(CfUnicodeText, hGlobal) == IntPtr.Zero)
-            {
-                GlobalFree(hGlobal);
-                return false;
-            }
-
+            if (!EmptyClipboard() || !TryWriteFormatLocked(CfUnicodeText, bytes)) return false;
             onBeforeClose?.Invoke(PInvoke.GetClipboardSequenceNumber());
             return true;
         }
@@ -199,7 +184,7 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
+            ReleaseClipboard(owner);
         }
     }
 
@@ -210,7 +195,7 @@ public static class WindowsClipboardHelper
         byte[]? pngBytes = null;
 
         if (!HasDibImage()) return false;
-        if (!TryOpenClipboardWithRetry()) return false;
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
             if (TryReadFormatLocked(CfDib, cap, out byte[] raw) && raw.Length >= 40)
@@ -236,7 +221,7 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
+            ReleaseClipboard(owner);
         }
 
         return pngBytes != null && TryConvertPngToDib(pngBytes, cap, out dibBytes);
@@ -251,7 +236,7 @@ public static class WindowsClipboardHelper
         uint headerSize = BinaryPrimitives.ReadUInt32LittleEndian(dibBytes);
         uint primaryDibFormat = headerSize == 124 ? CfDibV5 : CfDib;
 
-        if (!TryOpenClipboardWithRetry()) return false;
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
             if (!EmptyClipboard()) return false;
@@ -271,7 +256,7 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
+            ReleaseClipboard(owner);
         }
     }
 
@@ -483,7 +468,7 @@ public static class WindowsClipboardHelper
         paths = [];
         sequence = 0;
         if (!IsClipboardFormatAvailable(CfHDrop)) return false;
-        if (!TryOpenClipboardWithRetry()) return false;
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
             IntPtr hDrop = GetClipboardData(CfHDrop);
@@ -500,18 +485,13 @@ public static class WindowsClipboardHelper
                 var sb = new StringBuilder((int)charLen + 2);
                 if (DragQueryFileW(hDrop, i, sb, (uint)sb.Capacity) > 0)
                 {
-                    string p = sb.ToString();
-                    if (File.Exists(p) || Directory.Exists(p))
-                    {
-                        result.Add(p);
-                    }
+                    result.Add(sb.ToString());
                 }
             }
 
             if (result.Count == 0) return false;
             paths = result;
             sequence = PInvoke.GetClipboardSequenceNumber();
-            return true;
         }
         catch
         {
@@ -519,13 +499,15 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
+            ReleaseClipboard(owner);
         }
+        paths.RemoveAll(path => !File.Exists(path) && !Directory.Exists(path));
+        return paths.Count > 0;
     }
 
     internal static uint? SetFileOffer(Action<uint> onBeforeClose)
     {
-        if (CfOsmiumFileOffer == 0 || !TryOpenClipboardForWrite(out IntPtr owner)) return null;
+        if (CfOsmiumFileOffer == 0 || !TryAcquireClipboard(out IntPtr owner)) return null;
         try
         {
             if (!EmptyClipboard() || !TryWriteFormatLocked(CfOsmiumFileOffer, [1])) return null;
@@ -535,14 +517,13 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
-            DestroyWindow(owner);
+            ReleaseClipboard(owner);
         }
     }
 
     internal static void ClearFileOffer(uint sequence, Action<uint> onBeforeClose)
     {
-        if (!TryOpenClipboardForWrite(out IntPtr owner)) return;
+        if (!TryAcquireClipboard(out IntPtr owner)) return;
         try
         {
             if (PInvoke.GetClipboardSequenceNumber() == sequence && EmptyClipboard())
@@ -550,8 +531,7 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
-            DestroyWindow(owner);
+            ReleaseClipboard(owner);
         }
     }
 
@@ -584,7 +564,7 @@ public static class WindowsClipboardHelper
         int dropFilesSize = Marshal.SizeOf<DropFilesStruct>();
         int totalBytes = dropFilesSize + pathBytes.Length;
 
-        if (!TryOpenClipboardForWrite(out IntPtr owner)) return false;
+        if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
             if (expectedSequence.HasValue && PInvoke.GetClipboardSequenceNumber() != expectedSequence.Value) return false;
@@ -662,8 +642,7 @@ public static class WindowsClipboardHelper
         }
         finally
         {
-            CloseClipboard();
-            DestroyWindow(owner);
+            ReleaseClipboard(owner);
         }
     }
 
@@ -704,25 +683,48 @@ public static class WindowsClipboardHelper
         }
     }
 
-    private static bool TryOpenClipboardForWrite(out IntPtr owner)
+    private static bool TryAcquireClipboard(out IntPtr owner)
     {
-        owner = CreateWindowExW(0, "STATIC", null, 0, 0, 0, 0, 0, new IntPtr(-3),
-            IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-        if (owner == IntPtr.Zero) return false;
-        if (TryOpenClipboardWithRetry(owner)) return true;
-        DestroyWindow(owner);
-        return false;
+        owner = IntPtr.Zero;
+        // With a null owner, Windows can let two threads in this process open
+        // the same clipboard. Use a window and keep one transaction in flight.
+        if (!ClipboardAccess.Wait(0)) return false;
+        bool opened = false;
+        try
+        {
+            owner = CreateWindowExW(0, "STATIC", null, 0, 0, 0, 0, 0, new IntPtr(-3),
+                IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            if (owner == IntPtr.Zero) return false;
+
+            for (int attempt = 0; attempt < 10; attempt++)
+            {
+                opened = OpenClipboard(owner);
+                if (opened) return true;
+                Thread.Sleep(15);
+            }
+            return false;
+        }
+        finally
+        {
+            if (!opened)
+            {
+                if (owner != IntPtr.Zero) DestroyWindow(owner);
+                ClipboardAccess.Release();
+            }
+        }
     }
 
-    private static bool TryOpenClipboardWithRetry(IntPtr owner = default)
+    private static void ReleaseClipboard(IntPtr owner)
     {
-        for (int attempt = 0; attempt < 10; attempt++)
+        try
         {
-            if (OpenClipboard(owner)) return true;
-            Thread.Sleep(15);
+            PInvoke.CloseClipboard();
+            DestroyWindow(owner);
         }
-
-        return false;
+        finally
+        {
+            ClipboardAccess.Release();
+        }
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -750,8 +752,6 @@ public static class WindowsClipboardHelper
     }
 
     private static bool DestroyWindow(IntPtr window) => PInvoke.DestroyWindow((HWND)window);
-
-    private static bool CloseClipboard() => PInvoke.CloseClipboard();
 
     private static bool EmptyClipboard() => PInvoke.EmptyClipboard();
 
