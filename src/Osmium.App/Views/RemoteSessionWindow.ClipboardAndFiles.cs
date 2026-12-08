@@ -197,7 +197,8 @@ public sealed partial class RemoteSessionWindow : Window
                 ? (long)Math.Clamp(App.Engine.SettingsService.Settings.FileTransferMaxSizeMb, 1, 4096) * 1024 * 1024
                 : 0,
             clipboard.RecordRemoteWrite,
-            window => window == _hwnd);
+            window => window == _hwnd || GetAncestor(window, GaRoot) == _hwnd ||
+                GetAncestor(window, GaRootOwner) == _hwnd);
 
         channel.TransferProgressChanged += OnAuxTransferProgressChanged;
 

@@ -65,8 +65,22 @@ public sealed class WindowsClipboardSync(
                 await Task.Delay(100 * attempt).ConfigureAwait(false);
             }
 
-            if (!IsCurrent() || WindowsClipboardHelper.GetSequenceNumber() != sequence) return;
-            if (channel.PublishWindowsFileClipboard() || hasFiles) return;
+            if (hasFiles)
+            {
+                for (int attempt = 1; attempt <= MaxAttempts; attempt++)
+                {
+                    if (!IsCurrent() || WindowsClipboardHelper.GetSequenceNumber() != sequence) return;
+                    if (await channel.PublishWindowsFileClipboardAsync(IsCurrent).ConfigureAwait(false)) return;
+                    if (attempt < MaxAttempts) await Task.Delay(150 * attempt).ConfigureAwait(false);
+                }
+
+                if (IsCurrent() && WindowsClipboardHelper.GetSequenceNumber() == sequence)
+                    channel.LogClipboardFailure("file selection could not be read or sent");
+                return;
+            }
+
+            if (!IsCurrent()) return;
+            channel.WithdrawWindowsFileClipboard(IsCurrent);
             if (!CanSendContent()) return;
 
             bool hasText = WindowsClipboardHelper.HasUnicodeText();

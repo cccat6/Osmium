@@ -186,7 +186,9 @@ class AuxTransferChannel {
   int _peerMaxFileBytes = 0;
   int _peerMaxClipBytes = 0;
   static const _htmlCapability = 1;
-  int get _localClipboardCapabilities => Platform.isMacOS ? _htmlCapability : 0;
+  static const _eagerFileCapability = 2;
+  int get _localClipboardCapabilities =>
+      Platform.isMacOS ? _htmlCapability | _eagerFileCapability : 0;
   bool _peerClipboardHtml = false;
   int? _latestIncomingClipboard;
   bool get canSendClipboardHtml => Platform.isMacOS && _peerClipboardHtml;
@@ -335,7 +337,24 @@ class AuxTransferChannel {
   Future<void> sendFile(File file) => sendFiles([file.path]);
 
   Future<void> sendFiles(List<String> paths) async {
-    if (_disposed || !canSendFile || paths.isEmpty) return;
+    await _sendFiles(paths);
+  }
+
+  Future<bool> sendClipboardFiles(List<String> paths, bool Function() keepSending) async {
+    final completion = Completer<bool>();
+    if (!await _sendFiles(paths, completion: completion, keepSending: keepSending)) {
+      return false;
+    }
+    return completion.future;
+  }
+
+  Future<bool> _sendFiles(
+    List<String> paths, {
+    Completer<bool>? completion,
+    bool Function()? keepSending,
+  }) async {
+    bool allowed() => !_disposed && canSendFile && keepSending?.call() != false;
+    if (!allowed() || paths.isEmpty) return false;
     int limit() => _isHost && _peerMaxFileBytes < _maxFileBytes
         ? _peerMaxFileBytes
         : _maxFileBytes;
@@ -346,7 +365,7 @@ class AuxTransferChannel {
     var total = 0;
 
     Future<void> add(String path, String relative, int depth) async {
-      if (_disposed || !canSendFile) return;
+      if (!allowed()) return;
       if (entries.length >= 10000 || depth > 32) {
         throw const FileSystemException('文件夹包含的项目过多');
       }
@@ -366,7 +385,7 @@ class AuxTransferChannel {
       if (isDir) {
         await for (final file in Directory(path).list(followLinks: false)) {
           await add(file.path, '$relative/${_baseName(file.path)}', depth + 1);
-          if (_disposed || !canSendFile) break;
+          if (!allowed()) break;
         }
       } else {
         files.add((File(path), size));
@@ -379,7 +398,7 @@ class AuxTransferChannel {
       await add(path, name, 0);
       if (entries.length > before) roots.add(name);
     }
-    if (_disposed || !canSendFile || roots.isEmpty) return;
+    if (!allowed() || roots.isEmpty) return false;
     final manifest = utf8.encode(
       jsonEncode({'roots': roots, 'items': entries}),
     );
@@ -391,7 +410,7 @@ class AuxTransferChannel {
       ..add(header.buffer.asUint8List())
       ..add(manifest);
     for (final (file, length) in files) {
-      if (_disposed || !canSendFile) return;
+      if (!allowed()) return false;
       if (await FileSystemEntity.type(file.path, followLinks: false) !=
               FileSystemEntityType.file ||
           await file.length() != length) {
@@ -403,13 +422,16 @@ class AuxTransferChannel {
       if (bytes.length != length) throw const FileSystemException('文件在传输前发生变化');
       builder.add(bytes.takeBytes());
     }
-    if (_disposed || !canSendFile || builder.length > limit()) return;
+    if (!allowed() || builder.length > limit()) return false;
     _startOutgoing(
       AuxTransferType.fileBatch,
       builder.takeBytes(),
       roots.length,
       roots.length == 1 ? roots.single : '${roots.length} 个项目',
+      completion,
+      keepSending,
     );
+    return true;
   }
 
   static String _baseName(String path) => _safeRelativePath(

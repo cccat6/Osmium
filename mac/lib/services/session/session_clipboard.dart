@@ -76,7 +76,7 @@ class SessionClipboard {
             return;
           }
         }
-        if (_active && _canWatch()) await _channel.sendFiles(paths);
+        if (_active && _canWatch()) unawaited(_sendFiles(paths, generation));
       } else {
         unawaited(_sendContent(snapshot, generation));
       }
@@ -107,6 +107,20 @@ class SessionClipboard {
       }
     }
     return false;
+  }
+
+  Future<void> _sendFiles(List<String> paths, int generation) async {
+    bool isCurrent() => _active && generation == _generation && _channel.canSendFile;
+    for (var attempt = 1; attempt <= _maxAttempts && isCurrent(); attempt++) {
+      try {
+        if (await _channel.sendClipboardFiles(paths, isCurrent)) return;
+      } on FileSystemException {
+        // The file selection can change before the transfer starts.
+      }
+      if (attempt < _maxAttempts && isCurrent()) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+    }
   }
 
   Future<bool> _sendContent(Map<Object?, Object?> snapshot, int generation) async {

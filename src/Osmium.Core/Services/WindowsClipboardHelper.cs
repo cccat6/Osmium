@@ -615,76 +615,23 @@ public static class WindowsClipboardHelper
         sb.Append('\0');
 
         byte[] pathBytes = Encoding.Unicode.GetBytes(sb.ToString());
-        int dropFilesSize = Marshal.SizeOf<DropFilesStruct>();
-        int totalBytes = dropFilesSize + pathBytes.Length;
+        int headerSize = Marshal.SizeOf<DropFilesStruct>();
+        byte[] drop = new byte[headerSize + pathBytes.Length];
+        var header = new DropFilesStruct { PFiles = (uint)headerSize, FWide = 1 };
+        MemoryMarshal.Write(drop, in header);
+        pathBytes.CopyTo(drop.AsSpan(headerSize));
 
         if (!TryAcquireClipboard(out IntPtr owner)) return false;
         try
         {
             if (expectedSequence.HasValue && PInvoke.GetClipboardSequenceNumber() != expectedSequence.Value) return false;
-            if (!BeginRemoteWrite()) return false;
-
-            IntPtr hDrop = GlobalAlloc(GmemMoveable | GmemZeroInit, (UIntPtr)totalBytes);
-            if (hDrop == IntPtr.Zero) return false;
-
-            IntPtr dropPtr = GlobalLock(hDrop);
-            if (dropPtr == IntPtr.Zero)
-            {
-                GlobalFree(hDrop);
-                return false;
-            }
-
-            try
-            {
-                var df = new DropFilesStruct
-                {
-                    PFiles = (uint)dropFilesSize,
-                    PtX = 0,
-                    PtY = 0,
-                    FNc = 0,
-                    FWide = 1
-                };
-                Marshal.StructureToPtr(df, dropPtr, fDeleteOld: false);
-                Marshal.Copy(pathBytes, 0, IntPtr.Add(dropPtr, dropFilesSize), pathBytes.Length);
-            }
-            finally
-            {
-                GlobalUnlock(hDrop);
-            }
-
-            if (SetClipboardData(CfHDrop, hDrop) == IntPtr.Zero)
-            {
-                GlobalFree(hDrop);
-                return false;
-            }
+            if (!BeginRemoteWrite() || !TryWriteFormatLocked(CfHDrop, drop)) return false;
 
             if (CfPreferredDropEffect != 0)
             {
-                IntPtr hEffect = GlobalAlloc(GmemMoveable | GmemZeroInit, (UIntPtr)4);
-                if (hEffect != IntPtr.Zero)
-                {
-                    IntPtr effPtr = GlobalLock(hEffect);
-                    if (effPtr != IntPtr.Zero)
-                    {
-                        try
-                        {
-                            Marshal.WriteInt32(effPtr, unchecked((int)DropEffectCopy));
-                        }
-                        finally
-                        {
-                            GlobalUnlock(hEffect);
-                        }
-
-                        if (SetClipboardData(CfPreferredDropEffect, hEffect) == IntPtr.Zero)
-                        {
-                            GlobalFree(hEffect);
-                        }
-                    }
-                    else
-                    {
-                        GlobalFree(hEffect);
-                    }
-                }
+                var effect = new byte[sizeof(uint)];
+                BinaryPrimitives.WriteUInt32LittleEndian(effect, DropEffectCopy);
+                TryWriteFormatLocked(CfPreferredDropEffect, effect);
             }
 
             onBeforeClose?.Invoke(PInvoke.GetClipboardSequenceNumber());

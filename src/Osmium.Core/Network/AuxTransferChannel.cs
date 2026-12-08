@@ -79,6 +79,7 @@ public sealed class AuxTransferChannel : IDisposable
     private const int MaxManifestBytes = 4 * 1024 * 1024;
     private const int MaxDecompressedImageBytes = 64 * 1024 * 1024;
     private const byte ClipboardHtmlCapability = 1;
+    private const byte EagerFileClipboardCapability = 2;
     private const int StartRetransmitMs = 180;
     private const int StartTimeoutMs = 8000;
     private const int ChunkRetransmitMs = 130;
@@ -119,6 +120,7 @@ public sealed class AuxTransferChannel : IDisposable
     private volatile byte _peerClipboardCapabilities;
     internal volatile bool ClipboardCapabilitiesKnown;
     internal bool PeerSupportsClipboardHtml => (_peerClipboardCapabilities & ClipboardHtmlCapability) != 0;
+    internal bool PeerUsesEagerFileClipboard => (_peerClipboardCapabilities & EagerFileClipboardCapability) != 0;
 
     private readonly ConcurrentDictionary<uint, OutgoingTransfer> _outgoing = new();
     private readonly object _clipboardWriteLock = new();
@@ -208,7 +210,10 @@ public sealed class AuxTransferChannel : IDisposable
         _fileClipboard = new WindowsFileClipboard(this, outgoingLimit, clipboardWritten, isRemoteSessionWindow, _log);
     }
 
-    public bool PublishWindowsFileClipboard() => _fileClipboard?.PublishSelection() == true;
+    internal Task<bool> PublishWindowsFileClipboardAsync(Func<bool> keepSending) =>
+        _fileClipboard?.PublishSelectionAsync(keepSending) ?? Task.FromResult(true);
+
+    internal void WithdrawWindowsFileClipboard(Func<bool> isCurrent) => _fileClipboard?.WithdrawSelection(isCurrent);
 
     public void SendFeatureConfig(AuxFeatureConfig config)
     {
@@ -254,6 +259,10 @@ public sealed class AuxTransferChannel : IDisposable
 
     internal bool SendFileClipboardMessage(byte[] message) =>
         !_disposed && StartOutgoingMemoryTransfer(AuxTransferType.FileClipboard, message, 1, string.Empty);
+
+    internal Task<bool> SendFileClipboardOfferAsync(byte[] message, Func<bool> keepSending) =>
+        SendTrackedStreamAsync(AuxTransferType.FileClipboard, new MemoryStream(message, writable: false),
+            message.Length, CancellationToken.None, keepSending: keepSending);
 
     internal Task<bool> SendPortPacketAsync(byte[] packet, CancellationToken cancellationToken) =>
         SendSmallPacketAsync(AuxTransferType.PortMapping, packet, cancellationToken);
@@ -309,7 +318,7 @@ public sealed class AuxTransferChannel : IDisposable
 
     internal Task<bool> StartSendFilesAsync(IReadOnlyList<string> sourcePaths, long maxTotalBytes,
         uint clipboardRequestId, Func<bool>? canStart = null, Func<bool>? keepSending = null,
-        bool directUpload = false)
+        bool directUpload = false, TaskCompletionSource<bool>? completion = null)
     {
         if (_disposed || sourcePaths == null || sourcePaths.Count == 0)
             return Task.FromResult(false);
@@ -347,6 +356,7 @@ public sealed class AuxTransferChannel : IDisposable
                     buildResult.ItemCount,
                     buildResult.SummaryName,
                     clipboardRequestId,
+                    completion: completion,
                     keepSending: keepSending,
                     directUpload: directUpload);
                 return true;
@@ -367,6 +377,14 @@ public sealed class AuxTransferChannel : IDisposable
                 return false;
             }
         });
+    }
+
+    internal async Task<bool> SendFileClipboardBatchAsync(IReadOnlyList<string> paths, long limit, Func<bool> keepSending)
+    {
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!await StartSendFilesAsync(paths, limit, 0, keepSending, keepSending,
+                completion: completion).ConfigureAwait(false)) return false;
+        return await completion.Task.ConfigureAwait(false);
     }
 
     public void CancelAllFileTransfers()
