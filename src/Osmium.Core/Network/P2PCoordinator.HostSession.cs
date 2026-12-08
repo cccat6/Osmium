@@ -1030,7 +1030,7 @@ public sealed partial class P2PCoordinator : IDisposable
                 {
                     if (_hostViewOnlySession) return AuxTransferRejectReason.Disabled;
 
-                    if (type is AuxTransferType.ClipboardText or AuxTransferType.ClipboardImage)
+                    if (type is AuxTransferType.ClipboardText or AuxTransferType.ClipboardImage or AuxTransferType.ClipboardHtml)
                     {
                         long maxClip = (long)Math.Clamp(_hostRemoteMaxClipboardMb, 1, 64) * 1024 * 1024 + 65536;
                         return totalBytes <= maxClip
@@ -1081,6 +1081,10 @@ public sealed partial class P2PCoordinator : IDisposable
                 auxChannel.WriteClipboardText = text =>
                     !_hostViewOnlySession &&
                     WindowsClipboardHelper.TrySetText(text, clipboard.RecordRemoteWrite);
+
+                auxChannel.WriteClipboardHtml = (plain, html) =>
+                    !_hostViewOnlySession &&
+                    WindowsClipboardHelper.TrySetHtml(plain, html, clipboard.RecordRemoteWrite);
 
                 auxChannel.WriteClipboardImage = dibBytes =>
                     !_hostViewOnlySession &&

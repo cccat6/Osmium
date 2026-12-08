@@ -485,6 +485,10 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
          !urls.isEmpty {
         snapshot["paths"] = urls.map(\.path)
       } else if includeFormats {
+        if let html = board.data(forType: .html), html.count <= 16 * 1024 * 1024,
+           let markup = String(data: html, encoding: .utf8), !markup.isEmpty {
+          snapshot["html"] = markup
+        }
         if let text = board.string(forType: .string), !text.isEmpty {
           if text.utf8.count <= 16 * 1024 * 1024 { snapshot["text"] = text }
         } else if let image = NSImage(pasteboard: board),
@@ -494,7 +498,7 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
           snapshot["bmp"] = FlutterStandardTypedData(bytes: bmp)
         }
       }
-      let textTypes: [NSPasteboard.PasteboardType] = [.string, .png, .tiff]
+      let textTypes: [NSPasteboard.PasteboardType] = [.string, .html, .png, .tiff]
       if snapshot.count == 1 &&
           ((includeFiles && board.availableType(from: [.fileURL]) != nil) ||
            (includeFormats && board.availableType(from: textTypes) != nil)) {
@@ -504,6 +508,12 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
     case "writeSessionClipboard":
       let items: [NSPasteboardItem]
       switch args["value"] {
+      case let formats as [String: String]:
+        guard let text = formats["text"], let html = formats["html"] else { result(false); return }
+        let item = NSPasteboardItem()
+        guard item.setString(text, forType: .string),
+              item.setData(Data(html.utf8), forType: .html) else { result(false); return }
+        items = [item]
       case let text as String:
         let item = NSPasteboardItem()
         guard item.setString(text, forType: .string) else { result(false); return }

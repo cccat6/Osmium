@@ -111,12 +111,20 @@ class SessionClipboard {
 
   Future<bool> _sendContent(Map<Object?, Object?> snapshot, int generation) async {
     final text = snapshot['text'];
+    final html = snapshot['html'];
     final bmp = snapshot['bmp'];
     bool isCurrent() =>
         _active && _channel.canSendClipboard && generation == _generation;
-    if (text is! String && bmp is! Uint8List) return false;
+    if (html is! String && text is! String && bmp is! Uint8List) return false;
 
     Future<bool> send() {
+      if (html is String && _channel.canSendClipboardHtml) {
+        return _channel.sendClipboardHtml(
+          text is String ? text : '',
+          html,
+          isCurrent,
+        );
+      }
       if (text is String) return _channel.sendClipboardText(text, isCurrent);
       if (bmp is Uint8List) return _channel.sendClipboardBmp(bmp, isCurrent);
       return Future.value(false);

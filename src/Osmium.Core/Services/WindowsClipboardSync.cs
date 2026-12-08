@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using Osmium.Core.Network;
 
 namespace Osmium.Core.Services;
@@ -57,28 +58,62 @@ public sealed class WindowsClipboardSync(
 
         try
         {
+            // The first clipboard change can arrive before the peer's feature configuration.
+            for (int attempt = 1; attempt < MaxAttempts && !channel.ClipboardCapabilitiesKnown; attempt++)
+            {
+                if (!IsCurrent()) return;
+                await Task.Delay(100 * attempt).ConfigureAwait(false);
+            }
+
             if (!IsCurrent() || WindowsClipboardHelper.GetSequenceNumber() != sequence) return;
             if (channel.PublishWindowsFileClipboard() || hasFiles) return;
             if (!CanSendContent()) return;
 
             bool hasText = WindowsClipboardHelper.HasUnicodeText();
-            if (!hasText && (!imagesEnabled() || !WindowsClipboardHelper.HasDibImage())) return;
-            var type = hasText ? AuxTransferType.ClipboardText : AuxTransferType.ClipboardImage;
+            bool hasHtml = channel.PeerSupportsClipboardHtml && WindowsClipboardHelper.HasHtml();
+            var type = hasHtml ? AuxTransferType.ClipboardHtml : hasText ? AuxTransferType.ClipboardText
+                : AuxTransferType.ClipboardImage;
+            if (!hasHtml && !hasText && (!imagesEnabled() || !WindowsClipboardHelper.HasDibImage())) return;
+
             byte[]? payload = null;
-            for (int attempt = 1; attempt <= MaxAttempts && CanSendSnapshot(); attempt++)
+            string? plain = null;
+            for (int attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                if (hasText && WindowsClipboardHelper.TryReadText(out string text))
+                if (!CanSendContent() || WindowsClipboardHelper.GetSequenceNumber() != sequence)
                 {
-                    if (text.Length == 0) return;
-                    payload = Encoding.UTF8.GetBytes(text);
+                    if (CanSendContent()) Check();
+                    return;
+                }
+
+                if (hasText && WindowsClipboardHelper.TryReadText(out string text))
+                    plain = text;
+
+                if (hasHtml && (!hasText || plain != null) &&
+                    WindowsClipboardHelper.TryReadHtml((int)maxBytes(), out string html))
+                {
+                    payload = JsonSerializer.SerializeToUtf8Bytes([plain ?? string.Empty, html],
+                        ClipboardWireJsonContext.Default.StringArray);
+                    if (payload.Length <= maxBytes()) break;
+                    if (plain == null) break;
+                }
+                else if (!hasHtml && plain != null)
+                {
                     break;
                 }
-                if (!hasText && WindowsClipboardHelper.TryReadDib(MaxRawImageBytes, out byte[] dib))
+                else if (type == AuxTransferType.ClipboardImage &&
+                    WindowsClipboardHelper.TryReadDib(MaxRawImageBytes, out byte[] dib))
                 {
                     payload = WindowsClipboardHelper.CompressDib(dib);
                     break;
                 }
+
                 if (attempt < MaxAttempts) await Task.Delay(60 * attempt).ConfigureAwait(false);
+            }
+
+            if ((payload == null || payload.Length > maxBytes()) && plain is { Length: > 0 })
+            {
+                type = AuxTransferType.ClipboardText;
+                payload = Encoding.UTF8.GetBytes(plain);
             }
 
             if (!CanSendContent()) return;
@@ -89,7 +124,7 @@ public sealed class WindowsClipboardSync(
             }
             if (payload == null)
             {
-                channel.LogClipboardFailure("could not read the selected format");
+                if (plain == null) channel.LogClipboardFailure("could not read the selected format");
                 return;
             }
             if (payload.Length > maxBytes())

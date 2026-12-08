@@ -108,7 +108,7 @@ public sealed partial class RemoteSessionWindow : Window
             }
 
             var s = App.Engine.SettingsService.Settings;
-            if (type == AuxTransferType.ClipboardText)
+            if (type is AuxTransferType.ClipboardText or AuxTransferType.ClipboardHtml)
             {
                 if (!_sharedClipboardEnabled) return AuxTransferRejectReason.Disabled;
                 long maxClip = (long)Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024 + 65536;
@@ -145,6 +145,10 @@ public sealed partial class RemoteSessionWindow : Window
         channel.WriteClipboardText = text =>
             !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
             WindowsClipboardHelper.TrySetText(text, clipboard.RecordRemoteWrite);
+
+        channel.WriteClipboardHtml = (plain, html) =>
+            !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
+            WindowsClipboardHelper.TrySetHtml(plain, html, clipboard.RecordRemoteWrite);
 
         channel.WriteClipboardImage = dibBytes =>
             !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
@@ -387,7 +391,7 @@ public sealed partial class RemoteSessionWindow : Window
         {
             if (_isClosed || _remoteSessionEnded) return;
 
-            if (p.TransferType is AuxTransferType.ClipboardText or AuxTransferType.ClipboardImage)
+            if (p.TransferType is AuxTransferType.ClipboardText or AuxTransferType.ClipboardImage or AuxTransferType.ClipboardHtml)
             {
                 if (p.State == AuxTransferState.Rejected && p.RejectReason == AuxTransferRejectReason.TooLarge)
                 {
