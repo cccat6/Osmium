@@ -183,6 +183,7 @@ class AuxTransferChannel {
   FileTransferDirection _fileDirection = FileTransferDirection.bidirectional;
   int _peerMaxFileBytes = 0;
   int _peerMaxClipBytes = 0;
+  int? _latestIncomingClipboard;
 
   bool get canSendClipboard =>
       _clipboardEnabled && (!_isHost || _peerClipboard);
@@ -217,14 +218,11 @@ class AuxTransferChannel {
   final Map<int, (int, int)> _finished = {};
   final Map<int, (int, int)> _finishedPortPackets = {};
 
-  final _clipboardImageCtrl = StreamController<Uint8List>.broadcast();
-  Stream<Uint8List> get clipboardImageStream => _clipboardImageCtrl.stream;
-  final _clipboardTextCtrl = StreamController<String>.broadcast();
+  Future<bool> Function(Object)? writeClipboard;
   final _filesReceivedCtrl = StreamController<List<String>>.broadcast();
   final _desktopWallpaperCtrl = StreamController<Uint8List>.broadcast();
   final _progressCtrl = StreamController<AuxTransferProgressEvent>.broadcast();
 
-  Stream<String> get clipboardTextStream => _clipboardTextCtrl.stream;
   Stream<List<String>> get filesReceivedStream => _filesReceivedCtrl.stream;
   Stream<Uint8List> get desktopWallpaperStream => _desktopWallpaperCtrl.stream;
   Stream<AuxTransferProgressEvent> get progressStream => _progressCtrl.stream;
@@ -270,9 +268,11 @@ class AuxTransferChannel {
     _incoming.removeWhere(
       (_, transfer) => !allowed(transfer.type, _canReceiveFile),
     );
-    _outgoing.removeWhere(
-      (_, transfer) => !allowed(transfer.type, canSendFile),
-    );
+    for (final transfer in _outgoing.values.toList()) {
+      if (!allowed(transfer.type, canSendFile)) {
+        _closeOutgoing(transfer, false);
+      }
+    }
   }
 
   void _sendFeatureConfig(int now, int interval) {
@@ -280,28 +280,38 @@ class AuxTransferChannel {
     _sendRaw(_featureConfig!);
   }
 
-  bool sendClipboardText(String text) {
-    if (_disposed || !canSendClipboard || text.isEmpty) return false;
-    final bytes = Uint8List.fromList(utf8.encode(text));
-    if (bytes.length > _maxClipBytes ||
-        (_isHost && bytes.length > _peerMaxClipBytes)) {
-      return false;
-    }
-    _startOutgoing(AuxTransferType.clipboardText, bytes, 1, 'clipboard.txt');
-    return true;
+  Future<bool> sendClipboardText(String text, bool Function() keepSending) {
+    if (text.isEmpty) return Future.value(false);
+    return _sendClipboard(AuxTransferType.clipboardText, utf8.encode(text), keepSending);
   }
 
-  bool sendClipboardBmp(Uint8List bmp) {
-    if (_disposed || !canSendClipboard) return false;
+  Future<bool> sendClipboardBmp(Uint8List bmp, bool Function() keepSending) {
     final bytes = encodeClipboardBmp(bmp);
-    if (bytes == null ||
-        bytes.length > _maxClipBytes ||
-        (_isHost && bytes.length > _peerMaxClipBytes)) {
-      return false;
-    }
-    _startOutgoing(AuxTransferType.clipboardImage, bytes, 1, 'Image');
-    return true;
+    return bytes == null
+        ? Future.value(false)
+        : _sendClipboard(AuxTransferType.clipboardImage, bytes, keepSending);
   }
+
+  Future<bool> _sendClipboard(AuxTransferType type, List<int> bytes, bool Function() keepSending) {
+    if (_disposed || !canSendClipboard || !_fitsClipboardLimit(bytes.length)) {
+      return Future.value(false);
+    }
+    for (final transfer in _outgoing.values.toList()) {
+      if (_isClipboard(transfer.type)) {
+        _closeOutgoing(transfer, false);
+        _sendCancel(transfer.id);
+      }
+    }
+    final completion = Completer<bool>();
+    _startOutgoing(type, Uint8List.fromList(bytes), 1, '', completion, keepSending);
+    return completion.future;
+  }
+
+  bool _fitsClipboardLimit(int length) =>
+      length <= _maxClipBytes && (!_isHost || length <= _peerMaxClipBytes);
+
+  static bool _isClipboard(AuxTransferType type) =>
+      type == AuxTransferType.clipboardText || type == AuxTransferType.clipboardImage;
 
   Future<void> sendFile(File file) => sendFiles([file.path]);
 
@@ -471,6 +481,7 @@ class AuxTransferChannel {
     int itemCount,
     String summary, [
     Completer<bool>? completion,
+    bool Function()? keepSending,
   ]) {
     final id = _nextId;
     _nextId += 2; // Odd IDs for client/controller
@@ -485,6 +496,7 @@ class AuxTransferChannel {
       summaryName: summary,
       totalChunks: totalChunks,
       completion: completion,
+      keepSending: keepSending,
     );
     _outgoing[id] = tr;
     _sendTransferStart(tr);
@@ -672,6 +684,10 @@ class AuxTransferChannel {
         workspace: workspace,
       ),
     );
+    if (_isClipboard(type) && (_latestIncomingClipboard == null ||
+        (id - _latestIncomingClipboard!).toSigned(32) > 0)) {
+      _latestIncomingClipboard = id;
+    }
     _sendStartAck(id, true, 0);
     if (totalChunks == 0) unawaited(_completeIncoming(inc));
   }
@@ -857,7 +873,8 @@ class AuxTransferChannel {
     }
 
     if (complete ||
-        (tr.type != AuxTransferType.portMapping &&
+        (!_isClipboard(tr.type) &&
+            tr.type != AuxTransferType.portMapping &&
             tr.type != AuxTransferType.workspaceControl &&
             tr.type != AuxTransferType.workspaceData &&
             tr.baseSeq >= tr.totalChunks)) {
@@ -935,17 +952,19 @@ class AuxTransferChannel {
       if (receive == null) return false;
       receive(bytes);
       return true;
-    } else if (inc.type == AuxTransferType.clipboardText) {
-      final text = utf8.decode(bytes, allowMalformed: true);
-      if (!_disposed && canSendClipboard && text.isNotEmpty) {
-        _clipboardTextCtrl.add(text);
-        return true;
+    } else if (_isClipboard(inc.type)) {
+      if (_disposed || !canSendClipboard || inc.id != _latestIncomingClipboard ||
+          bytes.length != inc.totalBytes) {
+        return false;
       }
-    } else if (inc.type == AuxTransferType.clipboardImage) {
-      final bmp = decodeClipboardBmp(bytes);
-      if (!_disposed && canSendClipboard && bmp != null) {
-        _clipboardImageCtrl.add(bmp);
-        return true;
+      final Object? value = inc.type == AuxTransferType.clipboardText
+          ? utf8.decode(bytes, allowMalformed: true)
+          : decodeClipboardBmp(bytes);
+      if (value == null) return false;
+      try {
+        return await writeClipboard?.call(value) ?? false;
+      } on Exception {
+        return false;
       }
     } else if (inc.type == AuxTransferType.desktopWallpaper) {
       if (bytes.isNotEmpty && bytes.length == inc.totalBytes) {
@@ -1337,8 +1356,7 @@ class AuxTransferChannel {
       _abortIncoming(id);
     }
     _finishedPortPackets.clear();
-    _clipboardTextCtrl.close();
-    _clipboardImageCtrl.close();
+    writeClipboard = null;
     _filesReceivedCtrl.close();
     _desktopWallpaperCtrl.close();
     _progressCtrl.close();

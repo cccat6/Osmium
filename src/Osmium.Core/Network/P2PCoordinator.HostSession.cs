@@ -952,8 +952,6 @@ public sealed partial class P2PCoordinator : IDisposable
                 _hostRemoteFileTransferDirection = (int)FileTransferDirection.Bidirectional;
                 _hostRemoteMaxFileTransferMb = 256;
                 _hostRemoteMaxClipboardMb = 16;
-                Volatile.Write(ref _lastHostWrittenClipboardSeq, -1);
-                _lastHostSyncedClipboardHash = null;
 
                 _ = Task.Run(() => WindowsClipboardHelper.CleanupOldStagingDirs(TimeSpan.FromHours(6)));
 
@@ -1059,6 +1057,13 @@ public sealed partial class P2PCoordinator : IDisposable
                     return AuxTransferRejectReason.Disabled;
                 };
 
+                var clipboard = new WindowsClipboardSync(auxChannel,
+                    isActive: () => !_hostViewOnlySession,
+                    canShare: () => _hostRemoteSharedClipboardEnabled,
+                    imagesEnabled: () => true,
+                    maxBytes: () => (long)Math.Clamp(_hostRemoteMaxClipboardMb, 1, 64) * 1024 * 1024);
+                Volatile.Write(ref _hostClipboardSync, clipboard);
+
                 auxChannel.RemoteFeatureConfigReceived += cfg =>
                 {
                     _hostRemoteSharedClipboardEnabled = cfg.SharedClipboardEnabled;
@@ -1070,24 +1075,16 @@ public sealed partial class P2PCoordinator : IDisposable
                     {
                         auxChannel.CancelAllFileTransfers();
                     }
-                    _ = Task.Run(() => auxChannel.PublishWindowsFileClipboard());
+                    clipboard.Check(refreshFiles: true);
                 };
 
-                auxChannel.ClipboardTextReceived += text =>
-                {
-                    if (_hostViewOnlySession) return;
-                    _lastHostSyncedClipboardHash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
-                    WindowsClipboardHelper.TrySetText(text,
-                        seq => Volatile.Write(ref _lastHostWrittenClipboardSeq, seq));
-                };
+                auxChannel.WriteClipboardText = text =>
+                    !_hostViewOnlySession &&
+                    WindowsClipboardHelper.TrySetText(text, clipboard.RecordRemoteWrite);
 
-                auxChannel.ClipboardImageReceived += dibBytes =>
-                {
-                    if (_hostViewOnlySession) return;
-                    _lastHostSyncedClipboardHash = SHA256.HashData(dibBytes);
-                    WindowsClipboardHelper.TrySetDib(dibBytes,
-                        seq => Volatile.Write(ref _lastHostWrittenClipboardSeq, seq));
-                };
+                auxChannel.WriteClipboardImage = dibBytes =>
+                    !_hostViewOnlySession &&
+                    WindowsClipboardHelper.TrySetDib(dibBytes, clipboard.RecordRemoteWrite);
 
                 auxChannel.AttachWindowsFileClipboard(
                     () => !_hostViewOnlySession && _hostRemoteFileTransferEnabled &&
@@ -1096,7 +1093,7 @@ public sealed partial class P2PCoordinator : IDisposable
                               FileTransferDirection.Bidirectional or FileTransferDirection.HostToControllerOnly
                         ? (long)Math.Clamp(_hostRemoteMaxFileTransferMb, 1, 4096) * 1024 * 1024
                         : 0,
-                    seq => Volatile.Write(ref _lastHostWrittenClipboardSeq, seq));
+                    clipboard.RecordRemoteWrite);
 
                 _hostStatsDelegate = (in OsmiumHostStats stats) =>
                 {
@@ -1515,7 +1512,7 @@ public sealed partial class P2PCoordinator : IDisposable
 
             if (auxCh != null)
             {
-                StartHostClipboardWatcher(auxCh);
+                StartHostClipboardWatcher();
                 SendHostDesktopWallpaper(auxCh);
             }
 
@@ -1658,7 +1655,7 @@ public sealed partial class P2PCoordinator : IDisposable
         });
     }
 
-    private void StartHostClipboardWatcher(AuxTransferChannel channel)
+    private void StartHostClipboardWatcher()
     {
         StopHostClipboardWatcher();
         var cts = new CancellationTokenSource();
@@ -1667,7 +1664,7 @@ public sealed partial class P2PCoordinator : IDisposable
 
         _ = Task.Run(async () =>
         {
-            uint? lastSeq = null;
+            var clipboard = Volatile.Read(ref _hostClipboardSync);
             while (!ct.IsCancellationRequested)
             {
                 try
@@ -1679,59 +1676,7 @@ public sealed partial class P2PCoordinator : IDisposable
                     break;
                 }
 
-                uint curSeq = WindowsClipboardHelper.GetSequenceNumber();
-                if (curSeq == lastSeq) continue;
-                lastSeq = curSeq;
-
-                long writtenSeq = Volatile.Read(ref _lastHostWrittenClipboardSeq);
-                if (writtenSeq >= 0 && curSeq == (uint)writtenSeq) continue;
-
-                if (_hostViewOnlySession) continue;
-
-                if (channel.PublishWindowsFileClipboard()) continue;
-
-                if (!_hostRemoteSharedClipboardEnabled) continue;
-
-                try
-                {
-                    await Task.Delay(40, ct);
-                }
-                catch (OperationCanceledException)
-                {
-                    break;
-                }
-
-                long maxClipBytes = (long)Math.Clamp(_hostRemoteMaxClipboardMb, 1, 64) * 1024 * 1024;
-
-                if (WindowsClipboardHelper.HasUnicodeText() &&
-                    WindowsClipboardHelper.TryReadText(out string text) &&
-                    text.Length > 0)
-                {
-                    byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(text));
-                    if (_lastHostSyncedClipboardHash != null &&
-                        hash.AsSpan().SequenceEqual(_lastHostSyncedClipboardHash))
-                    {
-                        continue;
-                    }
-
-                    _lastHostSyncedClipboardHash = hash;
-                    channel.SendClipboardText(text, maxClipBytes);
-                    continue;
-                }
-
-                if (WindowsClipboardHelper.HasDibImage() &&
-                    WindowsClipboardHelper.TryReadDib(64 * 1024 * 1024, out byte[] dibBytes))
-                {
-                    byte[] hash = SHA256.HashData(dibBytes);
-                    if (_lastHostSyncedClipboardHash != null &&
-                        hash.AsSpan().SequenceEqual(_lastHostSyncedClipboardHash))
-                    {
-                        continue;
-                    }
-
-                    _lastHostSyncedClipboardHash = hash;
-                    channel.SendClipboardImageDib(dibBytes, maxClipBytes);
-                }
+                clipboard?.Check();
             }
         }, ct);
     }
@@ -1894,6 +1839,7 @@ public sealed partial class P2PCoordinator : IDisposable
         try
         {
             StopHostClipboardWatcher();
+            Interlocked.Exchange(ref _hostClipboardSync, null)?.Stop();
             Interlocked.Exchange(ref _hostAuxChannel, null)?.Dispose();
 
             if (handle != IntPtr.Zero)

@@ -476,11 +476,13 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       guard manual || ((args["previousRevision"] as? Int).map {
         $0 != revision && remoteClipboardRevision != revision
       } ?? false) else { result(snapshot); return }
-      if args["includeFiles"] as? Bool == true,
+      let includeFiles = args["includeFiles"] as? Bool == true
+      let includeFormats = args["includeTextAndImage"] as? Bool == true
+      if includeFiles,
          let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
          !urls.isEmpty {
         snapshot["paths"] = urls.map(\.path)
-      } else if args["includeTextAndImage"] as? Bool == true {
+      } else if includeFormats {
         if let text = board.string(forType: .string), !text.isEmpty {
           if text.utf8.count <= 16 * 1024 * 1024 { snapshot["text"] = text }
         } else if let image = NSImage(pasteboard: board),
@@ -490,7 +492,13 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
           snapshot["bmp"] = FlutterStandardTypedData(bytes: bmp)
         }
       }
-      result(board.changeCount == revision ? snapshot : ["revision": revision])
+      let textTypes: [NSPasteboard.PasteboardType] = [.string, .png, .tiff]
+      if snapshot.count == 1 &&
+          ((includeFiles && board.availableType(from: [.fileURL]) != nil) ||
+           (includeFormats && board.availableType(from: textTypes) != nil)) {
+        snapshot["retry"] = true
+      }
+      result(board.changeCount == revision ? snapshot : ["revision": revision, "retry": true])
     case "writeSessionClipboard":
       let objects: [NSPasteboardWriting]
       switch args["value"] {
