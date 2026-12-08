@@ -422,7 +422,7 @@ class RemoteSessionController extends ChangeNotifier {
   StreamSubscription<String>? _relayBitrateSub;
   StreamSubscription<String>? _sessionEstablishedSub;
   SessionClipboard? _clipboard;
-  StreamSubscription<List<String>>? _auxFilesSub;
+  StreamSubscription<(List<String>, ClipboardVersion?, int?)>? _auxFilesSub;
   StreamSubscription<Uint8List>? _auxWallpaperSub;
   StreamSubscription<AuxTransferProgressEvent>? _auxProgressSub;
 
@@ -1522,7 +1522,7 @@ class RemoteSessionController extends ChangeNotifier {
       return written;
     };
     _publishAuxSettings();
-    _auxFilesSub = aux.filesReceivedStream.listen((paths) {
+    _auxFilesSub = aux.filesReceivedStream.listen((event) async {
       if (_viewOnly ||
           _cancelling ||
           !_settings.fileTransferEnabled ||
@@ -1530,7 +1530,9 @@ class RemoteSessionController extends ChangeNotifier {
               FileTransferDirection.controllerToHost) {
         return;
       }
-      unawaited(platformBridge.writeSessionClipboard(paths));
+      final (paths, version, revisionAtStart) = event;
+      await _clipboard?.writeIncoming(paths, version, fileRevisionAtStart: revisionAtStart);
+      if (!identical(_auxChannel, aux)) return;
       lastReceivedFile = paths.firstOrNull;
       _emitToast('已接收${paths.length}个文件');
     });

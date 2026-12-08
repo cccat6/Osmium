@@ -105,7 +105,7 @@ internal sealed class WindowsFileClipboard : IDisposable
         if (_channel.PeerUsesEagerFileClipboard && SelectionIsCurrent())
         {
             sent = await _channel.SendFileClipboardBatchAsync(batch, 0,
-                () => !_disposed && _outgoingLimit() > 0).ConfigureAwait(false);
+                () => !_disposed && _outgoingLimit() > 0, version).ConfigureAwait(false);
         }
         else
         {
@@ -317,7 +317,8 @@ internal sealed class WindowsFileClipboard : IDisposable
         }
     }
 
-    internal bool ReceiveFiles(IReadOnlyList<string> roots, uint request)
+    internal bool ReceiveFiles(IReadOnlyList<string> roots, uint request, ClipboardVersion? version = null,
+        uint? sequenceAtStart = null)
     {
         lock (_gate)
         {
@@ -325,7 +326,12 @@ internal sealed class WindowsFileClipboard : IDisposable
             if (request == 0)
             {
                 // Explicit file sends and older peers still deliver a normal file clipboard.
-                if (WindowsClipboardHelper.TrySetDropFiles(roots, _clipboardWritten))
+                if (WindowsClipboardHelper.TrySetDropFiles(roots, sequence =>
+                    {
+                        if (FileOfferWritten != null) FileOfferWritten(sequence, version, null);
+                        else _clipboardWritten(sequence);
+                    }, expectedSequence: version == null ? sequenceAtStart : null,
+                    shouldWrite: () => CanWriteFileOffer?.Invoke(version) != false))
                 {
                     ClearOffer();
                     SyncPasteHook();

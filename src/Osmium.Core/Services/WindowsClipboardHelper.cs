@@ -577,7 +577,7 @@ public static class WindowsClipboardHelper
     }
 
     public static bool TrySetDropFiles(IReadOnlyList<string> paths, Action<uint>? onBeforeClose = null,
-        uint? expectedSequence = null)
+        uint? expectedSequence = null, Func<bool>? shouldWrite = null)
     {
         if (paths == null || paths.Count == 0) return false;
 
@@ -612,7 +612,8 @@ public static class WindowsClipboardHelper
         try
         {
             if (expectedSequence.HasValue && PInvoke.GetClipboardSequenceNumber() != expectedSequence.Value) return false;
-            if (!BeginRemoteWrite() || !TryWriteFormatLocked(CfHDrop, drop)) return false;
+            if (shouldWrite?.Invoke() == false || !BeginRemoteWrite() || !TryWriteFormatLocked(CfHDrop, drop))
+                return false;
 
             if (CfPreferredDropEffect != 0)
             {

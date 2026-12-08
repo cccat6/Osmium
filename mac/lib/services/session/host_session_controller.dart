@@ -1110,9 +1110,9 @@ class HostSessionController extends ChangeNotifier {
         aux.writeClipboard = (value, version) async =>
             attempt.active && _settings().hostAllowClipboard &&
             (await attempt.clipboard?.writeIncoming(value, version) ?? false);
-        aux.filesReceivedStream.listen((paths) {
+        aux.filesReceivedStream.listen((event) async {
           if (attempt.active && _settings().hostAllowFileTransfer) {
-            unawaited(_platform.writeSessionClipboard(paths));
+            await attempt.clipboard?.writeIncoming(event.$1, event.$2, fileRevisionAtStart: event.$3);
           }
         });
         aux.progressStream.listen((progress) {

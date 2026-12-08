@@ -471,7 +471,7 @@ public sealed class AuxTransferChannel : IDisposable
     }
 
     internal Task<bool> SendFileClipboardBatchAsync(ClipboardFileBatch batch, uint request,
-        Func<bool> keepSending)
+        Func<bool> keepSending, ClipboardVersion? version = null)
     {
         if (_disposed || !keepSending())
         {
@@ -481,7 +481,8 @@ public sealed class AuxTransferChannel : IDisposable
 
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         StartOutgoingStreamTransfer(AuxTransferType.FileBatch, batch.Source, batch.Bytes,
-            batch.Items, batch.Summary, request, completion, keepSending, independentFile: true);
+            batch.Items, batch.Summary, request, completion, keepSending, independentFile: true,
+            clipboardVersion: PeerSupportsClipboardVersion ? version : null);
         return completion.Task;
     }
 
@@ -996,6 +997,7 @@ public sealed class AuxTransferChannel : IDisposable
             : 0;
         bool directUpload = type == AuxTransferType.FileBatch && clipboardRequestId == 0 &&
                             data.Length >= requestOffset + 5 && (data[requestOffset + 4] & 1) != 0;
+        int versionOffset = requestOffset + (type == AuxTransferType.FileBatch ? FileStartMetadataSize : 0);
         uint workspaceGrant = type == AuxTransferType.FileWorkspaceData && data.Length == requestOffset + 4
             ? BinaryPrimitives.ReadUInt32LittleEndian(data[requestOffset..]) : 0;
 
@@ -1082,10 +1084,13 @@ public sealed class AuxTransferChannel : IDisposable
                 clipboardRequestId != 0)
             {
                 ClipboardRequestId = clipboardRequestId,
+                ClipboardSequenceAtStart = OperatingSystem.IsWindows() && type == AuxTransferType.FileBatch
+                    ? WindowsClipboardHelper.GetSequenceNumber() : null,
                 IsFileRelay = fileRelay,
                 WorkspaceSink = workspaceSink,
-                ClipboardVersion = IsClipboardContent(type) && data.Length == requestOffset + ClipboardVersion.WireSize
-                    ? ValidateClipboardVersion(ClipboardVersion.Read(data[requestOffset..])) : null
+                ClipboardVersion = (IsClipboardContent(type) || type == AuxTransferType.FileBatch) &&
+                    data.Length == versionOffset + ClipboardVersion.WireSize
+                    ? ValidateClipboardVersion(ClipboardVersion.Read(data[versionOffset..])) : null
             };
             if ((IsClipboardContent(type) || clipboardRequestId != 0) && !incoming.ReserveClipboard(ClipboardCacheLimit?.Invoke() ??
                     (long)OsmiumSettings.DefaultClipboardCacheMb * 1024 * 1024))
@@ -1562,7 +1567,8 @@ public sealed class AuxTransferChannel : IDisposable
                 }
                 else if (inc.TransferType == AuxTransferType.FileBatch && stagedRoots != null)
                 {
-                    bool pasteReplayed = _fileClipboard?.ReceiveFiles(stagedRoots, inc.ClipboardRequestId) == true;
+                    bool pasteReplayed = _fileClipboard?.ReceiveFiles(stagedRoots, inc.ClipboardRequestId,
+                        inc.ClipboardVersion, inc.ClipboardSequenceAtStart) == true;
                     FilesReceived?.Invoke(stagedRoots, inc.ItemCount, inc.TotalBytes);
                     RaiseProgress(new AuxTransferProgress(
                         IsOutgoing: false,
@@ -1806,13 +1812,16 @@ public sealed class AuxTransferChannel : IDisposable
         SafeSendRaw(buf, buf.Length);
     }
 
+    private const int FileStartMetadataSize = sizeof(uint) + sizeof(byte);
+
     private void TransmitTransferStartPacket(OutgoingTransfer tr)
     {
         if (tr.KeepSending?.Invoke() == false) return;
         byte[] summaryBytes = Encoding.UTF8.GetBytes(tr.SummaryName);
         int requestOffset = 24 + summaryBytes.Length;
-        int extra = tr.ClipboardVersion != null ? ClipboardVersion.WireSize :
-            tr.DirectUpload ? 5 : tr.ClipboardRequestId != 0 || tr.WorkspaceGrant != 0 ? 4 : 0;
+        int versionOffset = tr.TransferType == AuxTransferType.FileBatch ? FileStartMetadataSize : 0;
+        int extra = tr.ClipboardVersion != null ? versionOffset + ClipboardVersion.WireSize :
+            tr.DirectUpload ? FileStartMetadataSize : tr.ClipboardRequestId != 0 || tr.WorkspaceGrant != 0 ? 4 : 0;
         byte[] buf = new byte[requestOffset + extra];
         buf[0] = KindTransferStart;
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(1, 4), tr.TransferId);
@@ -1833,7 +1842,7 @@ public sealed class AuxTransferChannel : IDisposable
         if (tr.WorkspaceGrant != 0)
             BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(requestOffset), tr.WorkspaceGrant);
 
-        tr.ClipboardVersion?.Write(buf.AsSpan(requestOffset));
+        tr.ClipboardVersion?.Write(buf.AsSpan(requestOffset + versionOffset));
         SafeSendRaw(buf, buf.Length);
     }
 
@@ -2363,6 +2372,7 @@ public sealed class AuxTransferChannel : IDisposable
     {
         public ClipboardVersion? ClipboardVersion { get; init; }
         public uint ClipboardRequestId { get; init; }
+        public uint? ClipboardSequenceAtStart { get; init; }
         public bool IsFileRelay { get; init; }
         public WorkspaceFileSink? WorkspaceSink { get; init; }
 

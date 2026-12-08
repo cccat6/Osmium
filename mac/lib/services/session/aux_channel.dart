@@ -164,6 +164,7 @@ class _IncomingTransfer {
     required this.summaryName,
     this.workspace,
     this.clipboardVersion,
+    this.fileClipboardRevision,
   }) : lastActivityMs = DateTime.now().millisecondsSinceEpoch;
 
   final int id;
@@ -174,6 +175,7 @@ class _IncomingTransfer {
   final String summaryName;
   final AuxWorkspaceFile? workspace;
   final ClipboardVersion? clipboardVersion;
+  final Future<int?>? fileClipboardRevision;
   bool writing = false;
 
   int baseSeq = 0;
@@ -304,11 +306,13 @@ class AuxTransferChannel {
   final Map<int, (int, int)> _finishedPortPackets = {};
 
   Future<bool> Function(Object, ClipboardVersion?)? writeClipboard;
-  final _filesReceivedCtrl = StreamController<List<String>>.broadcast();
+  Future<int?> Function()? readClipboardRevision;
+  final _filesReceivedCtrl = StreamController<(List<String>, ClipboardVersion?, int?)>.broadcast();
   final _desktopWallpaperCtrl = StreamController<Uint8List>.broadcast();
   final _progressCtrl = StreamController<AuxTransferProgressEvent>.broadcast();
 
-  Stream<List<String>> get filesReceivedStream => _filesReceivedCtrl.stream;
+  Stream<(List<String>, ClipboardVersion?, int?)> get filesReceivedStream => _filesReceivedCtrl.stream;
+  bool get canReceiveFile => _canReceiveFile;
   Stream<Uint8List> get desktopWallpaperStream => _desktopWallpaperCtrl.stream;
   Stream<AuxTransferProgressEvent> get progressStream => _progressCtrl.stream;
 
@@ -444,10 +448,10 @@ class AuxTransferChannel {
     await _sendFiles(paths);
   }
 
-  Future<bool> sendClipboardFiles(List<String> paths, bool Function() keepSending, int? revision) async {
+  Future<bool> sendClipboardFiles(List<String> paths, bool Function() keepSending, ClipboardVersion version) async {
     final completion = Completer<bool>();
     try {
-      if (!await _sendFiles(paths, completion: completion, keepSending: keepSending, revision: revision)) {
+      if (!await _sendFiles(paths, completion: completion, keepSending: keepSending, version: version)) {
         return false;
       }
       return await completion.future;
@@ -465,7 +469,7 @@ class AuxTransferChannel {
     List<String> paths, {
     Completer<bool>? completion,
     bool Function()? keepSending,
-    int? revision,
+    ClipboardVersion? version,
   }) async {
     bool allowed() => !_disposed && canSendFile && keepSending?.call() != false;
     if (!allowed() || paths.isEmpty) return false;
@@ -524,7 +528,8 @@ class AuxTransferChannel {
     );
     final header = ByteData(4)..setUint32(0, manifest.length, Endian.little);
     if (4 + manifest.length + total > limit()) rejectSize();
-    if (completion != null && revision != null) {
+    if (version != null) {
+      final revision = version.revision;
       final size = 4 + manifest.length + total;
       var batch = _retainedClipboardFiles;
       if (batch?.revision != revision || batch?.failed == true) {
@@ -549,7 +554,8 @@ class AuxTransferChannel {
       batch.references++;
       _startOutgoing(
         AuxTransferType.fileBatch, batch.bytes, roots.length, roots.first,
-        completion, () => !_disposed && canSendFile, null, batch,
+        completion, () => !_disposed && canSendFile,
+        _peerClipboardVersion ? version : null, batch,
       );
       return true;
     }
@@ -918,7 +924,10 @@ class AuxTransferChannel {
         itemCount: itemCount,
         summaryName: summary,
         workspace: workspace,
-        clipboardVersion: _isClipboard(type) ? _readClipboardVersion(bd, 24 + summaryLen) : null,
+        clipboardVersion: _isClipboard(type) || type == AuxTransferType.fileBatch
+            ? _readClipboardVersion(bd, 24 + summaryLen + (type == AuxTransferType.fileBatch ? _fileStartMetadataSize : 0))
+            : null,
+        fileClipboardRevision: type == AuxTransferType.fileBatch ? readClipboardRevision?.call() : null,
       ),
     );
     if (_isClipboard(type) && (_latestIncomingClipboard == null ||
@@ -1279,11 +1288,12 @@ class AuxTransferChannel {
             await batchDir.delete(recursive: true);
             rethrow;
           }
+          final revisionAtStart = await inc.fileClipboardRevision;
           if (!_stillReceiving(inc)) {
             await batchDir.delete(recursive: true);
             return false;
           }
-          _filesReceivedCtrl.add(savedPaths.toList());
+          _filesReceivedCtrl.add((savedPaths.toList(), inc.clipboardVersion, revisionAtStart));
           _progressCtrl.add(
             AuxTransferProgressEvent(
               isOutgoing: false,
@@ -1496,10 +1506,13 @@ class AuxTransferChannel {
     return sent == 32 && tr.nextSendSeq < end;
   }
 
+  static const _fileStartMetadataSize = 5; // Paste request ID and transfer flags.
+
   void _sendTransferStart(_OutgoingTransfer tr) {
     final nameBytes = utf8.encode(tr.summaryName);
     final version = tr.clipboardVersion;
-    final extra = version != null ? ClipboardVersion.wireSize : tr.grant == 0 ? 0 : 4;
+    final filePrefix = tr.type == AuxTransferType.fileBatch ? _fileStartMetadataSize : 0;
+    final extra = version != null ? filePrefix + ClipboardVersion.wireSize : tr.grant == 0 ? 0 : 4;
     final buf = Uint8List(24 + nameBytes.length + extra);
     final bd = ByteData.sublistView(buf);
     bd.setUint8(0, _kindTransferStart);
@@ -1512,7 +1525,7 @@ class AuxTransferChannel {
     buf.setAll(24, nameBytes);
     if (tr.grant != 0)
       bd.setUint32(24 + nameBytes.length, tr.grant, Endian.little);
-    version?.write(bd, 24 + nameBytes.length);
+    version?.write(bd, 24 + nameBytes.length + filePrefix);
     _sendRaw(buf);
   }
 

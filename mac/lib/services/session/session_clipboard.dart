@@ -18,6 +18,11 @@ class SessionClipboard {
     _channel.clipboardCopyRequested = (request) {
       _copyIntent = (request, _revision, _clock.elapsedMilliseconds + 2000, null);
     };
+    _channel.readClipboardRevision = () async {
+      final snapshot = await _platform.readSessionClipboard(includeTextAndImage: false);
+      if (snapshot != null) _observe(snapshot);
+      return snapshot?['revision'] as int?;
+    };
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _poll());
   }
 
@@ -59,23 +64,26 @@ class SessionClipboard {
     _forgetExchange();
   }
 
-  Future<bool> writeIncoming(Object value, ClipboardVersion? version) {
+  Future<bool> writeIncoming(Object value, ClipboardVersion? version, {int? fileRevisionAtStart}) {
     final done = _writeQueue.then((_) async {
-      if (_timer == null || !_channel.canSendClipboard) return false;
+      final file = value is List<String>;
+      if (_timer == null || !(file ? _channel.canReceiveFile : _channel.canSendClipboard)) return false;
       final before = await _platform.readSessionClipboard(includeTextAndImage: false);
-      if (before != null) _observe(before);
+      final revision = before?['revision'] as int?;
+      if (before == null || revision == null) return false;
+      _observe(before);
+      if (file && version == null && fileRevisionAtStart != revision) return true;
       final current = _publishedVersion;
       if (version != null && current != null && !version.winsOver(current)) return true;
       if (_timer == null) return false;
-      final written = await _platform.writeSessionClipboard(value,
-          expectedRevision: before?['revision'] as int?);
+      final written = await _platform.writeSessionClipboard(value, expectedRevision: revision);
       if (written == null) return false;
       _publishedRevision = written;
       AuxTransferChannel.retireClipboardFiles(written);
       _publishedVersion = version;
       _forgetExchange();
       final peer = _peerDevice;
-      if (version != null && version.request > 0 && peer != null) {
+      if (!file && version != null && version.request > 0 && peer != null) {
         _exchange = (value: value, version: version.withRequest(0), source: this);
         _keepExchange();
       }
@@ -147,7 +155,7 @@ class SessionClipboard {
       }
       final paths = (snapshot['paths'] as List?)?.whereType<String>().toList();
       if (paths != null && paths.isNotEmpty && _channel.canSendFile) {
-        unawaited(_sendFiles(paths, generation));
+        unawaited(_sendFiles(paths, generation, _version(revision)));
       } else {
         unawaited(_sendContent(snapshot, generation, _version(revision)));
       }
@@ -182,11 +190,11 @@ class SessionClipboard {
     return false;
   }
 
-  Future<void> _sendFiles(List<String> paths, int generation) async {
+  Future<void> _sendFiles(List<String> paths, int generation, ClipboardVersion version) async {
     bool isCurrent() => _active && generation == _generation && _channel.canSendFile;
     for (var attempt = 1; attempt <= _maxAttempts && isCurrent(); attempt++) {
       try {
-        if (await _channel.sendClipboardFiles(paths, isCurrent, _revision)) return;
+        if (await _channel.sendClipboardFiles(paths, isCurrent, version)) return;
       } on ClipboardFileLimitExceeded {
         return;
       } on FileSystemException {
