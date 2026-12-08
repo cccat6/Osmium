@@ -1278,11 +1278,15 @@ namespace osmium::mobile
         const uint16_t effectivePeerAlt =
             (peerSrflxPort != 0 && peerSrflxPort != effectivePeerBase) ? peerSrflxPort : 0;
         const natpunch::PunchBudgetProfile budgetProfile = natpunch::GetEffectivePunchProfile(tStart);
-        const natpunch::PunchPlan plan =
-            !m_BackgroundProbe && peerPublicIp != 0
-                ? natpunch::PlanPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
-                                      effectivePeerAlt, budgetProfile, peerPortPreserving)
-                : natpunch::PunchPlan{};
+        natpunch::PunchPlan plan;
+        if (peerPublicIp != 0)
+        {
+            plan = m_BackgroundProbe
+                ? natpunch::PlanBackgroundPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
+                                                effectivePeerAlt)
+                : natpunch::PlanPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
+                                      effectivePeerAlt, budgetProfile, peerPortPreserving);
+        }
         const int sweepBudget = natpunch::SweepPortsForAttempt(plan, attempt);
         if (!plan.IsDefault())
         {
@@ -1301,8 +1305,9 @@ namespace osmium::mobile
                     }
                     else
                     {
-                        const bool prioritizeObservedRange =
-                            plan.mode == natpunch::PunchMode::SymToSymHard && peerNat == natpunch::NatKind::SymHard;
+                        const bool prioritizeObservedRange = peerNat == natpunch::NatKind::SymHard &&
+                            (plan.mode == natpunch::PunchMode::SymToSymHard ||
+                             (m_BackgroundProbe && plan.mode == natpunch::PunchMode::SymToCone_ConeSide));
                         m_PortSweep = std::make_unique<natpunch::PortSweep>(
                             h1, h2, std::vector<uint16_t>{}, prioritizeObservedRange);
                     }
@@ -2777,17 +2782,21 @@ namespace osmium::mobile
                 sched_yield();
                 sent = ::send(activeSock, wirePtr, wireLen, 0);
             }
-            return sent == static_cast<ssize_t>(wireLen);
+            if (sent != static_cast<ssize_t>(wireLen)) return false;
         }
-
-        sockaddr_storage peer{};
-        socklen_t peerLen = 0;
+        else
         {
-            std::lock_guard<std::mutex> pl(m_PeerAddrMutex);
-            peer = m_PeerAddr;
-            peerLen = m_PeerAddrLen;
+            sockaddr_storage peer{};
+            socklen_t peerLen = 0;
+            {
+                std::lock_guard<std::mutex> pl(m_PeerAddrMutex);
+                peer = m_PeerAddr;
+                peerLen = m_PeerAddrLen;
+            }
+            if (!RawSendTo(activeSock, peer, peerLen, wirePtr, wireLen)) return false;
         }
-        return RawSendTo(activeSock, peer, peerLen, wirePtr, wireLen);
+        m_LastDirectTxMs.store(NowMillis(), std::memory_order_relaxed);
+        return true;
     }
 
     void MobileTransport::OpenPathForMigrationIfSilent(int sock, uint64_t nowMs)
@@ -2800,10 +2809,10 @@ namespace osmium::mobile
 
         // A connected UDP socket pins the source address of the network it connected on and drops
         // datagrams from any other source; AF_UNSPEC dissolves both.
-        m_UdpConnected.store(false, std::memory_order_release);
         sockaddr unspec{};
         unspec.sa_family = AF_UNSPEC;
-        ::connect(sock, &unspec, sizeof(unspec));
+        if (::connect(sock, &unspec, sizeof(unspec)) != 0) return;
+        m_UdpConnected.store(false, std::memory_order_release);
         LOGW("Peer silent for %llums; direct path open for migration",
              static_cast<unsigned long long>(nowMs - lastMs));
     }
@@ -3393,8 +3402,18 @@ namespace osmium::mobile
         }
         if (m_RelayMode.load(std::memory_order_acquire) || (changed != 0 && now < changed + 1500))
             m_DirectHealth.badSince = 0;
-        if ((GetPeerCaps() & proto::kPeerCapAdaptiveRoute) == 0 ||
-            (promotedAt == 0 && !m_RelayMode.load(std::memory_order_acquire))) return;
+        if ((GetPeerCaps() & proto::kPeerCapAdaptiveRoute) == 0) return;
+        if (!m_RelayMode.load(std::memory_order_acquire))
+        {
+            if (m_EncryptionEnabled.load(std::memory_order_acquire) &&
+                relaypath::IdleDirectKeepaliveDue(now, m_LastDirectTxMs.load(std::memory_order_relaxed),
+                                                  m_LastDirectKeepaliveAttemptMs))
+            {
+                m_LastDirectKeepaliveAttemptMs = now;
+                SendUpgradeControl(proto::P2pUpgradeOp::RelayKeepalive, 0, m_SessionToken, "");
+            }
+            if (promotedAt == 0) return;
+        }
 
         if (now - m_LastStandbyTxMs >= relaypath::kStandbyKeepaliveMs)
         {

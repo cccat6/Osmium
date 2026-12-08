@@ -2028,6 +2028,7 @@ class _HostRelay {
       offer,
       cancelled,
       lost,
+      commit,
     ) {
       final audio = offer.channel == 'audio';
       final ticket = audio ? offer.audioRelayToken : offer.relayToken;
@@ -2046,8 +2047,9 @@ class _HostRelay {
         connectionLost: lost,
         allocation: offer,
         ticket: ticket,
+        commit: commit,
       );
-    }, _closeSocket);
+    }, (defer) => _closeSocket(defer: defer));
     return connection.start(initial);
   }
 
@@ -2058,6 +2060,7 @@ class _HostRelay {
     bool Function()? cancelled,
     void Function(String reason)? connectionLost,
     RelayFallbackEvent? allocation,
+    CommitRelay? commit,
     String ticket = '',
   }) async {
     bool closed() => !attempt.active || _closed || cancelled?.call() == true;
@@ -2075,12 +2078,7 @@ class _HostRelay {
         return false;
       }
       opened = ws;
-      _ws = ws;
-      final inbound = await authenticateRelayNode(_signaling, ws, allocation);
-      if (closed() || !identical(_ws, ws)) {
-        await ws.close();
-        return false;
-      }
+      if (commit == null) _ws = ws;
       bool bindNative() {
         if (!_bound &&
             !engine.enableRelay(transport: transport, sessionToken16: token)) {
@@ -2090,9 +2088,24 @@ class _HostRelay {
         return true;
       }
 
+      final inbound = await openRelayInbound(
+        _signaling, ws, allocation,
+        commit: commit == null ? null : () => commit(
+          () => !closed() && ws.readyState == WebSocket.open && bindNative(),
+        ),
+      );
+      if (inbound == null || closed() ||
+          (commit == null && !identical(_ws, ws))) {
+        await ws.close();
+        return false;
+      }
+      _ws = ws;
+
       final ready = Completer<bool>();
-      var mediaAllowed = allocation == null;
-      var flow = false, sent = 0, acked = 0, received = 0;
+      if (commit != null) ready.complete(true);
+      var mediaAllowed = allocation == null || commit != null;
+      var flow = inbound.flowControl ?? false;
+      var sent = 0, acked = 0, received = 0;
       final rxClock = Stopwatch()..start();
       var lastRxMs = rxClock.elapsedMilliseconds;
       void ended(String reason) {
@@ -2103,7 +2116,7 @@ class _HostRelay {
         }
       }
 
-      inbound.listen(
+      inbound.stream.listen(
         (dynamic raw) {
           if (closed() || !identical(_ws, ws)) return;
           lastRxMs = rxClock.elapsedMilliseconds;
@@ -2209,10 +2222,10 @@ class _HostRelay {
     _closeSocket();
   }
 
-  void _closeSocket() {
+  void _closeSocket({bool defer = false}) {
     _pump?.cancel();
     _silenceTimer?.cancel();
-    unawaited(_ws?.close());
+    closeRelaySocket(_ws, defer);
     _ws = null;
   }
 }

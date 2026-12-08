@@ -244,6 +244,8 @@ namespace osmium::mobile
         std::atomic<bool> m_RelayMode{false};
         std::atomic<uint64_t> m_DirectPromotedAt{0};
         uint64_t m_LastStandbyTxMs = 0;
+        std::atomic<uint64_t> m_LastDirectTxMs{0};
+        uint64_t m_LastDirectKeepaliveAttemptMs = 0;
         std::atomic<uint64_t> m_LastStandbyRxMs{0};
         relaypath::DirectHealth m_DirectHealth;
         relaypath::MediaPathHealth m_MediaPathHealth;

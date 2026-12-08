@@ -1576,11 +1576,15 @@ namespace osmium
         const uint16_t effectivePeerAlt =
             (peerSrflxPort != 0 && peerSrflxPort != effectivePeerBase) ? peerSrflxPort : 0;
         const natpunch::PunchBudgetProfile budgetProfile = natpunch::GetEffectivePunchProfile(tStart);
-        const natpunch::PunchPlan plan =
-            !m_BackgroundProbe && peerPublicIp != 0
-                ? natpunch::PlanPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
-                                      effectivePeerAlt, budgetProfile, peerPortPreserving)
-                : natpunch::PunchPlan{};
+        natpunch::PunchPlan plan;
+        if (peerPublicIp != 0)
+        {
+            plan = m_BackgroundProbe
+                ? natpunch::PlanBackgroundPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
+                                                effectivePeerAlt)
+                : natpunch::PlanPunch(m_LocalNat, peerNat, peerNatDelta, effectivePeerBase,
+                                      effectivePeerAlt, budgetProfile, peerPortPreserving);
+        }
         const int sweepBudget = natpunch::SweepPortsForAttempt(plan, attempt);
         if (!plan.IsDefault())
         {
@@ -1601,8 +1605,9 @@ namespace osmium
                     }
                     else
                     {
-                        const bool prioritizeObservedRange =
-                            plan.mode == natpunch::PunchMode::SymToSymHard && peerNat == natpunch::NatKind::SymHard;
+                        const bool prioritizeObservedRange = peerNat == natpunch::NatKind::SymHard &&
+                            (plan.mode == natpunch::PunchMode::SymToSymHard ||
+                             (m_BackgroundProbe && plan.mode == natpunch::PunchMode::SymToCone_ConeSide));
                         m_PortSweep = std::make_unique<natpunch::PortSweep>(
                             h1, h2, std::vector<uint16_t>{}, prioritizeObservedRange);
                     }
@@ -3500,6 +3505,7 @@ namespace osmium
         }
         m_UdpTxDatagrams.fetch_add(1, std::memory_order_relaxed);
         m_UdpTxBytes.fetch_add(wireLen, std::memory_order_relaxed);
+        m_LastDirectTxMs.store(NowMillis(), std::memory_order_relaxed);
         return true;
     }
 
@@ -3513,7 +3519,6 @@ namespace osmium
         if (lastMs == 0 || nowMs < lastMs || nowMs - lastMs < kMigrationSilenceMs) return;
 
 
-        m_UdpConnected.store(false, std::memory_order_release);
         sockaddr_storage none{};
         int noneLen = 0;
         {
@@ -3521,7 +3526,8 @@ namespace osmium
             none.ss_family = m_PeerDirectAddr.ss_family;
             noneLen = m_PeerDirectAddrLen;
         }
-        connect(sock, reinterpret_cast<const sockaddr*>(&none), noneLen);
+        if (connect(sock, reinterpret_cast<const sockaddr*>(&none), noneLen) != 0) return;
+        m_UdpConnected.store(false, std::memory_order_release);
         OSM_LOG_WARN("OsmiumTransport peer silent for %llums; direct path open for migration", nowMs - lastMs);
     }
 
@@ -4177,8 +4183,19 @@ namespace osmium
         }
         if (m_RelayMode.load(std::memory_order_acquire) || (changed != 0 && now < changed + 1500))
             m_DirectHealth.badSince = 0;
-        if ((GetPeerCaps() & proto::kPeerCapAdaptiveRoute) == 0 ||
-            (promotedAt == 0 && !m_RelayMode.load(std::memory_order_acquire))) return;
+        if ((GetPeerCaps() & proto::kPeerCapAdaptiveRoute) == 0) return;
+        if (!m_RelayMode.load(std::memory_order_acquire))
+        {
+            // The direct receive path consumes this encrypted control frame internally.
+            if (m_EncryptionEnabled.load(std::memory_order_acquire) &&
+                relaypath::IdleDirectKeepaliveDue(now, m_LastDirectTxMs.load(std::memory_order_relaxed),
+                                                  m_LastDirectKeepaliveAttemptMs))
+            {
+                m_LastDirectKeepaliveAttemptMs = now;
+                SendUpgradeControl(proto::P2pUpgradeOp::RelayKeepalive, 0, m_SessionToken, "");
+            }
+            if (promotedAt == 0) return;
+        }
 
         if (now - m_LastStandbyTxMs >= relaypath::kStandbyKeepaliveMs)
         {

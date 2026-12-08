@@ -1335,7 +1335,7 @@ class RemoteSessionController extends ChangeNotifier {
     _videoCommunityRelay?.close();
     final connection = _videoCommunityRelay = CommunityRelayConnection(
       signaling,
-      (offer, cancelled, lost) => _connectCloudRelay(
+      (offer, cancelled, lost, commit) => _connectCloudRelay(
         sessionId: route.sessionId,
         relayPath: offer.relayPath,
         relayToken: offer.relayToken,
@@ -1343,9 +1343,10 @@ class RemoteSessionController extends ChangeNotifier {
         aborted: () => aborted() || cancelled(),
         connectionLost: lost,
         allocation: offer,
+        commit: commit,
         requirePeerReady: liveSwitch,
       ),
-      () {
+      (defer) {
         _relayPumpTimer?.cancel();
         _relayPumpTimer = null;
         _relaySilenceTimer?.cancel();
@@ -1353,7 +1354,7 @@ class RemoteSessionController extends ChangeNotifier {
         _videoRelayLocation = '';
         final socket = _relayWs;
         _relayWs = null;
-        unawaited(socket?.close());
+        closeRelaySocket(socket, defer);
       },
     );
     final connected = await connection.start(route);
@@ -1485,6 +1486,7 @@ class RemoteSessionController extends ChangeNotifier {
     required bool Function() aborted,
     void Function(String reason)? connectionLost,
     RelayFallbackEvent? allocation,
+    CommitRelay? commit,
     bool requirePeerReady = false,
   }) async {
     Uri? relayUri;
@@ -1508,15 +1510,11 @@ class RemoteSessionController extends ChangeNotifier {
       opened = ws;
       final transport = _transportHandle!;
       final transportAddr = transport.address;
-      _relayWs = ws;
-      final inbound = await authenticateRelayNode(signaling, ws, allocation);
-      if (aborted() || !identical(_relayWs, ws)) {
-        await ws.close();
-        return false;
-      }
+      if (commit == null) _relayWs = ws;
 
       bool bindNative() {
-        if ((!_relayBound.contains(transportAddr) || (requirePeerReady && !_isVideoOnRelay)) &&
+        if ((!_relayBound.contains(transportAddr) ||
+                (commit == null && requirePeerReady && !_isVideoOnRelay)) &&
             !engine.enableRelay(
               transport: transport,
               sessionToken16: sessionToken,
@@ -1529,8 +1527,22 @@ class RemoteSessionController extends ChangeNotifier {
         return true;
       }
 
+      final inbound = await openRelayInbound(
+        signaling, ws, allocation,
+        commit: commit == null ? null : () => commit(
+          () => !aborted() && ws.readyState == WebSocket.open && bindNative(),
+        ),
+      );
+      if (inbound == null || aborted() ||
+          (commit == null && !identical(_relayWs, ws))) {
+        await ws.close();
+        return false;
+      }
+      _relayWs = ws;
+
       final peerReady = Completer<bool>();
-      var mediaAllowed = allocation == null;
+      if (commit != null) peerReady.complete(true);
+      var mediaAllowed = allocation == null || commit != null;
       void ended(String reason) {
         if (!peerReady.isCompleted) {
           peerReady.complete(false);
@@ -1539,7 +1551,7 @@ class RemoteSessionController extends ChangeNotifier {
         }
       }
 
-      var flowControl = false;
+      var flowControl = inbound.flowControl ?? false;
       var receivedBytes = 0;
       var lastAckBytes = 0;
       var lastAckMs = 0;
@@ -1550,7 +1562,7 @@ class RemoteSessionController extends ChangeNotifier {
       // readiness instead of dropping it, otherwise the route only ever fails
       // on the 12 s peer-ready timeout.
       var mediaStarted = false;
-      inbound.listen(
+      inbound.stream.listen(
         (dynamic data) {
           if (aborted() || !identical(_relayWs, ws)) return;
           lastRxMs = ackClock.elapsedMilliseconds;
