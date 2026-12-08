@@ -375,8 +375,6 @@ public sealed partial class RemoteSessionWindow : Window
         TitleNetworkPanel.SizeChanged += (_, args) =>
             TitleNetworkClip.Rect = new Rect(0, 0, args.NewSize.Width, args.NewSize.Height);
         RootSessionGrid.Loaded += RootSessionGrid_Loaded;
-        RootSessionGrid.GotFocus += (_, _) => UpdateKeyboardForwarding();
-        RootSessionGrid.LostFocus += (_, _) => DispatcherQueue.TryEnqueue(UpdateKeyboardForwarding);
         RootSessionGrid.PreviewKeyDown += RootSessionGrid_PreviewKeyDown;
         RootSessionGrid.PreviewKeyUp += RootSessionGrid_PreviewKeyUp;
         RootSessionGrid.ActualThemeChanged += (_, _) =>
@@ -424,7 +422,7 @@ public sealed partial class RemoteSessionWindow : Window
             {
                 _isWindowFocused = false;
                 ReleaseCursorCapture(manualPause: false);
-                SetLowLevelKeyboardHook(false);
+                SetSessionKeyboardInput(false);
             }
 
             bool placementChanged = a.DidSizeChange || a.DidPresenterChange;

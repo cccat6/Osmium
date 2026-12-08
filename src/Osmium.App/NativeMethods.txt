@@ -39,9 +39,7 @@ GetDIBits
 GetDisplayConfigBufferSizes
 GetDpiForWindow
 GetForegroundWindow
-GetMessageW
 GetIconInfo
-GetMessageTime
 GetModuleHandleW
 GetObjectW
 GetOpenFileNameW

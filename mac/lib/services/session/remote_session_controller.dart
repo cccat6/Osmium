@@ -422,8 +422,6 @@ class RemoteSessionController extends ChangeNotifier {
   StreamSubscription<String>? _relayBitrateSub;
   StreamSubscription<String>? _sessionEstablishedSub;
   SessionClipboard? _clipboard;
-  StreamSubscription<String>? _auxClipSub;
-  StreamSubscription<Uint8List>? _auxImageSub;
   StreamSubscription<List<String>>? _auxFilesSub;
   StreamSubscription<Uint8List>? _auxWallpaperSub;
   StreamSubscription<AuxTransferProgressEvent>? _auxProgressSub;
@@ -1498,18 +1496,15 @@ class RemoteSessionController extends ChangeNotifier {
       canWatch: () => isSessionFocused?.call() == true,
     );
 
-    Future<void> receiveClipboard(Object value) async {
-      if (!_viewOnly &&
-          !_cancelling &&
-          _settings.sharedClipboardEnabled &&
-          await platformBridge.writeSessionClipboard(value) &&
-          identical(_auxChannel, aux)) {
+    aux.writeClipboard = (value) async {
+      if (_viewOnly || _cancelling || !_settings.sharedClipboardEnabled ||
+          !identical(_auxChannel, aux)) return false;
+      final written = await platformBridge.writeSessionClipboard(value);
+      if (written && identical(_auxChannel, aux)) {
         _emitToast('已同步远端剪贴板');
       }
-    }
-
-    _auxClipSub = aux.clipboardTextStream.listen(receiveClipboard);
-    _auxImageSub = aux.clipboardImageStream.listen(receiveClipboard);
+      return written;
+    };
     _auxFilesSub = aux.filesReceivedStream.listen((paths) {
       if (_viewOnly ||
           _cancelling ||
@@ -2430,10 +2425,6 @@ class RemoteSessionController extends ChangeNotifier {
     _relayBitrateSub = null;
     await _sessionEstablishedSub?.cancel();
     _sessionEstablishedSub = null;
-    await _auxClipSub?.cancel();
-    _auxClipSub = null;
-    await _auxImageSub?.cancel();
-    _auxImageSub = null;
     await _auxFilesSub?.cancel();
     _auxFilesSub = null;
     await _auxWallpaperSub?.cancel();

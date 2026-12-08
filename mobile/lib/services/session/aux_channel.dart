@@ -63,6 +63,7 @@ class _OutgoingTransfer {
     this.headerPrefix,
     this.fileSource,
     this.directUpload = false,
+    this.completion,
   }) : createdMs = DateTime.now().millisecondsSinceEpoch,
        lastActivityMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -73,6 +74,7 @@ class _OutgoingTransfer {
   final String summaryName;
   final int totalChunks;
   final bool directUpload;
+  final Completer<bool>? completion;
 
   final Uint8List? payload;
   final Uint8List? headerPrefix;
@@ -132,7 +134,8 @@ class _OutgoingTransfer {
     return out;
   }
 
-  void close() {
+  void close({bool success = false}) {
+    completion?.complete(success);
     chunkCache.clear();
     final raf = fileSource;
     fileSource = null;
@@ -230,13 +233,13 @@ class AuxTransferChannel {
   final Map<int, _IncomingTransfer> _incoming = {};
   final Map<int, (int totalChunks, int completedAtMs)> _recentlyCompleted = {};
 
-  final _clipboardTextCtrl = StreamController<String>.broadcast();
+  Future<bool> Function(String)? writeClipboardText;
+  int? _latestIncomingClipboard;
   final _filesReceivedCtrl = StreamController<List<String>>.broadcast();
   final _desktopWallpaperCtrl = StreamController<Uint8List>.broadcast();
   final _portPacketCtrl = StreamController<Uint8List>.broadcast();
   final _progressCtrl = StreamController<AuxTransferProgressEvent>.broadcast();
 
-  Stream<String> get clipboardTextStream => _clipboardTextCtrl.stream;
   Stream<List<String>> get filesReceivedStream => _filesReceivedCtrl.stream;
   Stream<Uint8List> get desktopWallpaperStream => _desktopWallpaperCtrl.stream;
 
@@ -279,15 +282,32 @@ class AuxTransferChannel {
     _sendRaw(_featureConfigPacket!);
   }
 
-  void sendClipboardText(String text) {
-    if (_disposed || text.isEmpty) return;
+  Future<bool> sendClipboardText(String text) {
+    if (_disposed || text.isEmpty) return Future.value(false);
     final bytes = Uint8List.fromList(utf8.encode(text));
-    _startOutgoingMemory(
-      AuxTransferType.clipboardText,
-      bytes,
-      1,
-      'clipboard.txt',
+    if (bytes.length > 16 * 1024 * 1024) return Future.value(false);
+    cancelClipboardText();
+    final completion = Completer<bool>();
+    _startOutgoingTransfer(
+      type: AuxTransferType.clipboardText,
+      totalBytes: bytes.length,
+      itemCount: 1,
+      summary: 'clipboard.txt',
+      payload: bytes,
+      completion: completion,
     );
+    return completion.future;
+  }
+
+  void cancelClipboardText() {
+    final previous = _outgoing.values
+        .where((transfer) => transfer.type == AuxTransferType.clipboardText)
+        .toList();
+    for (final transfer in previous) {
+      _outgoing.remove(transfer.id);
+      transfer.close();
+      _sendTransferCancel(transfer.id, _rejectIoError);
+    }
   }
 
   Future<bool> sendFile(File file, {String? fileName}) async {
@@ -455,6 +475,7 @@ class AuxTransferChannel {
     Uint8List? headerPrefix,
     RandomAccessFile? fileSource,
     bool directUpload = false,
+    Completer<bool>? completion,
   }) {
     final id = _nextId;
     _nextId += 2; // Odd IDs for client/controller
@@ -471,6 +492,7 @@ class AuxTransferChannel {
       headerPrefix: headerPrefix,
       fileSource: fileSource,
       directUpload: directUpload,
+      completion: completion,
     );
     _outgoing[id] = tr;
 
@@ -580,6 +602,21 @@ class AuxTransferChannel {
       _sendStartAck(id, false, _rejectIoError);
       return;
     }
+    if (type == AuxTransferType.clipboardImage ||
+        (type == AuxTransferType.clipboardText && writeClipboardText == null)) {
+      _sendStartAck(id, false, _rejectDisabled);
+      return;
+    }
+    if (type == AuxTransferType.clipboardText) {
+      if (totalBytes <= 0 || totalBytes > 16 * 1024 * 1024) {
+        _sendStartAck(id, false, _rejectTooLarge);
+        return;
+      }
+      if (_latestIncomingClipboard == null ||
+          (id - _latestIncomingClipboard!).toSigned(32) > 0) {
+        _latestIncomingClipboard = id;
+      }
+    }
     final totalChunks = _chunkCount(totalBytes);
     if (wireChunkCount != (totalChunks & 0xFFFFFFFF)) {
       _sendStartAck(id, false, _rejectIoError);
@@ -661,7 +698,7 @@ class AuxTransferChannel {
     }
 
     final inc = _incoming[id];
-    if (inc == null) return;
+    if (inc == null || inc.baseSeq >= inc.totalChunks) return;
     final now = DateTime.now().millisecondsSinceEpoch;
     inc.lastActivityMs = now;
 
@@ -679,6 +716,7 @@ class AuxTransferChannel {
     inc.chunksSinceAck++;
 
     if (inc.baseSeq >= inc.totalChunks) {
+      inc.ackDirty = false;
       _completeIncoming(inc);
     } else if (inc.chunksSinceAck >= 6 || now - inc.lastAckSentMs >= 25) {
       final (low, high) = _buildSackMask(inc);
@@ -690,6 +728,38 @@ class AuxTransferChannel {
   }
 
   void _completeIncoming(_IncomingTransfer inc) {
+    if (inc.type == AuxTransferType.clipboardText) {
+      unawaited(_completeClipboard(inc));
+      return;
+    }
+    _acknowledgeIncoming(inc);
+    unawaited(_finalizeIncoming(inc));
+  }
+
+  Future<void> _completeClipboard(_IncomingTransfer inc) async {
+    bool written = false;
+    try {
+      final bytes = inc.assembled.takeBytes();
+      if (!_disposed && inc.id == _latestIncomingClipboard &&
+          bytes.length == inc.totalBytes) {
+        written = await writeClipboardText?.call(
+              utf8.decode(bytes, allowMalformed: true),
+            ) ??
+            false;
+      }
+    } on Exception {
+      written = false;
+    }
+    if (_disposed || !identical(_incoming[inc.id], inc)) return;
+    if (written) {
+      _acknowledgeIncoming(inc);
+    } else {
+      _incoming.remove(inc.id);
+      _sendTransferCancel(inc.id, _rejectIoError);
+    }
+  }
+
+  void _acknowledgeIncoming(_IncomingTransfer inc) {
     _incoming.remove(inc.id);
     _recentlyCompleted[inc.id] = (
       inc.totalChunks,
@@ -699,7 +769,6 @@ class AuxTransferChannel {
     for (var i = 0; i < ackCopies; i++) {
       _sendTransferAck(inc.id, inc.totalChunks, 0, 0, complete: true);
     }
-    unawaited(_finalizeIncoming(inc));
   }
 
   void _handleTransferAck(Uint8List data) {
@@ -739,9 +808,10 @@ class AuxTransferChannel {
       }
     }
 
-    if (complete || tr.baseSeq >= tr.totalChunks) {
+    if (complete ||
+        (tr.type != AuxTransferType.clipboardText && tr.baseSeq >= tr.totalChunks)) {
       _outgoing.remove(id);
-      tr.close();
+      tr.close(success: true);
       if (tr.type == AuxTransferType.fileBatch) {
         _progressCtrl.add(
           AuxTransferProgressEvent(
@@ -781,12 +851,7 @@ class AuxTransferChannel {
   Future<void> _finalizeIncoming(_IncomingTransfer inc) async {
     final bytes = inc.assembled.takeBytes();
     if (_disposed) return;
-    if (inc.type == AuxTransferType.clipboardText) {
-      final text = utf8.decode(bytes, allowMalformed: true);
-      if (text.isNotEmpty) {
-        _clipboardTextCtrl.add(text);
-      }
-    } else if (inc.type == AuxTransferType.desktopWallpaper) {
+    if (inc.type == AuxTransferType.desktopWallpaper) {
       if (bytes.isNotEmpty && bytes.length == inc.totalBytes) {
         _desktopWallpaperCtrl.add(bytes);
       }
@@ -1118,7 +1183,7 @@ class AuxTransferChannel {
     _outgoing.clear();
     _incoming.clear();
     _recentlyCompleted.clear();
-    _clipboardTextCtrl.close();
+    writeClipboardText = null;
     _filesReceivedCtrl.close();
     _desktopWallpaperCtrl.close();
     _portPacketCtrl.close();

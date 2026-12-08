@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using System.Buffers.Text;
+using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -23,6 +25,7 @@ public static class WindowsClipboardHelper
     private const uint DropEffectCopy = 1;
 
     private static readonly uint CfPreferredDropEffect = RegisterClipboardFormatW("Preferred DropEffect");
+    private static readonly uint CfHtml = RegisterClipboardFormatW("HTML Format");
     private static readonly uint CfPng = RegisterClipboardFormatW("PNG");
     private static readonly uint CfOsmiumFileOffer = RegisterClipboardFormatW("Osmium File Clipboard Offer");
 
@@ -36,6 +39,8 @@ public static class WindowsClipboardHelper
     public static bool HasDropFiles() => IsClipboardFormatAvailable(CfHDrop);
 
     public static bool HasUnicodeText() => IsClipboardFormatAvailable(CfUnicodeText);
+
+    public static bool HasHtml() => CfHtml != 0 && IsClipboardFormatAvailable(CfHtml);
 
     public static bool HasDibImage() =>
         IsClipboardFormatAvailable(CfDib) ||
@@ -156,15 +161,57 @@ public static class WindowsClipboardHelper
         }
     }
 
-    public static bool TrySetText(string text, Action<uint>? onBeforeClose = null)
+    internal static bool TryReadHtml(int maxBytes, out string html)
     {
-        text ??= string.Empty;
+        html = string.Empty;
+        if (!TryOpenClipboardWithRetry()) return false;
+        try
+        {
+            if (!TryReadFormatLocked(CfHtml, maxBytes, out byte[] bytes)) return false;
+            int start = ReadHtmlOffset(bytes, "StartFragment:"u8);
+            int end = ReadHtmlOffset(bytes, "EndFragment:"u8);
+            if (start < 0 || end <= start || end > bytes.Length) return false;
+            html = Encoding.UTF8.GetString(bytes, start, end - start);
+            return true;
+        }
+        finally
+        {
+            CloseClipboard();
+        }
+    }
+
+    private static int ReadHtmlOffset(ReadOnlySpan<byte> data, ReadOnlySpan<byte> label)
+    {
+        int field = data[..Math.Min(data.Length, 1024)].IndexOf(label);
+        if (field < 0) return -1;
+        return Utf8Parser.TryParse(data[(field + label.Length)..], out int offset, out _) ? offset : -1;
+    }
+
+    public static bool TrySetHtml(string plain, string html, Action<uint>? onBeforeClose = null)
+    {
+        if (CfHtml == 0) return TrySetText(plain, onBeforeClose);
+        const string prefix = "<html><body><!--StartFragment-->";
+        const string suffix = "<!--EndFragment--></body></html>";
+        const string header = "Version:1.0\r\nStartHTML:{0:D10}\r\nEndHTML:{1:D10}\r\nStartFragment:{2:D10}\r\nEndFragment:{3:D10}\r\n";
+        int startHtml = string.Format(CultureInfo.InvariantCulture, header, 0, 0, 0, 0).Length;
+        int startFragment = startHtml + prefix.Length;
+        int endFragment = startFragment + Encoding.UTF8.GetByteCount(html);
+        string formatted = string.Format(CultureInfo.InvariantCulture, header,
+            startHtml, endFragment + suffix.Length, startFragment, endFragment);
+        return TrySetTextFormats(plain, Encoding.UTF8.GetBytes(formatted + prefix + html + suffix + "\0"), onBeforeClose);
+    }
+
+    public static bool TrySetText(string text, Action<uint>? onBeforeClose = null) =>
+        TrySetTextFormats(text, null, onBeforeClose);
+
+    private static bool TrySetTextFormats(string text, byte[]? html, Action<uint>? onBeforeClose)
+    {
         if (!TryOpenClipboardWithRetry()) return false;
         try
         {
             if (!EmptyClipboard()) return false;
 
-            byte[] bytes = Encoding.Unicode.GetBytes(text + "\0");
+            byte[] bytes = Encoding.Unicode.GetBytes((text ?? string.Empty) + "\0");
             IntPtr hGlobal = GlobalAlloc(GmemMoveable | GmemZeroInit, (UIntPtr)bytes.Length);
             if (hGlobal == IntPtr.Zero) return false;
 
@@ -190,8 +237,9 @@ public static class WindowsClipboardHelper
                 return false;
             }
 
+            bool ok = html == null || TrySetFormatLocked(CfHtml, html);
             onBeforeClose?.Invoke(PInvoke.GetClipboardSequenceNumber());
-            return true;
+            return ok;
         }
         catch
         {
@@ -201,6 +249,22 @@ public static class WindowsClipboardHelper
         {
             CloseClipboard();
         }
+    }
+
+    private static bool TrySetFormatLocked(uint format, byte[] bytes)
+    {
+        IntPtr memory = GlobalAlloc(GmemMoveable, (UIntPtr)bytes.Length);
+        if (memory == IntPtr.Zero) return false;
+        IntPtr ptr = GlobalLock(memory);
+        if (ptr != IntPtr.Zero)
+        {
+            try { Marshal.Copy(bytes, 0, ptr, bytes.Length); }
+            finally { GlobalUnlock(memory); }
+            if (SetClipboardData(format, memory) != IntPtr.Zero) return true;
+        }
+
+        GlobalFree(memory);
+        return false;
     }
 
     public static bool TryReadDib(int maxRawBytes, out byte[] dibBytes)

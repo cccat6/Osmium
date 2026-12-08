@@ -13,7 +13,6 @@ class SessionClipboard {
     required this._channel,
     required this._canShare,
     required this._canWatch,
-    this._host = false,
   }) {
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _poll());
   }
@@ -22,30 +21,46 @@ class SessionClipboard {
   final AuxTransferChannel _channel;
   final bool Function() _canShare;
   final bool Function() _canWatch;
-  final bool _host;
   Timer? _timer;
   int? _revision;
   bool _polling = false;
+  int _generation = 0;
+  int? _readRetryRevision;
+  int _readAttempts = 0;
+  static const _maxAttempts = 3;
 
   bool get _active => _timer != null && _canShare();
 
   Future<void> _poll() async {
     if (!_active ||
-        ((_host || !_channel.canSendClipboard) &&
-            !_channel.canAutomaticallySendFile)) {
+        (!_channel.canSendClipboard && !_channel.canAutomaticallySendFile)) {
       _revision = null;
       return;
     }
     if (_polling || !_canWatch()) return;
     _polling = true;
+    final readGeneration = _generation;
     try {
       final snapshot = await _platform.readSessionClipboard(
         previousRevision: _revision,
-        includeTextAndImage: !_host && _channel.canSendClipboard,
+        includeTextAndImage: _channel.canSendClipboard,
         includeFiles: _channel.canAutomaticallySendFile,
       );
-      if (!_active || !_canWatch() || snapshot == null) return;
-      _revision = snapshot['revision'] as int?;
+      if (!_active || !_canWatch() || readGeneration != _generation || snapshot == null) return;
+      final revision = snapshot['revision'] as int?;
+      if (revision == _revision) return;
+      if (snapshot['retry'] == true) {
+        if (revision != _readRetryRevision) {
+          _readRetryRevision = revision;
+          _readAttempts = 0;
+          _generation++;
+        }
+        if (++_readAttempts >= _maxAttempts) _revision = revision;
+        return;
+      }
+      _readRetryRevision = null;
+      _revision = revision;
+      final generation = ++_generation;
       final paths = (snapshot['paths'] as List?)?.whereType<String>().toList();
       if (paths != null && paths.isNotEmpty && _channel.canSendFile) {
         final documents = await getApplicationDocumentsDirectory();
@@ -56,9 +71,9 @@ class SessionClipboard {
             return;
           }
         }
-        if (_active && _canWatch()) await _channel.sendFiles(paths);
+        if (_active && _canWatch()) unawaited(_sendFiles(paths, generation));
       } else {
-        _sendContent(snapshot);
+        unawaited(_sendContent(snapshot, generation));
       }
     } on Exception {
       // A copied file can disappear before the transfer starts.
@@ -69,18 +84,68 @@ class SessionClipboard {
 
   Future<bool> push() async {
     if (!_active || !_channel.canSendClipboard) return false;
-    final snapshot = await _platform.readSessionClipboard(manual: true);
-    if (!_active || snapshot == null) return false;
-    _revision = snapshot['revision'] as int?;
-    return _sendContent(snapshot);
+    final generation = ++_generation;
+    for (var attempt = 1; attempt <= _maxAttempts && _active; attempt++) {
+      Map<Object?, Object?>? snapshot;
+      try {
+        snapshot = await _platform.readSessionClipboard(manual: true);
+      } on Exception {
+        // Native clipboard access can briefly fail during a local copy.
+      }
+      if (!_active || generation != _generation) return false;
+      if (snapshot != null && snapshot['retry'] != true) {
+        _revision = snapshot['revision'] as int?;
+        return _sendContent(snapshot, generation);
+      }
+      if (attempt < _maxAttempts) {
+        await Future<void>.delayed(Duration(milliseconds: 60 * attempt));
+      }
+    }
+    return false;
   }
 
-  bool _sendContent(Map<Object?, Object?> snapshot) {
-    if (!_channel.canSendClipboard) return false;
+  Future<void> _sendFiles(List<String> paths, int generation) async {
+    bool isCurrent() => _active && generation == _generation && _channel.canSendFile;
+    for (var attempt = 1; attempt <= _maxAttempts && isCurrent(); attempt++) {
+      try {
+        if (await _channel.sendClipboardFiles(paths, isCurrent)) return;
+      } on FileSystemException {
+        // The file selection can change before the transfer starts.
+      }
+      if (attempt < _maxAttempts && isCurrent()) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+    }
+  }
+
+  Future<bool> _sendContent(Map<Object?, Object?> snapshot, int generation) async {
     final text = snapshot['text'];
+    final html = snapshot['html'];
     final bmp = snapshot['bmp'];
-    if (text is String) return _channel.sendClipboardText(text);
-    if (bmp is Uint8List) return _channel.sendClipboardBmp(bmp);
+    bool isCurrent() =>
+        _active && _channel.canSendClipboard && generation == _generation;
+    if (html is! String && text is! String && bmp is! Uint8List) return false;
+
+    Future<bool> send() {
+      if (html is String && _channel.canSendClipboardHtml) {
+        return _channel.sendClipboardHtml(
+          text is String ? text : '',
+          html,
+          isCurrent,
+        );
+      }
+      if (text is String) return _channel.sendClipboardText(text, isCurrent);
+      if (bmp is Uint8List) return _channel.sendClipboardBmp(bmp, isCurrent);
+      return Future.value(false);
+    }
+
+    for (var attempt = 1; attempt <= _maxAttempts && isCurrent(); attempt++) {
+      final sent = await send();
+      if (sent) return true;
+      if (attempt < _maxAttempts && isCurrent()) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+    }
     return false;
   }
 

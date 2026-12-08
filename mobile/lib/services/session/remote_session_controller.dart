@@ -413,7 +413,7 @@ class RemoteSessionController extends ChangeNotifier {
   StreamSubscription<(String, String)>? _sessionEndSub;
   StreamSubscription<String>? _relayBitrateSub;
   StreamSubscription<String>? _sessionEstablishedSub;
-  StreamSubscription<String>? _auxClipSub;
+  int _clipboardGeneration = 0;
   StreamSubscription<List<String>>? _auxFilesSub;
   StreamSubscription<Uint8List>? _auxWallpaperSub;
   StreamSubscription<AuxTransferProgressEvent>? _auxProgressSub;
@@ -1815,12 +1815,17 @@ class RemoteSessionController extends ChangeNotifier {
       fileTransfer: !_viewOnly && _settings.fileTransferEnabled,
     );
 
-    _auxClipSub = _auxChannel!.clipboardTextStream.listen((text) {
-      if (_settings.sharedClipboardEnabled && text.isNotEmpty) {
-        Clipboard.setData(ClipboardData(text: text));
+    final clipboardPeer = _auxChannel!;
+    clipboardPeer.writeClipboardText = (text) async {
+      if (!_settings.sharedClipboardEnabled || !identical(_auxChannel, clipboardPeer)) {
+        return false;
+      }
+      await Clipboard.setData(ClipboardData(text: text));
+      if (identical(_auxChannel, clipboardPeer)) {
         _emitToast(OsmiumI18n.current.remoteClipboardSynced);
       }
-    });
+      return true;
+    };
 
     _auxFilesSub = _auxChannel!.filesReceivedStream.listen((paths) {
       _emitToast(Platform.isIOS
@@ -2785,14 +2790,38 @@ class RemoteSessionController extends ChangeNotifier {
   }
 
   Future<void> pushLocalClipboard() async {
-    final data = await Clipboard.getData(Clipboard.kTextPlain);
-    final text = data?.text ?? '';
+    final channel = _auxChannel;
+    if (channel == null || !_settings.sharedClipboardEnabled) return;
+    final generation = ++_clipboardGeneration;
+    channel.cancelClipboardText();
+    bool isCurrent() => generation == _clipboardGeneration &&
+        identical(_auxChannel, channel) && _settings.sharedClipboardEnabled;
+    const maxAttempts = 3;
+    String? text;
+    for (var attempt = 1; attempt <= maxAttempts && isCurrent(); attempt++) {
+      try {
+        text = (await Clipboard.getData(Clipboard.kTextPlain))?.text ?? '';
+        break;
+      } on PlatformException {
+        if (attempt < maxAttempts) {
+          await Future<void>.delayed(Duration(milliseconds: 60 * attempt));
+        }
+      }
+    }
+    if (!isCurrent() || text == null) return;
     if (text.isEmpty) {
       _emitToast(OsmiumI18n.current.clipboardIsEmpty);
       return;
     }
-    _auxChannel?.sendClipboardText(text);
-    _emitToast(OsmiumI18n.current.sentToTheRemoteClipboard);
+    for (var attempt = 1; attempt <= maxAttempts && isCurrent(); attempt++) {
+      if (await channel.sendClipboardText(text)) {
+        if (isCurrent()) _emitToast(OsmiumI18n.current.sentToTheRemoteClipboard);
+        return;
+      }
+      if (attempt < maxAttempts) {
+        await Future<void>.delayed(Duration(milliseconds: 150 * attempt));
+      }
+    }
   }
 
   Future<bool> sendFile(File file, {String? fileName}) async {
@@ -2894,8 +2923,7 @@ class RemoteSessionController extends ChangeNotifier {
     _relayBitrateSub = null;
     await _sessionEstablishedSub?.cancel();
     _sessionEstablishedSub = null;
-    await _auxClipSub?.cancel();
-    _auxClipSub = null;
+    _clipboardGeneration++;
     await _auxFilesSub?.cancel();
     _auxFilesSub = null;
     await _auxWallpaperSub?.cancel();
