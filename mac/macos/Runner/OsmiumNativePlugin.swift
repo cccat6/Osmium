@@ -474,9 +474,12 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       let revision = board.changeCount
       var snapshot: [String: Any] = ["revision": revision]
       let manual = args["manual"] as? Bool == true
-      guard remoteClipboardRevision != revision,
-            board.availableType(from: [Self.remoteClipboardType]) == nil,
-            manual || ((args["previousRevision"] as? Int).map { $0 != revision } ?? false)
+      if remoteClipboardRevision == revision || board.availableType(from: [Self.remoteClipboardType]) != nil {
+        snapshot["remote"] = true
+        result(snapshot)
+        return
+      }
+      guard manual || ((args["previousRevision"] as? Int).map { $0 != revision } ?? false)
       else { result(snapshot); return }
       let includeFiles = args["includeFiles"] as? Bool == true
       let includeFormats = args["includeTextAndImage"] as? Bool == true
@@ -509,21 +512,21 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       let items: [NSPasteboardItem]
       switch args["value"] {
       case let formats as [String: String]:
-        guard let text = formats["text"], let html = formats["html"] else { result(false); return }
+        guard let text = formats["text"], let html = formats["html"] else { result(nil); return }
         let item = NSPasteboardItem()
         guard item.setString(text, forType: .string),
-              item.setData(Data(html.utf8), forType: .html) else { result(false); return }
+              item.setData(Data(html.utf8), forType: .html) else { result(nil); return }
         items = [item]
       case let text as String:
         let item = NSPasteboardItem()
-        guard item.setString(text, forType: .string) else { result(false); return }
+        guard item.setString(text, forType: .string) else { result(nil); return }
         items = [item]
       case let bmp as FlutterStandardTypedData:
         guard bmp.data.count <= 64 * 1024 * 1024,
               let image = NSImage(data: bmp.data),
-              let tiff = image.tiffRepresentation else { result(false); return }
+              let tiff = image.tiffRepresentation else { result(nil); return }
         let item = NSPasteboardItem()
-        guard item.setData(tiff, forType: .tiff) else { result(false); return }
+        guard item.setData(tiff, forType: .tiff) else { result(nil); return }
         items = [item]
       case let paths as [String] where !paths.isEmpty:
         items = paths.map { path in
@@ -532,16 +535,21 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
           return item
         }
       default:
-        result(false)
+        result(nil)
         return
       }
       guard items.allSatisfy({ $0.setData(Data([1]), forType: Self.remoteClipboardType) })
-      else { result(false); return }
+      else { result(nil); return }
       let board = NSPasteboard.general
+      if let expectedRevision = args["expectedRevision"] as? Int,
+         expectedRevision != board.changeCount {
+        result(nil)
+        return
+      }
       board.clearContents()
       let written = board.writeObjects(items)
-      remoteClipboardRevision = board.changeCount
-      result(written)
+      if written { remoteClipboardRevision = board.changeCount }
+      result(written ? board.changeCount : nil)
     case "launchApplication":
       guard let path = args["path"] as? String, path.hasPrefix("/"),
             path.lowercased().hasSuffix(".app") else { result(nil); return }

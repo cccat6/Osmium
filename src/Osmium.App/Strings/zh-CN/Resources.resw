@@ -725,6 +725,11 @@
   <data name="Session_ToastFileTransferOn" xml:space="preserve"><value>已开启文件传输，可直接复制粘贴文件</value></data>
   <data name="Session_ToastFileTransferOff" xml:space="preserve"><value>已关闭文件传输</value></data>
   <data name="Session_ToastHostFileTransferDisabled" xml:space="preserve"><value>被控端已在设置中关闭文件传输权限</value></data>
+  <data name="Session_ClipboardProgressFmt" xml:space="preserve"><value>剪贴板同步 {0:F1} / {1:F1} MB</value></data>
+  <data name="Session_ClipboardSyncComplete" xml:space="preserve"><value>剪贴板同步完成</value></data>
+  <data name="Session_ClipboardSyncFailed" xml:space="preserve"><value>剪贴板同步未完成</value></data>
+  <data name="Session_ShareClipboardTargets" xml:space="preserve"><value>选择剪贴板目标</value></data>
+  <data name="Session_ShareClipboardSend" xml:space="preserve"><value>同步</value></data>
   <data name="Session_ToastClipboardTooLargeFmt" xml:space="preserve"><value>剪切板内容超出单次同步上限（{0} MB）</value></data>
   <data name="Session_FileSendingFmt" xml:space="preserve"><value>正在发送到被控端：{0}（{1}%）</value></data>
   <data name="Session_FileReceivingFmt" xml:space="preserve"><value>正在从被控端接收：{0}（{1}%）</value></data>
@@ -739,6 +744,9 @@
   <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>由主控端单向同步文本与图片到被控端，也可在远控窗口菜单中随时开关</value></data>
   <data name="Set_SharedClipboardImages" xml:space="preserve"><value>同步剪切板图片</value></data>
   <data name="Set_SharedClipboardImagesDesc" xml:space="preserve"><value>开启共享剪切板时，除纯文本外同时同步截图与图片</value></data>
+  <data name="Set_ClipboardCache" xml:space="preserve"><value>剪贴板共享缓存上限（MB）</value></data>
+  <data name="Set_ClipboardCacheIdle" xml:space="preserve"><value>剪贴板缓存空闲释放（秒）</value></data>
+  <data name="Session_ClipboardFilesTooLarge" xml:space="preserve"><value>剪贴板文件过大或缓存空间不足（缓存上限 {0} MB）</value></data>
   <data name="Set_SharedClipboardMaxSize" xml:space="preserve"><value>剪切板单次同步大小上限</value></data>
   <data name="Set_FileTransferDefault" xml:space="preserve"><value>默认开启文件传输</value></data>
   <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>开启后支持主控端与被控端直接复制粘贴文件，也可在远控窗口菜单中随时开关</value></data>

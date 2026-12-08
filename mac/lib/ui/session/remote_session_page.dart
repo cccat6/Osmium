@@ -752,7 +752,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           ),
         if (transfer != null && !transfer.completed && !transfer.failed)
           Text(
-            '${transfer.summaryName}  ${(transfer.progress * 100).round()}%',
+            '${transfer.summaryName.isEmpty ? '剪贴板同步' : transfer.summaryName}  '
+            '${(transfer.transferredBytes / 1048576).toStringAsFixed(1)} / '
+            '${(transfer.totalBytes / 1048576).toStringAsFixed(1)} MB',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

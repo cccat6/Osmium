@@ -15,6 +15,7 @@ import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/services/session/aux_channel.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/ui/session/widgets/connect_transition_overlay.dart';
 import 'package:osmium_mobile/ui/session/widgets/control_panel_sheet.dart';
@@ -415,6 +416,39 @@ class _SessionViewState extends State<SessionView>
                           onTapModeChanged: widget.onTapModeChanged,
                         ),
                 ),
+              ),
+            ),
+          ),
+
+          Align(
+            alignment: Alignment.topCenter,
+            child: IgnorePointer(
+              child: ValueListenableBuilder<AuxTransferProgressEvent?>(
+                valueListenable: widget.signals.transfer,
+                builder: (context, transfer, _) {
+                  if (transfer == null || transfer.completed || transfer.failed ||
+                      transfer.type != AuxTransferType.clipboardText) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: const Color(0xCC18202A),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        child: Text(
+                          '${context.l10n.clipboardSync}  '
+                          '${(transfer.transferredBytes / 1048576).toStringAsFixed(1)} / '
+                          '${(transfer.totalBytes / 1048576).toStringAsFixed(1)} MB',
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ),

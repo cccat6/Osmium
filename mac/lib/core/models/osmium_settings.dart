@@ -92,6 +92,8 @@ class OsmiumSettings {
     this.osdLevel = OsdLevel.compact,
     this.themePreference = ThemePreference.system,
     this.sharedClipboardEnabled = true,
+    this.clipboardCacheMb = 150,
+    this.clipboardCacheIdleSeconds = 120,
     this.fileTransferEnabled = true,
     this.fileTransferDirection = FileTransferDirection.bidirectional,
     this.sessionWindowMode = SessionWindowMode.windowed,
@@ -218,6 +220,8 @@ class OsmiumSettings {
   final OsdLevel osdLevel;
   final ThemePreference themePreference;
   final bool sharedClipboardEnabled;
+  final int clipboardCacheMb;
+  final int clipboardCacheIdleSeconds;
   final bool fileTransferEnabled;
   final FileTransferDirection fileTransferDirection;
   final SessionWindowMode sessionWindowMode;
@@ -310,6 +314,8 @@ class OsmiumSettings {
     OsdLevel? osdLevel,
     ThemePreference? themePreference,
     bool? sharedClipboardEnabled,
+    int? clipboardCacheMb,
+    int? clipboardCacheIdleSeconds,
     bool? fileTransferEnabled,
     FileTransferDirection? fileTransferDirection,
     SessionWindowMode? sessionWindowMode,
@@ -383,6 +389,8 @@ class OsmiumSettings {
       themePreference: themePreference ?? this.themePreference,
       sharedClipboardEnabled:
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
+      clipboardCacheMb: clipboardCacheMb ?? this.clipboardCacheMb,
+      clipboardCacheIdleSeconds: clipboardCacheIdleSeconds ?? this.clipboardCacheIdleSeconds,
       fileTransferEnabled: fileTransferEnabled ?? this.fileTransferEnabled,
       fileTransferDirection:
           fileTransferDirection ?? this.fileTransferDirection,
@@ -459,6 +467,8 @@ class OsmiumSettings {
     'osdLevel': osdLevel.index,
     'themePreference': themePreference.index,
     'sharedClipboardEnabled': sharedClipboardEnabled,
+    'clipboardCacheMb': clipboardCacheMb,
+    'clipboardCacheIdleSeconds': clipboardCacheIdleSeconds,
     'fileTransferEnabled': fileTransferEnabled,
     'fileTransferDirection': fileTransferDirection.index,
     'sessionWindowMode': sessionWindowMode.index,
@@ -548,6 +558,8 @@ class OsmiumSettings {
         ThemePreference.system,
       ),
       sharedClipboardEnabled: json['sharedClipboardEnabled'] != false,
+      clipboardCacheMb: ((json['clipboardCacheMb'] as num?)?.toInt() ?? 150).clamp(1, 4096),
+      clipboardCacheIdleSeconds: ((json['clipboardCacheIdleSeconds'] as num?)?.toInt() ?? 120).clamp(1, 3600),
       fileTransferEnabled: json['fileTransferEnabled'] != false,
       fileTransferDirection: enumAt(
         FileTransferDirection.values,

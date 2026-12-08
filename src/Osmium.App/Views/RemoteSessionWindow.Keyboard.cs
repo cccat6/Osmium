@@ -87,6 +87,9 @@ public sealed partial class RemoteSessionWindow
         }
 
         var key = new PressedKey(scan, vk);
+        if (vk == (ushort)VirtualKey.C && (_sharedClipboardEnabled || _fileTransferEnabled) && (IsControlDown() || IsWindowsKeyDown()) &&
+            !_llLAltDown && !_llRAltDown && !_llLShiftDown && !_llRShiftDown)
+            _auxChannel?.RequestClipboardCopy();
         SendKeyboardEdge(key, 1);
         if (vk == 0x13) SendKeyboardEdge(key, 2);
         else _pressedKeyboardKeys.Add(id, key);

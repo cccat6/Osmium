@@ -183,6 +183,17 @@
                                         <ComboBoxItem Tag="32" />
                                     </ComboBox>
                                 </controls:SettingsRowCard>
+
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+
+                                <controls:SettingsRowCard x:Name="RowClipboardCache" IsGrouped="True" ShowIcon="False">
+                                    <NumberBox x:Name="ClipboardCacheSizeBox" Minimum="1" Maximum="4096"
+                                               SpinButtonPlacementMode="Compact" ValueChanged="ClipboardCacheSetting_Changed" />
+                                </controls:SettingsRowCard>
+                                <controls:SettingsRowCard x:Name="RowClipboardCacheIdle" IsGrouped="True" ShowIcon="False">
+                                    <NumberBox x:Name="ClipboardCacheIdleBox" Minimum="1" Maximum="3600"
+                                               SpinButtonPlacementMode="Compact" ValueChanged="ClipboardCacheSetting_Changed" />
+                                </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
 

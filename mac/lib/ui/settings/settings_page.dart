@@ -272,6 +272,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               onChanged: (v) => save(s.copyWith(sharedClipboardEnabled: v)),
             ),
           ),
+          _Row(
+            title: '剪贴板缓存上限',
+            trailing: _Popup<int>(
+              value: s.clipboardCacheMb,
+              options: {for (final mb in {64, 150, 256, 512, s.clipboardCacheMb}) mb: '$mb MB'},
+              onChanged: (mb) => save(s.copyWith(clipboardCacheMb: mb)),
+            ),
+          ),
+          _Row(
+            title: '剪贴板缓存空闲释放',
+            trailing: _Popup<int>(
+              value: s.clipboardCacheIdleSeconds,
+              options: {for (final seconds in {30, 60, 120, 300, s.clipboardCacheIdleSeconds}) seconds: '$seconds 秒'},
+              onChanged: (seconds) => save(s.copyWith(clipboardCacheIdleSeconds: seconds)),
+            ),
+          ),
         ],
       ),
       _Group(

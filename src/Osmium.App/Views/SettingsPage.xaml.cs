@@ -544,6 +544,8 @@ public sealed partial class SettingsPage : Page
         SharedClipboardDefaultSwitch.IsOn = s.EnableSharedClipboard;
         SharedClipboardImagesSwitch.IsOn = s.SharedClipboardSyncImages;
         SelectByTag(SharedClipboardMaxSizeCombo, Math.Clamp(s.SharedClipboardMaxSizeMb, 2, 32).ToString());
+        ClipboardCacheSizeBox.Value = s.ClipboardCacheMb;
+        ClipboardCacheIdleBox.Value = s.ClipboardCacheIdleSeconds;
         FileTransferDefaultSwitch.IsOn = s.EnableFileTransfer;
         SelectByTag(FileTransferDirectionCombo, ((int)s.FileTransferDirection).ToString());
         ShowSidebarDevicesSwitch.IsOn = s.ShowSameAccountDevicesInSidebar;
@@ -597,6 +599,8 @@ public sealed partial class SettingsPage : Page
         RowSharedClipboardImages.Title = LocalizationService.GetString("Set_SharedClipboardImages");
         RowSharedClipboardImages.Description = LocalizationService.GetString("Set_SharedClipboardImagesDesc");
         RowSharedClipboardMaxSize.Title = LocalizationService.GetString("Set_SharedClipboardMaxSize");
+        RowClipboardCache.Title = LocalizationService.GetString("Set_ClipboardCache");
+        RowClipboardCacheIdle.Title = LocalizationService.GetString("Set_ClipboardCacheIdle");
         foreach (ComboBoxItem item in SharedClipboardMaxSizeCombo.Items)
             item.Content = LocalizationService.Format("Settings_MegabytesFmt", item.Tag);
         RowFileTransferDefault.Title = LocalizationService.GetString("Set_FileTransferDefault");

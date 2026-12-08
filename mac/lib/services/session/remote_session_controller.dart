@@ -1491,6 +1491,8 @@ class RemoteSessionController extends ChangeNotifier {
       sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
       fileTransfer: !_viewOnly && _settings.fileTransferEnabled,
       direction: _settings.fileTransferDirection,
+      clipboardCacheMb: _settings.clipboardCacheMb,
+      clipboardCacheIdleSeconds: _settings.clipboardCacheIdleSeconds,
     );
   }
 
@@ -1506,12 +1508,14 @@ class RemoteSessionController extends ChangeNotifier {
       channel: aux,
       canShare: () => _hasReceivedFirstFrame && !_viewOnly && !_cancelling,
       canWatch: () => isSessionFocused?.call() == true,
+      peerDevice: _request?.targetDeviceId,
+      cacheIdle: () => Duration(seconds: _settings.clipboardCacheIdleSeconds),
     );
 
-    aux.writeClipboard = (value) async {
+    aux.writeClipboard = (value, version) async {
       if (_viewOnly || _cancelling || !_settings.sharedClipboardEnabled ||
           !identical(_auxChannel, aux)) return false;
-      final written = await platformBridge.writeSessionClipboard(value);
+      final written = await _clipboard?.writeIncoming(value, version) ?? false;
       if (written && identical(_auxChannel, aux)) {
         _emitToast('已同步远端剪贴板');
       }
@@ -1540,6 +1544,7 @@ class RemoteSessionController extends ChangeNotifier {
 
     _auxProgressSub = _auxChannel!.progressStream.listen((p) {
       _lastTransferProgress = p;
+      if (p.failed && p.message.isNotEmpty) _emitToast(p.message);
       notifyListeners();
     });
 
@@ -2085,8 +2090,28 @@ class RemoteSessionController extends ChangeNotifier {
     engine.sendTouch(_sessionHandle, seq: _touchSeq, contacts: contacts);
   }
 
+  final Set<int> _clipboardModifiers = {};
+  bool _copyKeyDown = false;
+
   void sendKey(WinKeySpec key, bool isDown) {
     if (_viewOnly || _sessionHandle == null) return;
+    switch (key.vk) {
+      case 0x11:
+      case 0xa2:
+      case 0xa3:
+      case 0x5b:
+      case 0x5c:
+        if (isDown) {
+          _clipboardModifiers.add(key.vk);
+        } else {
+          _clipboardModifiers.remove(key.vk);
+        }
+      case 0x43:
+        if (isDown && !_copyKeyDown && _clipboardModifiers.isNotEmpty) {
+          _auxChannel?.requestClipboardCopy();
+        }
+        _copyKeyDown = isDown;
+    }
     engine.sendKey(
       _sessionHandle,
       vk: key.vk,
@@ -2105,6 +2130,8 @@ class RemoteSessionController extends ChangeNotifier {
   /// Releases everything the host may still think is held, e.g. after the
   /// window loses focus mid-chord.
   void releaseHeldInput() {
+    _clipboardModifiers.clear();
+    _copyKeyDown = false;
     _resetGamepadMouse();
     if (_sessionHandle == null) return;
     engine.releaseHeldInput(_sessionHandle, includeKeys: true);

@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Osmium.App.Services;
 using Osmium.Core.Interop;
 using Osmium.Core.Models;
@@ -98,6 +99,7 @@ public sealed partial class RemoteSessionWindow : Window
             log: App.Engine.Logging,
             reliableUnderlyingTransport: _launchArgs.TransportRoute == 4 || _launchArgs.KcpEnabled);
 
+        channel.ClipboardCacheLimit = () => App.Engine.SettingsService.Settings.ClipboardCacheBytes;
         channel.ValidateIncomingTransfer = (type, totalBytes) =>
         {
             if (type == AuxTransferType.DesktopWallpaper)
@@ -140,20 +142,21 @@ public sealed partial class RemoteSessionWindow : Window
             isActive: () => !_isClosed && !_remoteSessionEnded && _clientHandle != IntPtr.Zero,
             canShare: () => _sharedClipboardEnabled,
             imagesEnabled: () => App.Engine.SettingsService.Settings.SharedClipboardSyncImages,
-            maxBytes: () => (long)Math.Clamp(App.Engine.SettingsService.Settings.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024);
+            maxBytes: () => (long)Math.Clamp(App.Engine.SettingsService.Settings.SharedClipboardMaxSizeMb, 1, 64) * 1024 * 1024,
+            peerDevice: _launchArgs.TargetDeviceId, isDestination: IsKeyboardWindowForeground,
+            cacheIdle: () => TimeSpan.FromSeconds(Math.Clamp(
+                App.Engine.SettingsService.Settings.ClipboardCacheIdleSeconds, 1, 3600)));
+        channel.ClipboardExchangeStarted = clipboard.ReceiveExchangeStart;
 
-        channel.WriteClipboardText = text =>
-            !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
-            WindowsClipboardHelper.TrySetText(text, clipboard.RecordRemoteWrite);
+        channel.WriteClipboardText = (text, version) =>
+            clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetText(text, write, accept));
 
-        channel.WriteClipboardHtml = (plain, html) =>
-            !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
-            WindowsClipboardHelper.TrySetHtml(plain, html, clipboard.RecordRemoteWrite);
+        channel.WriteClipboardHtml = (plain, html, version) =>
+            clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetHtml(plain, html, write, accept));
 
-        channel.WriteClipboardImage = dibBytes =>
-            !_isClosed && !_remoteSessionEnded && _sharedClipboardEnabled &&
+        channel.WriteClipboardImage = (dibBytes, version) =>
             App.Engine.SettingsService.Settings.SharedClipboardSyncImages &&
-            WindowsClipboardHelper.TrySetDib(dibBytes, clipboard.RecordRemoteWrite);
+            clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetDib(dibBytes, write, accept));
 
         channel.DesktopWallpaperReceived += wallpaperBytes =>
         {
@@ -198,8 +201,10 @@ public sealed partial class RemoteSessionWindow : Window
                 : 0,
             clipboard.RecordRemoteWrite,
             window => window == _hwnd || GetAncestor(window, GaRoot) == _hwnd ||
-                GetAncestor(window, GaRootOwner) == _hwnd);
+                GetAncestor(window, GaRootOwner) == _hwnd,
+            settings: () => App.Engine.SettingsService.Settings);
 
+        clipboard.EnableFileExchange();
         channel.TransferProgressChanged += OnAuxTransferProgressChanged;
 
         _auxDataDel = (dataPtr, length) =>
@@ -287,6 +292,33 @@ public sealed partial class RemoteSessionWindow : Window
         if (!force && Equals(_lastSentFeatureConfig, cfg)) return;
         _lastSentFeatureConfig = cfg;
         ch.SendFeatureConfig(cfg);
+    }
+
+    private async void ShareClipboardTargets_Click(object sender, RoutedEventArgs e)
+    {
+        var windows = App.CurrentApp?.GetRemoteWindows()
+            .Where(w => w.TransferSessionReady && (w._sharedClipboardEnabled || w._fileTransferEnabled))
+            .DistinctBy(w => w.MappingDeviceId)
+            .ToArray() ?? [];
+        if (windows.Length == 0) return;
+
+        var list = new StackPanel { Spacing = 8 };
+        var choices = windows.Select(w => (Window: w, Check: new CheckBox { Content = w.MappingDeviceName })).ToArray();
+        foreach (var choice in choices) list.Children.Add(choice.Check);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = ((FrameworkElement)Content).XamlRoot,
+            Title = LocalizationService.GetString("Session_ShareClipboardTargets"),
+            Content = new ScrollViewer { Content = list, MaxHeight = 320 },
+            PrimaryButtonText = LocalizationService.GetString("Session_ShareClipboardSend"),
+            CloseButtonText = LocalizationService.GetString("Dialog_Cancel")
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        foreach (var choice in choices)
+            if (choice.Check.IsChecked == true)
+                Volatile.Read(ref choice.Window._clipboardSync)?.Check(selected: true);
     }
 
     private void SharedClipboardMenuItem_Click(object sender, RoutedEventArgs e)
@@ -399,7 +431,25 @@ public sealed partial class RemoteSessionWindow : Window
                     int maxMb = Math.Clamp(App.Engine.SettingsService.Settings.SharedClipboardMaxSizeMb, 1, 64);
                     ShowTopToast(LocalizationService.Format("Session_ToastClipboardTooLargeFmt", maxMb));
                 }
+                else if (p.State == AuxTransferState.Progress)
+                {
+                    ShowTopToast(LocalizationService.Format("Session_ClipboardProgressFmt",
+                        (double)p.TransferredBytes / 1024 / 1024, (double)p.TotalBytes / 1024 / 1024), persistent: true);
+                }
+                else if (p.State is AuxTransferState.Completed or AuxTransferState.Failed)
+                {
+                    ShowTopToast(LocalizationService.GetString(p.State == AuxTransferState.Completed
+                        ? "Session_ClipboardSyncComplete" : "Session_ClipboardSyncFailed"));
+                }
 
+                return;
+            }
+
+            if (p.TransferType == AuxTransferType.FileClipboard)
+            {
+                if (p.State == AuxTransferState.Rejected && p.RejectReason == AuxTransferRejectReason.TooLarge)
+                    ShowTopToast(LocalizationService.Format("Session_ClipboardFilesTooLarge",
+                        App.Engine.SettingsService.Settings.ClipboardCacheMb));
                 return;
             }
 
@@ -417,6 +467,7 @@ public sealed partial class RemoteSessionWindow : Window
                     string status = p.IsOutgoing
                         ? LocalizationService.Format("Session_FileSendingFmt", name, pct)
                         : LocalizationService.Format("Session_FileReceivingFmt", name, pct);
+                    status += $"  {(double)p.TransferredBytes / 1024 / 1024:F1} / {(double)p.TotalBytes / 1024 / 1024:F1} MB";
                     if (status == _latestTransferStatusText) return;
                     _latestTransferStatusText = status;
                     ShowTopToast(status, persistent: true);

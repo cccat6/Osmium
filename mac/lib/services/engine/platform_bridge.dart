@@ -227,16 +227,19 @@ class PlatformBridge {
     bool includeFiles = false,
   }) async {
     if (Platform.isLinux) {
-      if (!includeTextAndImage) return null;
       final clip = (await Clipboard.getData(Clipboard.kTextPlain))?.text;
       if (clip != _lastClipboardText) {
         _lastClipboardText = clip;
         ++_clipboardRevision;
       }
-      if (clip == _remoteClipboardText) return null;
+      if (clip != null && clip == _remoteClipboardText) {
+        return {'revision': _clipboardRevision, 'remote': true};
+      }
       _remoteClipboardText = null;
-      if (clip == null ||
-          (!manual && previousRevision == _clipboardRevision)) return null;
+      if (!includeTextAndImage || clip == null ||
+          (!manual && previousRevision == _clipboardRevision)) {
+        return {'revision': _clipboardRevision};
+      }
       return {'revision': _clipboardRevision, 'text': clip};
     }
     return _invoke<Map<Object?, Object?>>('readSessionClipboard', {
@@ -247,15 +250,22 @@ class PlatformBridge {
     });
   }
 
-  Future<bool> writeSessionClipboard(Object value) async {
+  Future<int?> writeSessionClipboard(Object value, {int? expectedRevision}) async {
     if (Platform.isLinux) {
-      if (value is! String) return false;
-      _remoteClipboardText = value;
+      if (value is! String) return null;
+      final before = await readSessionClipboard(includeTextAndImage: false);
+      if (expectedRevision != null && before?['revision'] != expectedRevision) {
+        return null;
+      }
       await Clipboard.setData(ClipboardData(text: value));
-      return true;
+      if (_lastClipboardText != value) ++_clipboardRevision;
+      _lastClipboardText = _remoteClipboardText = value;
+      return _clipboardRevision;
     }
-    return await _invoke<bool>('writeSessionClipboard', {'value': value}) ??
-        false;
+    return _invoke<int>('writeSessionClipboard', {
+      'value': value,
+      'expectedRevision': expectedRevision,
+    });
   }
 
   Future<int?> launchApplication(String path) =>

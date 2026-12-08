@@ -3,8 +3,6 @@ import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
-
 import '../engine/platform_bridge.dart';
 import 'aux_channel.dart';
 
@@ -14,7 +12,12 @@ class SessionClipboard {
     required this._channel,
     required this._canShare,
     required this._canWatch,
-  }) {
+    String? peerDevice,
+    Duration Function()? cacheIdle,
+  }) : _peerDevice = peerDevice, _cacheIdle = cacheIdle {
+    _channel.clipboardCopyRequested = (request) {
+      _copyIntent = (request, _revision, _clock.elapsedMilliseconds + 2000, null);
+    };
     _timer = Timer.periodic(const Duration(milliseconds: 250), (_) => _poll());
   }
 
@@ -22,6 +25,65 @@ class SessionClipboard {
   final AuxTransferChannel _channel;
   final bool Function() _canShare;
   final bool Function() _canWatch;
+  final String? _peerDevice;
+  final Duration Function()? _cacheIdle;
+  final Stopwatch _clock = Stopwatch()..start();
+  (int, int?, int, int?)? _copyIntent;
+
+  static Future<void> _writeQueue = Future.value();
+  static int? _publishedRevision;
+  static ClipboardVersion? _publishedVersion;
+  static ({Object value, ClipboardVersion version, SessionClipboard source})? _exchange;
+  static Timer? _exchangeIdle;
+
+  static void _forgetExchange() {
+    _exchangeIdle?.cancel();
+    _exchangeIdle = null;
+    _exchange = null;
+  }
+
+  void _keepExchange() {
+    _exchangeIdle?.cancel();
+    _exchangeIdle = Timer(_cacheIdle?.call() ?? const Duration(minutes: 2), _forgetExchange);
+  }
+
+  static void _observe(Map<Object?, Object?> snapshot) {
+    final revision = snapshot['revision'] as int?;
+    if (_publishedRevision == revision || revision == null) return;
+    AuxTransferChannel.retireClipboardFiles(revision);
+    final known = _publishedRevision != null;
+    _publishedRevision = revision;
+    _publishedVersion = known && snapshot['remote'] != true
+        ? ClipboardVersion(DateTime.now().millisecondsSinceEpoch, revision)
+        : null;
+    _forgetExchange();
+  }
+
+  Future<bool> writeIncoming(Object value, ClipboardVersion? version) {
+    final done = _writeQueue.then((_) async {
+      if (_timer == null || !_channel.canSendClipboard) return false;
+      final before = await _platform.readSessionClipboard(includeTextAndImage: false);
+      if (before != null) _observe(before);
+      final current = _publishedVersion;
+      if (version != null && current != null && !version.winsOver(current)) return true;
+      if (_timer == null) return false;
+      final written = await _platform.writeSessionClipboard(value,
+          expectedRevision: before?['revision'] as int?);
+      if (written == null) return false;
+      _publishedRevision = written;
+      AuxTransferChannel.retireClipboardFiles(written);
+      _publishedVersion = version;
+      _forgetExchange();
+      final peer = _peerDevice;
+      if (version != null && version.request > 0 && peer != null) {
+        _exchange = (value: value, version: version.withRequest(0), source: this);
+        _keepExchange();
+      }
+      return true;
+    });
+    _writeQueue = done.then<void>((_) {}, onError: (Object _) {});
+    return done;
+  }
   Timer? _timer;
   int? _revision;
   bool _polling = false;
@@ -65,20 +127,29 @@ class SessionClipboard {
       }
       _readRetryRevision = null;
       _revision = revision;
+      _observe(snapshot);
       final generation = ++_generation;
+      final exchange = _exchange;
+      final peer = _peerDevice;
+      if (snapshot['remote'] == true) {
+        if (exchange != null && peer != null && exchange.source._peerDevice != peer) {
+          final value = exchange.value;
+          final contents = switch (value) {
+            String text => <Object?, Object?>{'text': text},
+            Uint8List bmp => <Object?, Object?>{'bmp': bmp},
+            Map<Object?, Object?> formats => formats,
+            _ => <Object?, Object?>{},
+          };
+          _keepExchange();
+          unawaited(_sendContent(contents, generation, exchange.version));
+        }
+        return;
+      }
       final paths = (snapshot['paths'] as List?)?.whereType<String>().toList();
       if (paths != null && paths.isNotEmpty && _channel.canSendFile) {
-        final documents = await getApplicationDocumentsDirectory();
-        final staging =
-            '${await documents.resolveSymbolicLinks()}/OsmiumReceived/';
-        for (final path in paths) {
-          if ((await File(path).resolveSymbolicLinks()).startsWith(staging)) {
-            return;
-          }
-        }
-        if (_active && _canWatch()) unawaited(_sendFiles(paths, generation));
+        unawaited(_sendFiles(paths, generation));
       } else {
-        unawaited(_sendContent(snapshot, generation));
+        unawaited(_sendContent(snapshot, generation, _version(revision)));
       }
     } on Exception {
       // A copied file can disappear before the transfer starts.
@@ -99,8 +170,10 @@ class SessionClipboard {
       }
       if (!_active || generation != _generation) return false;
       if (snapshot != null && snapshot['retry'] != true) {
+        if (snapshot['remote'] == true) return false;
         _revision = snapshot['revision'] as int?;
-        return _sendContent(snapshot, generation);
+        _observe(snapshot);
+        return _sendContent(snapshot, generation, _version(_revision));
       }
       if (attempt < _maxAttempts) {
         await Future<void>.delayed(Duration(milliseconds: 60 * attempt));
@@ -113,7 +186,9 @@ class SessionClipboard {
     bool isCurrent() => _active && generation == _generation && _channel.canSendFile;
     for (var attempt = 1; attempt <= _maxAttempts && isCurrent(); attempt++) {
       try {
-        if (await _channel.sendClipboardFiles(paths, isCurrent)) return;
+        if (await _channel.sendClipboardFiles(paths, isCurrent, _revision)) return;
+      } on ClipboardFileLimitExceeded {
+        return;
       } on FileSystemException {
         // The file selection can change before the transfer starts.
       }
@@ -123,12 +198,25 @@ class SessionClipboard {
     }
   }
 
-  Future<bool> _sendContent(Map<Object?, Object?> snapshot, int generation) async {
+  ClipboardVersion _version(int? revision) {
+    final version = _publishedVersion ??=
+        ClipboardVersion(DateTime.now().millisecondsSinceEpoch, revision ?? 0);
+    final intent = _copyIntent;
+    if (intent != null && intent.$2 != revision &&
+        (intent.$4 == null || intent.$4 == revision) &&
+        _clock.elapsedMilliseconds <= intent.$3) {
+      _copyIntent = (intent.$1, intent.$2, intent.$3, revision);
+      return version.withRequest(intent.$1, controller: true);
+    }
+    return version;
+  }
+
+  Future<bool> _sendContent(Map<Object?, Object?> snapshot, int generation, ClipboardVersion version) async {
     final text = snapshot['text'];
     final html = snapshot['html'];
     final bmp = snapshot['bmp'];
-    bool isCurrent() =>
-        _active && _channel.canSendClipboard && generation == _generation;
+    bool eligible() => _active && _channel.canSendClipboard;
+    bool isCurrent() => eligible() && generation == _generation;
     if (html is! String && text is! String && bmp is! Uint8List) return false;
 
     Future<bool> send() {
@@ -136,11 +224,12 @@ class SessionClipboard {
         return _channel.sendClipboardHtml(
           text is String ? text : '',
           html,
-          isCurrent,
+          eligible,
+          version,
         );
       }
-      if (text is String) return _channel.sendClipboardText(text, isCurrent);
-      if (bmp is Uint8List) return _channel.sendClipboardBmp(bmp, isCurrent);
+      if (text is String) return _channel.sendClipboardText(text, eligible, version);
+      if (bmp is Uint8List) return _channel.sendClipboardBmp(bmp, eligible, version);
       return Future.value(false);
     }
 
@@ -161,5 +250,6 @@ class SessionClipboard {
   void dispose() {
     _timer?.cancel();
     _timer = null;
+    if (_exchange?.source == this) _forgetExchange();
   }
 }

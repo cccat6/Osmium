@@ -6,6 +6,36 @@ import 'dart:typed_data';
 import 'package:path_provider/path_provider.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 
+class ClipboardVersion {
+  const ClipboardVersion(this.unixMs, this.revision, [this.request = 0, this.fromController = false]);
+
+  static const wireSize = 17;
+  final int unixMs;
+  final int revision;
+  final int request;
+  final bool fromController;
+
+  bool winsOver(ClipboardVersion current) => unixMs > current.unixMs ||
+      (unixMs == current.unixMs && fromController && !current.fromController);
+
+  ClipboardVersion withRequest(int id, {bool? controller}) =>
+      ClipboardVersion(unixMs, revision, id, controller ?? fromController);
+
+  void write(ByteData data, int offset) {
+    data.setInt64(offset, unixMs, Endian.little);
+    data.setUint32(offset + 8, revision.toUnsigned(32), Endian.little);
+    data.setUint32(offset + 12, request, Endian.little);
+    data.setUint8(offset + 16, fromController ? 1 : 0);
+  }
+
+  static ClipboardVersion read(ByteData data, int offset) => ClipboardVersion(
+    data.getInt64(offset, Endian.little),
+    data.getUint32(offset + 8, Endian.little),
+    data.getUint32(offset + 12, Endian.little),
+    data.getUint8(offset + 16) != 0,
+  );
+}
+
 enum AuxTransferType {
   clipboardText(1),
   clipboardImage(2),
@@ -64,6 +94,7 @@ class _OutgoingTransfer {
     this.fileSource,
     this.directUpload = false,
     this.completion,
+    this.clipboardVersion,
   }) : createdMs = DateTime.now().millisecondsSinceEpoch,
        lastActivityMs = DateTime.now().millisecondsSinceEpoch;
 
@@ -75,6 +106,7 @@ class _OutgoingTransfer {
   final int totalChunks;
   final bool directUpload;
   final Completer<bool>? completion;
+  final ClipboardVersion? clipboardVersion;
 
   final Uint8List? payload;
   final Uint8List? headerPrefix;
@@ -155,6 +187,7 @@ class _IncomingTransfer {
     required this.totalChunks,
     required this.itemCount,
     required this.summaryName,
+    this.clipboardVersion,
   }) : lastActivityMs = DateTime.now().millisecondsSinceEpoch;
 
   final int id;
@@ -164,6 +197,7 @@ class _IncomingTransfer {
   final int itemCount;
   final String summaryName;
 
+  final ClipboardVersion? clipboardVersion;
   int baseSeq = 0;
   int receivedBytes = 0;
   int lastActivityMs;
@@ -224,6 +258,10 @@ class AuxTransferChannel {
   int _configSeq = 0;
   Uint8List? _featureConfigPacket;
   bool _featureConfigAcked = false;
+  bool _peerClipboardVersion = false;
+  static const _clipboardVersionCapability = 4;
+  static ClipboardVersion? _lastClipboardVersion;
+  static int _clipboardRevision = 0;
   bool? _hostAllowsFiles;
   int _lastConfigSendMs = 0;
   int _maxFileMb = 512;
@@ -269,8 +307,9 @@ class AuxTransferChannel {
     _configSeq++;
     _maxFileMb = maxFileMb.clamp(1, 8192);
     _maxClipboardMb = maxClipMb.clamp(1, 64);
-    final bd = ByteData(12);
+    final bd = ByteData(13);
     bd.setUint8(0, _kindFeatureConfig);
+    bd.setUint8(12, _clipboardVersionCapability);
     bd.setUint32(1, _configSeq, Endian.little);
     bd.setUint8(5, sharedClipboard ? 1 : 0);
     bd.setUint8(6, fileTransfer ? 1 : 0);
@@ -285,11 +324,16 @@ class AuxTransferChannel {
     _sendRaw(_featureConfigPacket!);
   }
 
-  Future<bool> sendClipboardText(String text) {
+  ClipboardVersion localClipboardVersion() =>
+      _lastClipboardVersion = ClipboardVersion(
+        DateTime.now().millisecondsSinceEpoch, ++_clipboardRevision,
+      );
+
+  Future<bool> sendClipboardText(String text, ClipboardVersion version) {
     if (_disposed || text.isEmpty) return Future.value(false);
     final bytes = Uint8List.fromList(utf8.encode(text));
     if (bytes.length > _maxClipboardBytes) return Future.value(false);
-    cancelClipboardText();
+    if (!_peerClipboardVersion) cancelClipboardText();
     final completion = Completer<bool>();
     _startOutgoingTransfer(
       type: AuxTransferType.clipboardText,
@@ -298,6 +342,7 @@ class AuxTransferChannel {
       summary: 'clipboard.txt',
       payload: bytes,
       completion: completion,
+      clipboardVersion: _peerClipboardVersion ? version : null,
     );
     return completion.future;
   }
@@ -479,6 +524,7 @@ class AuxTransferChannel {
     RandomAccessFile? fileSource,
     bool directUpload = false,
     Completer<bool>? completion,
+    ClipboardVersion? clipboardVersion,
   }) {
     final id = _nextId;
     _nextId += 2; // Odd IDs for client/controller
@@ -496,6 +542,7 @@ class AuxTransferChannel {
       fileSource: fileSource,
       directUpload: directUpload,
       completion: completion,
+      clipboardVersion: clipboardVersion,
     );
     _outgoing[id] = tr;
 
@@ -509,7 +556,7 @@ class AuxTransferChannel {
     _sendTransferStart(tr);
     tr.lastStartSendMs = DateTime.now().millisecondsSinceEpoch;
 
-    if (type == AuxTransferType.fileBatch) {
+    if (type == AuxTransferType.fileBatch || type == AuxTransferType.clipboardText) {
       _progressCtrl.add(
         AuxTransferProgressEvent(
           isOutgoing: true,
@@ -542,6 +589,8 @@ class AuxTransferChannel {
           final seq = ByteData.sublistView(data).getUint32(1, Endian.little);
           if (seq == _configSeq) {
             _featureConfigAcked = true;
+            _peerClipboardVersion = data.length >= 7 &&
+                (data[6] & _clipboardVersionCapability) != 0;
             _hostAllowsFiles = data[5] != 0;
           }
         }
@@ -640,6 +689,9 @@ class AuxTransferChannel {
       totalChunks: totalChunks,
       itemCount: itemCount,
       summaryName: summary,
+      clipboardVersion: type == AuxTransferType.clipboardText &&
+              data.length == 24 + summaryLen + ClipboardVersion.wireSize
+          ? ClipboardVersion.read(bd, 24 + summaryLen) : null,
     );
     _incoming[id] = inc;
     if (type == AuxTransferType.clipboardText && (_latestIncomingClipboard == null ||
@@ -745,10 +797,16 @@ class AuxTransferChannel {
       final bytes = inc.assembled.takeBytes();
       if (!_disposed && inc.id == _latestIncomingClipboard &&
           bytes.length == inc.totalBytes) {
-        written = await writeClipboardText?.call(
-              utf8.decode(bytes, allowMalformed: true),
-            ) ??
-            false;
+        final incoming = inc.clipboardVersion;
+        final current = _lastClipboardVersion;
+        if (incoming != null && current != null && !incoming.winsOver(current)) {
+          written = true;
+        } else {
+          written = await writeClipboardText?.call(
+                utf8.decode(bytes, allowMalformed: true),
+              ) ?? false;
+          if (written && incoming != null) _lastClipboardVersion = incoming;
+        }
       }
     } on Exception {
       written = false;
@@ -815,7 +873,7 @@ class AuxTransferChannel {
         (tr.type != AuxTransferType.clipboardText && tr.baseSeq >= tr.totalChunks)) {
       _outgoing.remove(id);
       tr.close(success: true);
-      if (tr.type == AuxTransferType.fileBatch) {
+      if (tr.type == AuxTransferType.fileBatch || tr.type == AuxTransferType.clipboardText) {
         _progressCtrl.add(
           AuxTransferProgressEvent(
             isOutgoing: true,
@@ -827,7 +885,7 @@ class AuxTransferChannel {
           ),
         );
       }
-    } else if (tr.type == AuxTransferType.fileBatch) {
+    } else if (tr.type == AuxTransferType.fileBatch || tr.type == AuxTransferType.clipboardText) {
       _progressCtrl.add(
         AuxTransferProgressEvent(
           isOutgoing: true,
@@ -1026,7 +1084,8 @@ class AuxTransferChannel {
 
   void _sendTransferStart(_OutgoingTransfer tr) {
     final nameBytes = utf8.encode(tr.summaryName);
-    final extra = tr.directUpload ? 5 : 0;
+    final version = tr.clipboardVersion;
+    final extra = version != null ? ClipboardVersion.wireSize : tr.directUpload ? 5 : 0;
     final buf = Uint8List(24 + nameBytes.length + extra);
     final bd = ByteData.sublistView(buf);
     bd.setUint8(0, _kindTransferStart);
@@ -1043,6 +1102,7 @@ class AuxTransferChannel {
       // macOS/Linux hosts which only inspect the first 24 + summaryLen bytes.
       buf[24 + nameBytes.length + 4] = 1;
     }
+    version?.write(bd, 24 + nameBytes.length);
     _sendRaw(buf);
   }
 

@@ -839,6 +839,14 @@ public sealed class OsmiumSettings
         set;
     } = 8;
 
+    public const int DefaultClipboardCacheMb = 150;
+    public const int DefaultClipboardCacheIdleSeconds = 120;
+    public int ClipboardCacheMb { get; set; } = DefaultClipboardCacheMb;
+    public int ClipboardCacheIdleSeconds { get; set; } = DefaultClipboardCacheIdleSeconds;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public long ClipboardCacheBytes => (long)Math.Clamp(ClipboardCacheMb, 1, 4096) * 1024 * 1024;
+
     public bool EnableFileTransfer
     {
         get;

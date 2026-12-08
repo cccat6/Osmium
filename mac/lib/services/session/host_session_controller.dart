@@ -1097,16 +1097,19 @@ class HostSessionController extends ChangeNotifier {
         aux.sendFeatureConfig(
           sharedClipboard: settings.hostAllowClipboard,
           fileTransfer: settings.hostAllowFileTransfer,
+          clipboardCacheMb: settings.clipboardCacheMb,
+          clipboardCacheIdleSeconds: settings.clipboardCacheIdleSeconds,
         );
         attempt.clipboard = SessionClipboard(
           platform: _platform,
           channel: aux,
           canShare: () => attempt.active && attempt.streaming,
           canWatch: () => true,
+          cacheIdle: () => Duration(seconds: _settings().clipboardCacheIdleSeconds),
         );
-        aux.writeClipboard = (value) async =>
+        aux.writeClipboard = (value, version) async =>
             attempt.active && _settings().hostAllowClipboard &&
-            await _platform.writeSessionClipboard(value);
+            (await attempt.clipboard?.writeIncoming(value, version) ?? false);
         aux.filesReceivedStream.listen((paths) {
           if (attempt.active && _settings().hostAllowFileTransfer) {
             unawaited(_platform.writeSessionClipboard(paths));
@@ -1131,6 +1134,8 @@ class HostSessionController extends ChangeNotifier {
           aux.sendFeatureConfig(
             sharedClipboard: current.hostAllowClipboard,
             fileTransfer: current.hostAllowFileTransfer,
+            clipboardCacheMb: current.clipboardCacheMb,
+            clipboardCacheIdleSeconds: current.clipboardCacheIdleSeconds,
           );
           if (!drainingAux) drainAux();
           final reports = _engine.pollHostGamepads(handle);

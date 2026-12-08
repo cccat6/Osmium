@@ -2947,7 +2947,6 @@ class RemoteSessionController extends ChangeNotifier {
     final channel = _auxChannel;
     if (channel == null || !_settings.sharedClipboardEnabled) return;
     final generation = ++_clipboardGeneration;
-    channel.cancelClipboardText();
     bool isCurrent() => generation == _clipboardGeneration &&
         identical(_auxChannel, channel) && _settings.sharedClipboardEnabled;
     const maxAttempts = 3;
@@ -2971,8 +2970,9 @@ class RemoteSessionController extends ChangeNotifier {
       _emitToast(OsmiumI18n.current.clipboardIsEmpty);
       return;
     }
+    final version = channel.localClipboardVersion();
     for (var attempt = 1; attempt <= maxAttempts && isCurrent(); attempt++) {
-      if (await channel.sendClipboardText(text)) {
+      if (await channel.sendClipboardText(text, version)) {
         if (isCurrent()) _emitToast(OsmiumI18n.current.sentToTheRemoteClipboard);
         return;
       }

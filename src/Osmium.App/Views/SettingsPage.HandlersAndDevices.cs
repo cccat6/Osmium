@@ -292,6 +292,17 @@ public sealed partial class SettingsPage : Page
         App.Engine.SettingsService.SaveSettings();
     }
 
+    private void ClipboardCacheSetting_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args)
+    {
+        if (_loading || double.IsNaN(args.NewValue)) return;
+        var settings = App.Engine.SettingsService.Settings;
+        if (ReferenceEquals(sender, ClipboardCacheSizeBox))
+            settings.ClipboardCacheMb = (int)args.NewValue;
+        else
+            settings.ClipboardCacheIdleSeconds = (int)args.NewValue;
+        App.Engine.SettingsService.SaveSettings();
+    }
+
     private void GpuCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_loading) return;

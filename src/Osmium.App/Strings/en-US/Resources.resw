@@ -725,6 +725,11 @@
   <data name="Session_ToastFileTransferOn" xml:space="preserve"><value>File transfer enabled; copy and paste files directly</value></data>
   <data name="Session_ToastFileTransferOff" xml:space="preserve"><value>File transfer disabled</value></data>
   <data name="Session_ToastHostFileTransferDisabled" xml:space="preserve"><value>File transfer is disabled in Host settings</value></data>
+  <data name="Session_ClipboardProgressFmt" xml:space="preserve"><value>Clipboard {0:F1} / {1:F1} MB</value></data>
+  <data name="Session_ClipboardSyncComplete" xml:space="preserve"><value>Clipboard synchronized</value></data>
+  <data name="Session_ClipboardSyncFailed" xml:space="preserve"><value>Clipboard synchronization failed</value></data>
+  <data name="Session_ShareClipboardTargets" xml:space="preserve"><value>Select clipboard destinations</value></data>
+  <data name="Session_ShareClipboardSend" xml:space="preserve"><value>Sync</value></data>
   <data name="Session_ToastClipboardTooLargeFmt" xml:space="preserve"><value>Clipboard content exceeds max sync size ({0} MB)</value></data>
   <data name="Session_FileSendingFmt" xml:space="preserve"><value>Sending to host: {0} ({1}%)</value></data>
   <data name="Session_FileReceivingFmt" xml:space="preserve"><value>Receiving from host: {0} ({1}%)</value></data>
@@ -739,6 +744,9 @@
   <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>One-way sync of controller clipboard to host; can be toggled anytime in the session menu</value></data>
   <data name="Set_SharedClipboardImages" xml:space="preserve"><value>Sync clipboard images</value></data>
   <data name="Set_SharedClipboardImagesDesc" xml:space="preserve"><value>Sync screenshots and images in addition to plain text when shared clipboard is active</value></data>
+  <data name="Set_ClipboardCache" xml:space="preserve"><value>Clipboard cache limit (MB)</value></data>
+  <data name="Set_ClipboardCacheIdle" xml:space="preserve"><value>Clipboard cache idle timeout (seconds)</value></data>
+  <data name="Session_ClipboardFilesTooLarge" xml:space="preserve"><value>Clipboard files are too large or the cache is full ({0} MB limit)</value></data>
   <data name="Set_SharedClipboardMaxSize" xml:space="preserve"><value>Max clipboard sync size</value></data>
   <data name="Set_FileTransferDefault" xml:space="preserve"><value>Enable file transfer by default</value></data>
   <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>Copy and paste files directly between controller and host; can be toggled in the session menu</value></data>

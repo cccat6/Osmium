@@ -1026,6 +1026,7 @@ public sealed partial class P2PCoordinator : IDisposable
                             FileTransferDirection.ControllerToHostOnly);
                 }
 
+                auxChannel.ClipboardCacheLimit = () => _settings.Settings.ClipboardCacheBytes;
                 auxChannel.ValidateIncomingTransfer = (type, totalBytes) =>
                 {
                     if (_hostViewOnlySession) return AuxTransferRejectReason.Disabled;
@@ -1078,17 +1079,15 @@ public sealed partial class P2PCoordinator : IDisposable
                     clipboard.Check(refreshFiles: true);
                 };
 
-                auxChannel.WriteClipboardText = text =>
-                    !_hostViewOnlySession &&
-                    WindowsClipboardHelper.TrySetText(text, clipboard.RecordRemoteWrite);
+                auxChannel.ClipboardCopyRequested = clipboard.ExpectControllerCopy;
+                auxChannel.WriteClipboardText = (text, version) =>
+                    clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetText(text, write, accept));
 
-                auxChannel.WriteClipboardHtml = (plain, html) =>
-                    !_hostViewOnlySession &&
-                    WindowsClipboardHelper.TrySetHtml(plain, html, clipboard.RecordRemoteWrite);
+                auxChannel.WriteClipboardHtml = (plain, html, version) =>
+                    clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetHtml(plain, html, write, accept));
 
-                auxChannel.WriteClipboardImage = dibBytes =>
-                    !_hostViewOnlySession &&
-                    WindowsClipboardHelper.TrySetDib(dibBytes, clipboard.RecordRemoteWrite);
+                auxChannel.WriteClipboardImage = (dibBytes, version) =>
+                    clipboard.WriteRemote(version, (accept, write) => WindowsClipboardHelper.TrySetDib(dibBytes, write, accept));
 
                 auxChannel.AttachWindowsFileClipboard(
                     () => !_hostViewOnlySession && _hostRemoteFileTransferEnabled &&
@@ -1097,7 +1096,8 @@ public sealed partial class P2PCoordinator : IDisposable
                               FileTransferDirection.Bidirectional or FileTransferDirection.HostToControllerOnly
                         ? (long)Math.Clamp(_hostRemoteMaxFileTransferMb, 1, 4096) * 1024 * 1024
                         : 0,
-                    clipboard.RecordRemoteWrite);
+                    clipboard.RecordRemoteWrite, settings: () => _settings.Settings);
+                clipboard.EnableFileExchange();
 
                 _hostStatsDelegate = (in OsmiumHostStats stats) =>
                 {
