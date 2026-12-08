@@ -140,7 +140,8 @@ public sealed partial class RemoteSessionWindow : Window
             ProcessRawKeyboard(in *(RawKeyboard*)(buf + hdrSize));
             return;
         }
-        if (type != RimTypeMouse || Volatile.Read(ref _rawMouseTarget) != _hwnd ||
+        if (type != RimTypeMouse || !_isWindowFocused || _openFlyoutCount != 0 ||
+            Volatile.Read(ref _rawMouseTarget) != _hwnd ||
             size < Marshal.SizeOf<RawInputMousePacket>()) return;
 
         RawInputMousePacket* pkt = (RawInputMousePacket*)buf;
@@ -288,8 +289,12 @@ public sealed partial class RemoteSessionWindow : Window
                GetAncestor(fg, GaRoot) == _hwnd;
     }
 
-    private void ResetLowLevelModifierState()
+    private bool IsKeyboardWindowForeground() =>
+        IsSessionWindowForeground(out IntPtr fg) && (fg == _hwnd || GetAncestor(fg, GaRoot) == _hwnd);
+
+    private void ResetKeyboardRegistrationState()
     {
+        _keyboardRegistration++;
         _llLCtrlDown = false;
         _llRCtrlDown = false;
         _llLAltDown = false;
@@ -300,7 +305,7 @@ public sealed partial class RemoteSessionWindow : Window
         _llRightWinDown = false;
         _localShortcutKeys.Clear();
         _hookKeyboardKeys.Clear();
-        _hookKeyboardEdges.Clear();
+        ReleaseSessionKeyboard();
     }
 
     private void TrackLowLevelModifier(ushort vk, bool down)
@@ -330,23 +335,77 @@ public sealed partial class RemoteSessionWindow : Window
         }
     }
 
-    private void SetLowLevelKeyboardHook(bool enable)
+    private static readonly LowLevelKeyboardProc KeyboardHookProc = DispatchLowLevelKeyboard;
+    private static RemoteSessionWindow? _keyboardInputOwner;
+    private static IntPtr _keyboardHook;
+    private int _keyboardRegistration;
+
+    private void SyncSessionKeyboardInput()
     {
-        if (enable && _llKeyHook == IntPtr.Zero)
+        SetSessionKeyboardInput(!_isClosed && !_remoteSessionEnded && IsSessionWindowForeground(out _));
+        if (!CanForwardKeyboard) ReleaseSessionKeyboard();
+    }
+
+    private void SetSessionKeyboardInput(bool enable)
+    {
+        // All session windows share the WinUI dispatcher. Replace the registration synchronously.
+        bool hook = enable && CaptureSystemKeys;
+        if (_keyboardInputOwner is { } owner)
         {
-            ResetLowLevelModifierState();
-            _llKeyProcDel = LowLevelKeyboardHandler;
-            IntPtr hMod = GetModuleHandle(null);
-            _llKeyHook = SetWindowsHookEx(WhKeyboardLl, _llKeyProcDel, hMod, 0);
+            if (!enable && owner != this) return;
+            if (enable && owner == this && (_keyboardHook != IntPtr.Zero) == hook) return;
+
+            if (_keyboardHook != IntPtr.Zero)
+            {
+                if (!UnhookWindowsHookEx(_keyboardHook))
+                {
+                    int error = Marshal.GetLastWin32Error();
+                    // Windows can remove a timed-out low-level hook before we detach it.
+                    if (error != (int)WIN32_ERROR.ERROR_INVALID_HOOK_HANDLE)
+                    {
+                        App.Engine.Logging.Warn($"Could not remove the remote keyboard hook: {error}");
+                        return;
+                    }
+                }
+                _keyboardHook = IntPtr.Zero;
+            }
+            else if (!SetRawKeyboardRegistration(IntPtr.Zero))
+            {
+                App.Engine.Logging.Warn($"Could not unregister the remote raw keyboard: {Marshal.GetLastWin32Error()}");
+                return;
+            }
+
+            _keyboardInputOwner = null;
+            owner.ResetKeyboardRegistrationState();
         }
-        else if (!enable && _llKeyHook != IntPtr.Zero)
+
+        if (!enable) return;
+
+        if (hook)
         {
-            UnhookWindowsHookEx(_llKeyHook);
-            _llKeyHook = IntPtr.Zero;
-            ResetLowLevelModifierState();
-            ReleaseSessionKeyboard();
+            _keyboardHook = SetWindowsHookEx(WhKeyboardLl, KeyboardHookProc, GetModuleHandle(null), 0);
+            if (_keyboardHook == IntPtr.Zero)
+            {
+                App.Engine.Logging.Warn($"Could not install the remote keyboard hook: {Marshal.GetLastWin32Error()}");
+                return;
+            }
         }
-        UpdateSystemKeyboardCapture();
+        else if (!SetRawKeyboardRegistration(_hwnd))
+        {
+            App.Engine.Logging.Warn($"Could not register the remote raw keyboard: {Marshal.GetLastWin32Error()}");
+            return;
+        }
+
+        _keyboardInputOwner = this;
+        ResetKeyboardRegistrationState();
+    }
+
+    private static IntPtr DispatchLowLevelKeyboard(int code, IntPtr message, IntPtr input)
+    {
+        if (code == 0 && _keyboardHook != IntPtr.Zero && _keyboardInputOwner is { } owner &&
+            !owner._isClosed && !owner._remoteSessionEnded && owner.CaptureSystemKeys && owner.IsKeyboardWindowForeground())
+            return owner.LowLevelKeyboardHandler(code, message, input);
+        return CallNextHookEx(IntPtr.Zero, code, message, input);
     }
 
     private void RemoteSessionWindow_Closed(object sender, WindowEventArgs args)

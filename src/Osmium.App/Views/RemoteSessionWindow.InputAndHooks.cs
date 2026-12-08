@@ -289,12 +289,12 @@ public sealed partial class RemoteSessionWindow : Window
 
     private void RootSessionGrid_PreviewKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        RouteWindowKeyboardEvent(e, down: true);
+        RouteWindowKeyboardEvent(e);
     }
 
     private void RootSessionGrid_PreviewKeyUp(object sender, KeyRoutedEventArgs e)
     {
-        RouteWindowKeyboardEvent(e, down: false);
+        RouteWindowKeyboardEvent(e);
     }
 
     private static ushort ResolveExactVk(ushort vk, ushort scanCode, bool isExtended)
@@ -316,7 +316,7 @@ public sealed partial class RemoteSessionWindow : Window
         if (!_isWindowFocused)
         {
             ReleaseCursorCapture(manualPause: false);
-            SetLowLevelKeyboardHook(false);
+            DispatcherQueue.TryEnqueue(SyncSessionKeyboardInput);
             ReleaseHeldRemoteInput(includeKeys: true);
         }
         else
@@ -500,7 +500,7 @@ public sealed partial class RemoteSessionWindow : Window
         AttachClipboardListener();
     }
 
-    private void EnsureRawInputRegistration()
+    private void EnsureRawMouseRegistration()
     {
         lock (RawMouseRegistrationLock)
         {
@@ -509,12 +509,19 @@ public sealed partial class RemoteSessionWindow : Window
                 var mouse = new RawInputDevice { UsagePage = 1, Usage = 2, Flags = RidevInputSink, Target = _hwnd };
                 if (RegisterRawInputDevices([mouse], 1, (uint)Marshal.SizeOf<RawInputDevice>())) _rawMouseTarget = _hwnd;
             }
-            if (_rawKeyboardTarget != _hwnd)
-            {
-                var keyboard = new RawInputDevice { UsagePage = 1, Usage = 6, Target = _hwnd };
-                if (RegisterRawInputDevices([keyboard], 1, (uint)Marshal.SizeOf<RawInputDevice>())) _rawKeyboardTarget = _hwnd;
-            }
         }
+    }
+
+    private static bool SetRawKeyboardRegistration(IntPtr target)
+    {
+        var keyboard = new RawInputDevice
+        {
+            UsagePage = 1,
+            Usage = 6,
+            Flags = target == IntPtr.Zero ? RidevRemove : 0,
+            Target = target
+        };
+        return RegisterRawInputDevices([keyboard], 1, (uint)Marshal.SizeOf<RawInputDevice>());
     }
 
     private void EnsureChildHwndsSubclassed()
@@ -601,7 +608,7 @@ public sealed partial class RemoteSessionWindow : Window
     private void DetachInputWndProcAndHooks()
     {
         DetachClipboardListener();
-        SetLowLevelKeyboardHook(false);
+        SetSessionKeyboardInput(false);
 
         lock (RawMouseRegistrationLock)
         {
@@ -610,12 +617,6 @@ public sealed partial class RemoteSessionWindow : Window
                 var rid = new RawInputDevice { UsagePage = 0x01, Usage = 0x02, Flags = RidevRemove, Target = IntPtr.Zero };
                 RegisterRawInputDevices([rid], 1, (uint)Marshal.SizeOf<RawInputDevice>());
                 _rawMouseTarget = IntPtr.Zero;
-            }
-            if (_hwnd != IntPtr.Zero && _rawKeyboardTarget == _hwnd)
-            {
-                var keyboard = new RawInputDevice { UsagePage = 1, Usage = 6, Flags = RidevRemove };
-                RegisterRawInputDevices([keyboard], 1, (uint)Marshal.SizeOf<RawInputDevice>());
-                _rawKeyboardTarget = IntPtr.Zero;
             }
         }
 
@@ -704,7 +705,6 @@ public sealed partial class RemoteSessionWindow : Window
                     {
                         win._isWindowFocused = false;
                         win.ReleaseCursorCaptureWin32();
-                        win.SetLowLevelKeyboardHook(false);
                         win.ReleaseHeldRemoteInput(includeKeys: true);
                         win.DispatcherQueue.TryEnqueue(() =>
                         {
@@ -713,6 +713,10 @@ public sealed partial class RemoteSessionWindow : Window
                                 win.SyncKeyboardHookAndCursorCapture();
                             }
                         });
+                    }
+                    else if (msg == WmActivate)
+                    {
+                        win.DispatcherQueue.TryEnqueue(win.SyncSessionKeyboardInput);
                     }
                 }
 
@@ -740,9 +744,8 @@ public sealed partial class RemoteSessionWindow : Window
                 }
 
                 if (msg == WmInput && hwnd == win._hwnd &&
-                    (Volatile.Read(ref _rawMouseTarget) == hwnd || Volatile.Read(ref _rawKeyboardTarget) == hwnd) &&
-                    win._isWindowFocused && !win._remoteSessionEnded && win._openFlyoutCount == 0 &&
-                    !win.IsWindowMinimizedOrHidden())
+                    (win.IsRawKeyboardTarget || (win._isWindowFocused && Volatile.Read(ref _rawMouseTarget) == hwnd)) &&
+                    !win._remoteSessionEnded && !win.IsWindowMinimizedOrHidden())
                 {
                     win.ProcessSessionRawInput(lParam);
                 }

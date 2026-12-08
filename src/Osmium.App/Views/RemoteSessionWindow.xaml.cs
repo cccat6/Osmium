@@ -139,8 +139,6 @@ public sealed partial class RemoteSessionWindow : Window
     private int _remoteCursorShape = IdcArrow;
     private readonly Dictionary<int, InputCursor> _remoteInputCursors = new();
 
-    private LowLevelKeyboardProc? _llKeyProcDel;
-    private IntPtr _llKeyHook = IntPtr.Zero;
     private volatile bool _llLCtrlDown;
     private volatile bool _llRCtrlDown;
     private volatile bool _llLAltDown;
@@ -424,7 +422,7 @@ public sealed partial class RemoteSessionWindow : Window
             {
                 _isWindowFocused = false;
                 ReleaseCursorCapture(manualPause: false);
-                SetLowLevelKeyboardHook(false);
+                SetSessionKeyboardInput(false);
             }
 
             bool placementChanged = a.DidSizeChange || a.DidPresenterChange;
