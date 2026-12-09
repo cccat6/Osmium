@@ -283,6 +283,52 @@ public sealed partial class RemoteSessionWindow : Window
                GetAncestor(fg, GaRoot) == _hwnd;
     }
 
+    private bool _showingCloseConfirmation;
+
+    private void RemoteSessionWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_isClosed || _remoteSessionEnded || _connectionFailed ||
+            !App.Engine.SettingsService.Settings.ConfirmRemoteWindowClose)
+            return;
+
+        args.Cancel = true;
+        if (_showingCloseConfirmation) return;
+        _showingCloseConfirmation = DispatcherQueue.TryEnqueue(() => ConfirmWindowClose(sender));
+        args.Cancel = _showingCloseConfirmation;
+    }
+
+    private void ConfirmWindowClose(AppWindow sender)
+    {
+        if (_isClosed) return;
+
+        bool session = HasAttachedSession;
+        if (session)
+        {
+            _openFlyoutCount++;
+            ReleaseCursorCapture(manualPause: false);
+            ReleaseHeldRemoteInput(includeKeys: true);
+            SyncKeyboardHookAndCursorCapture();
+        }
+
+        bool confirmed = false;
+        try
+        {
+            const uint style = (uint)(MESSAGEBOX_STYLE.MB_OKCANCEL | MESSAGEBOX_STYLE.MB_ICONQUESTION |
+                MESSAGEBOX_STYLE.MB_DEFBUTTON2);
+            confirmed = Program.MessageBox(WindowNative.GetWindowHandle(this),
+                LocalizationService.GetString("Session_ConfirmWindowCloseMessage"),
+                LocalizationService.GetString("Session_ConfirmWindowCloseTitle"), style) == (int)MESSAGEBOX_RESULT.IDOK;
+        }
+        finally
+        {
+            _showingCloseConfirmation = false;
+            if (session && !confirmed && !_isClosed) SettingsFlyout_Closed(this, EventArgs.Empty);
+        }
+        if (!confirmed || _isClosed) return;
+        sender.Closing -= RemoteSessionWindow_Closing;
+        Close();
+    }
+
     private void RemoteSessionWindow_Closed(object sender, WindowEventArgs args)
     {
         if (_isClosed) return;
