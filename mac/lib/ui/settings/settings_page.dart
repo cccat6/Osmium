@@ -277,7 +277,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           if (Platform.isMacOS)
             _Row(
               title: '访达文件粘贴',
-              caption: '在「登录项与扩展」中启用 Osmium 文件提供程序，启用后重新连接远控。',
+              caption: '在「登录项与扩展」中启用 Osmium 文件提供程序以使用访达原生进度。',
               trailing: OsmiumButton(
                 secondary: true,
                 onPressed: PlatformBridge().openClipboardFileProviderSettings,
