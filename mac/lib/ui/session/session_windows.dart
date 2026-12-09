@@ -28,12 +28,19 @@ class SessionWindows {
     _state = _app.signaling.stateStream.listen((_) => _publishState());
     _app.addListener(_publishState);
     _app.host.addListener(_publishState);
+    _previousHostClipboardWatch = _app.host.shouldWatchClipboard;
+    _watchHostClipboard = () =>
+        (_previousHostClipboardWatch?.call() ?? true) &&
+        !_windows.values.any((window) => window.watchesClipboard);
+    _app.host.shouldWatchClipboard = _watchHostClipboard;
   }
 
   final AppController _app;
   final _windows = <String, _Window>{};
   final _sessions = <String, _Window>{};
   late final StreamSubscription<SignalingConnectionState> _state;
+  late final bool Function()? _previousHostClipboardWatch;
+  late final bool Function() _watchHostClipboard;
 
   bool get isNotEmpty => _windows.isNotEmpty;
   bool contains(String deviceId) =>
@@ -66,6 +73,7 @@ class SessionWindows {
     'signaling': _app.signaling.sessionWindowState,
     'hostLocked': _app.host.windowLocked,
     'confirmClose': _app.settings.confirmCloseSessionWindow,
+    'clipboardLimitMiB': _app.settings.clipboardInlineLimitMiB,
     'systemProxy': _app.signaling.proxy.systemProxy,
     'bypassProxy': _app.signaling.proxy.bypass,
   };
@@ -109,6 +117,8 @@ class SessionWindows {
           'allowRemotePower': peer?.allowRemotePower ?? false,
         },
       ]);
+    } else if (message case ['clipboardWatch', final bool selected]) {
+      window.watchesClipboard = selected;
     } else if (message case ['send', final Map<String, dynamic> payload]) {
       _send(window, payload);
     } else if (message case [
@@ -235,6 +245,9 @@ class SessionWindows {
     unawaited(_state.cancel());
     _app.removeListener(_publishState);
     _app.host.removeListener(_publishState);
+    if (_app.host.shouldWatchClipboard == _watchHostClipboard) {
+      _app.host.shouldWatchClipboard = _previousHostClipboardWatch;
+    }
     for (final window in _windows.values.toList()) {
       _detach(window);
     }
@@ -248,6 +261,7 @@ class _Window {
   final String portName;
   final ReceivePort port;
   SendPort? client;
+  bool watchesClipboard = false;
   final sessions = <String, String>{};
 }
 
@@ -270,6 +284,8 @@ class SessionWindowClient extends ChangeNotifier {
   bool focused = false;
   bool hostLocked = false;
   bool confirmClose = true;
+  int clipboardLimitMiB = 5;
+  bool _watchingClipboard = false;
 
   void accept(Object? message) {
     if (message case ['state', final Map<String, Object?> state]) {
@@ -294,6 +310,7 @@ class SessionWindowClient extends ChangeNotifier {
     signaling.proxy.bypass = state['bypassProxy'] == true;
     hostLocked = state['hostLocked'] == true;
     confirmClose = state['confirmClose'] != false;
+    clipboardLimitMiB = state['clipboardLimitMiB'] as int;
   }
 
   Future<T?> call<T>(String action, [Object? value]) async {
@@ -309,6 +326,12 @@ class SessionWindowClient extends ChangeNotifier {
     } finally {
       reply.close();
     }
+  }
+
+  void setClipboardWatch(bool value) {
+    if (_watchingClipboard == value) return;
+    _watchingClipboard = value;
+    _main.send(['clipboardWatch', value]);
   }
 
   void setFocused(bool value) {

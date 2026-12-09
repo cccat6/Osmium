@@ -25,6 +25,7 @@ import '../devices/local_device_page.dart';
 import '../gamepad/gamepad_page.dart';
 import '../quick_launch/quick_launch_page.dart';
 import '../session/captcha_webview_page.dart';
+import '../session/clipboard_session_status.dart';
 import '../session/remote_session_page.dart';
 import '../session/session_windows.dart';
 import '../settings/settings_page.dart';
@@ -495,6 +496,7 @@ class _MacShellState extends ConsumerState<MacShell>
           ),
           child: Column(
             children: [
+              _clipboardStatus(host),
               Expanded(
                 child: Platform.isLinux
                     ? Row(
@@ -626,25 +628,48 @@ class _MacShellState extends ConsumerState<MacShell>
   ) => MacosWindow(
     key: const ValueKey('host-window-locked'),
     disableWallpaperTinting: widget.disableWallpaperTinting,
-    child: Center(
-      child: OsmiumCard(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 14,
-          children: [
-            const MacosIcon(CupertinoIcons.desktopcomputer, size: 28),
-            Text(
-              '正在共享屏幕 · ${host.controllerName}',
-              style: MacosTheme.of(context).typography.title2,
+    child: Column(
+      children: [
+        _clipboardStatus(host),
+        Expanded(
+          child: Center(
+            child: OsmiumCard(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 14,
+                children: [
+                  const MacosIcon(CupertinoIcons.desktopcomputer, size: 28),
+                  Text(
+                    '正在共享屏幕 · ${host.controllerName}',
+                    style: MacosTheme.of(context).typography.title2,
+                  ),
+                  OsmiumButton(
+                    onPressed: host.disconnect,
+                    child: const Text('断开连接'),
+                  ),
+                ],
+              ),
             ),
-            OsmiumButton(
-              onPressed: host.disconnect,
-              child: const Text('断开连接'),
-            ),
-          ],
+          ),
         ),
-      ),
+      ],
     ),
+  );
+
+  Widget _clipboardStatus(HostSessionController host) => ListenableBuilder(
+    listenable: host,
+    builder: (_, _) {
+      final clipboard = host.clipboard;
+      if (clipboard == null) return const SizedBox.shrink();
+      return ClipboardSessionStatus(
+        key: ObjectKey(clipboard),
+        clipboard: clipboard,
+        paused: host.clipboardSharingPaused,
+        isHost: true,
+        chooseFileDestination:
+            ref.read(platformBridgeProvider).chooseClipboardFileDestination,
+      );
+    },
   );
 
   Widget _buildPage() {

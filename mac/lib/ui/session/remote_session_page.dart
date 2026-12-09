@@ -15,6 +15,7 @@ import '../../core/constants/osmium_constants.dart';
 import '../../core/models/osmium_settings.dart';
 import '../../core/models/remote_session_profile.dart';
 import '../../services/account/account_service.dart';
+import '../../services/session/host_session_controller.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../state/app_controller.dart';
 import '../theme/osmium_mac_theme.dart';
@@ -22,6 +23,7 @@ import '../widgets/osmium_card.dart';
 import '../widgets/osmium_dialogs.dart';
 import 'captcha_webview_page.dart';
 import 'session_windows.dart';
+import 'clipboard_session_status.dart';
 
 class RemoteSessionPage extends ConsumerStatefulWidget {
   const RemoteSessionPage({
@@ -69,6 +71,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
   String? _shownToast;
+  HostSessionController? _host;
+  bool Function()? _previousHostClipboardWatch;
+  late final bool Function() _hostClipboardWatch;
 
   @override
   void initState() {
@@ -76,6 +81,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     final window = widget.window;
     final app = _app;
     final settings = widget.windowSettings ?? app!.settings;
+    _host = app?.host;
     final deviceId = widget.request.targetDeviceId;
     final profile = widget.windowProfile ?? app!.sessionProfileFor(deviceId);
     final account = widget.windowAccount ?? app!.accountService;
@@ -127,6 +133,19 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 },
               ))
           ..addListener(_onSessionChanged);
+    _previousHostClipboardWatch = _host?.shouldWatchClipboard;
+    _hostClipboardWatch = () =>
+        (_previousHostClipboardWatch?.call() ?? true) && !_session.watchesLocalClipboard;
+    _host?.shouldWatchClipboard = _hostClipboardWatch;
+    if (app != null) {
+      ref.listenManual(
+        appControllerProvider.select((app) => app.settings.clipboardInlineLimitMiB),
+        (_, limit) => _session.applySettings(
+          _session.settings.copyWith(clipboardInlineLimitMiB: limit),
+        ),
+      );
+    }
+
     _lifecycle = AppLifecycleListener(
       onInactive: _loseFocus,
       onHide: _loseFocus,
@@ -153,6 +172,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   void _onSessionChanged() {
+    _publishWindowClipboardWatch();
     if (_session.phase == SessionPhase.ended && !_closing) {
       scheduleMicrotask(() {
         if (mounted) unawaited(_close());
@@ -196,8 +216,17 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     }
   }
 
+  void _publishWindowClipboardWatch() =>
+      widget.window?.setClipboardWatch(_session.watchesLocalClipboard);
+
+  void _releaseWindowClipboardWatch() => widget.window?.setClipboardWatch(false);
+
   void _windowChanged() {
     final window = widget.window!;
+    final limit = window.clipboardLimitMiB;
+    if (limit != _session.settings.clipboardInlineLimitMiB) {
+      _session.applySettings(_session.settings.copyWith(clipboardInlineLimitMiB: limit));
+    }
     final active = _windowAcceptsInput;
     if (active != _windowActive) {
       _windowActive = active;
@@ -214,9 +243,11 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
       }
       if (mounted) setState(() {});
     }
+    _publishWindowClipboardWatch();
   }
 
   void _loseFocus() {
+    _releaseWindowClipboardWatch();
     _releaseInput();
     _session.setWindowFocused(false);
   }
@@ -263,6 +294,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   Future<void> _close() async {
     if (_closing) return;
     _closing = true;
+    _releaseWindowClipboardWatch();
     try {
       _releaseInput();
       await _session.disconnect();
@@ -291,6 +323,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   void dispose() {
     unawaited(_closeRequest?.cancel());
     widget.window?.removeListener(_windowChanged);
+    _releaseWindowClipboardWatch();
+    if (_host?.shouldWatchClipboard == _hostClipboardWatch) {
+      _host?.shouldWatchClipboard = _previousHostClipboardWatch;
+    }
     _lifecycle.dispose();
     _focus.dispose();
     _session.removeListener(_onSessionChanged);
@@ -418,6 +454,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               onKeyEvent: _key,
               onFocusChange: (focused) {
                 if (!focused) _releaseInput();
+                _publishWindowClipboardWatch();
               },
               child: MouseRegion(
                 cursor: _remoteMouseCursor(),
@@ -790,6 +827,16 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               ),
             ),
             const SizedBox(width: 8),
+          ],
+          if (_session.clipboard case final clipboard?) ...[
+            ClipboardSessionStatus(
+              key: ObjectKey(clipboard),
+              clipboard: clipboard,
+              paused: _session.clipboardSharingPaused,
+              isHost: false,
+              chooseFileDestination: _session.platformBridge.chooseClipboardFileDestination,
+            ),
+            const SizedBox(width: 6),
           ],
           Builder(
             builder: (buttonContext) => OsmiumButton(
