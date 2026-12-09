@@ -64,6 +64,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   bool _wasFullScreen = false;
   bool _showToolbar = false;
   bool _closing = false;
+  bool _confirmingWindowClose = false;
   bool _starting = false;
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
@@ -132,7 +133,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
       onResume: () => _session.setWindowFocused(window?.focused ?? true),
     );
     if (window != null) {
-      _closeRequest = window.closeRequests.stream.listen((_) => unawaited(_close()));
+      _closeRequest = window.closeRequests.stream.listen((_) => unawaited(_requestWindowClose()));
       window.addListener(_windowChanged);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -229,6 +230,34 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   Future<void> _setFullScreen(bool enabled) async {
     await _session.platformBridge.setFullScreen(enabled);
     if (mounted && !_closing) setState(() => _fullScreen = enabled);
+  }
+
+  Future<void> _requestWindowClose() async {
+    if (_closing || _confirmingWindowClose || !mounted) return;
+    final window = widget.window!;
+    final active = switch (_session.phase) {
+      SessionPhase.idle || SessionPhase.failed || SessionPhase.ended => false,
+      _ => true,
+    };
+    if (!window.confirmClose || !active) {
+      await _close();
+      return;
+    }
+    _confirmingWindowClose = true;
+    try {
+      final approved = await showOsmiumConfirm(
+        context,
+        title: '关闭远控窗口？',
+        message: '关闭窗口会断开这条远程连接。',
+        confirmLabel: '关闭并断开',
+        cancelLabel: '取消',
+        destructive: true,
+      );
+      if (approved && mounted) await _close();
+    } finally {
+      _confirmingWindowClose = false;
+      if (mounted && !_closing) window.cancelClose();
+    }
   }
 
   Future<void> _close() async {
@@ -501,14 +530,18 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           _closing) {
         return;
       }
-      final response = window != null
-          ? await window.call<({bool ok, String message})>('power', command) ??
-              (ok: false, message: '设备当前不可用')
-          : await app!.executeRemotePowerAction(peer, command);
+      final (bool, String) result;
+      if (window != null) {
+        final data = await window.call<Map>('power', command);
+        result = (data?['ok'] == true, data?['message'] as String? ?? '设备当前不可用');
+      } else {
+        final response = await app!.executeRemotePowerAction(peer, command);
+        result = (response.ok, response.message);
+      }
       if (mounted && !_closing) {
         OsmiumToast.show(
           context,
-          response.ok ? '已发送$label指令' : response.message,
+          result.$1 ? '已发送$label指令' : result.$2,
         );
       }
     }

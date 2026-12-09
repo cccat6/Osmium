@@ -65,6 +65,7 @@ class SessionWindows {
   Map<String, Object> _sharedState() => {
     'signaling': _app.signaling.sessionWindowState,
     'hostLocked': _app.host.windowLocked,
+    'confirmClose': _app.settings.confirmCloseSessionWindow,
     'systemProxy': _app.signaling.proxy.systemProxy,
     'bypassProxy': _app.signaling.proxy.bypass,
   };
@@ -72,7 +73,7 @@ class SessionWindows {
   void _publishState() {
     final data = _sharedState();
     for (final window in _windows.values) {
-      window.client?.send(('state', data));
+      window.client?.send(['state', data]);
     }
   }
 
@@ -80,7 +81,7 @@ class SessionWindows {
     final window = _sessions[session.toUpperCase()];
     final client = window?.client;
     if (client == null) return false;
-    client.send(('signal', raw));
+    client.send(['signal', raw]);
     return true;
   }
 
@@ -88,12 +89,12 @@ class SessionWindows {
 
   Future<void> _receive(_Window window, Object? message) async {
     if (!_current(window)) return;
-    if (message case ('hello', final SendPort port)) {
+    if (message case ['hello', final SendPort port]) {
       if (window.client != null) return;
       window.client = port;
       final req = window.request;
       final peer = _app.findAccountDevice(window.target);
-      port.send((
+      port.send([
         'ready',
         <String, Object?>{
           ..._sharedState(),
@@ -107,20 +108,20 @@ class SessionWindows {
           'osVersion': peer?.osVersion,
           'allowRemotePower': peer?.allowRemotePower ?? false,
         },
-      ));
-    } else if (message case ('send', final Map<String, dynamic> payload)) {
+      ]);
+    } else if (message case ['send', final Map<String, dynamic> payload]) {
       _send(window, payload);
-    } else if (message case (
+    } else if (message case [
       'call',
       final String action,
       final Object? value,
       final SendPort reply,
-    )) {
+    ]) {
       try {
         final result = await _call(window, action, value);
-        reply.send((true, result));
+        reply.send([true, result]);
       } catch (_) {
-        reply.send((false, null));
+        reply.send([false, null]);
       }
     }
   }
@@ -137,7 +138,7 @@ class SessionWindows {
           _app.host.isControlledByDevice(window.target) ||
           message['targetDeviceId'] != window.target ||
           (owner != null && !identical(owner, window))) {
-        window.client?.send((
+        window.client?.send([
           'signal',
           jsonEncode({
             'type': 'connect_reject',
@@ -145,7 +146,7 @@ class SessionWindows {
             'code': 'HOST_BUSY',
             'reason': '本机当前无法发起远程控制',
           }),
-        ));
+        ]);
         return;
       }
       _sessions[key] = window;
@@ -206,9 +207,10 @@ class SessionWindows {
       case 'power':
         final peer = _app.findAccountDevice(window.target);
         if (peer == null || !window.request.sameAccount) {
-          return (ok: false, message: '设备当前不可用');
+          return {'ok': false, 'message': '设备当前不可用'};
         }
-        return _app.executeRemotePowerAction(peer, value as String);
+        final res = await _app.executeRemotePowerAction(peer, value as String);
+        return {'ok': res.ok, 'message': res.message};
     }
     return null;
   }
@@ -253,7 +255,7 @@ class SessionWindowClient extends ChangeNotifier {
   SessionWindowClient(this._main) {
     signaling = SignalingClient.sessionWindow(
       send: (message) {
-        _main.send(('send', message));
+        _main.send(['send', message]);
         return signaling.state == SignalingConnectionState.connected;
       },
       ensureConnected: (timeout) async =>
@@ -267,16 +269,17 @@ class SessionWindowClient extends ChangeNotifier {
   final closeRequests = StreamController<void>.broadcast();
   bool focused = false;
   bool hostLocked = false;
+  bool confirmClose = true;
 
   void accept(Object? message) {
-    if (message case ('state', final Map<String, Object?> state)) {
+    if (message case ['state', final Map<String, Object?> state]) {
       _applyState(state);
       notifyListeners();
-    } else if (message case ('ready', final Map<String, Object?> state)) {
+    } else if (message case ['ready', final Map<String, Object?> state]) {
       if (boot.isCompleted) return;
       _applyState(state);
       boot.complete(state);
-    } else if (message case ('signal', final String raw)) {
+    } else if (message case ['signal', final String raw]) {
       signaling.receiveSessionWindowMessage(raw);
     }
   }
@@ -290,14 +293,15 @@ class SessionWindowClient extends ChangeNotifier {
     );
     signaling.proxy.bypass = state['bypassProxy'] == true;
     hostLocked = state['hostLocked'] == true;
+    confirmClose = state['confirmClose'] != false;
   }
 
   Future<T?> call<T>(String action, [Object? value]) async {
     final reply = ReceivePort();
     try {
-      _main.send(('call', action, value, reply.sendPort));
+      _main.send(['call', action, value, reply.sendPort]);
       return switch (await reply.first.timeout(const Duration(seconds: 20))) {
-        (true, final T response) => response,
+        [true, final T response] => response,
         _ => null,
       };
     } on TimeoutException {
@@ -319,6 +323,9 @@ class SessionWindowClient extends ChangeNotifier {
     }),
   );
 
+  void cancelClose() =>
+      unawaited(_windowChannel.invokeMethod<void>('cancelClose'));
+
   void close() => unawaited(_windowChannel.invokeMethod<void>('close'));
 }
 
@@ -338,7 +345,7 @@ Future<(Widget, ThemePreference)?> startSessionWindow(String portName) async {
       client.setFocused(call.arguments == true);
     }
   });
-  main.send(('hello', receive.sendPort));
+  main.send(['hello', receive.sendPort]);
   final Map<String, Object?> data;
   try {
     data = await client.boot.future.timeout(const Duration(seconds: 10));
@@ -351,7 +358,11 @@ Future<(Widget, ThemePreference)?> startSessionWindow(String portName) async {
     const Duration(seconds: 2),
     onTimeout: () => null,
   );
-  final account = AccountService(storage, savedSession: savedAccount);
+  final account = AccountService(storage, savedSession: savedAccount)
+    ..setApiBaseUrl(
+      SignalingClient.apiBaseUrlFromSignaling(client.signaling.serverUrl),
+    )
+    ..useProxyPolicy(client.signaling.proxy);
   final profile = RemoteSessionProfile.fromJson(
     data['profile'] as Map<String, dynamic>,
   );

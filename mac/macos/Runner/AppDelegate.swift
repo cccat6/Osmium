@@ -120,6 +120,9 @@ private final class SessionWindow: NSObject, NSWindowDelegate {
       case "ready":
         self.ready = true
         result(self.window.isKeyWindow)
+      case "cancelClose":
+        self.closing = false
+        result(nil)
       case "close":
         result(nil)
         DispatchQueue.main.async { self.window.close() }
