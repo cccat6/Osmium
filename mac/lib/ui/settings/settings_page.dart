@@ -12,6 +12,7 @@ import '../../core/constants/osmium_constants.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
 import '../../core/models/osmium_settings.dart';
+import '../../services/engine/platform_bridge.dart';
 import '../../services/network/mac_update_service.dart';
 import '../../services/session/host_capture_config.dart';
 import '../../services/signaling/signaling_client.dart';
@@ -272,6 +273,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               onChanged: (v) => save(s.copyWith(sharedClipboardEnabled: v)),
             ),
           ),
+          if (Platform.isMacOS)
+            _Row(
+              title: '访达文件粘贴',
+              caption: '在「登录项与扩展」中启用 Osmium 文件提供程序，启用后重新连接远控。',
+              trailing: OsmiumButton(
+                secondary: true,
+                onPressed: PlatformBridge().openClipboardFileProviderSettings,
+                child: const Text('打开系统设置'),
+              ),
+            ),
           _Row(
             title: '剪贴板大小上限',
             caption: '文本、图片等非文件内容超出上限后无法粘贴。',
