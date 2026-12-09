@@ -4,16 +4,23 @@ import FileProvider
 @available(macOS 13.0, *)
 @MainActor
 final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
+  struct Owner {
+    let id: UUID
+    let revision: Int
+    let fetch: (Int, String) -> Bool
+    let cancel: (String) -> Void
+    let isActive: () -> Bool
+  }
+
+  static let shared = ClipboardProviderBridge()
   private static let stampType = NSPasteboard.PasteboardType("com.osmium.clipboard.remote")
   private let board: NSPasteboard
   private var connection: NSXPCConnection?
+  private var connecting: Task<NSFileProviderManager, Error>?
   private var manager: NSFileProviderManager?
-  private var offers = [String: Int]()
+  private var offers = [String: Owner]()
   private var published: (token: String, changeCount: Int)?
-  private var requests = [String: Int]()
-
-  var requestFile: ((Int, Int, String) -> Bool)?
-  var cancelFile: ((Int, String) -> Void)?
+  private var requests = [String: Owner]()
 
   init(board: NSPasteboard = .general) { self.board = board }
 
@@ -23,9 +30,9 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
     } ?? false
   }
 
-  func publish(revision: Int, entries: [ClipboardProvider.Entry], expected: Int, stamp: Data) async -> Int {
+  func publish(owner: Owner, entries: [ClipboardProvider.Entry], expected: Int, stamp: Data) async -> Int {
     guard board.changeCount == expected else { return 2 }
-    guard ClipboardProvider.valid(entries), stamp.count == 32 else { return 0 }
+    guard owner.isActive(), ClipboardProvider.valid(entries), stamp.count == 32 else { return 0 }
     let token = UUID().uuidString
     do {
       let manager = try await connect()
@@ -34,7 +41,7 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
         service.publish(manifest, token: token) { done($0 as? [String]) }
       }
       guard let ids, ids.count == entries.filter({ !$0.relativePath.contains("/") }).count else { return 0 }
-      offers[token] = revision
+      offers[token] = owner
       var retained = false
       defer { if !retained { withdraw(token) } }
       var items: [NSPasteboardItem] = []
@@ -45,6 +52,7 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
               item.setData(stamp, forType: Self.stampType) else { return 0 }
         items.append(item)
       }
+      guard owner.isActive() else { return 0 }
       guard board.changeCount == expected else { return 2 }
       board.clearContents()
       guard board.writeObjects(items) else { return 0 }
@@ -57,8 +65,20 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
     }
   }
 
-  func withdraw(revision: Int) {
-    for token in offers.keys.filter({ offers[$0] == revision }) { withdraw(token) }
+  func withdraw(ownerID: UUID, revision: Int? = nil) {
+    for (token, owner) in offers.filter({ $0.value.id == ownerID }) where revision == nil || owner.revision == revision {
+      withdraw(token)
+    }
+    if revision == nil {
+      for (request, owner) in requests.filter({ $0.value.id == ownerID }) {
+        owner.cancel(request)
+        Task { _ = await finish(request, success: false) }
+      }
+    }
+  }
+
+  func owns(_ request: String, ownerID: UUID) -> Bool {
+    requests[request]?.id == ownerID
   }
 
   private func withdraw(_ token: String) {
@@ -91,6 +111,14 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
 
   private func connect() async throws -> NSFileProviderManager {
     if let manager, connection != nil { return manager }
+    if let connecting { return try await connecting.value }
+    let startup = Task { try await openConnection() }
+    connecting = startup
+    defer { connecting = nil }
+    return try await startup.value
+  }
+
+  private func openConnection() async throws -> NSFileProviderManager {
     let manager = try await Self.enabledManager()
     guard let service = try await manager.service(named: ClipboardProvider.service, for: .rootContainer)
     else { throw NSFileProviderError(.providerNotFound) }
@@ -106,7 +134,7 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
         self.manager = nil
         xpc.invalidate()
         for token in Array(self.offers.keys) { self.withdraw(token) }
-        for (request, revision) in self.requests { self.cancelFile?(revision, request) }
+        for (request, owner) in self.requests { owner.cancel(request) }
         self.requests.removeAll()
       }
     }
@@ -131,12 +159,12 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
 
   nonisolated func fetch(_ token: String, index: Int, request: String) {
     DispatchQueue.main.async {
-      guard let revision = self.offers[token], self.requests[request] == nil else {
+      guard let owner = self.offers[token], self.requests[request] == nil else {
         Task { _ = await self.finish(request, success: false) }
         return
       }
-      self.requests[request] = revision
-      if self.requestFile?(revision, index, request) != true {
+      self.requests[request] = owner
+      if !owner.fetch(index, request) {
         Task { _ = await self.finish(request, success: false) }
       }
     }
@@ -144,7 +172,7 @@ final class ClipboardProviderBridge: NSObject, ClipboardProviderClient {
 
   nonisolated func cancel(_ request: String) {
     DispatchQueue.main.async {
-      if let revision = self.requests.removeValue(forKey: request) { self.cancelFile?(revision, request) }
+      self.requests.removeValue(forKey: request)?.cancel(request)
     }
   }
 

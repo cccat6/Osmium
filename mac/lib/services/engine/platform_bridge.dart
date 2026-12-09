@@ -133,6 +133,9 @@ class PlatformBridge {
   Future<bool> completeClipboardFilePaste(String requestID, bool success) async =>
       await _invoke<bool>('completeClipboardFilePaste', {'requestID': requestID, 'success': success}) ?? false;
 
+  Future<bool> claimClipboardFilePaste(String requestID) async =>
+      await _invoke<bool>('claimClipboardFilePaste', {'requestID': requestID}) ?? false;
+
   Future<bool> appendClipboardFilePaste(String requestID, Uint8List bytes) async =>
       await _invoke<bool>('appendClipboardFilePaste', {'requestID': requestID, 'bytes': bytes}) ?? false;
 

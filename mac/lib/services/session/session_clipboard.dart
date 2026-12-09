@@ -210,10 +210,28 @@ class SessionClipboard {
       _finderDownloads.remove(request)?.complete();
       return;
     }
-    final index = event['index'];
-    if (event['type'] != 'clipboardFilePaste' || index is! int) return;
+    if (event['type'] != 'clipboardFilePaste') return;
     final offer = _finderOffer(event['offerRevision']);
     if (offer == null) return; // Another session owns this native offer.
+    final root = event['stagingRoot'];
+    if (root is String) {
+      if (!_canReceiveClipboardFiles) {
+        await _platform.completeClipboardFilePaste(request, false);
+        return;
+      }
+      if (!await _platform.claimClipboardFilePaste(request)) return;
+      var ready = false;
+      try {
+        ready = await _downloadFiles(
+          offer, Directory(root), () => _platform.completeClipboardFilePaste(request, true),
+        );
+      } finally {
+        if (!ready) await _platform.completeClipboardFilePaste(request, false);
+      }
+      return;
+    }
+    final index = event['index'];
+    if (index is! int) return;
     if (!_canReceiveClipboardFiles || index < 0 || index >= offer.manifest.entries.length) {
       await _platform.completeClipboardFilePaste(request, false);
       return;
