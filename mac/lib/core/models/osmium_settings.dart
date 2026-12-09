@@ -100,6 +100,7 @@ class OsmiumSettings {
     this.fileTransferEnabled = true,
     this.fileTransferDirection = FileTransferDirection.bidirectional,
     this.sessionWindowMode = SessionWindowMode.windowed,
+    this.confirmCloseSessionWindow = true,
     this.commandKeyMapping = CommandKeyMapping.ctrl,
     this.captureSystemKeys = false,
     this.absoluteMouse = true,
@@ -131,6 +132,7 @@ class OsmiumSettings {
     this.hostNotifyOnConnect = true,
     this.hostFlashDockOnConnect = true,
     this.hostLockWindowDuringRemote = false,
+    this.hostLockScreenAfterSession = false,
   });
 
   final int desiredWidth;
@@ -229,6 +231,7 @@ class OsmiumSettings {
   final bool fileTransferEnabled;
   final FileTransferDirection fileTransferDirection;
   final SessionWindowMode sessionWindowMode;
+  final bool confirmCloseSessionWindow;
   final CommandKeyMapping commandKeyMapping;
 
   /// Swallow Cmd+Tab and other system shortcuts while streaming
@@ -285,6 +288,7 @@ class OsmiumSettings {
   /// Windows HostFlashTaskbarOnConnect: badge and bounce the Dock icon.
   final bool hostFlashDockOnConnect;
   final bool hostLockWindowDuringRemote;
+  final bool hostLockScreenAfterSession;
 
   OsmiumSettings copyWith({
     int? desiredWidth,
@@ -323,6 +327,7 @@ class OsmiumSettings {
     bool? fileTransferEnabled,
     FileTransferDirection? fileTransferDirection,
     SessionWindowMode? sessionWindowMode,
+    bool? confirmCloseSessionWindow,
     CommandKeyMapping? commandKeyMapping,
     bool? captureSystemKeys,
     bool? absoluteMouse,
@@ -354,6 +359,7 @@ class OsmiumSettings {
     bool? hostNotifyOnConnect,
     bool? hostFlashDockOnConnect,
     bool? hostLockWindowDuringRemote,
+    bool? hostLockScreenAfterSession,
   }) {
     return OsmiumSettings(
       desiredWidth: desiredWidth ?? this.desiredWidth,
@@ -400,6 +406,7 @@ class OsmiumSettings {
       fileTransferDirection:
           fileTransferDirection ?? this.fileTransferDirection,
       sessionWindowMode: sessionWindowMode ?? this.sessionWindowMode,
+      confirmCloseSessionWindow: confirmCloseSessionWindow ?? this.confirmCloseSessionWindow,
       commandKeyMapping: commandKeyMapping ?? this.commandKeyMapping,
       captureSystemKeys: captureSystemKeys ?? this.captureSystemKeys,
       absoluteMouse: absoluteMouse ?? this.absoluteMouse,
@@ -437,6 +444,8 @@ class OsmiumSettings {
           hostFlashDockOnConnect ?? this.hostFlashDockOnConnect,
       hostLockWindowDuringRemote:
           hostLockWindowDuringRemote ?? this.hostLockWindowDuringRemote,
+      hostLockScreenAfterSession:
+          hostLockScreenAfterSession ?? this.hostLockScreenAfterSession,
     );
   }
 
@@ -477,6 +486,7 @@ class OsmiumSettings {
     'fileTransferEnabled': fileTransferEnabled,
     'fileTransferDirection': fileTransferDirection.index,
     'sessionWindowMode': sessionWindowMode.index,
+    'confirmCloseSessionWindow': confirmCloseSessionWindow,
     'commandKeyMapping': commandKeyMapping.index,
     'captureSystemKeys': captureSystemKeys,
     'absoluteMouse': absoluteMouse,
@@ -508,6 +518,7 @@ class OsmiumSettings {
     'hostNotifyOnConnect': hostNotifyOnConnect,
     'hostFlashDockOnConnect': hostFlashDockOnConnect,
     'hostLockWindowDuringRemote': hostLockWindowDuringRemote,
+    'hostLockScreenAfterSession': hostLockScreenAfterSession,
   };
 
   factory OsmiumSettings.fromJson(Map<String, dynamic> json) {
@@ -580,6 +591,7 @@ class OsmiumSettings {
         json['sessionWindowMode'],
         SessionWindowMode.windowed,
       ),
+      confirmCloseSessionWindow: json['confirmCloseSessionWindow'] != false,
       commandKeyMapping: enumAt(
         CommandKeyMapping.values,
         json['commandKeyMapping'],
@@ -646,6 +658,7 @@ class OsmiumSettings {
       hostNotifyOnConnect: json['hostNotifyOnConnect'] != false,
       hostFlashDockOnConnect: json['hostFlashDockOnConnect'] != false,
       hostLockWindowDuringRemote: json['hostLockWindowDuringRemote'] == true,
+      hostLockScreenAfterSession: json['hostLockScreenAfterSession'] == true,
     );
   }
 }

@@ -9,10 +9,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_glass/macos_glass.dart' show GlassMenuItem, showGlassMenu;
 import 'package:macos_ui/macos_ui.dart';
 
+import '../../core/models/account_models.dart';
 import '../../core/models/host_status.dart';
 import '../../core/constants/osmium_constants.dart';
 import '../../core/models/osmium_settings.dart';
 import '../../core/models/remote_session_profile.dart';
+import '../../services/account/account_service.dart';
 import '../../services/session/host_session_controller.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../state/app_controller.dart';
@@ -20,12 +22,27 @@ import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_card.dart';
 import '../widgets/osmium_dialogs.dart';
 import 'captcha_webview_page.dart';
+import 'session_windows.dart';
 import 'clipboard_session_status.dart';
 
 class RemoteSessionPage extends ConsumerStatefulWidget {
-  const RemoteSessionPage({super.key, required this.request, this.controller});
+  const RemoteSessionPage({
+    super.key,
+    required this.request,
+    this.controller,
+    this.window,
+    this.windowSettings,
+    this.windowProfile,
+    this.windowAccount,
+    this.windowPeer,
+  });
 
   final SessionConnectRequest request;
+  final SessionWindowClient? window;
+  final OsmiumSettings? windowSettings;
+  final RemoteSessionProfile? windowProfile;
+  final AccountService? windowAccount;
+  final AccountDeviceDto? windowPeer;
 
   /// Test seam (screenshot harness): used instead of a new controller.
   final RemoteSessionController? controller;
@@ -38,39 +55,66 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   late final RemoteSessionController _session;
   final _focus = FocusNode();
   late final AppLifecycleListener _lifecycle;
+  StreamSubscription<void>? _closeRequest;
+  AppController? get _app => widget.window == null ? ref.read(appControllerProvider) : null;
+  bool _windowActive = false;
+  bool _hostLocked = false;
+  bool get _windowAllowsControl => widget.window?.hostLocked != true;
+  bool get _windowAcceptsInput =>
+      _windowAllowsControl && (widget.window?.focused ?? true);
   bool _fullScreen = false;
   bool _wasFullScreen = false;
   bool _showToolbar = false;
   bool _closing = false;
+  bool _confirmingWindowClose = false;
   bool _starting = false;
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
   String? _shownToast;
-  late final HostSessionController _host;
+  HostSessionController? _host;
+  bool Function()? _previousHostClipboardWatch;
   late final bool Function() _hostClipboardWatch;
 
   @override
   void initState() {
     super.initState();
-    final app = ref.read(appControllerProvider);
-    _host = app.host;
+    final window = widget.window;
+    final app = _app;
+    final settings = widget.windowSettings ?? app!.settings;
+    _host = app?.host;
     final deviceId = widget.request.targetDeviceId;
-    final profile = app.sessionProfileFor(deviceId);
+    final profile = widget.windowProfile ?? app!.sessionProfileFor(deviceId);
+    final account = widget.windowAccount ?? app!.accountService;
     _session =
         (widget.controller ??
               RemoteSessionController(
                 engine: ref.read(osmiumEngineProvider),
                 platformBridge: ref.read(platformBridgeProvider),
-                signaling: app.signaling,
-                initialSettings: profile.apply(app.settings),
-                host: app.host,
+                signaling: window?.signaling ?? app!.signaling,
+                initialSettings: profile.apply(settings),
+                host: app?.host,
                 profile: profile,
-                onProfileChanged: (p) => app.saveSessionProfile(deviceId, p),
-                refreshAuthToken: app.refreshLtokenForRemoteConnect,
-                onDesktopWallpaperReceived: app.saveDeviceWallpaper,
+                onProfileChanged: (p) async {
+                  if (window != null) {
+                    await window.call<void>('profile', p.toJson());
+                  } else {
+                    await app!.saveSessionProfile(deviceId, p);
+                  }
+                },
+                refreshAuthToken: window != null
+                    ? () => window.call<String>('token')
+                    : app!.refreshLtokenForRemoteConnect,
+                onDesktopWallpaperReceived: (id, bytes) async {
+                  if (window != null) {
+                    await window.call<void>('wallpaper', bytes);
+                  } else {
+                    await app!.saveDeviceWallpaper(id, bytes);
+                  }
+                },
                 isSessionFocused: () =>
                     mounted &&
                     !_closing &&
+                    _windowAcceptsInput &&
                     _focus.hasFocus &&
                     WidgetsBinding.instance.lifecycleState ==
                         AppLifecycleState.resumed,
@@ -81,7 +125,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                         CupertinoPageRoute(
                           builder: (_) => CaptchaWebViewPage(
                             challenge: challenge,
-                            accountService: app.accountService,
+                            accountService: account,
                           ),
                         ),
                       );
@@ -89,37 +133,46 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 },
               ))
           ..addListener(_onSessionChanged);
-    _hostClipboardWatch = () => !_session.watchesLocalClipboard;
-    _host.shouldWatchClipboard = _hostClipboardWatch;
-    ref.listenManual(
-      appControllerProvider.select(
-        (app) => app.settings.clipboardInlineLimitMiB,
-      ),
-      (_, limit) => _session.applySettings(
-        _session.settings.copyWith(clipboardInlineLimitMiB: limit),
-      ),
-    );
+    _previousHostClipboardWatch = _host?.shouldWatchClipboard;
+    _hostClipboardWatch = () =>
+        (_previousHostClipboardWatch?.call() ?? true) && !_session.watchesLocalClipboard;
+    _host?.shouldWatchClipboard = _hostClipboardWatch;
+    if (app != null) {
+      ref.listenManual(
+        appControllerProvider.select((app) => app.settings.clipboardInlineLimitMiB),
+        (_, limit) => _session.applySettings(
+          _session.settings.copyWith(clipboardInlineLimitMiB: limit),
+        ),
+      );
+    }
+
     _lifecycle = AppLifecycleListener(
       onInactive: _loseFocus,
       onHide: _loseFocus,
-      onResume: () => _session.setWindowFocused(true),
+      onResume: () => _session.setWindowFocused(window?.focused ?? true),
     );
+    if (window != null) {
+      _closeRequest = window.closeRequests.stream.listen((_) => unawaited(_requestWindowClose()));
+      window.addListener(_windowChanged);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || _closing) return;
+      window?.ready();
       final bridge = _session.platformBridge;
       _wasFullScreen = await bridge.isFullScreen();
       if (!mounted || _closing) return;
       final fullScreen =
           _wasFullScreen ||
-          app.settings.sessionWindowMode == SessionWindowMode.fullScreen;
+          settings.sessionWindowMode == SessionWindowMode.fullScreen;
       if (fullScreen) await _setFullScreen(true);
       if (!mounted || _closing) return;
-      await bridge.setPreventSleep(app.settings.keepAwake);
+      await bridge.setPreventSleep(settings.keepAwake);
       if (mounted && !_closing) await _connect();
     });
   }
 
   void _onSessionChanged() {
+    _publishWindowClipboardWatch();
     if (_session.phase == SessionPhase.ended && !_closing) {
       scheduleMicrotask(() {
         if (mounted) unawaited(_close());
@@ -138,27 +191,63 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (_starting) return;
     _starting = true;
     _scrollRemainder = Offset.zero;
-    final app = ref.read(appControllerProvider);
+    final app = _app;
+    final window = widget.window;
     final request = widget.request;
     try {
-      final token =
-          await app.refreshLtokenForRemoteConnect() ??
-          app.accountService.currentLtoken;
+      final token = window != null
+          ? await window.call<String>('token') ?? ''
+          : await app!.refreshLtokenForRemoteConnect() ?? app.accountService.currentLtoken;
       if (!mounted || _closing) return;
       await _session.connect(request, ltoken: token);
       if (mounted && !_closing && _session.phase == SessionPhase.streaming) {
-        await app.recordConnectionHistory(
-          deviceId: request.targetDeviceId,
-          deviceName: request.targetDeviceName,
-          sameAccount: request.sameAccount,
-        );
+        if (window != null) {
+          await window.call<void>('history');
+        } else {
+          await app!.recordConnectionHistory(
+            deviceId: request.targetDeviceId,
+            deviceName: request.targetDeviceName,
+            sameAccount: request.sameAccount,
+          );
+        }
       }
     } finally {
       _starting = false;
     }
   }
 
+  void _publishWindowClipboardWatch() =>
+      widget.window?.setClipboardWatch(_session.watchesLocalClipboard);
+
+  void _releaseWindowClipboardWatch() => widget.window?.setClipboardWatch(false);
+
+  void _windowChanged() {
+    final window = widget.window!;
+    final limit = window.clipboardLimitMiB;
+    if (limit != _session.settings.clipboardInlineLimitMiB) {
+      _session.applySettings(_session.settings.copyWith(clipboardInlineLimitMiB: limit));
+    }
+    final active = _windowAcceptsInput;
+    if (active != _windowActive) {
+      _windowActive = active;
+      if (!active) _releaseInput();
+      _session.setWindowFocused(active);
+    }
+    if (window.hostLocked != _hostLocked) {
+      _hostLocked = window.hostLocked;
+      if (_hostLocked && _session.pointerCaptureActive) {
+        unawaited(_session.togglePointerCapture());
+      }
+      if (_session.settings.captureSystemKeys) {
+        unawaited(_session.platformBridge.setSystemKeyCapture(!_hostLocked && !_session.viewOnly));
+      }
+      if (mounted) setState(() {});
+    }
+    _publishWindowClipboardWatch();
+  }
+
   void _loseFocus() {
+    _releaseWindowClipboardWatch();
     _releaseInput();
     _session.setWindowFocused(false);
   }
@@ -174,16 +263,49 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (mounted && !_closing) setState(() => _fullScreen = enabled);
   }
 
+  Future<void> _requestWindowClose() async {
+    if (_closing || _confirmingWindowClose || !mounted) return;
+    final window = widget.window!;
+    final active = switch (_session.phase) {
+      SessionPhase.idle || SessionPhase.failed || SessionPhase.ended => false,
+      _ => true,
+    };
+    if (!window.confirmClose || !active) {
+      await _close();
+      return;
+    }
+    _confirmingWindowClose = true;
+    try {
+      final approved = await showOsmiumConfirm(
+        context,
+        title: '关闭远控窗口？',
+        message: '关闭窗口会断开这条远程连接。',
+        confirmLabel: '关闭并断开',
+        cancelLabel: '取消',
+        destructive: true,
+      );
+      if (approved && mounted) await _close();
+    } finally {
+      _confirmingWindowClose = false;
+      if (mounted && !_closing) window.cancelClose();
+    }
+  }
+
   Future<void> _close() async {
     if (_closing) return;
     _closing = true;
+    _releaseWindowClipboardWatch();
     try {
       _releaseInput();
       await _session.disconnect();
       await _session.platformBridge.setPreventSleep(false);
-      await _session.platformBridge.setFullScreen(_wasFullScreen);
+      if (widget.window == null) {
+        await _session.platformBridge.setFullScreen(_wasFullScreen);
+      }
     } finally {
-      if (mounted) {
+      if (widget.window case final window?) {
+        window.close();
+      } else if (mounted) {
         final route = ModalRoute.of(context);
         final navigator = route?.navigator;
         if (route != null && navigator != null) {
@@ -199,8 +321,11 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
 
   @override
   void dispose() {
-    if (_host.shouldWatchClipboard == _hostClipboardWatch) {
-      _host.shouldWatchClipboard = null;
+    unawaited(_closeRequest?.cancel());
+    widget.window?.removeListener(_windowChanged);
+    _releaseWindowClipboardWatch();
+    if (_host?.shouldWatchClipboard == _hostClipboardWatch) {
+      _host?.shouldWatchClipboard = _previousHostClipboardWatch;
     }
     _lifecycle.dispose();
     _focus.dispose();
@@ -211,7 +336,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   KeyEventResult _key(FocusNode node, KeyEvent event) {
-    if (!_session.hasReceivedFirstFrame ||
+    if (!_windowAcceptsInput || !_session.hasReceivedFirstFrame ||
         _session.phase != SessionPhase.streaming ||
         _session.viewOnly) {
       return KeyEventResult.ignored;
@@ -223,7 +348,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   void _move(PointerEvent event, Size video) {
-    if (_session.pointerCaptureActive || video.isEmpty) return;
+    if (!_windowAcceptsInput || _session.pointerCaptureActive || video.isEmpty) return;
     if (!_session.settings.absoluteMouse) {
       _session.sendRelativeMouse(event.delta.dx, event.delta.dy);
       return;
@@ -235,6 +360,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   void _updateButtons(int buttons) {
+    if (!_windowAcceptsInput) return;
     final map = [
       kPrimaryMouseButton,
       kMiddleMouseButton,
@@ -258,7 +384,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   }
 
   void _scroll(Offset delta) {
-    if (_closing ||
+    if (!_windowAcceptsInput || _closing ||
         _session.phase != SessionPhase.streaming ||
         _session.viewOnly) {
       _scrollRemainder = Offset.zero;
@@ -328,6 +454,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               onKeyEvent: _key,
               onFocusChange: (focused) {
                 if (!focused) _releaseInput();
+                _publishWindowClipboardWatch();
               },
               child: MouseRegion(
                 cursor: _remoteMouseCursor(),
@@ -370,12 +497,15 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     final changed = RemoteSessionProfile.diff(_session.settings, settings);
     _session.applySettings(settings, updateVideo: true);
     if (changed.isEmpty) return;
-    final app = ref.read(appControllerProvider);
     _session.profile.settings.addAll(changed);
-    unawaited(
-      app.saveSessionProfile(widget.request.targetDeviceId, _session.profile),
-    );
-    unawaited(app.updateSettingsFromSession(changed));
+    if (widget.window case final window?) {
+      unawaited(window.call<void>('profile', _session.profile.toJson()));
+      unawaited(window.call<void>('settings', changed));
+    } else {
+      final app = _app!;
+      unawaited(app.saveSessionProfile(widget.request.targetDeviceId, _session.profile));
+      unawaited(app.updateSettingsFromSession(changed));
+    }
   }
 
   Future<void> _sendFiles({bool directory = false}) async {
@@ -401,8 +531,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
         _session.phase == SessionPhase.streaming &&
         _session.hasReceivedFirstFrame;
     final s = _session.settings;
-    final app = ref.watch(appControllerProvider);
-    final peer = app.findAccountDevice(widget.request.targetDeviceId);
+    final window = widget.window;
+    final app = window == null ? ref.watch(appControllerProvider) : null;
+    final peer = window != null ? widget.windowPeer : app!.findAccountDevice(widget.request.targetDeviceId);
     final status = _session.hostStatus;
     final macHost =
         status.platform == 'macos' ||
@@ -436,11 +567,18 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           _closing) {
         return;
       }
-      final response = await app.executeRemotePowerAction(peer, command);
+      final (bool, String) result;
+      if (window != null) {
+        final data = await window.call<Map>('power', command);
+        result = (data?['ok'] == true, data?['message'] as String? ?? '设备当前不可用');
+      } else {
+        final response = await app!.executeRemotePowerAction(peer, command);
+        result = (response.ok, response.message);
+      }
       if (mounted && !_closing) {
         OsmiumToast.show(
           context,
-          response.ok ? '已发送$label指令' : response.message,
+          result.$1 ? '已发送$label指令' : result.$2,
         );
       }
     }
@@ -481,7 +619,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           ),
         _item('鼠标与操控', null),
         _item(
-          _session.viewOnly ? '启用输入' : '仅查看',
+          !status.inputAllowed ? '被控端未允许键鼠' : (_session.viewOnly ? '启用输入' : '仅查看'),
           _session.viewOnlyLocked
               ? null
               : () {
@@ -794,7 +932,12 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     onPopInvokedWithResult: (didPop, _) {
       if (!didPop) unawaited(_close());
     },
-    child: ColoredBox(
+    child: !_windowAllowsControl
+        ? const ColoredBox(
+            color: Color(0xFF000000),
+            child: Center(child: Text('本机正在受控，远程操作已暂停')),
+          )
+        : ColoredBox(
       color: const Color(0xFF000000),
       child: Column(
         children: [

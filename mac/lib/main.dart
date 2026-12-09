@@ -9,6 +9,7 @@ import 'app.dart';
 import 'services/storage/crash_log.dart';
 import 'services/storage/secure_storage_service.dart';
 import 'state/app_controller.dart';
+import 'ui/session/session_windows.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +29,19 @@ Future<void> main() async {
     ProviderScope(
       overrides: [savedAccountSessionProvider.overrideWithValue(session)],
       child: OsmiumMacApp(disableWallpaperTinting: Platform.isLinux),
+    ),
+  );
+}
+
+@pragma('vm:entry-point')
+Future<void> sessionWindowMain(List<String> args) async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (args.length != 1) return;
+  final session = await startSessionWindow(args.single);
+  if (session == null) return;
+  runApp(
+    ProviderScope(
+      child: OsmiumMacApp(sessionPage: session.$1, sessionTheme: session.$2),
     ),
   );
 }

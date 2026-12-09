@@ -174,6 +174,7 @@ public sealed partial class SettingsPage : Page
         HostPopupWindowOnConnectSwitch.IsEnabled = !locked;
         HostPopupWindowOnlyNonSameAccountSwitch.IsEnabled = !locked;
         HostLockWindowDuringRemoteSwitch.IsEnabled = !locked;
+        HostLockScreenAfterSessionSwitch.IsEnabled = !locked;
         InstallSystemServiceBtn.IsEnabled = !locked;
         InstallDriversBtn.IsEnabled = !locked;
         InstallVddDriverBtn.IsEnabled = !locked && WindowsCompatibility.SupportsVirtualDisplay;
@@ -487,6 +488,7 @@ public sealed partial class SettingsPage : Page
         HostPopupWindowOnlyNonSameAccountSwitch.IsOn =
             s.HostPopupWindowOnConnect && s.HostPopupWindowOnlyNonSameAccount;
         HostLockWindowDuringRemoteSwitch.IsOn = s.HostLockWindowDuringRemote;
+        HostLockScreenAfterSessionSwitch.IsOn = s.HostLockScreenAfterSession;
         RefreshHostSystemServiceRowStatus();
         RefreshHostDriverRowStatus();
         RefreshHostRemotePowerRowStatus();
@@ -543,6 +545,7 @@ public sealed partial class SettingsPage : Page
         BackgroundGamepadSwitch.IsOn = s.BackgroundGamepad;
         KeepAwakeSwitch.IsOn = s.KeepAwake;
         CloseToTraySwitch.IsOn = s.CloseToTray;
+        ConfirmRemoteWindowCloseSwitch.IsOn = s.ConfirmRemoteWindowClose;
         HideToTrayOnMinimizeSwitch.IsOn = s.HideToTrayOnMinimize;
         ShowLaunchAnimationSwitch.IsOn = s.ShowLaunchAnimation;
         SharedClipboardDefaultSwitch.IsOn = s.EnableSharedClipboard;
@@ -589,6 +592,7 @@ public sealed partial class SettingsPage : Page
         RowKeepAwake.Title = LocalizationService.GetString("Set_KeepAwake");
         RowKeepAwake.Description = LocalizationService.GetString("Set_KeepAwakeDesc");
         RowCloseToTray.Title = LocalizationService.GetString("Set_CloseToTray");
+        RowConfirmRemoteWindowClose.Title = LocalizationService.GetString("Set_ConfirmRemoteWindowClose");
         RowHideToTrayOnMinimize.Title = LocalizationService.GetString("Set_HideToTrayOnMinimize");
         RowShowLaunchAnimation.Title = LocalizationService.GetString("Set_ShowLaunchAnimation");
         AutomationProperties.SetName(ShowLaunchAnimationSwitch, RowShowLaunchAnimation.Title);
@@ -722,6 +726,8 @@ public sealed partial class SettingsPage : Page
             LocalizationService.GetString("Host_RowPopupWindowOnlyNonSameAccountDesc");
         RowHostLockWindowDuringRemote.Title = LocalizationService.GetString("Set_HostLockWindowTitle");
         RowHostLockWindowDuringRemote.Description = LocalizationService.GetString("Set_HostLockWindowDesc");
+        RowHostLockScreenAfterSession.Title = LocalizationService.GetString("Host_RowLockScreenAfterSession");
+        RowHostLockScreenAfterSession.Description = LocalizationService.GetString("Host_RowLockScreenAfterSessionDesc");
         RefreshHostSystemServiceRowStatus();
         RefreshHostDriverRowStatus();
         RefreshHostRemotePowerRowStatus();
@@ -991,6 +997,7 @@ public sealed partial class SettingsPage : Page
         s.HostNotifyOnConnect = HostNotifyOnConnectSwitch.IsOn;
         s.HostFlashTaskbarOnConnect = HostFlashTaskbarOnConnectSwitch.IsOn;
         s.HostLockWindowDuringRemote = HostLockWindowDuringRemoteSwitch.IsOn;
+        s.HostLockScreenAfterSession = HostLockScreenAfterSessionSwitch.IsOn;
         HostRequireDriverConfirmSwitch.IsEnabled = s.HostAllowRemoteDriverMgmt;
         App.Engine.SettingsService.SaveSettings();
         if (quickLaunchChanged)
