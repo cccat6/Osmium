@@ -322,9 +322,10 @@ public sealed partial class P2PCoordinator : IDisposable
                 }
 
                 preTransportTask = Task.Run(() => CreateSessionTransport(stunHost, stunPort));
-                preAudioTransportTask = preTransportTask.ContinueWith(
-                    _ => CreateSessionTransport(stunHost, stunPort),
-                    TaskScheduler.Default);
+                if (!args.FileTransferOnly)
+                    preAudioTransportTask = preTransportTask.ContinueWith(
+                        _ => CreateSessionTransport(stunHost, stunPort),
+                        TaskScheduler.Default);
 
                 ConnectAuthEventArgs authMsg;
                 using (var authTimeout = CancellationTokenSource.CreateLinkedTokenSource(lifetime))
@@ -416,7 +417,7 @@ public sealed partial class P2PCoordinator : IDisposable
                 }
 
                 string localCandidatesJson;
-                string localAudioCandidatesJson;
+                string localAudioCandidatesJson = "[]";
                 using (var probeTimeout = new CancellationTokenSource(GetEffectiveProbeTimeout()))
                 {
                     var videoProbe = preTransportTask;
@@ -425,8 +426,9 @@ public sealed partial class P2PCoordinator : IDisposable
                         await CompleteTransportProbeAsync(videoProbe, relayOnly, probeTimeout.Token);
                     var audioProbe = preAudioTransportTask;
                     preAudioTransportTask = null;
-                    (audioTransport, localAudioCandidatesJson) =
-                        await CompleteTransportProbeAsync(audioProbe, relayOnly, probeTimeout.Token);
+                    if (!args.FileTransferOnly)
+                        (audioTransport, localAudioCandidatesJson) =
+                            await CompleteTransportProbeAsync(audioProbe, relayOnly, probeTimeout.Token);
                 }
 
                 if (transport == IntPtr.Zero)
