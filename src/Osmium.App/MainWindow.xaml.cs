@@ -101,6 +101,7 @@ public sealed partial class MainWindow : Window
         App.Engine.AccountService.SameAccountDevicesChanged += _ =>
             DispatcherQueue.TryEnqueue(SyncSameAccountPeerNavItems);
         App.Engine.Signaling.StateChanged += OnDevicePresenceChanged;
+        Closed += (_, _) => App.Engine.Signaling.StateChanged -= OnDevicePresenceChanged;
         LocalizationService.LanguageChanged += () => DispatcherQueue.TryEnqueue(() =>
         {
             ApplyLocalization();
@@ -108,7 +109,6 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
-            App.Engine.Signaling.StateChanged -= OnDevicePresenceChanged;
             (LaunchSplashHost.Child as LaunchSplashControl)?.Dismiss();
             StopLanNavigation();
             _remoteLockTimer?.Stop();
