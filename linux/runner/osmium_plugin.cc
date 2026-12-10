@@ -303,8 +303,7 @@ void OpenFileWindow(GtkApplication* application, const char* port,
   }), child);
   g_signal_connect(window, "destroy", G_CALLBACK(+[](GtkWidget*, gpointer data) {
     auto* child = static_cast<FileWindow*>(data);
-    fl_method_channel_set_method_call_handler(child->channel, nullptr, nullptr,
-                                              nullptr, nullptr);
+    fl_method_channel_set_method_call_handler(child->channel, nullptr, nullptr, nullptr);
     RespondBool(child->opened, true);
     g_object_unref(child->opened);
     g_object_unref(child->channel);
