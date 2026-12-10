@@ -48,6 +48,7 @@ class SessionConnectRequest {
     this.viewOnly = false,
     this.extendedDisplay = false,
     this.fileTransferOnly = false,
+    this.targetOsVersion = '',
     this.extendedDisplayWidth = 0,
     this.extendedDisplayHeight = 0,
     this.extendedDisplayRefreshRate = 0,
@@ -61,6 +62,7 @@ class SessionConnectRequest {
   final bool viewOnly;
   final bool extendedDisplay;
   final bool fileTransferOnly;
+  final String targetOsVersion;
   final int extendedDisplayWidth;
   final int extendedDisplayHeight;
   final int extendedDisplayRefreshRate;
@@ -149,7 +151,7 @@ const String _accountRequiredText = '仅已登录且状态正常的账户可发�
 const String _captchaRequiredText = '当日远控次数已达安全验证阈值，请先完成人机验证';
 
 /// Mirrors Windows `P2PCoordinator.FormatReject` (zh-CN strings).
-String formatConnectReject(ConnectRejectEvent rej) {
+String formatConnectReject(ConnectRejectEvent rej, {String targetOsVersion = ''}) {
   final code = rej.code.trim().toUpperCase();
   if (int.tryParse(code) == OsmiumErrorCode.versionUnsupported ||
       code == 'VERSION_INCOMPATIBLE' ||
@@ -187,7 +189,14 @@ String formatConnectReject(ConnectRejectEvent rej) {
       return '目标设备已关闭允许远程控制';
     case 'FILE_TRANSFER_DISABLED':
     case 'FILE_TRANSFER_NOT_ALLOWED':
-      return '目标设备未授权独立文件传输，请先在目标设备选择允许访问的目录';
+      final platform = targetOsVersion.trim().toLowerCase();
+      if (platform.contains('windows')) {
+        return '目标设备未开启独立文件传输，请在目标 Windows 的「设置 → 独立文件传输」中开启。';
+      }
+      if (platform.startsWith('mac') || platform.startsWith('os x')) {
+        return '目标设备未授权独立文件传输，请在目标 Mac 的「采集与安全 → 文件访问」中选择目录，并启用独立文件传输。';
+      }
+      return '目标设备未开启独立文件传输，请在目标设备的设置中检查授权。';
     case 'FILE_TRANSFER_UNSUPPORTED':
       return '目标设备或信令服务不支持独立文件传输';
     case 'ENCRYPTION_MISMATCH':
@@ -377,7 +386,6 @@ class RemoteSessionController extends ChangeNotifier {
       !_cancelling &&
       _sessionHandle != null &&
       (_hostStatus.platform != 'macos' || _hostStatus.micPlayback);
-  bool get canSendFiles => !_viewOnly && _auxChannel?.canSendFile == true;
 
   bool _pointerCaptureActive = false;
   bool get pointerCaptureActive => _pointerCaptureActive;
@@ -713,7 +721,7 @@ class RemoteSessionController extends ChangeNotifier {
           return null;
         }
         _pendingCaptcha = challenge;
-        _fail(formatConnectReject(result));
+        _fail(formatConnectReject(result, targetOsVersion: req.targetOsVersion));
         return null;
       }
       if (result is _TimeoutSentinel) {
@@ -1632,7 +1640,6 @@ class RemoteSessionController extends ChangeNotifier {
     _auxChannel?.sendFeatureConfig(
       sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
       fileTransfer: false,
-      direction: _settings.fileTransferDirection,
       clipboardInlineLimitBytes: _settings.clipboardInlineLimitBytes,
     );
   }
@@ -1783,9 +1790,7 @@ class RemoteSessionController extends ChangeNotifier {
             } catch (_) {}
             break;
           case 3: // AuxData
-            final previousFilePolicy = canSendFiles;
             _auxChannel?.handleIncomingPacket(ev.payload);
-            if (previousFilePolicy != canSendFiles) notifyListeners();
             break;
           case 6: // HostTextFocus
             final next = HostTextFocus.fromBytes(ev.payload);
@@ -2279,9 +2284,7 @@ class RemoteSessionController extends ChangeNotifier {
     }
     final auxChanged =
         _settings.sharedClipboardEnabled != next.sharedClipboardEnabled ||
-        _settings.clipboardInlineLimitBytes != next.clipboardInlineLimitBytes ||
-        _settings.fileTransferEnabled != next.fileTransferEnabled ||
-        _settings.fileTransferDirection != next.fileTransferDirection;
+        _settings.clipboardInlineLimitBytes != next.clipboardInlineLimitBytes;
     final multiControllerChanged =
         _settings.multiController != next.multiController;
     final focusMuteChanged = _settings.muteOnFocusLoss != next.muteOnFocusLoss;
@@ -2505,10 +2508,6 @@ class RemoteSessionController extends ChangeNotifier {
     if (identical(_clipboard, clipboard) && !_viewOnly) {
       _emitToast(sent == true ? '已发送到远端剪贴板' : '无可发送的剪贴板内容');
     }
-  }
-
-  Future<void> sendFiles(List<String> paths) async {
-    if (canSendFiles && !_cancelling) await _auxChannel?.sendFiles(paths);
   }
 
   Future<void> disconnect({

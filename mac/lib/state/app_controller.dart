@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/constants/osmium_constants.dart';
 import '../core/models/account_models.dart';
@@ -15,6 +16,7 @@ import '../services/engine/osmium_engine.dart';
 import '../services/engine/platform_bridge.dart';
 import '../services/network/wake_on_lan_service.dart';
 import '../services/session/host_account_actions.dart';
+import '../services/session/host_file_workspace.dart';
 import '../services/session/host_session_controller.dart';
 import '../services/signaling/signaling_client.dart';
 import '../services/storage/device_wallpaper_store.dart';
@@ -245,6 +247,102 @@ class AppController extends ChangeNotifier {
     signaling.retryNow();
   }
 
+  bool _standaloneFileDirectoryAvailable = false;
+  bool _choosingStandaloneFileDirectory = false;
+  int _standaloneFileDirectoryCheck = 0;
+
+  bool get supportsStandaloneFileHost => engine.supportsStandaloneFileHost;
+  bool get standaloneFileDirectoryAvailable => _standaloneFileDirectoryAvailable;
+  bool get choosingStandaloneFileDirectory => _choosingStandaloneFileDirectory;
+  bool get standaloneFileTransferAvailable =>
+      _settings.standaloneFileTransferEnabled &&
+      _standaloneFileDirectoryAvailable;
+
+  void _publishStandaloneFileAvailability() {
+    final available = standaloneFileTransferAvailable;
+    if (!available) host.disconnectStandaloneFiles();
+    signaling.setAllowStandaloneFileTransfer(available);
+  }
+
+  Future<void> _refreshStandaloneFileDirectory() async {
+    final check = ++_standaloneFileDirectoryCheck;
+    final available = supportsStandaloneFileHost &&
+        await canAccessStandaloneFileDirectory(
+          _settings.standaloneFileTransferRoot,
+        );
+    if (check != _standaloneFileDirectoryCheck) return;
+    if (_standaloneFileDirectoryAvailable == available) return;
+    _standaloneFileDirectoryAvailable = available;
+    _publishStandaloneFileAvailability();
+    notifyListeners();
+  }
+
+  Future<bool> chooseStandaloneFileDirectory(
+    Future<String?> Function(String?) pick,
+  ) async {
+    if (_choosingStandaloneFileDirectory) return false;
+    _choosingStandaloneFileDirectory = true;
+    notifyListeners();
+    try {
+      final path = await pick(
+        standaloneFileDirectoryAvailable
+            ? _settings.standaloneFileTransferRoot
+            : Platform.environment['HOME'],
+      );
+      if (path == null) return false;
+      final root = await Directory(path).resolveSymbolicLinks();
+      if (!await canAccessStandaloneFileDirectory(root)) {
+        throw FileSystemException('The selected directory is unavailable');
+      }
+      if (root == _settings.standaloneFileTransferRoot) {
+        await _refreshStandaloneFileDirectory();
+      } else {
+        await updateSettings(_settings.copyWith(standaloneFileTransferRoot: root));
+      }
+      return true;
+    } finally {
+      _choosingStandaloneFileDirectory = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _selectDefaultLinuxFileDirectory() async {
+    if (!Platform.isLinux ||
+        !supportsStandaloneFileHost ||
+        !_settings.standaloneFileTransferEnabled ||
+        _settings.standaloneFileTransferRoot.isNotEmpty) {
+      return;
+    }
+    final home = Platform.environment['HOME'];
+    if (home == null || home == '/' || home == '/root') return;
+    try {
+      final homePath = await Directory(home).resolveSymbolicLinks();
+      String? path;
+      try {
+        final documents = await getApplicationDocumentsDirectory();
+        if (await documents.exists()) {
+          final resolved = await documents.resolveSymbolicLinks();
+          if (resolved.startsWith('$homePath/')) path = resolved;
+        }
+      } on MissingPlatformDirectoryException {
+        // Some desktop environments do not define a Documents directory.
+      }
+      if (path == null) {
+        final workspace = Directory('$homePath/Osmium Files');
+        if (await FileSystemEntity.type(workspace.path, followLinks: false) ==
+            FileSystemEntityType.notFound) {
+          await workspace.create();
+        }
+        path = workspace.path;
+      }
+      if (!await canAccessStandaloneFileDirectory(path)) return;
+      _settings = _settings.copyWith(standaloneFileTransferRoot: path);
+      await settingsRepo.saveSettings(_settings);
+    } on FileSystemException {
+      // Keep the directory picker available if the default is inaccessible.
+    }
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
 
@@ -367,9 +465,8 @@ class AppController extends ChangeNotifier {
       _hostAccountActions.handle,
     );
     await _publishAccountActions();
-    signaling.setAllowStandaloneFileTransfer(
-      engine.supportsStandaloneFileHost && _settings.standaloneFileTransferRoot.isNotEmpty,
-    );
+    await _selectDefaultLinuxFileDirectory();
+    await _refreshStandaloneFileDirectory();
     await host.refreshAuthorization();
     signaling.start(
       serverUrl: _settings.signalingServerUrl,
@@ -479,6 +576,7 @@ class AppController extends ChangeNotifier {
     _appInForeground = true;
     if (!_initialized) return;
     unawaited(host.refreshAuthorization());
+    unawaited(_refreshStandaloneFileDirectory());
     signaling.ensureAlive(forceProbe: true);
     unawaited(_publishAccountActions());
     if (!accountService.isLoggedIn) return;
@@ -745,13 +843,19 @@ class AppController extends ChangeNotifier {
         _settings.hostAllowQuickLaunch != effective.hostAllowQuickLaunch ||
         _settings.hostAllowRemotePower != effective.hostAllowRemotePower;
     final standaloneRootChanged =
-        _settings.standaloneFileTransferRoot != effective.standaloneFileTransferRoot;
+        _settings.standaloneFileTransferRoot !=
+        effective.standaloneFileTransferRoot;
+    final standaloneEnabledChanged =
+        _settings.standaloneFileTransferEnabled !=
+        effective.standaloneFileTransferEnabled;
     _settings = effective;
-    if (standaloneRootChanged || serverChanged) {
-      host.disconnectStandaloneFiles();
-      signaling.setAllowStandaloneFileTransfer(
-        engine.supportsStandaloneFileHost && effective.standaloneFileTransferRoot.isNotEmpty,
-      );
+    if (standaloneRootChanged) {
+      _standaloneFileDirectoryCheck++;
+      _standaloneFileDirectoryAvailable = false;
+    }
+    if (serverChanged) host.disconnectStandaloneFiles();
+    if (standaloneRootChanged || standaloneEnabledChanged) {
+      _publishStandaloneFileAvailability();
     }
     if (hostInputChanged) unawaited(host.refreshAuthorization());
     if (serverChanged) {
@@ -768,6 +872,9 @@ class AppController extends ChangeNotifier {
     }
     notifyListeners();
     await settingsRepo.saveSettings(effective);
+    if (standaloneRootChanged || standaloneEnabledChanged) {
+      await _refreshStandaloneFileDirectory();
+    }
   }
 
   Future<void> setAllowRemoteControl(bool allow) async {
@@ -1316,6 +1423,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _standaloneFileDirectoryCheck++;
     _powerProfileRevision++;
     _hostAccountActions.dispose();
     _hostCommands?.cancel();

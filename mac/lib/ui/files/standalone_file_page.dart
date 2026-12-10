@@ -96,6 +96,7 @@ class _StandaloneFilePageState extends ConsumerState<StandaloneFilePage> {
       SessionConnectRequest(
         targetDeviceId: widget.device.deviceId,
         targetDeviceName: widget.device.displayName,
+        targetOsVersion: widget.device.osVersion,
         sameAccount: true,
         fileTransferOnly: true,
       ),
@@ -231,7 +232,6 @@ class _StandaloneFilePageState extends ConsumerState<StandaloneFilePage> {
     final local = _local;
     return OsmiumPage(
       title: '文件传输 · ${widget.device.displayName}',
-      leading: MacosBackButton(onPressed: () => Navigator.of(context).pop()),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -241,6 +241,11 @@ class _StandaloneFilePageState extends ConsumerState<StandaloneFilePage> {
             Row(
               spacing: 12,
               children: [
+                OsmiumToolbarButton(
+                  leading: const Icon(CupertinoIcons.chevron_left),
+                  label: '返回',
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
                 if (_busy) const ProgressCircle(radius: 8),
                 Expanded(
                   child: Text(_message ?? _connection.statusText, maxLines: 2),

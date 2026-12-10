@@ -1,7 +1,6 @@
 import 'dart:async';
-import 'dart:io' show FileSystemException, Platform;
+import 'dart:io' show Platform;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/cupertino.dart' show CupertinoIcons, CupertinoPageRoute;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart' show PlatformException;
@@ -537,7 +536,6 @@ class _MacShellState extends ConsumerState<MacShell>
                 builder: (context, _) {
                   final peer = host.controllerName;
                   if (peer == null) return const SizedBox.shrink();
-                  final transfer = host.transfer;
                   return Padding(
                     padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
                     child: OsmiumCard(
@@ -558,14 +556,6 @@ class _MacShellState extends ConsumerState<MacShell>
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (transfer != null)
-                            Text(
-                              transfer.failed
-                                  ? '传输失败'
-                                  : transfer.completed
-                                  ? (transfer.isOutgoing ? '已发送' : '已接收')
-                                  : '${(transfer.progress * 100).round()}%',
-                            ),
                           if (host.canSendClipboard)
                             MacosTooltip(
                               message: '发送剪贴板',
@@ -574,31 +564,6 @@ class _MacShellState extends ConsumerState<MacShell>
                                   CupertinoIcons.doc_on_clipboard,
                                 ),
                                 onPressed: host.sendClipboard,
-                              ),
-                            ),
-                          if (host.canSendFile)
-                            MacosTooltip(
-                              message: '发送文件',
-                              child: MacosIconButton(
-                                icon: const MacosIcon(CupertinoIcons.paperclip),
-                                onPressed: () async {
-                                  final session = host.sessionId;
-                                  final result = await FilePicker.platform
-                                      .pickFiles(allowMultiple: true);
-                                  final paths = result?.paths.nonNulls.toList();
-                                  if (paths == null ||
-                                      paths.isEmpty ||
-                                      host.sessionId != session) {
-                                    return;
-                                  }
-                                  try {
-                                    await host.sendFiles(paths);
-                                  } on FileSystemException catch (error) {
-                                    if (context.mounted) {
-                                      OsmiumToast.show(context, error.message);
-                                    }
-                                  }
-                                },
                               ),
                             ),
                           OsmiumButton(

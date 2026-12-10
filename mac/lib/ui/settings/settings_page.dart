@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io' show Directory, FileSystemException, Platform;
-
-import 'package:file_picker/file_picker.dart';
+import 'dart:io' show Platform;
 
 import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
@@ -19,6 +17,7 @@ import '../../services/network/mac_update_service.dart';
 import '../../services/session/host_capture_config.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
+import '../files/file_directory_picker.dart';
 import '../shell/shell_scope.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/glass_focus.dart';
@@ -68,7 +67,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   bool _changingDesktopOption = false;
   bool _checkingUpdate = false;
   bool _choosingPrivacyWallpaper = false;
-  bool _choosingTransferRoot = false;
   final _deviceActionsInFlight = <String>{};
 
   /// Slider value while dragging; saved after a short pause.
@@ -265,7 +263,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           );
         },
       ),
-      const _Header('剪贴板与文件传输'),
+      const _Header('剪贴板'),
       _Group(
         children: [
           _Row(
@@ -275,6 +273,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               label: '默认开启共享剪贴板',
               value: s.sharedClipboardEnabled,
               onChanged: (v) => save(s.copyWith(sharedClipboardEnabled: v)),
+            ),
+          ),
+          _Row(
+            icon: CupertinoIcons.doc_on_clipboard,
+            title: '允许同步本机剪贴板',
+            trailing: _Switch(
+              label: '允许同步本机剪贴板',
+              value: s.hostAllowClipboard,
+              onChanged: (v) => save(s.copyWith(hostAllowClipboard: v)),
             ),
           ),
           if (Platform.isMacOS)
@@ -319,89 +326,88 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           ),
         ],
       ),
-      _Group(
-        children: [
-          _Row(
-            icon: CupertinoIcons.doc_on_doc,
-            title: '默认开启文件传输',
-            trailing: _Switch(
-              label: '默认开启文件传输',
-              value: s.fileTransferEnabled,
-              onChanged: (v) => save(s.copyWith(fileTransferEnabled: v)),
-            ),
-          ),
-          _Row(
-            title: '文件传输方向',
-            enabled: s.fileTransferEnabled,
-            trailing: _Popup<FileTransferDirection>(
-              value: s.fileTransferDirection,
-              options: const {
-                FileTransferDirection.bidirectional: '双向复制粘贴',
-                FileTransferDirection.controllerToHost: '仅主控端 → 被控端',
-                FileTransferDirection.hostToController: '仅被控端 → 主控端',
-              },
-              onChanged: s.fileTransferEnabled
-                  ? (v) => save(s.copyWith(fileTransferDirection: v))
-                  : null,
-            ),
-          ),
-        ],
-      ),
-      const _Header('独立文件传输'),
-      _Group(
-        children: [
-          _Row(
-            icon: CupertinoIcons.folder,
-            title: '允许同账号设备传输文件',
-            caption: s.standaloneFileTransferRoot.isEmpty
-                ? '选择目录后，对方可在该目录内浏览、上传和下载。'
-                : s.standaloneFileTransferRoot,
-            trailing: _Switch(
-              label: '允许同账号设备传输文件',
-              value: s.standaloneFileTransferRoot.isNotEmpty,
-              onChanged: _choosingTransferRoot ? null : (enabled) async {
-                if (enabled) {
-                  await _chooseTransferRoot(app);
-                } else {
-                  await save(app.settings.copyWith(standaloneFileTransferRoot: ''));
-                }
-              },
-            ),
-          ),
-          if (s.standaloneFileTransferRoot.isNotEmpty)
+      if (app.supportsStandaloneFileHost) ...[
+        const _Header('独立文件传输'),
+        _Group(
+          children: [
             _Row(
-              title: '允许访问的目录',
-              trailing: OsmiumButton(
-                secondary: true,
-                onPressed: _choosingTransferRoot ? null : () => _chooseTransferRoot(app),
-                child: const Text('更换目录'),
+              icon: CupertinoIcons.folder,
+              title: '允许同账号设备传输文件',
+              caption: s.standaloneFileTransferRoot.isEmpty
+                  ? '授权一个目录，供同账号设备浏览、上传和下载。'
+                  : s.standaloneFileTransferRoot,
+              trailing: _Switch(
+                label: '允许同账号设备传输文件',
+                value: app.standaloneFileTransferAvailable,
+                onChanged: app.choosingStandaloneFileDirectory
+                    ? null
+                    : (enabled) async {
+                        if (enabled &&
+                            !app.standaloneFileDirectoryAvailable &&
+                            !await showFileDirectoryPicker(context, app)) {
+                          return;
+                        }
+                        await save(
+                          app.settings.copyWith(
+                            standaloneFileTransferEnabled: enabled,
+                          ),
+                        );
+                      },
               ),
             ),
-        ],
-      ),
+          ],
+        ),
+      ],
     ];
   }
 
-  Future<void> _chooseTransferRoot(AppController app) async {
-    if (_choosingTransferRoot) return;
-    setState(() => _choosingTransferRoot = true);
-    try {
-      final current = app.settings.standaloneFileTransferRoot;
-      final path = await FilePicker.platform.getDirectoryPath(
-        dialogTitle: '允许同账号设备访问此目录',
-        initialDirectory: current.isEmpty ? Platform.environment['HOME'] : current,
-      );
-      if (!mounted || path == null) return;
-      final root = await Directory(path).resolveSymbolicLinks();
-      if (mounted) await app.updateSettings(app.settings.copyWith(standaloneFileTransferRoot: root));
-    } on FileSystemException {
-      if (mounted) OsmiumToast.show(context, '无法访问此目录，请再选择一个目录。');
-    } on PlatformException {
-      if (mounted) OsmiumToast.show(context, '无法打开目录选择窗口。');
-    } finally {
-      if (mounted) setState(() => _choosingTransferRoot = false);
-    }
-  }
+  Widget _fileDirectoryPermission(AppController app) => _Row(
+    icon: CupertinoIcons.folder,
+    title: '文件访问',
+    trailing: Row(
+      mainAxisSize: MainAxisSize.min,
+      spacing: 8,
+      children: [
+        _Pill(app.standaloneFileDirectoryAvailable ? '已授权' : '未授权'),
+        OsmiumButton(
+          secondary: true,
+          onPressed: app.choosingStandaloneFileDirectory
+              ? null
+              : () => showFileDirectoryPicker(context, app),
+          child: Text(
+            app.standaloneFileDirectoryAvailable ? '更换目录' : '选择目录',
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _hostPermissionControl(
+    String permission,
+    Map<Object?, Object?>? status,
+  ) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 8,
+    children: [
+      _Pill(switch (status?[permission]) {
+        true => '已授权',
+        false => '未授权',
+        _ => '—',
+      }),
+      OsmiumButton(
+        secondary: true,
+        onPressed: status?.containsKey(permission) == true
+            ? () async {
+                final ok = await _platform.openHostPermissionSettings(permission);
+                if (!mounted) return;
+                setState(() => _hostPermissions = _platform.hostPermissionStatus());
+                if (!ok) OsmiumToast.show(context, '无法打开系统设置');
+              }
+            : null,
+        child: Text(status?[permission] == true ? '系统设置' : '去授权'),
+      ),
+    ],
+  );
 
   // 采集与安全
 
@@ -728,43 +734,18 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             for (final (permission, label, icon) in const [
               ('screen', '屏幕录制', CupertinoIcons.desktopcomputer),
               ('input', '辅助功能', CupertinoIcons.keyboard),
-              ('microphone', '麦克风', CupertinoIcons.mic),
             ])
               _Row(
                 icon: icon,
                 title: label,
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 8,
-                  children: [
-                    _Pill(switch (snapshot.data?[permission]) {
-                      true => '已授权',
-                      false => '未授权',
-                      _ => '—',
-                    }),
-                    OsmiumButton(
-                      secondary: true,
-                      onPressed: snapshot.data?.containsKey(permission) == true
-                          ? () async {
-                              final ok = await _platform
-                                  .openHostPermissionSettings(permission);
-                              if (!mounted) return;
-                              setState(() {
-                                _hostPermissions =
-                                    _platform.hostPermissionStatus();
-                              });
-                              if (!ok) {
-                                OsmiumToast.show(context, '无法打开系统设置');
-                              }
-                            }
-                          : null,
-                      child: Text(
-                        snapshot.data?[permission] == true ? '系统设置' : '去授权',
-                      ),
-                    ),
-                  ],
-                ),
+                trailing: _hostPermissionControl(permission, snapshot.data),
               ),
+            if (app.supportsStandaloneFileHost) _fileDirectoryPermission(app),
+            _Row(
+              icon: CupertinoIcons.mic,
+              title: '麦克风',
+              trailing: _hostPermissionControl('microphone', snapshot.data),
+            ),
             _Row(
               title: '列表中找不到 Osmium？',
               caption: '点击权限列表下方的 + 添加应用；屏幕录制授权后需要重新启动 Osmium 才会生效。',
@@ -802,24 +783,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               label: '采集本地鼠标指针',
               value: s.hostCaptureCursor,
               onChanged: (v) => save(s.copyWith(hostCaptureCursor: v)),
-            ),
-          ),
-          _Row(
-            icon: CupertinoIcons.doc_on_clipboard,
-            title: '允许同步本机剪贴板',
-            trailing: _Switch(
-              label: '允许同步本机剪贴板',
-              value: s.hostAllowClipboard,
-              onChanged: (v) => save(s.copyWith(hostAllowClipboard: v)),
-            ),
-          ),
-          _Row(
-            icon: CupertinoIcons.doc_on_doc,
-            title: '允许主控端使用文件传输',
-            trailing: _Switch(
-              label: '允许主控端使用文件传输',
-              value: s.hostAllowFileTransfer,
-              onChanged: (v) => save(s.copyWith(hostAllowFileTransfer: v)),
             ),
           ),
           _Row(
