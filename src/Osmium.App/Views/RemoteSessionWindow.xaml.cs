@@ -1061,7 +1061,7 @@ public sealed partial class RemoteSessionWindow : Window
             VirtualMic = _virtualMicEnabled,
             LocalMicDeviceId = _selectedLocalMicId,
             SharedClipboard = _sharedClipboardEnabled,
-            FileTransfer = _fileTransferEnabled,
+            FileTransfer = false,
             DisplayIndex = _displayIndex,
             PrivacyScreen = _privacyScreenWanted
         });

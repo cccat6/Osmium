@@ -392,7 +392,6 @@ class RemoteSessionController extends ChangeNotifier {
   AuxTransferProgressEvent? _lastTransferProgress;
   AuxTransferProgressEvent? get lastTransferProgress => _lastTransferProgress;
 
-  String? lastReceivedFile;
   String? _toastMessage;
   String? get toastMessage => _toastMessage;
 
@@ -442,7 +441,6 @@ class RemoteSessionController extends ChangeNotifier {
       _host?.windowLocked != true &&
       _auxChannel?.canSendClipboard == true &&
       isSessionFocused?.call() == true;
-  StreamSubscription<List<String>>? _auxFilesSub;
   StandaloneFileChannel? _standaloneFileChannel;
   AuxTransferChannel? get standaloneWorkspace => _standaloneFileChannel?.aux;
 
@@ -1633,7 +1631,7 @@ class RemoteSessionController extends ChangeNotifier {
   void _publishAuxSettings() {
     _auxChannel?.sendFeatureConfig(
       sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
-      fileTransfer: !_viewOnly && _settings.fileTransferEnabled,
+      fileTransfer: false,
       direction: _settings.fileTransferDirection,
       clipboardInlineLimitBytes: _settings.clipboardInlineLimitBytes,
     );
@@ -1659,19 +1657,6 @@ class RemoteSessionController extends ChangeNotifier {
     );
 
     _publishAuxSettings();
-    _auxFilesSub = aux.filesReceivedStream.listen((paths) {
-      if (_viewOnly ||
-          _cancelling ||
-          !_settings.fileTransferEnabled ||
-          _settings.fileTransferDirection ==
-              FileTransferDirection.controllerToHost) {
-        return;
-      }
-      unawaited(platformBridge.writeSessionClipboard(paths));
-      lastReceivedFile = paths.firstOrNull;
-      _emitToast('已接收${paths.length}个文件');
-    });
-
     _auxWallpaperSub = _auxChannel!.desktopWallpaperStream.listen((bytes) {
       final targetId = _request?.targetDeviceId;
       if (targetId != null && targetId.isNotEmpty && bytes.isNotEmpty) {
@@ -2598,8 +2583,6 @@ class RemoteSessionController extends ChangeNotifier {
     _relayBitrateSub = null;
     await _sessionEstablishedSub?.cancel();
     _sessionEstablishedSub = null;
-    await _auxFilesSub?.cancel();
-    _auxFilesSub = null;
     await _auxWallpaperSub?.cancel();
     _auxWallpaperSub = null;
     await _auxProgressSub?.cancel();

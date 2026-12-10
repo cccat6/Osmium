@@ -1341,17 +1341,6 @@ class HostSessionController extends ChangeNotifier {
           reliableUnderlyingTransport:
               attempt.relay != null || route.kcpEnabled,
         );
-        if (request.encrypted && (Platform.isLinux || Platform.isMacOS)) {
-          attempt.fileWorkspace = HostFileWorkspace(
-            aux,
-            direct: () {
-              if (!attempt.active) return false;
-              final route = _engine.getTransportRoute(transport);
-              return route >= 1 && route <= 3;
-            },
-            fileAllowed: () => _settings().hostAllowFileTransfer,
-          );
-        }
         if (request.encrypted) {
           attempt.portMapping = HostPortMapping(
             aux,
@@ -1379,7 +1368,7 @@ class HostSessionController extends ChangeNotifier {
         }
         aux.sendFeatureConfig(
           sharedClipboard: settings.hostAllowClipboard,
-          fileTransfer: settings.hostAllowFileTransfer,
+          fileTransfer: false,
           clipboardInlineLimitBytes: settings.clipboardInlineLimitBytes,
         );
         attempt.clipboard = SessionClipboard(
@@ -1414,7 +1403,7 @@ class HostSessionController extends ChangeNotifier {
           final old = (aux.canSendClipboard, aux.canSendFile);
           aux.sendFeatureConfig(
             sharedClipboard: current.hostAllowClipboard,
-            fileTransfer: current.hostAllowFileTransfer,
+            fileTransfer: false,
             clipboardInlineLimitBytes: current.clipboardInlineLimitBytes,
           );
           if (!drainingAux) drainAux();

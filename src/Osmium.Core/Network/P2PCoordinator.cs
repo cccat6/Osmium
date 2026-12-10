@@ -558,9 +558,6 @@ public sealed partial class P2PCoordinator : IDisposable
     private CancellationTokenSource? _hostClipboardWatchCts;
     private volatile bool _hostViewOnlySession;
     private volatile bool _hostRemoteSharedClipboardEnabled;
-    private volatile bool _hostRemoteFileTransferEnabled;
-    private volatile int _hostRemoteFileTransferDirection;
-    private volatile int _hostRemoteMaxFileTransferMb = 256;
     private WindowsClipboardSync? _hostClipboardSync;
 
     public Func<IncomingConnectEventArgs, CancellationToken, Task<bool>>? ConfirmIncomingConnectionAsync

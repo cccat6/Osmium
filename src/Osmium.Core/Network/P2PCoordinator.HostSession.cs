@@ -1064,9 +1064,6 @@ public sealed partial class P2PCoordinator : IDisposable
                 bool viewOnly = args.ViewOnlyRequested;
                 _hostViewOnlySession = viewOnly;
                 _hostRemoteSharedClipboardEnabled = false;
-                _hostRemoteFileTransferEnabled = false;
-                _hostRemoteFileTransferDirection = (int)FileTransferDirection.Bidirectional;
-                _hostRemoteMaxFileTransferMb = 256;
 
                 _ = Task.Run(() => WindowsClipboardHelper.CleanupOldStagingDirs(TimeSpan.FromHours(6)));
 
@@ -1116,44 +1113,7 @@ public sealed partial class P2PCoordinator : IDisposable
                     }
                 }
 
-                auxChannel.GetHostAllowsFileTransfer = () =>
-                    !_hostViewOnlySession && _settings.Settings.HostAllowFileTransfer;
-
-                int fileRoute = transportRoute;
-                bool WorkspaceAllowed() => !_hostViewOnlySession && _settings.Settings.HostAllowFileTransfer &&
-                                           _hostRemoteFileTransferEnabled;
-                if (hostEncrypt && !viewOnly)
-                {
-                    auxChannel.EnableFileWorkspaceHost(
-                        () => Volatile.Read(ref fileRoute) is >= 1 and <= 3,
-                        () => WorkspaceAllowed() && (FileTransferDirection)_hostRemoteFileTransferDirection !=
-                            FileTransferDirection.HostToControllerOnly,
-                        () => WorkspaceAllowed() && (FileTransferDirection)_hostRemoteFileTransferDirection !=
-                            FileTransferDirection.ControllerToHostOnly);
-                }
-
-                auxChannel.ValidateIncomingTransfer = (type, totalBytes) =>
-                {
-                    if (_hostViewOnlySession) return AuxTransferRejectReason.Disabled;
-
-                    if (type == AuxTransferType.FileBatch)
-                    {
-                        if (!_settings.Settings.HostAllowFileTransfer || !_hostRemoteFileTransferEnabled)
-                            return AuxTransferRejectReason.Disabled;
-
-                        var dir = (FileTransferDirection)_hostRemoteFileTransferDirection;
-                        if (dir == FileTransferDirection.HostToControllerOnly)
-                            return AuxTransferRejectReason.DirectionNotAllowed;
-
-                        long maxFiles = (long)Math.Clamp(_hostRemoteMaxFileTransferMb, 1, 4096) * 1024 * 1024 +
-                                        4L * 1024 * 1024;
-                        return totalBytes <= maxFiles
-                            ? AuxTransferRejectReason.None
-                            : AuxTransferRejectReason.TooLarge;
-                    }
-
-                    return AuxTransferRejectReason.Disabled;
-                };
+                auxChannel.ValidateIncomingTransfer = (_, _) => AuxTransferRejectReason.Disabled;
 
                 var clipboard = new WindowsClipboardSync(auxChannel,
                     isActive: () => !_hostViewOnlySession,
@@ -1171,9 +1131,6 @@ public sealed partial class P2PCoordinator : IDisposable
                 auxChannel.RemoteFeatureConfigReceived += cfg =>
                 {
                     _hostRemoteSharedClipboardEnabled = cfg.SharedClipboardEnabled;
-                    _hostRemoteFileTransferEnabled = cfg.FileTransferEnabled;
-                    _hostRemoteFileTransferDirection = (int)cfg.FileTransferDirection;
-                    _hostRemoteMaxFileTransferMb = Math.Clamp(cfg.MaxFileTransferMb, 1, 4096);
                     if (!cfg.FileTransferEnabled)
                     {
                         auxChannel.CancelAllFileTransfers();
@@ -1185,7 +1142,6 @@ public sealed partial class P2PCoordinator : IDisposable
 
                 _hostStatsDelegate = (in OsmiumHostStats stats) =>
                 {
-                    if (stats.TransportRoute > 0) Volatile.Write(ref fileRoute, stats.TransportRoute);
                     RecordHostVideoStats(in stats);
                 };
                 _hostEndedDelegate = (code, msg) =>
