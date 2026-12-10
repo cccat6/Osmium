@@ -8,6 +8,7 @@ import '../../core/models/device_identity.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../state/app_controller.dart';
 import '../shell/shell_scope.dart';
+import '../files/standalone_file_page.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_card.dart';
 import '../widgets/osmium_dialogs.dart';
@@ -155,6 +156,19 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
         viewOnly: viewOnly,
       ),
     );
+    Future<void> openFiles() async {
+      if (!app.signaling.supportsStandaloneFileTransfer) {
+        await showOsmiumAlert(
+          context,
+          title: '无法启动独立文件传输',
+          message: '当前信令服务尚未支持独立文件传输。',
+        );
+        return;
+      }
+      await Navigator.of(context).push<void>(
+        CupertinoPageRoute(builder: (_) => StandaloneFilePage(device: d)),
+      );
+    }
     final remoteControl = DockAction(
       CupertinoIcons.desktopcomputer,
       '远程控制',
@@ -297,6 +311,7 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
               : null,
           actions: [
             remoteControl,
+            DockAction(CupertinoIcons.folder, '文件传输', d.isOnline ? openFiles : null),
             DockAction(
               CupertinoIcons.eye,
               '仅观看',
