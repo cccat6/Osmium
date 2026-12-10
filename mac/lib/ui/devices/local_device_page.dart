@@ -140,59 +140,6 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
             ],
           ),
         ),
-        ListenableBuilder(
-          listenable: host,
-          builder: (context, _) {
-            final request = host.controllerRequest;
-            if (!host.streaming || request == null) {
-              return const SizedBox.shrink();
-            }
-            final canBlock =
-                app.isLoggedIn &&
-                (request.controllerUserId ?? '').isNotEmpty &&
-                !app.isSameAccountController(request);
-            return OsmiumCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                spacing: 8,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 2,
-                      children: [
-                        Text(
-                          _headline(app, request),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        Text(
-                          DeviceIdentity.formatDeviceId(request.clientId),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: OsmiumMacTheme.secondaryText(context),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  OsmiumButton(
-                    secondary: true,
-                    onPressed: host.disconnect,
-                    child: const Text('立即断开'),
-                  ),
-                  if (canBlock)
-                    OsmiumButton(
-                      secondary: true,
-                      onPressed: app.blacklistHostController,
-                      child: const Text('拉黑控制方'),
-                    ),
-                ],
-              ),
-            );
-          },
-        ),
         FutureBuilder(
           future: _wallpaper,
           builder: (context, wallpaper) => ListenableBuilder(
@@ -267,6 +214,59 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
               ],
             ),
           ),
+        ),
+        ListenableBuilder(
+          listenable: host,
+          builder: (context, _) {
+            final request = host.controllerRequest;
+            if (!host.streaming || request == null) {
+              return const SizedBox.shrink();
+            }
+            final canBlock =
+                app.isLoggedIn &&
+                (request.controllerUserId ?? '').isNotEmpty &&
+                !app.isSameAccountController(request);
+            return OsmiumCard(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          _headline(app, request),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        Text(
+                          DeviceIdentity.formatDeviceId(request.clientId),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: OsmiumMacTheme.secondaryText(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  OsmiumButton(
+                    secondary: true,
+                    onPressed: host.disconnect,
+                    child: const Text('立即断开'),
+                  ),
+                  if (canBlock)
+                    OsmiumButton(
+                      secondary: true,
+                      onPressed: app.blacklistHostController,
+                      child: const Text('拉黑控制方'),
+                    ),
+                ],
+              ),
+            );
+          },
         ),
         ListenableBuilder(
           listenable: host,

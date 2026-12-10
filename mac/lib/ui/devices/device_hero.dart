@@ -177,32 +177,34 @@ class _DeviceHeroState extends State<DeviceHero> {
                     ),
                   ),
                 if (_wallpaperHovered && action != null) ...[
-                  ShaderMask(
-                    blendMode: BlendMode.dstIn,
-                    shaderCallback: (bounds) => const LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      stops: [0.28, 0.52, 1],
-                      colors: [
-                        Color(0x00FFFFFF),
-                        Color(0xC0FFFFFF),
-                        Color(0xE6FFFFFF),
-                      ],
-                    ).createShader(bounds),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        if (wallpaperImage != null)
-                          ImageFiltered(
-                            imageFilter: ImageFilter.blur(
-                              sigmaX: 12,
-                              sigmaY: 12,
-                              tileMode: TileMode.clamp,
+                  ClipRect(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.28, 0.52, 1],
+                        colors: [
+                          Color(0x00FFFFFF),
+                          Color(0xC0FFFFFF),
+                          Color(0xE6FFFFFF),
+                        ],
+                      ).createShader(bounds),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (wallpaperImage != null)
+                            ImageFiltered(
+                              imageFilter: ImageFilter.blur(
+                                sigmaX: 12,
+                                sigmaY: 12,
+                                tileMode: TileMode.clamp,
+                              ),
+                              child: wallpaperImage,
                             ),
-                            child: wallpaperImage,
-                          ),
-                        const ColoredBox(color: Color(0xAE161D25)),
-                      ],
+                          const ColoredBox(color: Color(0xAE161D25)),
+                        ],
+                      ),
                     ),
                   ),
                   Center(
