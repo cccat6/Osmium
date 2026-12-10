@@ -523,7 +523,38 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
         result(false)
         return
       }
-      delegate.openSessionWindow(port: name, title: title, result: result)
+      delegate.openSessionWindow(
+        port: name, title: title,
+        fileTransferOnly: args["fileTransferOnly"] as? Bool == true, result: result
+      )
+    case "chooseStandaloneFileDirectory":
+      guard let window, window.attachedSheet == nil else {
+        NSLog("Osmium file directory picker requires an available main window")
+        result(FlutterError(code: "WINDOW_UNAVAILABLE", message: nil, details: nil))
+        return
+      }
+      let panel = NSOpenPanel()
+      panel.title = "允许同账号设备访问此目录"
+      panel.prompt = "授权"
+      panel.canChooseDirectories = true
+      panel.canChooseFiles = false
+      panel.allowsMultipleSelection = false
+      if let directory = args["initialDirectory"] as? String {
+        panel.directoryURL = URL(fileURLWithPath: directory, isDirectory: true)
+      }
+      panel.beginSheetModal(for: window) { response in
+        result(response == .OK ? panel.url?.path : nil)
+      }
+    case "mountedFileVolumes":
+      let keys: Set<URLResourceKey> = [.volumeNameKey, .volumeIsBrowsableKey]
+      let volumes = FileManager.default.mountedVolumeURLs(
+        includingResourceValuesForKeys: Array(keys), options: [.skipHiddenVolumes]
+      ) ?? []
+      result(volumes.compactMap { url -> [String: String]? in
+        let values = try? url.resourceValues(forKeys: keys)
+        guard values?.volumeIsBrowsable != false else { return nil }
+        return ["path": url.path, "label": values?.volumeName ?? url.lastPathComponent]
+      })
     case "isFullScreen": result(window?.styleMask.contains(.fullScreen) ?? false)
     case "setFullScreen":
       if let window, window.styleMask.contains(.fullScreen) != enabled {

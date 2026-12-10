@@ -15,6 +15,7 @@ import '../../services/session/remote_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../services/storage/secure_storage_service.dart';
 import '../../state/app_controller.dart';
+import '../files/standalone_file_page.dart';
 import 'remote_session_page.dart';
 
 const _windowChannel = MethodChannel('com.osmium.mac/session_window');
@@ -26,6 +27,7 @@ class SessionWindows {
   SessionWindows(this._app) {
     _app.signaling.forwardSessionWindowMessage = _forward;
     _state = _app.signaling.stateStream.listen((_) => _publishState());
+    _auth = _app.signaling.accountAuthStatusStream.listen((_) => _publishState());
     _app.addListener(_publishState);
     _app.host.addListener(_publishState);
     _previousHostClipboardWatch = _app.host.shouldWatchClipboard;
@@ -36,19 +38,23 @@ class SessionWindows {
   }
 
   final AppController _app;
-  final _windows = <String, _Window>{};
+  final _windows = <(String, bool), _Window>{};
   final _sessions = <String, _Window>{};
   late final StreamSubscription<SignalingConnectionState> _state;
+  late final StreamSubscription<bool> _auth;
   late final bool Function()? _previousHostClipboardWatch;
   late final bool Function() _watchHostClipboard;
 
   bool get isNotEmpty => _windows.isNotEmpty;
-  bool contains(String deviceId) =>
-      _windows.containsKey(DeviceIdentity.normalizeDeviceId(deviceId));
+  bool contains(SessionConnectRequest request) => _windows.containsKey((
+    DeviceIdentity.normalizeDeviceId(request.targetDeviceId),
+    request.fileTransferOnly,
+  ));
 
   Future<bool> open(SessionConnectRequest request) async {
     final target = DeviceIdentity.normalizeDeviceId(request.targetDeviceId);
-    if (_windows.containsKey(target)) return true;
+    final key = (target, request.fileTransferOnly);
+    if (_windows.containsKey(key)) return true;
     final port = ReceivePort();
     final name = 'osmium-session-${DeviceIdentity.generateDeviceSecret()}';
     if (!IsolateNameServer.registerPortWithName(port.sendPort, name)) {
@@ -56,12 +62,15 @@ class SessionWindows {
       return false;
     }
     final window = _Window(target, request, name, port);
-    _windows[target] = window;
+    _windows[key] = window;
     port.listen((message) => unawaited(_receive(window, message)));
     try {
       return await _native.invokeMethod<bool>('openSessionWindow', {
             'port': name,
-            'title': request.targetDeviceName,
+            'title': request.fileTransferOnly
+                ? '文件传输 · ${request.targetDeviceName}'
+                : request.targetDeviceName,
+            'fileTransferOnly': request.fileTransferOnly,
           }) ??
           false;
     } finally {
@@ -94,7 +103,7 @@ class SessionWindows {
     return true;
   }
 
-  bool _current(_Window window) => identical(_windows[window.target], window);
+  bool _current(_Window window) => identical(_windows[window.key], window);
 
   Future<void> _receive(_Window window, Object? message) async {
     if (!_current(window)) return;
@@ -112,14 +121,15 @@ class SessionWindows {
           'code': req.accessCode,
           'sameAccount': req.sameAccount,
           'viewOnly': req.viewOnly,
+          'fileTransferOnly': req.fileTransferOnly,
           'settings': _app.settings.toJson(),
           'profile': _app.sessionProfileFor(window.target).toJson(),
-          'osVersion': peer?.osVersion,
+          'osVersion': peer?.osVersion ?? req.targetOsVersion,
           'allowRemotePower': peer?.allowRemotePower ?? false,
         }),
       ]);
     } else if (message case ['clipboardWatch', final bool selected]) {
-      window.watchesClipboard = selected;
+      if (!window.request.fileTransferOnly) window.watchesClipboard = selected;
     } else if (message case ['send', final String payload]) {
       _send(window, jsonDecode(payload) as Map<String, dynamic>);
     } else if (message case [
@@ -145,8 +155,10 @@ class SessionWindows {
     final signaling = _app.signaling;
     if (type == 'connect_request') {
       final owner = _sessions[key];
+      final files = window.request.fileTransferOnly;
       if (_app.host.windowLocked ||
-          _app.host.isControlledByDevice(window.target) ||
+          (!files && _app.host.isControlledByDevice(window.target)) ||
+          files != (message['fileTransferOnly'] == true) ||
           message['targetDeviceId'] != window.target ||
           (owner != null && !identical(owner, window))) {
         window.client?.send([
@@ -187,14 +199,19 @@ class SessionWindows {
   }
 
   Future<Object?> _call(_Window window, String action, Object? value) async {
+    if (window.request.fileTransferOnly && action != 'ensure' && action != 'token') {
+      return null;
+    }
     switch (action) {
       case 'ensure':
         return _app.signaling.ensureConnectedAndResponsive(
           timeout: Duration(milliseconds: value as int),
         );
       case 'token':
-        return await _app.refreshLtokenForRemoteConnect() ??
+        final token = await _app.refreshLtokenForRemoteConnect() ??
             _app.accountService.currentLtoken;
+        _publishState();
+        return token;
       case 'history':
         final req = window.request;
         await _app.recordConnectionHistory(
@@ -228,7 +245,7 @@ class SessionWindows {
 
   void _detach(_Window window) {
     if (!_current(window)) return;
-    _windows.remove(window.target);
+    _windows.remove(window.key);
     IsolateNameServer.removePortNameMapping(window.portName);
     window.port.close();
     for (final entry in window.sessions.entries) {
@@ -244,6 +261,7 @@ class SessionWindows {
   void dispose() {
     _app.signaling.forwardSessionWindowMessage = null;
     unawaited(_state.cancel());
+    unawaited(_auth.cancel());
     _app.removeListener(_publishState);
     _app.host.removeListener(_publishState);
     if (_app.host.shouldWatchClipboard == _watchHostClipboard) {
@@ -259,6 +277,7 @@ class _Window {
   _Window(this.target, this.request, this.portName, this.port);
   final String target;
   final SessionConnectRequest request;
+  (String, bool) get key => (target, request.fileTransferOnly);
   final String portName;
   final ReceivePort port;
   SendPort? client;
@@ -362,8 +381,8 @@ class SessionWindowClient extends ChangeNotifier {
 
 /// Called by an independent native engine; no host or account registration.
 Future<(Widget, ThemePreference)?> startSessionWindow(List<String> args) async {
-  if (args.length != 1) return null;
-  final main = IsolateNameServer.lookupPortByName(args.single);
+  if (args.isEmpty || args.length > 2) return null;
+  final main = IsolateNameServer.lookupPortByName(args.first);
   if (main == null) return null;
   final client = SessionWindowClient(main);
   final receive = ReceivePort();
@@ -383,6 +402,24 @@ Future<(Widget, ThemePreference)?> startSessionWindow(List<String> args) async {
     _windowChannel.setMethodCallHandler(null);
     return null;
   }
+  final settings = OsmiumSettings.fromJson(
+    data['settings'] as Map<String, dynamic>,
+  );
+  final request = SessionConnectRequest(
+    targetDeviceId: data['target'] as String,
+    targetDeviceName: data['name'] as String,
+    targetOsVersion: data['osVersion'] as String? ?? '',
+    accessCode: data['code'] as String,
+    sameAccount: data['sameAccount'] as bool,
+    viewOnly: data['viewOnly'] as bool,
+    fileTransferOnly: data['fileTransferOnly'] == true,
+  );
+  if (request.fileTransferOnly) {
+    return (
+      StandaloneFilePage(request: request, window: client, settings: settings),
+      settings.themePreference,
+    );
+  }
   final storage = SecureStorageService();
   final savedAccount = await storage.loadAccountSession().timeout(
     const Duration(seconds: 2),
@@ -396,18 +433,9 @@ Future<(Widget, ThemePreference)?> startSessionWindow(List<String> args) async {
   final profile = RemoteSessionProfile.fromJson(
     data['profile'] as Map<String, dynamic>,
   );
-  final settings = OsmiumSettings.fromJson(
-    data['settings'] as Map<String, dynamic>,
-  );
   return (
     RemoteSessionPage(
-      request: SessionConnectRequest(
-        targetDeviceId: data['target'] as String,
-        targetDeviceName: data['name'] as String,
-        accessCode: data['code'] as String,
-        sameAccount: data['sameAccount'] as bool,
-        viewOnly: data['viewOnly'] as bool,
-      ),
+      request: request,
       window: client,
       windowSettings: settings,
       windowProfile: profile,

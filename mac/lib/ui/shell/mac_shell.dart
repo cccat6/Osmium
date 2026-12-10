@@ -51,10 +51,9 @@ class _MacShellState extends ConsumerState<MacShell>
   final ScrollController _sideScrollController = ScrollController();
   ShellDestination _destination = ShellDestination.localDevice;
   bool _sessionOpen = false;
-  late final SessionWindows? _sessionWindows = Platform.isMacOS
-      ? SessionWindows(ref.read(appControllerProvider))
-      : null;
-  bool get _hasSession => _sessionOpen || _sessionWindows?.isNotEmpty == true;
+  late final SessionWindows _sessionWindows =
+      SessionWindows(ref.read(appControllerProvider));
+  bool get _hasSession => _sessionOpen || _sessionWindows.isNotEmpty;
   StreamSubscription<void>? _unreachableSub;
   StreamSubscription<List<ServerAnnouncement>>? _announcementsSub;
   StreamSubscription<ExtendedDisplayInviteEvent>? _extDisplayInviteSub;
@@ -99,7 +98,7 @@ class _MacShellState extends ConsumerState<MacShell>
   @override
   void dispose() {
     _sideScrollController.dispose();
-    _sessionWindows?.dispose();
+    _sessionWindows.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _unreachableSub?.cancel();
     _announcementsSub?.cancel();
@@ -336,23 +335,25 @@ class _MacShellState extends ConsumerState<MacShell>
   }
 
   Future<void> _openSession(SessionConnectRequest request) async {
-    if (_sessionOpen || _host.windowLocked) return;
-    if (_host.isControlledByDevice(request.targetDeviceId)) {
+    final files = request.fileTransferOnly;
+    if ((!files && _sessionOpen) || _host.windowLocked) return;
+    if (!files && _host.isControlledByDevice(request.targetDeviceId)) {
       OsmiumToast.show(context, reverseSessionMessage);
       return;
     }
     final windows = _sessionWindows;
-    if (windows != null && !request.extendedDisplay) {
-      if (windows.contains(request.targetDeviceId)) {
-        OsmiumToast.show(context, '该设备的远控窗口已打开');
+    if (files || (Platform.isMacOS && !request.extendedDisplay)) {
+      final kind = files ? '文件传输' : '远控';
+      if (windows.contains(request)) {
+        OsmiumToast.show(context, '该设备的$kind窗口已打开');
         return;
       }
       final opened = windows.open(request);
       setState(() {});
       try {
-        if (!await opened && mounted) OsmiumToast.show(context, '无法打开远控窗口');
+        if (!await opened && mounted) OsmiumToast.show(context, '无法打开$kind窗口');
       } on PlatformException {
-        if (mounted) OsmiumToast.show(context, '无法打开远控窗口');
+        if (mounted) OsmiumToast.show(context, '无法打开$kind窗口');
       } finally {
         if (mounted) {
           setState(() {});

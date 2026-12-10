@@ -26,9 +26,9 @@ class AppDelegate: FlutterAppDelegate {
     return true
   }
 
-  func openSessionWindow(port: String, title: String, result: @escaping FlutterResult) {
+  func openSessionWindow(port: String, title: String, fileTransferOnly: Bool, result: @escaping FlutterResult) {
     guard sessionWindows[port] == nil else { result(false); return }
-    guard let session = SessionWindow(port: port, title: title, onClose: { [weak self] in
+    guard let session = SessionWindow(port: port, title: title, fileTransferOnly: fileTransferOnly, onClose: { [weak self] in
       self?.sessionWindows.removeValue(forKey: port)
       result(true)
     }) else { result(false); return }
@@ -95,9 +95,9 @@ private final class SessionWindow: NSObject, NSWindowDelegate {
   private var ready = false
   private var closing = false
 
-  init?(port: String, title: String, onClose: @escaping () -> Void) {
+  init?(port: String, title: String, fileTransferOnly: Bool, onClose: @escaping () -> Void) {
     let project = FlutterDartProject()
-    project.dartEntrypointArguments = [port]
+    project.dartEntrypointArguments = fileTransferOnly ? [port, "file"] : [port]
     engine = FlutterEngine(name: "osmium-session", project: project, allowHeadlessExecution: true)
     let controller = FlutterViewController(engine: engine, nibName: nil, bundle: nil)
     window = NSWindow(

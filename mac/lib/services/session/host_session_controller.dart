@@ -78,6 +78,7 @@ class HostSessionController extends ChangeNotifier {
     this._platform,
     this._settings, {
     this._persistCode,
+    List<String> Function()? standaloneFileRoots,
     Future<(int, String)?> Function(String? stun, int port)? createTransport,
     Future<(int, String)?> Function()? createLocalTransport,
     Future<bool> Function(int address, Uint8List token, String candidates)?
@@ -103,7 +104,9 @@ class HostSessionController extends ChangeNotifier {
     )?
     startHostExtended,
     Future<void> Function(int address)? stopHost,
-  }) : _createTransportFn = createTransport ?? _createTransport,
+  }) : _standaloneFileRoots = standaloneFileRoots ??
+           (() => _settings().standaloneFileTransferRoots),
+       _createTransportFn = createTransport ?? _createTransport,
        _createLocalTransportFn = createLocalTransport ?? _createLocalTransport,
        _punchFn = punchPeer ?? _punch,
        _createVirtualDisplayFn = createVirtualDisplay,
@@ -145,6 +148,7 @@ class HostSessionController extends ChangeNotifier {
   final OsmiumEngine _engine;
   final PlatformBridge _platform;
   final OsmiumSettings Function() _settings;
+  final List<String> Function() _standaloneFileRoots;
   final Future<(int, String)?> Function(String? stun, int port)
   _createTransportFn;
   final Future<(int, String)?> Function() _createLocalTransportFn;
@@ -753,13 +757,11 @@ class HostSessionController extends ChangeNotifier {
     if (_disposed || !_sessionId.hasMatch(sid) || request.clientId.isEmpty) return;
     final fileOnly = request.fileTransferOnly;
     final settings = _settings();
-    final selectedRoot = settings.standaloneFileTransferRoot;
-    bool filesAllowed() {
-      final current = _settings();
-      return current.standaloneFileTransferEnabled &&
-          selectedRoot.startsWith('/') &&
-          current.standaloneFileTransferRoot == selectedRoot;
-    }
+    final selectedRoots = fileOnly ? _standaloneFileRoots() : const <String>[];
+    bool filesAllowed() =>
+        _settings().standaloneFileTransferEnabled &&
+        selectedRoots.isNotEmpty &&
+        listEquals(_standaloneFileRoots(), selectedRoots);
     if (fileOnly) {
       if (!_engine.supportsStandaloneFileHost ||
           !_signaling.supportsStandaloneFileTransfer ||
@@ -831,19 +833,21 @@ class HostSessionController extends ChangeNotifier {
     var authenticated = false;
     var tunnelReady = false;
     String? endReason;
-    Directory? allowedDirectory;
+    var allowedRoots = const <String>[];
     var filePeerReady = false;
     try {
       if (fileOnly) {
-        if (!await canAccessStandaloneFileDirectory(selectedRoot) ||
-            !filesAllowed()) {
+        allowedRoots = [
+          for (final path in selectedRoots)
+            if (await canAccessStandaloneFileDirectory(path)) path,
+        ];
+        if (allowedRoots.isEmpty || !attempt.active || !filesAllowed()) {
           return _reject(
             request,
             'FILE_TRANSFER_DISABLED',
             'Authorized folder is unavailable',
           );
         }
-        allowedDirectory = Directory(selectedRoot);
       } else {
         final confirm = confirmIncoming;
         if (!request.sameAccountVerified &&
@@ -1230,8 +1234,7 @@ class HostSessionController extends ChangeNotifier {
         transport: transport,
         enabled: punched && route.kcpEnabled,
       );
-      if (allowedDirectory != null) {
-        final folder = allowedDirectory;
+      if (fileOnly) {
         final tag = material.authTag32;
         Future<int> verifyTunnel(int timeoutMs) => _waitFileHostAuth(address, tag, timeoutMs);
         var verified = await verifyTunnel(usedRelay ? 12000 : 5500);
@@ -1261,7 +1264,7 @@ class HostSessionController extends ChangeNotifier {
           workspace.aux,
           direct: () => attempt.active,
           fileAllowed: filesAllowed,
-          root: folder,
+          roots: allowedRoots,
         );
         workspace.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         tunnelReady = true;

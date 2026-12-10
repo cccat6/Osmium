@@ -13,7 +13,11 @@ import 'services/storage/secure_storage_service.dart';
 import 'state/app_controller.dart';
 import 'ui/session/session_windows.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
+  if (Platform.isLinux && args.length == 2 && args.first == '--osmium-file-window') {
+    sessionWindowMain([args.last, 'file']);
+    return;
+  }
   WidgetsFlutterBinding.ensureInitialized();
   if (Platform.isMacOS) {
     await const MacosWindowUtilsConfig(
@@ -38,6 +42,7 @@ Future<void> main() async {
 @pragma('vm:entry-point')
 void sessionWindowMain(List<String> args) {
   WidgetsFlutterBinding.ensureInitialized();
+  final files = args.length == 2 && args.last == 'file';
   runApp(
     ProviderScope(
       child: FutureBuilder(
@@ -53,7 +58,9 @@ void sessionWindowMain(List<String> args) {
                 ColoredBox(
                   color: const Color(0xFF000000),
                   child: SessionConnectionPanel(
-                    message: waiting ? '正在准备远程连接…' : '远控窗口未能取得连接资料，请关闭后重新连接。',
+                    message: files
+                        ? (waiting ? '正在准备文件传输…' : '无法打开文件传输窗口，请关闭后重试。')
+                        : (waiting ? '正在准备远程连接…' : '远控窗口未能取得连接资料，请关闭后重新连接。'),
                     failed: !waiting,
                     onClose: closeSessionWindow,
                   ),
