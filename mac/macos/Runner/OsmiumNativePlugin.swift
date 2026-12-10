@@ -77,7 +77,24 @@ private final class HostGamepadDelegate: HIDVirtualDeviceDelegate {
   }
 }
 
-private final class VideoTexture: NSObject, FlutterTexture {
+private final class VideoPresentationTexture: NSObject, FlutterTexture {
+  private let lock = NSLock()
+  private var buffer: CVPixelBuffer?
+
+  func update(_ newBuffer: CVPixelBuffer) {
+    lock.lock()
+    buffer = newBuffer
+    lock.unlock()
+  }
+
+  func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
+    lock.lock()
+    defer { lock.unlock() }
+    return buffer.map { Unmanaged.passRetained($0) }
+  }
+}
+
+private final class VideoTexture: NSObject {
   private typealias Create = @convention(c) (UnsafeMutableRawPointer, @convention(c) (UnsafeMutableRawPointer?) -> Void) -> Int64
   private typealias Destroy = @convention(c) (Int64) -> Void
   private typealias Copy = @convention(c) (Int64) -> UnsafeMutableRawPointer?
@@ -88,10 +105,13 @@ private final class VideoTexture: NSObject, FlutterTexture {
   private let copy: Copy
   private let frameLock = NSLock()
   private var framePending = false
-  // The decoder mailbox can change sizes ahead of Flutter layout. Keep the
-  // published buffer separate until the layout acknowledges the new size.
-  private var displayedBuffer: CVPixelBuffer?
+  // Each presentation keeps its own texture, so changing Flutter's aspect
+  // ratio and texture ID together cannot stretch the previous screen.
+  private var presentation = VideoPresentationTexture()
+  private var presentationId: Int64 = 0
+  private var presentationGeneration: Int64 = 0
   private var displayedSize: CGSize?
+  private var retired: [Int64: (generation: Int64, texture: VideoPresentationTexture)] = [:]
   private var pending: (geometry: Int64, size: CGSize, buffer: CVPixelBuffer)?
   private var generation: Int64 = 0
   var onGeometry: (([String: Any]) -> Void)?
@@ -115,7 +135,8 @@ private final class VideoTexture: NSObject, FlutterTexture {
     surfaceId = unsafeBitCast(make, to: Create.self)(Unmanaged.passUnretained(self).toOpaque()) { ctx in
       if let ctx { Unmanaged<VideoTexture>.fromOpaque(ctx).takeUnretainedValue().frameReady() }
     }
-    textureId = registry.register(self)
+    presentationId = registry.register(presentation)
+    textureId = presentationId
     if textureId == 0 { close(); return nil }
   }
 
@@ -155,34 +176,50 @@ private final class VideoTexture: NSObject, FlutterTexture {
     ])
   }
 
-  func presentGeometry(_ generation: Int64) -> CGSize? {
+  func presentGeometry(_ generation: Int64) -> (id: Int64, size: CGSize)? {
     guard let waiting = pending, waiting.geometry == generation else { return nil }
+    if let displayedSize, displayedSize != waiting.size {
+      let next = VideoPresentationTexture()
+      next.update(waiting.buffer)
+      let id = registry.register(next)
+      guard id != 0 else { return nil }
+      retired[presentationId] = (presentationGeneration, presentation)
+      presentation = next
+      presentationId = id
+    }
     pending = nil
+    presentationGeneration = generation
     publish(waiting.buffer, size: waiting.size)
-    return waiting.size
+    return (presentationId, waiting.size)
+  }
+
+  func discardSupersededTextures(before generation: Int64) {
+    let ids = retired.filter { $0.value.generation < generation }.map(\.key)
+    for id in ids {
+      registry.unregisterTexture(id)
+      retired.removeValue(forKey: id)
+    }
   }
 
   private func publish(_ buffer: CVPixelBuffer, size: CGSize) {
     displayedSize = size
-    frameLock.lock()
-    displayedBuffer = buffer
-    frameLock.unlock()
-    registry.textureFrameAvailable(textureId)
-  }
-
-  func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
-    frameLock.lock()
-    defer { frameLock.unlock() }
-    return displayedBuffer.map { Unmanaged.passRetained($0) }
+    presentation.update(buffer)
+    registry.textureFrameAvailable(presentationId)
   }
 
   func close() {
-    if textureId != 0 { registry.unregisterTexture(textureId); textureId = 0 }
-    destroy(surfaceId)
+    textureId = 0
+    if presentationId != 0 {
+      registry.unregisterTexture(presentationId)
+      presentationId = 0
+    }
+    for id in retired.keys { registry.unregisterTexture(id) }
+    retired.removeAll()
+    if surfaceId != 0 {
+      destroy(surfaceId)
+      surfaceId = 0
+    }
     pending = nil
-    frameLock.lock()
-    displayedBuffer = nil
-    frameLock.unlock()
   }
 
   deinit { dlclose(engine) }
@@ -451,12 +488,18 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
     case "presentVideoGeometry":
       guard let textureId = args["textureId"] as? Int64, video?.textureId == textureId,
             let generation = args["generation"] as? Int64,
-            let frameSize = video?.presentGeometry(generation)
-      else { result(false); return }
+            let presentation = video?.presentGeometry(generation)
+      else { result(nil); return }
       if let toolbar = args["fitToolbarHeight"] as? Double {
-        fitSessionWindow(videoPixels: frameSize, toolbar: toolbar)
+        fitSessionWindow(videoPixels: presentation.size, toolbar: toolbar)
       }
-      result(true)
+      result(presentation.id)
+    case "discardSupersededVideoTextures":
+      if let textureId = args["textureId"] as? Int64, video?.textureId == textureId,
+         let generation = args["generation"] as? Int64 {
+        video?.discardSupersededTextures(before: generation)
+      }
+      result(nil)
     case "rebindSurface": result(video?.surfaceId ?? 0)
     case "destroySurface":
       video?.close()

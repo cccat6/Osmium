@@ -157,14 +157,6 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
       ),
     );
     Future<void> openFiles() async {
-      if (!app.signaling.supportsStandaloneFileTransfer) {
-        await showOsmiumAlert(
-          context,
-          title: '无法启动独立文件传输',
-          message: '当前信令服务尚未支持独立文件传输。',
-        );
-        return;
-      }
       await Navigator.of(context).push<void>(
         CupertinoPageRoute(builder: (_) => StandaloneFilePage(device: d)),
       );
@@ -301,7 +293,12 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
               : null,
           actions: [
             remoteControl,
-            DockAction(CupertinoIcons.folder, '文件传输', d.isOnline ? openFiles : null),
+            if (app.signaling.supportsStandaloneFileTransfer)
+              DockAction(
+                CupertinoIcons.folder,
+                '文件传输',
+                d.isOnline ? openFiles : null,
+              ),
             DockAction(
               CupertinoIcons.eye,
               '仅观看',

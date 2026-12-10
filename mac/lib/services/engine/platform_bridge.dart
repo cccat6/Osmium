@@ -424,14 +424,20 @@ class PlatformBridge {
   /// The video texture follows the decoded frame size, so nothing to resize.
   Future<void> resizeSurface({required int width, required int height}) async {}
 
-  Future<bool> presentVideoGeometry(
+  Future<int?> presentVideoGeometry(
     NativeVideoGeometryEvent geometry, {
     double? fitToolbarHeight,
-  }) async => await _invoke<bool>('presentVideoGeometry', {
+  }) => _invoke<int>('presentVideoGeometry', {
     'textureId': geometry.textureId,
     'generation': geometry.generation,
     'fitToolbarHeight': ?fitToolbarHeight,
-  }) ?? false;
+  });
+
+  Future<void> discardSupersededVideoTextures(NativeVideoGeometryEvent geometry) =>
+      _invoke<void>('discardSupersededVideoTextures', {
+        'textureId': geometry.textureId,
+        'generation': geometry.generation,
+      });
 
   Future<int> rebindSurface() async => await _invoke<int>('rebindSurface') ?? 0;
 

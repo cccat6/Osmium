@@ -76,7 +76,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   HostSessionController? _host;
   bool Function()? _previousHostClipboardWatch;
   late final bool Function() _hostClipboardWatch;
-  NativeVideoGeometryEvent? _presentedGeometry;
+  ({NativeVideoGeometryEvent geometry, int textureId})? _presentedFrame;
   NativeVideoGeometryEvent? _pendingGeometry;
   int? _fittedTexture;
 
@@ -445,29 +445,53 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (identical(_pendingGeometry, geometry)) return;
     _pendingGeometry = geometry;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || _closing || !identical(_session.videoGeometry, geometry)) return;
-      final shouldFit = _fittedTexture != geometry.textureId && !_fullScreen &&
+      if (!mounted || _closing || !identical(_session.videoGeometry, geometry)) {
+        return;
+      }
+      final shouldFit = _fittedTexture != geometry.textureId &&
+          !_fullScreen &&
           !_session.isExtendedDisplay &&
           _session.settings.sessionWindowMode != SessionWindowMode.fullScreen;
-      final presented = await _session.platformBridge.presentVideoGeometry(
-        geometry, fitToolbarHeight: shouldFit ? 52 : null,
+      final bridge = _session.platformBridge;
+      final textureId = await bridge.presentVideoGeometry(
+        geometry,
+        fitToolbarHeight: shouldFit ? 52 : null,
       );
-      if (presented && mounted && !_closing && identical(_session.videoGeometry, geometry)) {
-        if (shouldFit) _fittedTexture = geometry.textureId;
-        setState(() => _presentedGeometry = geometry);
+      if (textureId == null ||
+          !mounted ||
+          _closing ||
+          _session.textureId != geometry.textureId) {
+        return;
       }
+      if (shouldFit) _fittedTexture = geometry.textureId;
+      if (!identical(_session.videoGeometry, geometry)) return;
+      setState(() {
+        _presentedFrame = (geometry: geometry, textureId: textureId);
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            !_closing &&
+            identical(_presentedFrame?.geometry, geometry)) {
+          unawaited(bridge.discardSupersededVideoTextures(geometry));
+        }
+      });
     });
   }
 
   Widget _video(BuildContext context) {
-    if (!_session.hasReceivedFirstFrame || _session.textureId == null) {
+    final surface = _session.textureId;
+    if (!_session.hasReceivedFirstFrame || surface == null) {
       return const SizedBox.shrink();
     }
-    final geometry = _session.videoGeometry;
-    if (geometry != null && !identical(geometry, _presentedGeometry)) {
-      _presentAfterLayout(geometry);
-      return const SizedBox.shrink();
+    final next = _session.videoGeometry;
+    final presented = _presentedFrame;
+    final visible = presented?.geometry.textureId == surface ? presented : null;
+    final switching = next != null && !identical(next, visible?.geometry);
+    if (switching) {
+      _presentAfterLayout(next);
+      if (visible == null) return const SizedBox.shrink();
     }
+    final geometry = visible?.geometry;
     final status = _session.hostStatus;
     final stats = _session.stats;
     final width = geometry?.width ??
@@ -490,28 +514,31 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               },
               child: MouseRegion(
                 cursor: _remoteMouseCursor(),
-                child: Listener(
-                  behavior: HitTestBehavior.opaque,
-                  onPointerHover: (e) => _move(e, size),
-                  onPointerMove: (e) {
-                    _move(e, size);
-                    _updateButtons(e.buttons);
-                  },
-                  onPointerDown: (e) {
-                    _focus.requestFocus();
-                    _move(e, size);
-                    _updateButtons(e.buttons);
-                  },
-                  onPointerUp: (e) => _updateButtons(e.buttons),
-                  onPointerCancel: (_) => _releaseInput(),
-                  onPointerSignal: (e) {
-                    if (e is PointerScrollEvent) _scroll(e.scrollDelta);
-                  },
-                  onPointerPanZoomUpdate: (e) {
-                    if (e.panDelta != Offset.zero) _scroll(-e.panDelta);
-                  },
-                  child: RepaintBoundary(
-                    child: Texture(textureId: _session.textureId!),
+                child: IgnorePointer(
+                  ignoring: switching,
+                  child: Listener(
+                    behavior: HitTestBehavior.opaque,
+                    onPointerHover: (e) => _move(e, size),
+                    onPointerMove: (e) {
+                      _move(e, size);
+                      _updateButtons(e.buttons);
+                    },
+                    onPointerDown: (e) {
+                      _focus.requestFocus();
+                      _move(e, size);
+                      _updateButtons(e.buttons);
+                    },
+                    onPointerUp: (e) => _updateButtons(e.buttons),
+                    onPointerCancel: (_) => _releaseInput(),
+                    onPointerSignal: (e) {
+                      if (e is PointerScrollEvent) _scroll(e.scrollDelta);
+                    },
+                    onPointerPanZoomUpdate: (e) {
+                      if (e.panDelta != Offset.zero) _scroll(-e.panDelta);
+                    },
+                    child: RepaintBoundary(
+                      child: Texture(textureId: visible?.textureId ?? surface),
+                    ),
                   ),
                 ),
               ),
@@ -847,8 +874,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
             const SizedBox(width: 6),
           ],
           Builder(
-            builder: (buttonContext) => OsmiumButton(
-              secondary: true,
+            builder: (buttonContext) => OsmiumToolbarButton(
+              label: '控制中心',
+              leading: const Icon(CupertinoIcons.slider_horizontal_3),
               onPressed: () async {
                 final box = buttonContext.findRenderObject()! as RenderBox;
                 final picked = await showGlassMenu(
@@ -859,14 +887,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 );
                 if (mounted && !_closing) picked?.value?.call();
               },
-              child: const Row(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 6,
-                children: [
-                  Icon(CupertinoIcons.slider_horizontal_3, size: 14),
-                  Text('控制中心'),
-                ],
-              ),
             ),
           ),
         ],
