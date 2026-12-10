@@ -17,6 +17,7 @@ class HostFileWorkspace {
     required this.direct,
     required this.fileAllowed,
     Future<Directory> Function()? receiveDirectory,
+    this.createRoot = true,
   }) : _receiveDirectory = receiveDirectory ?? _defaultReceiveDirectory {
     channel.workspaceControlReceived = _receive;
     channel.openWorkspaceFile = _open;
@@ -29,6 +30,7 @@ class HostFileWorkspace {
   final bool Function() direct;
   final bool Function() fileAllowed;
   final Future<Directory> Function() _receiveDirectory;
+  final bool createRoot;
   final _jobs = <int, _WorkspaceJob>{};
   bool _closed = false;
 
@@ -85,7 +87,7 @@ class HostFileWorkspace {
       if (relative is! String) throw const _WorkspaceError('target');
       final root = await _receiveDirectory();
       if (!_ready || job?.cancelled == true) return;
-      _ensureDirectory(root.path, create: true);
+      _ensureDirectory(root.path, create: createRoot);
       switch (op) {
         case 'list':
           final directory = _resolve(root.path, relative);

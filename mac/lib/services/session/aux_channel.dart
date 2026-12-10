@@ -332,16 +332,20 @@ class AuxTransferChannel {
     required bool Function(Uint8List data) sendRaw,
     bool reliableUnderlyingTransport = false,
     bool isHost = false,
+    bool standaloneFiles = false,
     Future<Uint8List>? clipboardSource,
   }) : _isHost = isHost,
+       _standaloneFiles = standaloneFiles,
        _nextId = isHost ? 2 : 1,
        _startRetransmitMs = reliableUnderlyingTransport ? 600 : 200,
        _chunkRetransmitMs = reliableUnderlyingTransport ? 600 : 140,
        _maxBurst = reliableUnderlyingTransport ? 20 : 10 {
     _sendRaw = sendRaw;
-    unawaited(_loadClipboardIdentity(
-      clipboardSource ?? clipboardSourceUuid(getApplicationSupportDirectory),
-    ));
+    if (!_standaloneFiles) {
+      unawaited(_loadClipboardIdentity(
+        clipboardSource ?? clipboardSourceUuid(getApplicationSupportDirectory),
+      ));
+    }
     _pumpTimer = Timer.periodic(
       const Duration(milliseconds: 20),
       (_) => _pump(),
@@ -370,6 +374,7 @@ class AuxTransferChannel {
   final int _maxBurst;
   Timer? _pumpTimer;
   final bool _isHost;
+  final bool _standaloneFiles;
   int _nextId;
   int _configSeq = 0;
   int _lastPeerConfigSeq = -1;
@@ -452,11 +457,11 @@ class AuxTransferChannel {
   bool get canSendFile =>
       !_disposed &&
       _fileEnabled &&
-      (_isHost
+      (_standaloneFiles || (_isHost
           ? _peerFiles &&
                 _fileDirection != FileTransferDirection.controllerToHost
           : _hostAllowsFiles != false &&
-                _fileDirection != FileTransferDirection.hostToController);
+                _fileDirection != FileTransferDirection.hostToController));
   bool get canSendClipboardFiles => canSendClipboard && _peerClipboardFileRanges &&
       (_peerClipboardInfo!.capabilities & _nativeDemandClipboardCapability) != 0;
 
@@ -600,10 +605,10 @@ class AuxTransferChannel {
   }
   bool get _canReceiveFile =>
       _fileEnabled &&
-      (_isHost
+      (_standaloneFiles || (_isHost
           ? _peerFiles &&
                 _fileDirection != FileTransferDirection.hostToController
-          : _fileDirection != FileTransferDirection.controllerToHost);
+          : _fileDirection != FileTransferDirection.controllerToHost));
   bool _clipboardEnabled = false;
   bool _fileEnabled = false;
   int _maxFileBytes = 512 * 1024 * 1024;
@@ -636,7 +641,7 @@ class AuxTransferChannel {
     int clipboardInlineLimitBytes = _defaultInlineMiB * _mebibyte,
   }) {
     if (_disposed) return;
-    _clipboardEnabled = sharedClipboard;
+    _clipboardEnabled = !_standaloneFiles && sharedClipboard;
     _fileEnabled = fileTransfer;
     if (!_isHost) _fileDirection = direction;
     _maxFileBytes = maxFileMb.clamp(1, 8192) * 1024 * 1024;
@@ -644,6 +649,7 @@ class AuxTransferChannel {
     final limitChanged = inlineLimit != _localInlineMiB;
     _localInlineMiB = inlineLimit;
     _pruneTransfers();
+    if (_standaloneFiles) return;
     if (_isHost) {
       if (limitChanged) _refreshClipboardConfig();
       return;
@@ -797,7 +803,7 @@ class AuxTransferChannel {
   }
 
   Future<void> sendFiles(List<String> paths) async {
-    if (_disposed || !canSendFile || paths.isEmpty) return;
+    if (_disposed || _standaloneFiles || !canSendFile || paths.isEmpty) return;
     int limit() => _isHost && _peerMaxFileBytes < _maxFileBytes
         ? _peerMaxFileBytes
         : _maxFileBytes;
@@ -1237,7 +1243,9 @@ class AuxTransferChannel {
     final wireChunkCount = bd.getUint32(14, Endian.little);
     final itemCount = bd.getInt32(18, Endian.little);
     final summaryLen = bd.getUint16(22, Endian.little);
-    if (type == null || 24 + summaryLen > data.length) {
+    if (type == null || 24 + summaryLen > data.length ||
+        (_standaloneFiles && type != AuxTransferType.workspaceControl &&
+            type != AuxTransferType.workspaceData)) {
       _sendStartAck(id, false, 4);
       return;
     }
