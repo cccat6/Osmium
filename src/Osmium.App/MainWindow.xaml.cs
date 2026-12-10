@@ -295,41 +295,22 @@ public sealed partial class MainWindow : Window
                 }
             }
 
-            double itemOpacity = peer.IsOnline ? 1.0 : 0.55;
             if (_peerDeviceNavItems.TryGetValue(devId, out var existingItem))
             {
                 if (existingItem.Content is DevicePresenceLabel label)
                     label.Update(displayText, peer.IsOnline);
 
-                if (existingItem.Icon is UIElement existingIcon)
-                {
-                    existingIcon.Opacity = itemOpacity;
-                }
-
                 ToolTipService.SetToolTip(existingItem, tooltipText);
             }
             else
             {
-                var icon = new FontIcon
-                {
-                    Glyph = "\uF35A",
-                    Opacity = itemOpacity,
-                    RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5),
-                    RenderTransform = new ScaleTransform { ScaleX = 1.28, ScaleY = 1.28 }
-                };
-                if (Application.Current.Resources.TryGetValue("FluentIconsFont", out object? fontObj) &&
-                    fontObj is FontFamily ff)
-                {
-                    icon.FontFamily = ff;
-                }
-
                 var labelBlock = new DevicePresenceLabel();
                 labelBlock.Update(displayText, peer.IsOnline);
 
                 var navItem = new NavigationViewItem
                 {
                     Tag = "PeerDevice:" + devId,
-                    Icon = icon,
+                    HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     Content = labelBlock,
                     ContextFlyout = CreateDeviceSidebarMenu(devId, isLocal: false)
                 };

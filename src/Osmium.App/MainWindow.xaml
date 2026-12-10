@@ -77,17 +77,7 @@
             <NavigationView.MenuItems>
                 <NavigationViewItemHeader x:Name="NavHeaderThisDevice" />
 
-                <NavigationViewItem x:Name="NavOverviewItem" Tag="DeviceOverview">
-                    <NavigationViewItem.Icon>
-                        <FontIcon Glyph="&#xF35A;"
-                                  FontFamily="{StaticResource FluentIconsFont}"
-                                  Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                  RenderTransformOrigin="0.5,0.5">
-                            <FontIcon.RenderTransform>
-                                <ScaleTransform ScaleX="1.28" ScaleY="1.28" />
-                            </FontIcon.RenderTransform>
-                        </FontIcon>
-                    </NavigationViewItem.Icon>
+                <NavigationViewItem x:Name="NavOverviewItem" Tag="DeviceOverview" HorizontalContentAlignment="Stretch">
                     <NavigationViewItem.Content>
                         <controls:DevicePresenceLabel x:Name="NavOverviewLabel" />
                     </NavigationViewItem.Content>

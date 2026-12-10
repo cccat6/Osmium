@@ -17,6 +17,7 @@ public sealed partial class DevicePresenceLabel : UserControl
     internal void Update(string name, bool online, bool isLocal = false)
     {
         Dot.Fill = online ? OnlineBrush : OfflineBrush;
+        DeviceIcon.Opacity = online || isLocal ? 1.0 : 0.55;
         DeviceName.Text = name;
         DeviceName.Opacity = online || isLocal ? 1.0 : 0.65;
         LocalBadge.Visibility = isLocal ? Visibility.Visible : Visibility.Collapsed;
