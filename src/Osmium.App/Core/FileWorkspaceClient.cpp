@@ -48,8 +48,9 @@ namespace Osmium::Core
         }
     }
 
-    FileWorkspaceClient::FileWorkspaceClient(SendControl sendControl, SendFile sendFile, Access canSend, Access canReceive)
-        : sendControl_(std::move(sendControl)), sendFile_(std::move(sendFile)), canSend_(std::move(canSend)), canReceive_(std::move(canReceive))
+    FileWorkspaceClient::FileWorkspaceClient(SendControl sendControl, SendFile sendFile, Access canSend, Access canReceive,
+                                               bool standalone)
+        : standalone_(standalone), sendControl_(std::move(sendControl)), sendFile_(std::move(sendFile)), canSend_(std::move(canSend)), canReceive_(std::move(canReceive))
     {
         if (!sendControl_ || !sendFile_ || !canSend_ || !canReceive_) throw std::invalid_argument("Invalid workspace client callbacks");
     }
@@ -112,6 +113,7 @@ namespace Osmium::Core
 
     WorkspaceFolderPage FileWorkspaceClient::ListRemote(std::wstring_view path, int offset, std::stop_token cancellation)
     {
+        using namespace winrt::Windows::Data::Json;
         if (!canSend_() && !canReceive_()) throw FileWorkspaceException("denied");
         if (offset < 0) throw FileWorkspaceException("target");
         const auto id = AllocateId();
@@ -124,6 +126,23 @@ namespace Osmium::Core
         page.Path = ReadString(reply, L"path");
         page.CanUpload = reply.GetNamedBoolean(L"canUpload", false);
         page.CanDownload = reply.GetNamedBoolean(L"canDownload", false);
+        if (const auto parent = ReadString(reply, L"parent"); !parent.empty()) page.Parent = parent;
+        if (standalone_ && path.empty() && offset == 0)
+        {
+            JsonObject rootsRequest;
+            rootsRequest.Insert(L"op", JsonValue::CreateStringValue(L"roots"));
+            const auto roots = Request(AllocateId(), std::move(rootsRequest), cancellation);
+            if (auto volumes = roots.GetNamedArray(L"volumes", nullptr))
+                for (auto const& value : volumes)
+                {
+                    if (value.ValueType() != JsonValueType::Object) continue;
+                    const auto item = value.GetObject();
+                    auto location = ReadString(item, L"path");
+                    auto label = ReadString(item, L"label");
+                    if (!location.empty() && !label.empty())
+                        page.Volumes.emplace_back(std::move(label), std::move(location));
+                }
+        }
         if (reply.HasKey(L"next")) page.Next = static_cast<int>(ReadInteger(reply, L"next"));
         if (reply.HasKey(L"entries"))
         {
@@ -177,9 +196,13 @@ namespace Osmium::Core
         std::optional<std::wstring_view> destinationName)
     {
         if (!canReceive_() || size < 0 || size > 8ll * 1024 * 1024 * 1024) throw FileWorkspaceException("denied");
-        const auto parts = SplitWorkspacePath(source, false);
+        const auto path = standalone_ ? NormalizeRemoteWorkspacePath(source) : std::wstring(source);
+        const auto lastSlash = path.find_last_of(L'/');
+        const auto fileName = std::wstring_view(path).substr(lastSlash == std::wstring::npos ? 0 : lastSlash + 1);
+        if (!IsPortableWorkspaceName(fileName)) throw FileWorkspaceException("source");
+        if (!standalone_) SplitWorkspacePath(source);
         const auto id = AllocateId();
-        const auto destination = ReserveWorkspaceDestination(destinationFolder, destinationName.value_or(parts.back()));
+        const auto destination = ReserveWorkspaceDestination(destinationFolder, destinationName.value_or(fileName));
         auto completion = std::make_shared<std::promise<std::filesystem::path>>();
         auto future = completion->get_future();
         {
@@ -278,6 +301,7 @@ namespace Osmium::Core
                 sink.Write(std::span<std::byte const>(buffer.data(), static_cast<std::size_t>(count)));
             }
             if (!input.eof()) throw FileWorkspaceException("source");
+            input.close();
             sink.Commit();
             std::error_code ignored;
             std::filesystem::remove(payload, ignored);

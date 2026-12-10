@@ -35,6 +35,7 @@ class ConnectChallengeEvent {
     required this.enableEncryption,
     this.relayOnly = false,
     this.boundAuth = false,
+    this.fileTransferOnly = false,
     this.sameAccountAuthSecret,
     required this.stunHost,
     required this.stunPort,
@@ -48,6 +49,7 @@ class ConnectChallengeEvent {
   final bool enableEncryption;
   final bool relayOnly;
   final bool boundAuth;
+  final bool fileTransferOnly;
   final String? sameAccountAuthSecret;
   final String stunHost;
   final int stunPort;
@@ -319,7 +321,9 @@ class IncomingConnectEvent {
       observedClientIp = json['observedClientIp'] as String? ?? '',
       sameAccountVerified = json['sameAccountVerified'] == true,
       clientPublicKey = json['clientPublicKey'] as String? ?? '',
-      encrypted = json['enableEncryption'] != false,
+      fileTransferOnly = json['fileTransferOnly'] == true,
+      encrypted = json['fileTransferOnly'] == true
+          ? json['enableEncryption'] == true : json['enableEncryption'] != false,
       encryptionRequired = json['encryptionRequired'] == true,
       sameAccountSecret = json['sameAccountVerified'] == true
           ? json['sameAccountAuthSecret'] as String?
@@ -340,6 +344,7 @@ class IncomingConnectEvent {
   final String observedClientIp;
   final bool encryptionRequired;
   final bool encrypted, viewOnly, webRtc, sameAccountVerified;
+  final bool fileTransferOnly;
   final bool relayOnly;
   final bool extendedDisplay;
   final ExtendedDisplaySpec? extendedDisplaySpec;
@@ -349,6 +354,49 @@ class IncomingConnectEvent {
 }
 
 class SignalingClient {
+  SignalingClient() : _windowSend = null, _windowEnsure = null;
+
+  /// A macOS session window uses the main window's registered socket.
+  SignalingClient.sessionWindow({
+    required bool Function(Map<String, dynamic>) send,
+    required Future<bool> Function(Duration) ensureConnected,
+  }) : _windowSend = send, _windowEnsure = ensureConnected;
+
+  final bool Function(Map<String, dynamic>)? _windowSend;
+  final Future<bool> Function(Duration)? _windowEnsure;
+  bool Function(String sessionId, String message)? forwardSessionWindowMessage;
+  bool Function(String sessionId, String message)? forwardFileWindowMessage;
+
+  Map<String, Object> get sessionWindowState => {
+    'state': _state.index,
+    'deviceName': _deviceName,
+    'serverUrl': _serverUrl,
+    'encryptionRequired': encryptionRequired,
+    'standaloneFiles': supportsStandaloneFileTransfer,
+    'accountAuthenticated': isAccountAuthenticated,
+    'stunHost': advertisedStunHost,
+    'stunPort': advertisedStunPort,
+  };
+
+  void updateSessionWindowState(Map<String, dynamic> state) {
+    _serverUrl = state['serverUrl'] as String;
+    _deviceName = state['deviceName'] as String;
+    encryptionRequired = state['encryptionRequired'] as bool;
+    advertisedStunHost = state['stunHost'] as String;
+    advertisedStunPort = state['stunPort'] as int;
+    final connection = SignalingConnectionState.values[state['state'] as int];
+    _registered = connection == SignalingConnectionState.connected;
+    _supportsStandaloneFileTransfer = state['standaloneFiles'] == true;
+    final authenticated = state['accountAuthenticated'] == true;
+    if (_accountAuthenticated != authenticated) {
+      _accountAuthenticated = authenticated;
+      _accountAuthCtrl.add(authenticated);
+    }
+    _setState(connection);
+  }
+
+  void receiveSessionWindowMessage(String message) => _onMessage(message);
+
   static const _relayTransportCaps = [
     'kcp-v1',
     'community-relay-v2',
@@ -406,6 +454,9 @@ class SignalingClient {
   );
   String _deviceName = 'Mac';
   bool _allowRemote = false;
+  bool _allowStandaloneFileTransfer = false;
+  bool _supportsStandaloneFileTransfer = false;
+  bool get supportsStandaloneFileTransfer => _registered && _supportsStandaloneFileTransfer;
   String _ltoken = '';
   String _registeredLtoken = '';
 
@@ -661,6 +712,7 @@ class SignalingClient {
         'supportsDeviceIdReassign': true,
         'deviceName': _deviceName,
         'allowRemote': _allowRemote,
+        'allowStandaloneFileTransfer': _allowStandaloneFileTransfer,
         'allowQuickLaunch': _allowQuickLaunch,
         'powerProfile': _powerProfile,
         'clientVersion': OsmiumConstants.protocolVersion,
@@ -715,6 +767,7 @@ class SignalingClient {
   Future<bool> ensureConnectedAndResponsive({
     Duration timeout = const Duration(seconds: 7),
   }) async {
+    if (_windowEnsure case final ensure?) return ensure(timeout);
     if (!_running) return false;
     final deadline = DateTime.now().add(timeout);
     final ws = _ws;
@@ -833,6 +886,12 @@ class SignalingClient {
     _publishHostStatus();
   }
 
+  void setAllowStandaloneFileTransfer(bool enabled) {
+    if (_allowStandaloneFileTransfer == enabled) return;
+    _allowStandaloneFileTransfer = enabled;
+    _publishHostStatus();
+  }
+
   void setHostAccountActions({
     required bool quickLaunch,
     required bool remotePower,
@@ -857,6 +916,7 @@ class SignalingClient {
       sendJson({
         'type': 'update_status',
         'allowRemote': _allowRemote,
+        'allowStandaloneFileTransfer': _allowStandaloneFileTransfer,
         'allowQuickLaunch': _allowQuickLaunch,
         'powerProfile': _powerProfile,
         'deviceName': _deviceName,
@@ -911,6 +971,7 @@ class SignalingClient {
         'supportsDeviceIdReassign': true,
         'deviceName': _deviceName,
         'allowRemote': _allowRemote,
+        'allowStandaloneFileTransfer': _allowStandaloneFileTransfer,
         'allowQuickLaunch': _allowQuickLaunch,
         'powerProfile': _powerProfile,
         'clientVersion': OsmiumConstants.protocolVersion,
@@ -1107,6 +1168,7 @@ class SignalingClient {
   }
 
   bool sendJson(Map<String, dynamic> payload) {
+    if (_windowSend case final send?) return send(payload);
     final ws = _ws;
     if (ws == null || ws.readyState != WebSocket.open) return false;
     try {
@@ -1134,6 +1196,15 @@ class SignalingClient {
     }
 
     final type = (root['type'] ?? '').toString();
+    final sid = root['sessionId'];
+    if (sid is String &&
+        (forwardFileWindowMessage?.call(sid, raw) == true ||
+            forwardSessionWindowMessage?.call(sid, raw) == true) &&
+        type != 'session_end' &&
+        type != 'session_end_ack' &&
+        type != 'session_established') {
+      return;
+    }
     switch (type) {
       case 'pong':
         if (state == SignalingConnectionState.connected) _requestRelayPathProbe();
@@ -1162,6 +1233,7 @@ class SignalingClient {
         break;
 
       case 'registered':
+        _supportsStandaloneFileTransfer = root['standaloneFileTransfer'] == true;
         _requestRelayPathProbe(immediate: true);
         _guestControllerPolicy = root['guestControllerEnabled'] == true;
         encryptionRequired = root['encryptionRequired'] == true;
@@ -1260,7 +1332,9 @@ class SignalingClient {
             hostPublicKeyBase64: (root['hostPublicKey'] ?? '').toString(),
             hostChallengeNonceBase64: (root['hostChallengeNonce'] ?? '')
                 .toString(),
-            enableEncryption: root['enableEncryption'] != false,
+            enableEncryption: root['fileTransferOnly'] == true
+                ? root['enableEncryption'] == true : root['enableEncryption'] != false,
+            fileTransferOnly: root['fileTransferOnly'] == true,
             relayOnly: root['relayOnly'] == true,
             boundAuth: root['boundAuth'] == true,
             sameAccountAuthSecret: root['sameAccountAuthSecret'] as String?,
@@ -1574,8 +1648,15 @@ class SignalingClient {
     required bool viewOnly,
     bool relayOnly = false,
     bool extendedDisplay = false,
+    bool fileTransferOnly = false,
     Map<String, dynamic>? extendedDisplaySpec,
   }) {
+    // A legacy server must never reinterpret an independent file offer as a desktop session.
+    if (fileTransferOnly &&
+        (!supportsStandaloneFileTransfer || !isAccountAuthenticated ||
+            !sameAccountConnect || !enableEncryption || viewOnly || extendedDisplay)) {
+      return false;
+    }
     final payload = <String, dynamic>{
       'type': 'connect_request',
       'sessionId': sessionId,
@@ -1583,6 +1664,7 @@ class SignalingClient {
       'clientName': _deviceName,
       'clientPublicKey': clientPublicKeyBase64,
       'boundAuth': true,
+      if (fileTransferOnly) 'fileTransferOnly': true,
       'enableEncryption': enableEncryption,
       if (relayOnly) 'relayOnly': true,
       'ltoken': ltoken.isNotEmpty ? ltoken : _ltoken,
@@ -1927,6 +2009,10 @@ class SignalingClient {
 
   void sendSessionConfirm({required String sessionId}) {
     if (sessionId.isEmpty || _pendingSessionEnds.containsKey(sessionId)) return;
+    if (_windowSend != null) {
+      sendJson({'type': 'session_confirm', 'sessionId': sessionId});
+      return;
+    }
     _liveSessions[sessionId] = (_serverUrl, _deviceId);
     if (!_registered) return;
     sendJson({'type': 'session_confirm', 'sessionId': sessionId});
@@ -1941,6 +2027,10 @@ class SignalingClient {
   }) {
     if (sessionId.isEmpty) return;
     _releaseRelayChannel(sessionId);
+    if (_windowSend != null) {
+      sendJson({'type': 'session_end', 'sessionId': sessionId, 'reason': reason, 'failed': failed});
+      return;
+    }
     _liveSessions.remove(sessionId);
     if (_pendingSessionEnds.length >= 128 &&
         !_pendingSessionEnds.containsKey(sessionId)) {

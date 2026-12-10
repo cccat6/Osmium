@@ -72,14 +72,14 @@ namespace Osmium::Core
                 const auto size = static_cast<std::int64_t>(std::filesystem::file_size(source));
                 if (size < 0 || size > maxTotalBytes - total) throw FileWorkspaceException("size");
                 total += size;
-                const auto remotePath = remoteBase.empty() ? name : remoteBase + L"/" + name;
+                const auto remotePath = RemoteWorkspaceChildPath(remoteBase, name);
                 result.push_back({true, name, source.native(), remotePath, remotePath, size});
                 return;
             }
 
             const auto folderName = source.filename().native();
             if (!IsPortableWorkspaceName(folderName)) throw FileWorkspaceException("source");
-            const auto nestedBase = remoteBase.empty() ? folderName : remoteBase + L"/" + folderName;
+            const auto nestedBase = RemoteWorkspaceChildPath(remoteBase, folderName);
             std::error_code error;
             for (std::filesystem::directory_iterator item(source, error), end; item != end; item.increment(error))
             {
@@ -140,13 +140,7 @@ namespace Osmium::Core
         std::wstring_view remoteFolder, std::int64_t maxTotalBytes)
     {
         if (sources.empty() || maxTotalBytes < 0) throw FileWorkspaceException("source");
-        const auto baseParts = SplitWorkspacePath(remoteFolder, true);
-        std::wstring remoteBase;
-        for (auto const& part : baseParts)
-        {
-            if (!remoteBase.empty()) remoteBase.push_back(L'/');
-            remoteBase.append(part);
-        }
+        const auto remoteBase = NormalizeRemoteWorkspacePath(remoteFolder);
         std::vector<FileJobInput> result;
         std::int64_t total{};
         for (auto const& source : sources) AppendUploadTree(source, remoteBase, result, maxTotalBytes, total);
@@ -158,13 +152,7 @@ namespace Osmium::Core
         std::wstring_view remoteFolder, std::filesystem::path const& localFolder, std::int64_t maxTotalBytes)
     {
         if (entries.empty() || maxTotalBytes < 0 || !IsSafeExistingDirectory(localFolder)) throw FileWorkspaceException("target");
-        const auto baseParts = SplitWorkspacePath(remoteFolder, true);
-        std::wstring remoteBase;
-        for (auto const& part : baseParts)
-        {
-            if (!remoteBase.empty()) remoteBase.push_back(L'/');
-            remoteBase.append(part);
-        }
+        const auto remoteBase = NormalizeRemoteWorkspacePath(remoteFolder);
         std::vector<FileJobInput> result;
         std::unordered_set<std::wstring> reservedNames;
         std::int64_t total{};
@@ -177,7 +165,7 @@ namespace Osmium::Core
             auto foldedName = destination.filename().native();
             std::ranges::transform(foldedName, foldedName.begin(), [](wchar_t c) { return static_cast<wchar_t>(std::towupper(c)); });
             if (!reservedNames.insert(std::move(foldedName)).second) throw FileWorkspaceException("busy");
-            const auto remotePath = remoteBase.empty() ? entry.Name : remoteBase + L"/" + entry.Name;
+            const auto remotePath = RemoteWorkspaceChildPath(remoteBase, entry.Name);
             result.push_back({false, entry.Name, remotePath, destination.native(), destination.native(), entry.Size});
         }
         return result;

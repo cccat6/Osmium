@@ -227,6 +227,13 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostAllowFileTransfer"});
     }
 
+    void SettingsViewModel::StandaloneFileTransferEnabled(bool value)
+    {
+        if (m_standaloneFileTransferEnabled == value) return;
+        m_standaloneFileTransferEnabled = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"StandaloneFileTransferEnabled"});
+    }
+
     void SettingsViewModel::HostAllowVirtualKeyboard(bool value)
     {
         if (m_hostAllowVirtualKeyboard == value) return;

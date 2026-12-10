@@ -135,10 +135,17 @@ namespace Osmium::Core
         std::map<std::uint64_t, std::vector<std::byte>> OutOfOrder;
     };
 
-    AuxTransferChannel::AuxTransferChannel(bool isController, SendRaw sendRaw)
-        : isController_(isController), sendRaw_(std::move(sendRaw)), nextTransferId_(isController ? 1u : 2u)
+    AuxTransferChannel::AuxTransferChannel(bool isController, SendRaw sendRaw, bool workspaceOnly)
+        : isController_(isController), workspaceOnly_(workspaceOnly), sendRaw_(std::move(sendRaw)), nextTransferId_(isController ? 1u : 2u)
     {
         if (!sendRaw_) throw std::invalid_argument("Aux transfer channel needs a packet sender");
+        if (workspaceOnly_)
+        {
+            localConfig_.FileTransferEnabled = true;
+            localConfig_.MaxFileTransferMb = 8192;
+            remoteConfig_ = localConfig_;
+            hostAllowsFileTransfer_ = true;
+        }
         // Start the worker only after every member, including stopped_, is initialized.
         pump_ = std::jthread([this](std::stop_token token)
                              {
@@ -184,6 +191,8 @@ namespace Osmium::Core
 
     AuxFeatureState AuxTransferChannel::ReadFeaturesLocked() const
     {
+        if (workspaceOnly_)
+            return {localConfig_, remoteConfig_, 0, isController_, stopped_, hostAllowsFileTransfer_, true};
         return { localConfig_, remoteConfig_, pendingConfigSequence_, isController_, stopped_,
             isController_ ? remoteHostFileTransferAllowed_ : hostAllowsFileTransfer_,
             pendingConfigSequence_ != 0 && ackedConfigSequence_ == pendingConfigSequence_ };
@@ -218,6 +227,9 @@ namespace Osmium::Core
     bool AuxTransferChannel::CanSendPayloadLocked(AuxTransferType type) const
     {
         if (stopped_) return false;
+        if (workspaceOnly_)
+            return hostAllowsFileTransfer_ &&
+                (type == AuxTransferType::FileWorkspaceControl || type == AuxTransferType::FileWorkspaceData);
         if (type == AuxTransferType::DesktopWallpaper && isController_) return false;
         const auto features = ReadFeaturesLocked();
         if (IsClipboardPayload(type)) return features.CanSendClipboard();
@@ -227,6 +239,7 @@ namespace Osmium::Core
 
     void AuxTransferChannel::SendFeatureConfig(AuxFeatureConfig config)
     {
+        if (workspaceOnly_) return;
         config.MaxFileTransferMb = std::clamp(config.MaxFileTransferMb, 1, 4096);
         config.MaxClipboardMb = std::clamp(config.MaxClipboardMb, 1, 64);
         std::uint32_t sequence;
@@ -606,7 +619,11 @@ namespace Osmium::Core
     void AuxTransferChannel::HandleIncomingPacket(std::span<std::byte const> bytes)
     {
         auto message = DecodeAuxTransferPacket(bytes);
-        if (message) Receive(*message);
+        if (!message) return;
+        if (workspaceOnly_ &&
+            (std::holds_alternative<AuxFeatureConfigPacket>(*message) ||
+             std::holds_alternative<AuxFeatureConfigAckPacket>(*message))) return;
+        Receive(*message);
     }
 
     bool AuxTransferChannel::WaitForTransfer(std::uint32_t transferId, std::stop_token cancellation,
@@ -750,6 +767,12 @@ namespace Osmium::Core
 
     void AuxTransferChannel::ReceiveStart(AuxTransferStartPacket const& packet)
     {
+        if (workspaceOnly_ && packet.Type != AuxTransferType::FileWorkspaceControl &&
+            packet.Type != AuxTransferType::FileWorkspaceData)
+        {
+            SendPacket(EncodeAuxTransferStartAckPacket(packet.TransferId, false, AuxTransferRejectReason::Disabled));
+            return;
+        }
         auto reject = AuxTransferRejectReason::None;
         const auto count = packet.TotalBytes < 0 ? 0 : AuxTransferChunkCount(static_cast<std::uint64_t>(packet.TotalBytes));
         if (packet.TransferId == 0 || packet.TotalBytes < 0 || packet.ItemCount < 0 ||

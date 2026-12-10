@@ -62,6 +62,8 @@ export namespace Osmium::Core
         bool IsAccountAuthUpdatePending() const;
         bool IsAccountDeviceIdentityRejected() const;
         std::pair<std::wstring, std::wstring> DeviceIdentitySnapshot() const;
+        bool SupportsStandaloneFileTransfer() const noexcept;
+        void UpdateStandaloneFileAuthorization(bool enabled);
         ExtendedDisplayInviteReply InviteExtendedDisplay(std::wstring_view inviteId, std::wstring_view targetDeviceId,
             std::wstring_view hostDeviceName, std::stop_token cancellation = {});
         std::pair<std::wstring, std::uint16_t> StunEndpoint() const;
@@ -76,7 +78,7 @@ export namespace Osmium::Core
             std::stop_token cancellation = {}, std::chrono::milliseconds timeout = std::chrono::seconds(15));
         void SendConnectRequest(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view clientPublicKey, winrt::Windows::Data::Json::JsonArray const& candidates,
-            bool enableEncryption, bool sameAccountConnect, bool viewOnly, bool relayOnly);
+            bool enableEncryption, bool sameAccountConnect, bool viewOnly, bool relayOnly, bool fileTransferOnly = false);
         void SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view authTagBase64, winrt::Windows::Data::Json::JsonArray const& candidates,
             winrt::Windows::Data::Json::JsonArray const& audioCandidates);
@@ -133,6 +135,8 @@ export namespace Osmium::Core
         std::wstring stunHost_;
         std::uint16_t stunPort_{3478};
         bool allowRemote_{true};
+        std::atomic_bool allowStandaloneFiles_{};
+        std::atomic_bool supportsStandaloneFiles_{};
         bool allowRemotePower_{};
         bool allowQuickLaunch_{};
         bool wolReady_{};

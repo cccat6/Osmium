@@ -5909,6 +5909,30 @@
   <data name="Xaml_FileTransfer_Enable_Content.Content" xml:space="preserve">
     <value>开启文件传输</value>
   </data>
+  <data name="Xaml_Settings_Clipboard_Text.Text" xml:space="preserve">
+    <value>剪贴板</value>
+  </data>
+  <data name="Xaml_Settings_FileTransfer_Text.Text" xml:space="preserve">
+    <value>文件传输</value>
+  </data>
+  <data name="Xaml_Settings_StandaloneFileTransfer.Title" xml:space="preserve">
+    <value>允许独立文件传输</value>
+  </data>
+  <data name="FileTransfer_Connecting" xml:space="preserve">
+    <value>正在连接文件通道…</value>
+  </data>
+  <data name="Xaml_FileTransfer_Retry.Content" xml:space="preserve">
+    <value>重试</value>
+  </data>
+  <data name="Xaml_FileTransfer_LocalPath.Header" xml:space="preserve">
+    <value>本机目录</value>
+  </data>
+  <data name="Xaml_FileTransfer_Volumes.PlaceholderText" xml:space="preserve">
+    <value>磁盘</value>
+  </data>
+  <data name="Xaml_FileTransfer_RemoteVolumes.PlaceholderText" xml:space="preserve">
+    <value>磁盘</value>
+  </data>
   <data name="FileTransfer_Connected" xml:space="preserve">
     <value>直连文件传输可用</value>
   </data>

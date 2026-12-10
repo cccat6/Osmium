@@ -173,6 +173,7 @@ export namespace Osmium::Core
         bool HostAllowQuickLaunch{};
         bool EnableSharedClipboard{};
         bool SharedClipboardSyncImages{ true };
+        bool StandaloneFileTransferEnabled{true};
         int SharedClipboardMaxSizeMb{ 8 };
         bool EnableFileTransfer{};
         FileTransferDirection FileTransferDirection{ FileTransferDirection::Bidirectional };

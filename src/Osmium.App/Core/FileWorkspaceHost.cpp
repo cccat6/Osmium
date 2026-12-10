@@ -52,14 +52,16 @@ namespace Osmium::Core
     }
 
     FileWorkspaceHost::FileWorkspaceHost(std::filesystem::path root, SendControl sendControl,
-        SendFile sendFile, CancelTransfer cancelTransfer, WaitTransfer waitTransfer, Access canSend, Access canReceive)
-        : root_(std::move(root)), sendControl_(std::move(sendControl)), sendFile_(std::move(sendFile)),
+        SendFile sendFile, CancelTransfer cancelTransfer, WaitTransfer waitTransfer, Access canSend, Access canReceive,
+        bool standalone)
+        : root_(std::move(root)), standalone_(standalone), sendControl_(std::move(sendControl)), sendFile_(std::move(sendFile)),
           cancelTransfer_(std::move(cancelTransfer)), waitTransfer_(std::move(waitTransfer)),
           canSend_(std::move(canSend)), canReceive_(std::move(canReceive))
     {
         if (!sendControl_ || !sendFile_ || !cancelTransfer_ || !waitTransfer_ || !canSend_ || !canReceive_)
             throw std::invalid_argument("Invalid file workspace host callbacks");
-        std::filesystem::create_directories(root_);
+        if (standalone_) Resolve(L"");
+        else std::filesystem::create_directories(root_);
         const auto attributes = GetFileAttributesW(root_.c_str());
         if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
             (attributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE)) != 0)
@@ -68,8 +70,14 @@ namespace Osmium::Core
 
     FileWorkspaceHost::~FileWorkspaceHost() { Close(); }
 
+    std::filesystem::path FileWorkspaceHost::Resolve(std::wstring_view path, bool file, bool create) const
+    {
+        return standalone_ ? ResolveStandaloneWorkspacePath(root_, path, file, create)
+                           : ResolveWorkspacePath(root_, path, file, create);
+    }
+
     bool FileWorkspaceHost::SendReply(std::uint32_t id, std::wstring_view path, std::wstring_view error,
-        std::span<WorkspaceEntry const> entries, std::optional<int> next)
+        std::span<WorkspaceEntry const> entries, std::optional<int> next, bool listing)
     {
         using namespace winrt::Windows::Data::Json;
         JsonObject reply;
@@ -91,6 +99,13 @@ namespace Osmium::Core
         if (next) reply.Insert(L"next", JsonValue::CreateNumberValue(*next));
         reply.Insert(L"canUpload", JsonValue::CreateBooleanValue(canReceive_()));
         reply.Insert(L"canDownload", JsonValue::CreateBooleanValue(canSend_()));
+        if (standalone_ && listing && error.empty())
+        {
+            const std::filesystem::path directory(path);
+            const auto parent = directory.parent_path();
+            if (parent != directory && !parent.empty())
+                reply.Insert(L"parent", JsonValue::CreateStringValue(parent.generic_wstring()));
+        }
         return sendControl_(Utf8(reply.Stringify().c_str()));
     }
 
@@ -121,23 +136,51 @@ namespace Osmium::Core
                 if (transfer) cancelTransfer_(*transfer);
                 return;
             }
+            if (standalone_ && op == L"roots")
+            {
+                using namespace winrt::Windows::Data::Json;
+                if (!canSend_() && !canReceive_()) throw FileWorkspaceException("denied");
+                JsonObject reply;
+                reply.Insert(L"id", JsonValue::CreateNumberValue(id));
+                reply.Insert(L"op", JsonValue::CreateStringValue(L"reply"));
+                JsonArray volumes;
+                for (const auto& volume : AvailableWorkspaceVolumes())
+                {
+                    JsonObject entry;
+                    entry.Insert(L"label", JsonValue::CreateStringValue(volume.root_name().native()));
+                    entry.Insert(L"path", JsonValue::CreateStringValue(volume.generic_wstring()));
+                    volumes.Append(entry);
+                }
+                reply.Insert(L"volumes", volumes);
+                sendControl_(Utf8(reply.Stringify().c_str()));
+                return;
+            }
             if (op == L"list")
             {
-                const auto directory = ResolveWorkspacePath(root_, relative, false, false);
+                if (standalone_ && !canSend_() && !canReceive_()) throw FileWorkspaceException("denied");
+                const auto directory = Resolve(relative);
                 const auto entries = ReadWorkspaceDirectory(directory);
                 const auto offset = static_cast<std::size_t>(JsonInteger(request, L"offset"));
                 if (offset > entries.size()) throw FileWorkspaceException("target");
                 const auto count = std::min<std::size_t>(24, entries.size() - offset);
                 const auto next = offset + count < entries.size() ? std::optional<int>(static_cast<int>(offset + count)) : std::nullopt;
                 const auto view = std::span<WorkspaceEntry const>(entries).subspan(offset, count);
-                SendReply(id, relative, {}, view, next);
+                SendReply(id, standalone_ ? directory.generic_wstring() : relative, {}, view, next, true);
                 return;
             }
             if (op == L"mkdir")
             {
                 if (!canReceive_()) throw FileWorkspaceException("denied");
-                CreateWorkspaceFolder(root_, relative);
-                SendReply(id, relative, {});
+                if (standalone_)
+                {
+                    const auto directory = Resolve(relative, false, true);
+                    SendReply(id, directory.generic_wstring(), {});
+                }
+                else
+                {
+                    CreateWorkspaceFolder(root_, relative);
+                    SendReply(id, relative, {});
+                }
                 return;
             }
             if (op == L"upload" || op == L"download")
@@ -146,7 +189,7 @@ namespace Osmium::Core
                 if (!(upload ? canReceive_() : canSend_())) throw FileWorkspaceException("denied");
                 const auto size = JsonInteger(request, L"size");
                 if (size < 0 || size > 8ll * 1024 * 1024 * 1024) throw FileWorkspaceException("size");
-                auto target = ResolveWorkspacePath(root_, relative, true, upload);
+                auto target = Resolve(relative, true, upload);
                 if (upload)
                 {
                     auto parent = target.parent_path();
@@ -156,7 +199,8 @@ namespace Osmium::Core
                         if (closed_ || grants_.size() >= 8 || grants_.contains(id)) throw FileWorkspaceException("busy");
                         grants_.emplace(id, Grant{target, size, std::chrono::steady_clock::now() + std::chrono::seconds(25)});
                     }
-                    const auto remotePath = std::filesystem::relative(target, root_).generic_wstring();
+                    const auto remotePath = standalone_ ? target.generic_wstring()
+                        : std::filesystem::relative(target, root_).generic_wstring();
                     SendReply(id, remotePath, {});
                     return;
                 }
@@ -220,8 +264,10 @@ namespace Osmium::Core
         try
         {
             if (!canReceive_()) return false;
-            const auto relative = std::filesystem::relative(grant.Destination, root_).generic_wstring();
-            auto target = ResolveWorkspacePath(root_, relative, true, false);
+            const auto relative = standalone_ ? grant.Destination.generic_wstring()
+                : grant.Destination.lexically_relative(root_).generic_wstring();
+            if (relative.empty()) return false;
+            const auto target = Resolve(relative, true);
             if (std::filesystem::file_size(payload) != static_cast<std::uint64_t>(size)) return false;
             std::ifstream input(payload, std::ios::binary);
             WorkspaceFileSink sink(target, size, canReceive_);
@@ -234,6 +280,7 @@ namespace Osmium::Core
                 sink.Write(std::span<std::byte const>(buffer.data(), static_cast<std::size_t>(count)));
             }
             if (!input.eof()) return false;
+            input.close();
             sink.Commit();
             std::error_code ignored;
             std::filesystem::remove(payload, ignored);
