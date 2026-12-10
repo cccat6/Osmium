@@ -1214,7 +1214,7 @@ public sealed partial class P2PCoordinator : IDisposable
         }
 
         int activeCooldownMs = RemainingConnectCooldownMs;
-        if (activeCooldownMs > 0)
+        if (!fileTransferOnly && activeCooldownMs > 0)
         {
             int waitSeconds = Math.Max(1, (int)Math.Ceiling(activeCooldownMs / 1000.0));
             return (false, Tr("Conn_CooldownWait", "Please wait {0}s before connecting again", waitSeconds));
