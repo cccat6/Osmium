@@ -17,7 +17,6 @@ class OsmiumPage extends StatelessWidget {
     this.body,
     this.spacing = 16,
     this.maxWidth = OsmiumMacTheme.pageMaxWidth,
-    this.leading,
   });
 
   final String title;
@@ -26,7 +25,6 @@ class OsmiumPage extends StatelessWidget {
   final Widget? body;
   final double spacing;
   final double maxWidth;
-  final Widget? leading;
 
   @override
   Widget build(BuildContext context) {
@@ -34,7 +32,6 @@ class OsmiumPage extends StatelessWidget {
       toolBar: ToolBar(
         title: Text(title),
         titleWidth: 260,
-        leading: leading,
         automaticallyImplyLeading: false,
         // Always a list: toggling between null and a list crashes ToolBar.
         actions: actions,

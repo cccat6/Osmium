@@ -13,6 +13,7 @@ import '../../core/models/device_identity.dart';
 import '../../services/session/host_session_controller.dart';
 import '../../services/signaling/signaling_client.dart';
 import '../../state/app_controller.dart';
+import '../files/file_directory_picker.dart';
 import '../shell/shell_scope.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/glass_focus.dart';
@@ -256,7 +257,6 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
               onDisconnect: host.disconnectExtendedDisplay,
             );
             final prompt = host.authorizationPrompt;
-            if (prompt == null) return extendedDisplays;
             final authorize = !app.initialized || host.changing
                 ? null
                 : () => unawaited(host.authorizeRemoteAccess());
@@ -264,20 +264,23 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 18,
               children: [
-                GlassFocus(
-                  onActivate: authorize,
-                  child: GlassButton(
-                    onPressed: authorize,
-                    style: GlassButtonStyle.primary,
-                    size: GlassControlSize.large,
-                    expand: true,
-                    child: Text(prompt),
-                  ),
-                ),
-                if (!host.changing && host.error != null)
+                if (prompt != null)
+                  _authorizationBanner(prompt, authorize),
+                if (prompt != null && !host.changing && host.error != null)
                   Text(
                     host.error!,
                     style: const TextStyle(color: OsmiumMacTheme.danger),
+                  ),
+                if (Platform.isMacOS &&
+                    app.initialized &&
+                    app.supportsStandaloneFileHost &&
+                    app.settings.standaloneFileTransferEnabled &&
+                    !app.standaloneFileDirectoryAvailable)
+                  _authorizationBanner(
+                    '授权文件访问',
+                    app.choosingStandaloneFileDirectory
+                        ? null
+                        : () => showFileDirectoryPicker(context, app),
                   ),
                 extendedDisplays,
               ],
@@ -303,6 +306,17 @@ class _LocalDevicePageState extends ConsumerState<LocalDevicePage> {
     );
   }
 }
+
+Widget _authorizationBanner(String label, VoidCallback? action) => GlassFocus(
+  onActivate: action,
+  child: GlassButton(
+    onPressed: action,
+    style: GlassButtonStyle.primary,
+    size: GlassControlSize.large,
+    expand: true,
+    child: Text(label),
+  ),
+);
 
 /// Windows `HostSessionActiveInfo` naming: device names within one account,
 /// account names across accounts.

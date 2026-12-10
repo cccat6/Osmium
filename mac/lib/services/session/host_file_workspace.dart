@@ -3,20 +3,29 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:path_provider/path_provider.dart';
-
 import 'aux_channel.dart';
 import 'workspace_file_sink.dart';
 
-/// Exposes the application's receive directory to the authenticated controller.
+Future<bool> canAccessStandaloneFileDirectory(String path) async {
+  if (!path.startsWith('/')) return false;
+  final directory = Directory(path);
+  try {
+    if (await directory.resolveSymbolicLinks() != path) return false;
+    await directory.list(followLinks: false).take(1).drain<void>();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
+}
+
+/// Exposes the selected directory to the authenticated controller.
 class HostFileWorkspace {
   HostFileWorkspace(
     this.channel, {
     required this.direct,
     required this.fileAllowed,
-    Future<Directory> Function()? receiveDirectory,
-    this.createRoot = true,
-  }) : _receiveDirectory = receiveDirectory ?? _defaultReceiveDirectory {
+    required this.root,
+  }) {
     channel.workspaceControlReceived = _receive;
     channel.openWorkspaceFile = _open;
   }
@@ -26,15 +35,9 @@ class HostFileWorkspace {
   final AuxTransferChannel channel;
   final bool Function() direct;
   final bool Function() fileAllowed;
-  final Future<Directory> Function() _receiveDirectory;
-  final bool createRoot;
+  final Directory root;
   final _jobs = <int, _WorkspaceJob>{};
   bool _closed = false;
-
-  static Future<Directory> _defaultReceiveDirectory() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return Directory('${dir.path}/OsmiumReceived');
-  }
 
   bool get _ready => !_closed && direct();
   bool get _canUpload =>
@@ -82,9 +85,8 @@ class HostFileWorkspace {
       }
       final relative = request['path'];
       if (relative is! String) throw const _WorkspaceError('target');
-      final root = await _receiveDirectory();
       if (!_ready || job?.cancelled == true) return;
-      _ensureDirectory(root.path, create: createRoot);
+      _ensureDirectory(root.path, create: false);
       switch (op) {
         case 'list':
           final directory = _resolve(root.path, relative);

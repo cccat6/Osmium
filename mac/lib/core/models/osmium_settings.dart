@@ -88,7 +88,7 @@ class OsmiumSettings {
     this.hostCaptureAudio = true,
     this.hostCaptureCursor = true,
     this.hostAllowInputControl = true,
-    this.hostAllowFileTransfer = true,
+    this.standaloneFileTransferEnabled = true,
     this.standaloneFileTransferRoot = '',
     this.hostAllowClipboard = false,
     this.hostAllowQuickLaunch = false,
@@ -98,8 +98,6 @@ class OsmiumSettings {
     this.themePreference = ThemePreference.system,
     this.sharedClipboardEnabled = true,
     this.clipboardInlineLimitMiB = defaultClipboardInlineLimitMiB,
-    this.fileTransferEnabled = true,
-    this.fileTransferDirection = FileTransferDirection.bidirectional,
     this.sessionWindowMode = SessionWindowMode.windowed,
     this.confirmCloseSessionWindow = true,
     this.commandKeyMapping = CommandKeyMapping.ctrl,
@@ -218,7 +216,7 @@ class OsmiumSettings {
   final bool hostCaptureAudio;
   final bool hostCaptureCursor;
   final bool hostAllowInputControl;
-  final bool hostAllowFileTransfer;
+  final bool standaloneFileTransferEnabled;
   final String standaloneFileTransferRoot;
   final bool hostAllowClipboard;
   final bool hostAllowQuickLaunch;
@@ -230,8 +228,6 @@ class OsmiumSettings {
   final bool sharedClipboardEnabled;
   final int clipboardInlineLimitMiB;
   int get clipboardInlineLimitBytes => clipboardInlineLimitMiB * 1024 * 1024;
-  final bool fileTransferEnabled;
-  final FileTransferDirection fileTransferDirection;
   final SessionWindowMode sessionWindowMode;
   final bool confirmCloseSessionWindow;
   final CommandKeyMapping commandKeyMapping;
@@ -317,7 +313,7 @@ class OsmiumSettings {
     bool? hostCaptureAudio,
     bool? hostCaptureCursor,
     bool? hostAllowInputControl,
-    bool? hostAllowFileTransfer,
+    bool? standaloneFileTransferEnabled,
     String? standaloneFileTransferRoot,
     bool? hostAllowClipboard,
     bool? hostAllowQuickLaunch,
@@ -327,8 +323,6 @@ class OsmiumSettings {
     ThemePreference? themePreference,
     bool? sharedClipboardEnabled,
     int? clipboardInlineLimitMiB,
-    bool? fileTransferEnabled,
-    FileTransferDirection? fileTransferDirection,
     SessionWindowMode? sessionWindowMode,
     bool? confirmCloseSessionWindow,
     CommandKeyMapping? commandKeyMapping,
@@ -392,9 +386,10 @@ class OsmiumSettings {
       hostCaptureCursor: hostCaptureCursor ?? this.hostCaptureCursor,
       hostAllowInputControl:
           hostAllowInputControl ?? this.hostAllowInputControl,
-      hostAllowFileTransfer:
-          hostAllowFileTransfer ?? this.hostAllowFileTransfer,
-      standaloneFileTransferRoot: standaloneFileTransferRoot ?? this.standaloneFileTransferRoot,
+      standaloneFileTransferEnabled:
+          standaloneFileTransferEnabled ?? this.standaloneFileTransferEnabled,
+      standaloneFileTransferRoot:
+          standaloneFileTransferRoot ?? this.standaloneFileTransferRoot,
       hostAllowClipboard: hostAllowClipboard ?? this.hostAllowClipboard,
       hostAllowQuickLaunch: hostAllowQuickLaunch ?? this.hostAllowQuickLaunch,
       hostRememberAuthorization:
@@ -406,9 +401,6 @@ class OsmiumSettings {
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
       clipboardInlineLimitMiB:
           clipboardInlineLimitMiB ?? this.clipboardInlineLimitMiB,
-      fileTransferEnabled: fileTransferEnabled ?? this.fileTransferEnabled,
-      fileTransferDirection:
-          fileTransferDirection ?? this.fileTransferDirection,
       sessionWindowMode: sessionWindowMode ?? this.sessionWindowMode,
       confirmCloseSessionWindow: confirmCloseSessionWindow ?? this.confirmCloseSessionWindow,
       commandKeyMapping: commandKeyMapping ?? this.commandKeyMapping,
@@ -478,7 +470,7 @@ class OsmiumSettings {
     'hostCaptureAudio': hostCaptureAudio,
     'hostCaptureCursor': hostCaptureCursor,
     'hostAllowInputControl': hostAllowInputControl,
-    'hostAllowFileTransfer': hostAllowFileTransfer,
+    'standaloneFileTransferEnabled': standaloneFileTransferEnabled,
     'standaloneFileTransferRoot': standaloneFileTransferRoot,
     'hostAllowClipboard': hostAllowClipboard,
     'hostAllowQuickLaunch': hostAllowQuickLaunch,
@@ -488,8 +480,6 @@ class OsmiumSettings {
     'themePreference': themePreference.index,
     'sharedClipboardEnabled': sharedClipboardEnabled,
     'clipboardInlineLimitMiB': clipboardInlineLimitMiB,
-    'fileTransferEnabled': fileTransferEnabled,
-    'fileTransferDirection': fileTransferDirection.index,
     'sessionWindowMode': sessionWindowMode.index,
     'confirmCloseSessionWindow': confirmCloseSessionWindow,
     'commandKeyMapping': commandKeyMapping.index,
@@ -568,7 +558,7 @@ class OsmiumSettings {
       hostCaptureAudio: json['hostCaptureAudio'] != false,
       hostCaptureCursor: json['hostCaptureCursor'] != false,
       hostAllowInputControl: json['hostAllowInputControl'] != false,
-      hostAllowFileTransfer: json['hostAllowFileTransfer'] != false,
+      standaloneFileTransferEnabled: json['standaloneFileTransferEnabled'] != false,
       standaloneFileTransferRoot: json['standaloneFileTransferRoot'] is String
           ? json['standaloneFileTransferRoot'] as String : '',
       hostAllowClipboard: json['hostAllowClipboard'] == true,
@@ -587,12 +577,6 @@ class OsmiumSettings {
                   ? json['clipboardInlineLimitMiB'] as int
                   : defaultClipboardInlineLimitMiB)
               .clamp(1, maxClipboardInlineLimitMiB),
-      fileTransferEnabled: json['fileTransferEnabled'] != false,
-      fileTransferDirection: enumAt(
-        FileTransferDirection.values,
-        json['fileTransferDirection'],
-        FileTransferDirection.bidirectional,
-      ),
       sessionWindowMode: enumAt(
         SessionWindowMode.values,
         json['sessionWindowMode'],

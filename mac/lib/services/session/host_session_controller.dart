@@ -277,8 +277,6 @@ class HostSessionController extends ChangeNotifier {
   bool Function()? shouldWatchClipboard;
 
   bool get clipboardSharingPaused => !_settings().hostAllowClipboard;
-  bool get canSendFile => streaming && _attempt?.aux?.canSendFile == true;
-  AuxTransferProgressEvent? get transfer => _attempt?.transfer;
 
   bool get isVirtualDisplaySupported => _engine.isVirtualDisplaySupported;
 
@@ -482,10 +480,6 @@ class HostSessionController extends ChangeNotifier {
 
   Future<void> sendClipboard() async {
     if (canSendClipboard) await _attempt?.clipboard?.push();
-  }
-
-  Future<void> sendFiles(List<String> paths) async {
-    if (canSendFile) await _attempt?.aux?.sendFiles(paths);
   }
 
   void _changed() {
@@ -760,8 +754,12 @@ class HostSessionController extends ChangeNotifier {
     final fileOnly = request.fileTransferOnly;
     final settings = _settings();
     final selectedRoot = settings.standaloneFileTransferRoot;
-    bool filesAllowed() =>
-        selectedRoot.startsWith('/') && _settings().standaloneFileTransferRoot == selectedRoot;
+    bool filesAllowed() {
+      final current = _settings();
+      return current.standaloneFileTransferEnabled &&
+          selectedRoot.startsWith('/') &&
+          current.standaloneFileTransferRoot == selectedRoot;
+    }
     if (fileOnly) {
       if (!_engine.supportsStandaloneFileHost ||
           !_signaling.supportsStandaloneFileTransfer ||
@@ -837,17 +835,15 @@ class HostSessionController extends ChangeNotifier {
     var filePeerReady = false;
     try {
       if (fileOnly) {
-        final dir = Directory(selectedRoot);
-        try {
-          // Bind the authorization to the selected canonical path; a replacement link
-          // or missing folder requires choosing a directory again.
-          if (await dir.resolveSymbolicLinks() != selectedRoot || !filesAllowed()) {
-            return _reject(request, 'FILE_TRANSFER_DISABLED', 'Authorized folder has changed');
-          }
-          allowedDirectory = dir;
-        } on FileSystemException {
-          return _reject(request, 'FILE_TRANSFER_DISABLED', 'Authorized folder is unavailable');
+        if (!await canAccessStandaloneFileDirectory(selectedRoot) ||
+            !filesAllowed()) {
+          return _reject(
+            request,
+            'FILE_TRANSFER_DISABLED',
+            'Authorized folder is unavailable',
+          );
         }
+        allowedDirectory = Directory(selectedRoot);
       } else {
         final confirm = confirmIncoming;
         if (!request.sameAccountVerified &&
@@ -1265,8 +1261,7 @@ class HostSessionController extends ChangeNotifier {
           workspace.aux,
           direct: () => attempt.active,
           fileAllowed: filesAllowed,
-          receiveDirectory: () async => folder,
-          createRoot: false,
+          root: folder,
         );
         workspace.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         tunnelReady = true;
@@ -1380,16 +1375,6 @@ class HostSessionController extends ChangeNotifier {
             if (attempt.active) _changed();
           },
         );
-        aux.filesReceivedStream.listen((paths) {
-          if (attempt.active && _settings().hostAllowFileTransfer) {
-            unawaited(_platform.writeSessionClipboard(paths));
-          }
-        });
-        aux.progressStream.listen((progress) {
-          if (!attempt.active) return;
-          attempt.transfer = progress;
-          _changed();
-        });
         var drainingAux = false;
         void drainAux() {
           if (!attempt.active) return;
@@ -1400,7 +1385,7 @@ class HostSessionController extends ChangeNotifier {
         attempt.auxPoll = Timer.periodic(const Duration(milliseconds: 20), (_) {
           if (!attempt.active) return;
           final current = _settings();
-          final old = (aux.canSendClipboard, aux.canSendFile);
+          final couldSendClipboard = aux.canSendClipboard;
           aux.sendFeatureConfig(
             sharedClipboard: current.hostAllowClipboard,
             fileTransfer: false,
@@ -1411,7 +1396,7 @@ class HostSessionController extends ChangeNotifier {
           if (reports.isNotEmpty) {
             unawaited(_platform.setHostGamepadReports(reports));
           }
-          if (old != (aux.canSendClipboard, aux.canSendFile)) _changed();
+          if (couldSendClipboard != aux.canSendClipboard) _changed();
         });
       }
       final clock = Stopwatch()..start();
@@ -2259,7 +2244,6 @@ class _HostAttempt implements _ActiveSignal {
   StandaloneFileChannel? standaloneFiles;
   Timer? auxPoll;
   SessionClipboard? clipboard;
-  AuxTransferProgressEvent? transfer;
 
   @override
   Future<T?> race<T>(Future<T> future, Duration timeout) =>
