@@ -5591,6 +5591,141 @@
   <data name="Xaml_Set_Theme_Title.Title" xml:space="preserve">
     <value>外观主题</value>
   </data>
+  <data name="Xaml_Set_UiMode_Title.Title" xml:space="preserve">
+    <value>启动窗口模式</value>
+  </data>
+  <data name="Xaml_Set_UiWindowed_Content.Content" xml:space="preserve">
+    <value>标准窗口</value>
+  </data>
+  <data name="Xaml_Set_UiMaximized_Content.Content" xml:space="preserve">
+    <value>最大化</value>
+  </data>
+  <data name="Xaml_Set_UiFullscreen_Content.Content" xml:space="preserve">
+    <value>全屏</value>
+  </data>
+  <data name="Xaml_ExtDisplay_DisconnectBtn_Content.Content" xml:space="preserve">
+    <value>断开</value>
+  </data>
+  <data name="Xaml_ExtDisplay_Title_Text.Text" xml:space="preserve">
+    <value>无线扩展显示器</value>
+  </data>
+  <data name="Xaml_ExtDisplay_InstallDriverBtn_Content.Content" xml:space="preserve">
+    <value>安装虚拟显示器驱动</value>
+  </data>
+  <data name="Xaml_ExtDisplay_OpenWinDisplayBtn_Content.Content" xml:space="preserve">
+    <value>排列显示器</value>
+  </data>
+  <data name="Xaml_ExtDisplay_AddBtn_Content.Content" xml:space="preserve">
+    <value>添加扩展设备</value>
+  </data>
+  <data name="Xaml_Set_ShowLaunchAnimation_Title.Title" xml:space="preserve">
+    <value>开屏动画</value>
+  </data>
+  <data name="Xaml_Set_KeepAwake_Title.Title" xml:space="preserve">
+    <value>防止电脑休眠</value>
+  </data>
+  <data name="Xaml_Set_KeepAwake_Title.Description" xml:space="preserve">
+    <value>Osmium运行时阻止电脑因空闲自动休眠，保持远程访问可用</value>
+  </data>
+  <data name="Xaml_Set_BossKey_Title.Title" xml:space="preserve">
+    <value>老板键</value>
+  </data>
+  <data name="Xaml_Session_AutomaticRelayFallback_Title.Title" xml:space="preserve">
+    <value>会话中自动切换中转</value>
+  </data>
+  <data name="Xaml_Session_AutomaticRelayFallback_Title.Description" xml:space="preserve">
+    <value>公网直连持续不可用时自动切换中转。关闭后，初次连接失败时仍可使用中转。</value>
+  </data>
+  <data name="Xaml_Host_FixedFrameRate_Title.Title" xml:space="preserve">
+    <value>固定帧率传输</value>
+  </data>
+  <data name="Xaml_Host_FixedFrameRate_Title.Description" xml:space="preserve">
+    <value>画面静止时也按目标帧率发送。</value>
+  </data>
+  <data name="Xaml_Host_RowWakeDisplayOnConnect_Title.Title" xml:space="preserve">
+    <value>远程连入时自动唤醒显示器</value>
+  </data>
+  <data name="Xaml_Host_RowWakeDisplayOnConnect_Title.Description" xml:space="preserve">
+    <value>当物理显示器处于息屏待机状态时，在建立远控会话时自动点亮屏幕并在会话期间保持常亮</value>
+  </data>
+  <data name="Xaml_Host_RowDisableEnergySaver_Title.Title" xml:space="preserve">
+    <value>被控时关闭Windows省电模式</value>
+  </data>
+  <data name="Xaml_Host_RowDisableEnergySaver_Title.Description" xml:space="preserve">
+    <value>建立被控会话时关闭省电模式，断开后恢复原设置</value>
+  </data>
+  <data name="Xaml_Host_SecPermissions_Text.Text" xml:space="preserve">
+    <value>声音与权限</value>
+  </data>
+  <data name="Xaml_Host_RowAudio_Title.Title" xml:space="preserve">
+    <value>传输系统声音</value>
+  </data>
+  <data name="Xaml_Host_RowInput_Title.Title" xml:space="preserve">
+    <value>允许远端键鼠与手柄操作</value>
+  </data>
+  <data name="Xaml_Host_RowCursor_Title.Title" xml:space="preserve">
+    <value>采集本地鼠标指针</value>
+  </data>
+  <data name="Xaml_Host_RowAllowDriverMgmt_Title.Title" xml:space="preserve">
+    <value>允许远控端远程安装 / 卸载驱动</value>
+  </data>
+  <data name="Xaml_Host_RowAllowDriverMgmt_Title.Description" xml:space="preserve">
+    <value>开启远控后允许主控端为本机部署或清理虚拟外设驱动</value>
+  </data>
+  <data name="Xaml_Host_RowRequireDriverConfirm_Title.Title" xml:space="preserve">
+    <value>远程驱动管理前需本机弹窗确认</value>
+  </data>
+  <data name="Xaml_Host_RowRequireDriverConfirm_Title.Description" xml:space="preserve">
+    <value>开启后，每次远端请求安装或卸载驱动时均需本机人工点击允许</value>
+  </data>
+  <data name="Xaml_Host_SecAlerts_Text.Text" xml:space="preserve">
+    <value>被控端连接提醒</value>
+  </data>
+  <data name="Xaml_Host_RowNotifyOnConnect_Title.Title" xml:space="preserve">
+    <value>被远控连接时发送Windows系统通知</value>
+  </data>
+  <data name="Xaml_Host_RowFlashTaskbarOnConnect_Title.Title" xml:space="preserve">
+    <value>被远控连接时任务栏标签标红提醒</value>
+  </data>
+  <data name="Xaml_Host_RowPopupWindowOnConnect_Title.Title" xml:space="preserve">
+    <value>被远控连接时弹出软件窗口</value>
+  </data>
+  <data name="Xaml_Host_RowPopupWindowOnConnect_Title.Description" xml:space="preserve">
+    <value>开启后，每次被远程连接时自动从托盘或后台弹出并显示Osmium主窗口</value>
+  </data>
+  <data name="Xaml_Host_RowPopupWindowOnlyNonSameAccount_Title.Title" xml:space="preserve">
+    <value>同账户远程不弹出</value>
+  </data>
+  <data name="Xaml_Host_RowPopupWindowOnlyNonSameAccount_Title.Description" xml:space="preserve">
+    <value>开启后，登录同一账号的设备远程连接时不弹出窗口，仅其他非同账户用户连接时自动弹出软件窗口</value>
+  </data>
+  <data name="Xaml_Set_HostLockWindow_Title.Title" xml:space="preserve">
+    <value>被控时锁定窗口</value>
+  </data>
+  <data name="Xaml_Set_HostLockWindow_Title.Description" xml:space="preserve">
+    <value>被远程控制时清空主窗口，仅保留远控信息与断开按钮，禁止关闭和最小化</value>
+  </data>
+  <data name="Xaml_Host_RowLockScreenAfterSession_Title.Title" xml:space="preserve">
+    <value>串流结束后自动锁屏</value>
+  </data>
+  <data name="Xaml_Host_RowLockScreenAfterSession_Title.Description" xml:space="preserve">
+    <value>被控串流结束后锁定本机屏幕</value>
+  </data>
+  <data name="Xaml_Host_DisplayBehavior_Title.Title" xml:space="preserve">
+    <value>串流后显示器行为</value>
+  </data>
+  <data name="Xaml_Host_DisplayBehaviorUnchanged_Content.Content" xml:space="preserve">
+    <value>不更改</value>
+  </data>
+  <data name="Xaml_Host_DisplayBehaviorExtend_Content.Content" xml:space="preserve">
+    <value>激活此显示器</value>
+  </data>
+  <data name="Xaml_Host_DisplayBehaviorPrimary_Content.Content" xml:space="preserve">
+    <value>设为主显示器</value>
+  </data>
+  <data name="Xaml_Host_DisplayBehaviorOnly_Content.Content" xml:space="preserve">
+    <value>仅使用此显示器</value>
+  </data>
   <data name="Xaml_Set_UiFullscreen_Text.Text" xml:space="preserve">
     <value>全屏</value>
   </data>

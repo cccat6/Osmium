@@ -7,6 +7,16 @@ Historical local integration base: `db839fb`
 
 This is a working coverage ledger for the Windows migration. A mapped implementation means the code path exists in C++; it does not imply end-to-end runtime equivalence has been verified.
 
+## Local follow-up — appearance preferences and UI extraction (2026-12-11)
+
+- The active local change makes language and theme selectors persist on selection. `language` and `uiTheme` are read from and written to `settings.json`; the old local-profile copies no longer initialize those controls.
+- Theme changes now apply to the main window, open remote-session windows, shell/terminal windows, and the announcement window. `System` maps to `ElementTheme::Default`, allowing the OS theme to remain authoritative.
+- Language remains a restart-applied preference for this unpackaged app. `main.cpp` restores `PrimaryLanguageOverride` from the persisted preference before `Application::Start`; string lookup now uses the default MRT `ResourceLoader`, matching the local OpenNet implementation and XAML's resource context.
+- The SettingsPage's fixed startup-window-mode and host-display-behavior options, plus general, host-video/power, capture-permission, driver-approval, alert, popup and host-session-lock labels, now use XAML with matching English/Chinese resource keys. Their index semantics are unchanged; broader page-layout parity remains open.
+- After the SettingsPage options moved to XAML, no caller remained for `LocalizationService::SetComboItems`; the unused control-building API and its WinUI Controls module dependency were removed from Core.
+- Remote Home extended-display card text, active-count badge, action buttons, and rows now use XAML resource keys and an `ItemsControl` template backed by `IVectorView<ListEntry>`; `ListEntry.Id` still carries the session ID for the existing disconnect action. Static comparison only; no build/runtime verification.
+- Static source review only. No compilation or runtime validation was performed. The page-by-page visual comparison and code-behind extraction are tracked in [UI_CODEBEHIND_MIGRATION_PLAN.md](UI_CODEBEHIND_MIGRATION_PLAN.md).
+
 
 ## PR #108 — remote source audit (2026-12-10)
 

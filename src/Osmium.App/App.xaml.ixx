@@ -8,6 +8,7 @@ export module Osmium.App;
 import std;
 import winrt.Windows.Data.Json;
 import winrt.Windows.Foundation.Collections;
+import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.Windows.AppLifecycle;
 import Osmium.Core.Engine;
 import Osmium.Core.BossKeyController;
@@ -259,6 +260,10 @@ export namespace winrt::Osmium::implementation
         void WakeDevice();
         void OnSettingsOpened();
         void SavePreferences();
+        void SaveLanguagePreference();
+        void SaveThemePreference();
+        void ApplyThemeToWindow(winrt::Microsoft::UI::Xaml::Window const& window);
+        void ApplyThemeToManagedWindows();
         void ApplyUiDisplayMode();
         void BindHostSessionUi();
         void UpdateHostSessionUi();
@@ -301,8 +306,8 @@ export namespace winrt::Osmium::implementation
         winrt::Osmium::UI::Xaml::View::Windows::MainWindow m_window{ nullptr };
         winrt::Microsoft::Windows::AppLifecycle::AppInstance::Activated_revoker m_activationRevoker;
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_overviewViewModel{ nullptr };
-        std::map<hstring, hstring> m_extendedDisplayRows;
-        winrt::Windows::Foundation::Collections::IMapView<hstring, hstring> m_extendedDisplayRowsView{ nullptr };
+        std::map<hstring, std::pair<hstring, hstring>> m_extendedDisplayRows;
+        winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::ListEntry> m_extendedDisplayRowsView{ nullptr };
         std::stop_source m_extendedDisplayInviteCancellation;
         std::chrono::steady_clock::time_point m_extendedDisplayDriverProbeDue{};
         bool m_extendedDisplayBusy{}, m_extendedDisplayDriverReady{};
@@ -330,6 +335,7 @@ export namespace winrt::Osmium::implementation
         bool m_homeHostActionBusy{};
         bool m_homeServiceReady{};
         bool m_uiDisplayModeInitialized{};
+        bool m_appearancePreferencesInitialized{};
         std::chrono::steady_clock::time_point m_homeNextServiceCheck{};
         bool m_peerManagementBusy{};
         bool m_peerRemoteUpdateBusy{};

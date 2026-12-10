@@ -5,7 +5,6 @@ module Osmium.Core.LocalizationService;
 import std;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.Windows.Globalization;
-import winrt.Microsoft.UI.Xaml.Controls;
 
 namespace Osmium::Core
 {
@@ -44,7 +43,9 @@ namespace Osmium::Core
         try
         {
             using winrt::Microsoft::Windows::ApplicationModel::Resources::ResourceLoader;
-            ResourceLoader loader{ ResourceLoader::GetDefaultResourceFilePath() };
+            // Use MRT Core's default resource context, matching the language and PRI selection used by XAML x:Uid.
+            // 默认 ResourceLoader 与 XAML 的 x:Uid 共享资源选择规则，避免代码字符串和控件语言分叉。
+            ResourceLoader loader;
             return std::wstring(loader.GetString(winrt::hstring(key)));
         }
         catch (winrt::hresult_error const& error)
@@ -82,30 +83,4 @@ namespace Osmium::Core
         }
     }
 
-    void LocalizationService::SetComboItems(winrt::Microsoft::UI::Xaml::Controls::ComboBox const& combo,
-                                            std::span<std::pair<std::wstring, std::wstring> const> items)
-    {
-        std::wstring selectedTag;
-        if (combo.SelectedItem())
-        {
-            try
-            {
-                selectedTag = std::wstring(winrt::unbox_value<winrt::hstring>(combo.SelectedItem().as<winrt::Microsoft::UI::Xaml::Controls::ComboBoxItem>().Tag()));
-            }
-            catch (...)
-            {
-            }
-        }
-        combo.Items().Clear();
-        int match = 0;
-        for (std::size_t index = 0; index < items.size(); ++index)
-        {
-            winrt::Microsoft::UI::Xaml::Controls::ComboBoxItem item;
-            item.Content(winrt::box_value(GetString(items[index].first)));
-            item.Tag(winrt::box_value(items[index].second));
-            combo.Items().Append(item);
-            if (items[index].second == selectedTag) match = static_cast<int>(index);
-        }
-        if (!items.empty()) combo.SelectedIndex(match);
-    }
 }
