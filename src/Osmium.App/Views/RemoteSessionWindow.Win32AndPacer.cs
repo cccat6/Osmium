@@ -297,9 +297,13 @@ public sealed partial class RemoteSessionWindow : Window
         args.Cancel = _showingCloseConfirmation;
     }
 
-    private void ConfirmWindowClose(AppWindow sender)
+    private async void ConfirmWindowClose(AppWindow sender)
     {
-        if (_isClosed) return;
+        if (_isClosed || RootSessionGrid.XamlRoot is not { } root)
+        {
+            _showingCloseConfirmation = false;
+            return;
+        }
 
         bool session = HasAttachedSession;
         if (session)
@@ -313,11 +317,25 @@ public sealed partial class RemoteSessionWindow : Window
         bool confirmed = false;
         try
         {
-            const uint style = (uint)(MESSAGEBOX_STYLE.MB_OKCANCEL | MESSAGEBOX_STYLE.MB_ICONQUESTION |
-                MESSAGEBOX_STYLE.MB_DEFBUTTON2);
-            confirmed = Program.MessageBox(WindowNative.GetWindowHandle(this),
-                LocalizationService.GetString("Session_ConfirmWindowCloseMessage"),
-                LocalizationService.GetString("Session_ConfirmWindowCloseTitle"), style) == (int)MESSAGEBOX_RESULT.IDOK;
+            var dialog = new ContentDialog
+            {
+                XamlRoot = root,
+                RequestedTheme = RootSessionGrid.ActualTheme,
+                Title = LocalizationService.GetString("Session_ConfirmWindowCloseTitle"),
+                Content = new TextBlock
+                {
+                    Text = LocalizationService.GetString("Session_ConfirmWindowCloseMessage"),
+                    TextWrapping = TextWrapping.Wrap
+                },
+                PrimaryButtonText = LocalizationService.GetString("Session_DisconnectBtn"),
+                CloseButtonText = LocalizationService.GetString("Dialog_Cancel"),
+                DefaultButton = ContentDialogButton.Close
+            };
+            confirmed = await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch (Exception ex)
+        {
+            if (!_isClosed) App.Engine.Logging.Warn($"Could not show the remote window close confirmation: {ex.Message}");
         }
         finally
         {

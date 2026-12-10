@@ -29,7 +29,7 @@ public static class Program
 
     internal static bool StartupUpdateChecked { get; private set; }
 
-    internal static unsafe int MessageBox(IntPtr hWnd, string text, string caption, uint type)
+    private static unsafe int MessageBox(IntPtr hWnd, string text, string caption, uint type)
     {
         fixed (char* pText = text)
         fixed (char* pCaption = caption)
