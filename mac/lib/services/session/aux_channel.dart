@@ -739,6 +739,12 @@ class AuxTransferChannel {
 
   static bool _isClipboard(AuxTransferType type) => type == AuxTransferType.clipboardRaw;
 
+  void sendDesktopWallpaper(Uint8List bytes) {
+    if (_disposed || !_isHost || bytes.isEmpty || bytes.length > 512 * 1024)
+      return;
+    _startOutgoing(AuxTransferType.desktopWallpaper, bytes, 1, 'wallpaper.jpg');
+  }
+
   Future<void> sendFile(File file) => sendFiles([file.path]);
 
   Future<(Uint8List, List<String>, int)?> _fileManifest(
