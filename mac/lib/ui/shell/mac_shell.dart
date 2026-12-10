@@ -711,6 +711,8 @@ class _SidebarList extends ConsumerWidget {
         SidebarTile(
           icon: CupertinoIcons.desktopcomputer,
           label: localName,
+          deviceOnline: online,
+          trailing: const _SidebarDeviceTag('本机'),
           selected: destination == ShellDestination.localDevice,
           onTap: () => onSelect(ShellDestination.localDevice),
         ),
@@ -718,9 +720,13 @@ class _SidebarList extends ConsumerWidget {
           for (final p in peers)
             SidebarTile(
               icon: CupertinoIcons.desktopcomputer,
-              label: p.isBeingControlled ? '● ${p.displayName}' : p.displayName,
+              label: p.displayName,
+              deviceOnline: p.isOnline,
               tooltip: '${p.displayName} - ${p.isOnline ? '在线' : '离线'}',
               dimmed: !p.isOnline,
+              trailing: p.isBeingControlled
+                  ? const _SidebarDeviceTag('被控中')
+                  : null,
               selected: destination == ShellDestination.peer(p.deviceId),
               onTap: () => onSelect(ShellDestination.peer(p.deviceId)),
             ),
@@ -755,6 +761,24 @@ class _SidebarList extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _SidebarDeviceTag extends StatelessWidget {
+  const _SidebarDeviceTag(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(left: 6),
+    child: Text(
+      label,
+      style: TextStyle(
+        color: OsmiumMacTheme.secondaryText(context),
+        fontSize: 11,
+      ),
+    ),
+  );
 }
 
 class _SidebarFooter extends ConsumerWidget {
@@ -823,6 +847,7 @@ class SidebarTile extends StatefulWidget {
     required this.onTap,
     this.tooltip,
     this.trailing,
+    this.deviceOnline,
     this.dimmed = false,
   });
 
@@ -832,6 +857,7 @@ class SidebarTile extends StatefulWidget {
   final VoidCallback onTap;
   final String? tooltip;
   final Widget? trailing;
+  final bool? deviceOnline;
   final bool dimmed;
 
   @override
@@ -875,6 +901,23 @@ class _SidebarTileState extends State<SidebarTile> {
             opacity: widget.dimmed ? 0.55 : 1,
             child: Row(
               children: [
+                if (widget.deviceOnline case final deviceOnline?) ...[
+                  Semantics(
+                    label: deviceOnline ? '在线' : '离线',
+                    child: SizedBox.square(
+                      dimension: 7,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: deviceOnline
+                              ? OsmiumMacTheme.success
+                              : OsmiumMacTheme.secondaryText(context),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                ],
                 GlassIconTile(
                   icon: widget.icon,
                   color: widget.selected
