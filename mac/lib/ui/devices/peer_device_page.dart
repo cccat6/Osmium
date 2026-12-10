@@ -8,7 +8,6 @@ import '../../core/models/device_identity.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../state/app_controller.dart';
 import '../shell/shell_scope.dart';
-import '../files/standalone_file_page.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_card.dart';
 import '../widgets/osmium_dialogs.dart';
@@ -145,6 +144,10 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
         (d.controllerUserId ?? '').toLowerCase() == uid.toLowerCase();
     final supportsPower = d.isComputerDevice && d.allowRemotePower;
     final canPower = !hostStreaming && app.isLoggedIn;
+    final canDisconnect = d.isOnline && controlled && app.isLoggedIn &&
+        d.activeSessionId?.isNotEmpty == true;
+    final canBlacklist = canDisconnect && !selfController &&
+        d.controllerUserId?.isNotEmpty == true;
     final canUpdate = d.isOnline && d.supportsRemoteUpdate &&
         d.deviceId != app.identity.deviceId && app.isLoggedIn && app.account?.locked == false;
 
@@ -156,11 +159,15 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
         viewOnly: viewOnly,
       ),
     );
-    Future<void> openFiles() async {
-      await Navigator.of(context).push<void>(
-        CupertinoPageRoute(builder: (_) => StandaloneFilePage(device: d)),
-      );
-    }
+    Future<void> openFiles() => ShellScope.of(context).openSession(
+      SessionConnectRequest(
+        targetDeviceId: deviceId,
+        targetDeviceName: d.displayName,
+        targetOsVersion: d.osVersion,
+        sameAccount: true,
+        fileTransferOnly: true,
+      ),
+    );
     final remoteControl = DockAction(
       CupertinoIcons.desktopcomputer,
       '远程控制',
@@ -351,17 +358,10 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
                 danger: true,
               ),
             ],
-            DockAction(
-              CupertinoIcons.xmark_circle,
-              '立即断开',
-              controlled ? disconnect : null,
-            ),
-            if (!(controlled && selfController))
-              DockAction(
-                CupertinoIcons.nosign,
-                '拉黑控制方',
-                controlled ? blacklist : null,
-              ),
+            if (canDisconnect)
+              DockAction(CupertinoIcons.xmark_circle, '立即断开', disconnect),
+            if (canBlacklist)
+              DockAction(CupertinoIcons.nosign, '拉黑控制方', blacklist),
           ],
           more: [
             MacosPulldownMenuItem(
@@ -382,14 +382,14 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
             ),
           ],
         ),
-        if (title != null)
+        if (title != null && canDisconnect)
           DeviceSessionBanner(
             title: title,
             subtitle: d.controllerDeviceId?.isNotEmpty == true
                 ? DeviceIdentity.formatDeviceId(d.controllerDeviceId!)
                 : null,
             onDisconnect: disconnect,
-            onBlock: selfController ? null : blacklist,
+            onBlock: canBlacklist ? blacklist : null,
           ),
         OsmiumCard(
           child: Row(

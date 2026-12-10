@@ -1,4 +1,4 @@
-import 'dart:io' show FileSystemException;
+import 'dart:io' show FileSystemException, Platform;
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
@@ -13,10 +13,12 @@ Future<bool> showFileDirectoryPicker(
 ) async {
   try {
     return await app.chooseStandaloneFileDirectory(
-      (initialDirectory) => FilePicker.platform.getDirectoryPath(
-        dialogTitle: '允许同账号设备访问此目录',
-        initialDirectory: initialDirectory,
-      ),
+      (initialDirectory) => Platform.isMacOS
+          ? app.platformBridge.chooseStandaloneFileDirectory(initialDirectory)
+          : FilePicker.platform.getDirectoryPath(
+              dialogTitle: '允许同账号设备访问此目录',
+              initialDirectory: initialDirectory,
+            ),
     );
   } on FileSystemException {
     if (context.mounted) {

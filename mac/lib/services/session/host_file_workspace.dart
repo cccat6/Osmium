@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'aux_channel.dart';
 import 'workspace_file_sink.dart';
+import 'workspace_mounts.dart';
 
 Future<bool> canAccessStandaloneFileDirectory(String path) async {
   if (!path.startsWith('/')) return false;
@@ -24,7 +25,7 @@ class HostFileWorkspace {
     this.channel, {
     required this.direct,
     required this.fileAllowed,
-    required this.root,
+    required this.roots,
   }) {
     channel.workspaceControlReceived = _receive;
     channel.openWorkspaceFile = _open;
@@ -35,7 +36,7 @@ class HostFileWorkspace {
   final AuxTransferChannel channel;
   final bool Function() direct;
   final bool Function() fileAllowed;
-  final Directory root;
+  final List<String> roots;
   final _jobs = <int, _WorkspaceJob>{};
   bool _closed = false;
 
@@ -83,13 +84,25 @@ class HostFileWorkspace {
           throw const _WorkspaceError('busy');
         _jobs[id] = job = _WorkspaceJob(size, upload);
       }
-      final relative = request['path'];
-      if (relative is! String) throw const _WorkspaceError('target');
       if (!_ready || job?.cancelled == true) return;
-      _ensureDirectory(root.path, create: false);
+      if (op == 'roots') {
+        await _reply(id, {
+          'volumes': [
+            for (final path in roots)
+              if (await canAccessStandaloneFileDirectory(path))
+                {'label': workspaceVolumeLabel(path), 'path': path},
+          ],
+        });
+        return;
+      }
+      final path = request['path'];
+      if (path is! String || (path.isEmpty && op != 'list')) {
+        throw const _WorkspaceError('target');
+      }
+      final root = _rootForPath(path);
       switch (op) {
         case 'list':
-          final directory = _resolve(root.path, relative);
+          final directory = _resolve(root, path);
           final entries = await _list(directory);
           final offset = request['offset'] ?? 0;
           if (offset is! int || offset < 0 || offset > entries.length)
@@ -97,6 +110,10 @@ class HostFileWorkspace {
           final page = entries.skip(offset).take(_pageSize).toList();
           await _reply(id, {
             'path': directory,
+            'parent': directory == root &&
+                    (!Platform.isLinux || root != roots.first || !roots.contains('/'))
+                ? null
+                : directory == '/' ? null : Directory(directory).parent.path,
             'entries': page,
             'next': offset + page.length < entries.length
                 ? offset + page.length
@@ -107,22 +124,19 @@ class HostFileWorkspace {
           return;
         case 'mkdir':
           if (!_canUpload) throw const _WorkspaceError('denied');
-          _resolve(root.path, relative, createDirectories: true);
+          _resolve(root, path, createDirectories: true);
           await _reply(id, {});
           return;
         case 'upload':
           final destination = _availableName(
-            _resolve(root.path, relative, file: true, createDirectories: true),
+            _resolve(root, path, file: true, createDirectories: true),
           );
           job!.destination = destination;
-          job.verify = () {
-            final name = destination.substring(root.path.length + 1);
-            _resolve(root.path, name, file: true);
-          };
+          job.verify = () => _resolve(root, destination, file: true);
           if (await _reply(id, {'path': destination})) return;
           break;
         case 'download':
-          final source = _resolve(root.path, relative, file: true);
+          final source = _resolve(root, path, file: true);
           if (FileSystemEntity.typeSync(source, followLinks: false) !=
               FileSystemEntityType.file) {
             throw const _WorkspaceError('source');
@@ -203,13 +217,33 @@ class HostFileWorkspace {
     }
   }
 
+  String _rootForPath(String path) {
+    if (path.isEmpty && roots.isNotEmpty) return roots.first;
+    String? selected;
+    for (final root in roots) {
+      if ((path == root || path.startsWith(root == '/' ? root : '$root/')) &&
+          (selected == null || root.length > selected.length)) {
+        selected = root;
+      }
+    }
+    if (selected == null) throw const _WorkspaceError('target');
+    return selected;
+  }
+
   static String _resolve(
     String root,
-    String relative, {
+    String absolute, {
     bool file = false,
     bool createDirectories = false,
   }) {
-    if (relative.isEmpty && !file) return root;
+    if (Directory(root).resolveSymbolicLinksSync() != root ||
+        (Platform.isLinux && linuxVirtualWorkspacePath(absolute))) {
+      throw const _WorkspaceError('target');
+    }
+    if ((absolute.isEmpty || absolute == root) && !file) return root;
+    final prefix = root == '/' ? root : '$root/';
+    if (!absolute.startsWith(prefix)) throw const _WorkspaceError('target');
+    final relative = absolute.substring(prefix.length);
     final parts = relative.split('/');
     if (utf8.encode(relative).length > 2048 ||
         parts.any((part) => !_portableName(part))) {
@@ -218,7 +252,7 @@ class HostFileWorkspace {
     _ensureDirectory(root);
     var path = root;
     for (var index = 0; index < parts.length; index++) {
-      path = '$path/${parts[index]}';
+      path = path == '/' ? '/${parts[index]}' : '$path/${parts[index]}';
       if (file && index == parts.length - 1) {
         if (FileSystemEntity.typeSync(path, followLinks: false) ==
             FileSystemEntityType.link) {
@@ -246,7 +280,10 @@ class HostFileWorkspace {
   static Future<List<Map<String, Object?>>> _list(String path) async {
     final entries = <Map<String, Object?>>[];
     await for (final item in Directory(path).list(followLinks: false)) {
-      if (item is Link) continue;
+      if (item is Link ||
+          (Platform.isLinux && linuxVirtualWorkspacePath(item.path))) {
+        continue;
+      }
       final name = item.path.split('/').last;
       if (!_portableName(name)) continue;
       final stat = await item.stat();

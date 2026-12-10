@@ -333,9 +333,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             _Row(
               icon: CupertinoIcons.folder,
               title: '允许同账号设备传输文件',
-              caption: s.standaloneFileTransferRoot.isEmpty
-                  ? '授权一个目录，供同账号设备浏览、上传和下载。'
-                  : s.standaloneFileTransferRoot,
+              caption: '同账号设备可在已授权目录内浏览、上传和下载。',
               trailing: _Switch(
                 label: '允许同账号设备传输文件',
                 value: app.standaloneFileTransferAvailable,
@@ -355,6 +353,19 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       },
               ),
             ),
+            if (Platform.isMacOS)
+              for (final root in s.standaloneFileTransferRoots)
+                _Row(
+                  title: root,
+                  caption: app.isStandaloneFileDirectoryAvailable(root)
+                      ? null
+                      : '目录不可用',
+                  trailing: OsmiumButton(
+                    secondary: true,
+                    onPressed: () => app.removeStandaloneFileDirectory(root),
+                    child: const Text('移除'),
+                  ),
+                ),
           ],
         ),
       ],
@@ -375,7 +386,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               ? null
               : () => showFileDirectoryPicker(context, app),
           child: Text(
-            app.standaloneFileDirectoryAvailable ? '更换目录' : '选择目录',
+            app.standaloneFileDirectoryAvailable ? '添加目录' : '选择目录',
           ),
         ),
       ],

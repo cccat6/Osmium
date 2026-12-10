@@ -371,6 +371,8 @@ class SignalingClient {
     'deviceName': _deviceName,
     'serverUrl': _serverUrl,
     'encryptionRequired': encryptionRequired,
+    'standaloneFiles': supportsStandaloneFileTransfer,
+    'accountAuthenticated': isAccountAuthenticated,
     'stunHost': advertisedStunHost,
     'stunPort': advertisedStunPort,
   };
@@ -383,6 +385,12 @@ class SignalingClient {
     advertisedStunPort = state['stunPort'] as int;
     final connection = SignalingConnectionState.values[state['state'] as int];
     _registered = connection == SignalingConnectionState.connected;
+    _supportsStandaloneFileTransfer = state['standaloneFiles'] == true;
+    final authenticated = state['accountAuthenticated'] == true;
+    if (_accountAuthenticated != authenticated) {
+      _accountAuthenticated = authenticated;
+      _accountAuthCtrl.add(authenticated);
+    }
     _setState(connection);
   }
 
