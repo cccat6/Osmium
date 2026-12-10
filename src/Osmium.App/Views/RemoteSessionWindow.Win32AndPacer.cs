@@ -299,7 +299,7 @@ public sealed partial class RemoteSessionWindow : Window
 
     private async void ConfirmWindowClose(AppWindow sender)
     {
-        if (_isClosed || RootSessionGrid.XamlRoot is not { } root)
+        if (_isClosed || Content is not FrameworkElement { XamlRoot: { } root } content)
         {
             _showingCloseConfirmation = false;
             return;
@@ -320,7 +320,7 @@ public sealed partial class RemoteSessionWindow : Window
             var dialog = new ContentDialog
             {
                 XamlRoot = root,
-                RequestedTheme = RootSessionGrid.ActualTheme,
+                RequestedTheme = content.ActualTheme,
                 Title = LocalizationService.GetString("Session_ConfirmWindowCloseTitle"),
                 Content = new TextBlock
                 {
