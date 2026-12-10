@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_glass/macos_glass.dart';
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../../core/constants/osmium_constants.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/device_identity.dart';
@@ -256,7 +257,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   trailing: OsmiumButton(
                     secondary: true,
                     onPressed: _platform.openLoginItemsSettings,
-                    child: const Text('打开系统设置'),
+                    child: const OsmiumText('打开系统设置'),
                   ),
                 ),
             ],
@@ -291,7 +292,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: OsmiumButton(
                 secondary: true,
                 onPressed: PlatformBridge().openClipboardFileProviderSettings,
-                child: const Text('打开系统设置'),
+                child: const OsmiumText('打开系统设置'),
               ),
             ),
           _Row(
@@ -321,7 +322,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   );
                 }
               },
-              child: Text('${s.clipboardInlineLimitMiB} MiB'),
+              child: OsmiumText('${s.clipboardInlineLimitMiB} MiB'),
             ),
           ),
         ],
@@ -363,7 +364,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   trailing: OsmiumButton(
                     secondary: true,
                     onPressed: () => app.removeStandaloneFileDirectory(root),
-                    child: const Text('移除'),
+                    child: const OsmiumText('移除'),
                   ),
                 ),
           ],
@@ -385,7 +386,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
           onPressed: app.choosingStandaloneFileDirectory
               ? null
               : () => showFileDirectoryPicker(context, app),
-          child: Text(
+          child: OsmiumText(
             app.standaloneFileDirectoryAvailable ? '添加目录' : '选择目录',
           ),
         ),
@@ -415,7 +416,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 if (!ok) OsmiumToast.show(context, '无法打开系统设置');
               }
             : null,
-        child: Text(status?[permission] == true ? '系统设置' : '去授权'),
+        child: OsmiumText(status?[permission] == true ? '系统设置' : '去授权'),
       ),
     ],
   );
@@ -622,7 +623,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             trailing: OsmiumButton(
               secondary: true,
               onPressed: locked ? null : () => _editFixedCode(app),
-              child: Text(hasFixed ? '修改' : '设置'),
+              child: OsmiumText(hasFixed ? '修改' : '设置'),
             ),
           ),
         ],
@@ -658,14 +659,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               hostUsePrivacyWallpaper: false,
                             ),
                           ),
-                    child: const Text('恢复黑屏'),
+                    child: const OsmiumText('恢复黑屏'),
                   ),
                 OsmiumButton(
                   secondary: true,
                   onPressed: privacyLocked || _choosingPrivacyWallpaper
                       ? null
                       : () => _choosePrivacyWallpaper(app),
-                  child: Text(s.hostUsePrivacyWallpaper ? '更换图片' : '选择图片'),
+                  child: OsmiumText(s.hostUsePrivacyWallpaper ? '更换图片' : '选择图片'),
                 ),
               ],
             ),
@@ -876,7 +877,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   onPressed: () => setState(
                     () => _wakeAddresses = _platform.ethernetWakeAddresses(),
                   ),
-                  child: const Text('刷新'),
+                  child: const OsmiumText('刷新'),
                 ),
               ),
             ],
@@ -936,7 +937,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 OsmiumButton(
                   secondary: true,
                   onPressed: () => _customResolution(app),
-                  child: const Text('自定义'),
+                  child: const OsmiumText('自定义'),
                 ),
               ],
             ),
@@ -960,7 +961,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 OsmiumButton(
                   secondary: true,
                   onPressed: () => _customFps(app),
-                  child: const Text('自定义'),
+                  child: const OsmiumText('自定义'),
                 ),
               ],
             ),
@@ -989,7 +990,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         ),
                       );
                     },
-                    child: Text('推荐${(rec / 1000).round()} Mbps'),
+                    child: OsmiumText('推荐${(rec / 1000).round()} Mbps'),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -1332,7 +1333,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     secondary: true,
                     onPressed: () =>
                         save(s.copyWith(signalingServerOverride: '')),
-                    child: const Text('恢复默认'),
+                    child: const OsmiumText('恢复默认'),
                   ),
                 OsmiumButton(
                   secondary: true,
@@ -1357,7 +1358,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       ),
                     );
                   },
-                  child: Text(
+                  child: OsmiumText(
                     s.signalingServerOverride.isEmpty ? '自定义' : '修改',
                   ),
                 ),
@@ -1391,7 +1392,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                       }
                       await save(app.settings.copyWith(stunPortOverride: port));
                     },
-              child: Text(
+              child: OsmiumText(
                 s.stunPortOverride == 0 ? '自动' : '${s.stunPortOverride}',
               ),
             ),
@@ -1431,7 +1432,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                         app.settings.copyWith(udpVideoMtu: int.parse(text)),
                       );
                     },
-              child: Text(s.udpVideoMtu == 0 ? '自动' : '${s.udpVideoMtu} 字节'),
+              child: OsmiumText(s.udpVideoMtu == 0 ? '自动' : '${s.udpVideoMtu} 字节'),
             ),
           ),
         ],
@@ -1528,7 +1529,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: OsmiumButton(
                 onPressed: () =>
                     ShellScope.of(context).navigate(ShellDestination.account),
-                child: const Text('前往登录'),
+                child: const OsmiumText('前往登录'),
               ),
             ),
           ],
@@ -1542,7 +1543,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  OsmiumText(
                     '${devices.length} / 1000',
                     style: MacosTheme.of(context).typography.footnote.copyWith(
                       color: OsmiumMacTheme.secondaryText(context),
@@ -1555,7 +1556,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     onPressed: app.refreshingDevices
                         ? null
                         : () => app.refreshAccountDevices(),
-                    child: const Text('刷新'),
+                    child: const OsmiumText('刷新'),
                   ),
                 ],
               ),
@@ -1662,7 +1663,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
+                    OsmiumText(
                       '侧边栏显示',
                       style: MacosTheme.of(context).typography.footnote
                           .copyWith(
@@ -1694,7 +1695,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   }
 
   Widget _deviceButton(String label, VoidCallback? onPressed) =>
-      OsmiumButton(secondary: true, onPressed: onPressed, child: Text(label));
+      OsmiumButton(secondary: true, onPressed: onPressed, child: OsmiumText(label));
 
   Future<void> _runDeviceAction(
     AppController app,
@@ -1851,7 +1852,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               height: 112,
             ),
             const SizedBox(height: 12),
-            Text(
+            OsmiumText(
               'OsmiumRemote',
               style: theme.typography.largeTitle.copyWith(
                 fontSize: 28,
@@ -1868,7 +1869,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
             title: '软件版本',
             trailing: FutureBuilder(
               future: _version,
-              builder: (_, v) => Text(
+              builder: (_, v) => OsmiumText(
                 v.data == null ? '' : 'Version ${v.data}',
                 style: theme.typography.body.copyWith(
                   color: OsmiumMacTheme.secondaryText(context),
@@ -1888,7 +1889,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
               trailing: OsmiumButton(
                 secondary: true,
                 onPressed: _checkingUpdate ? null : _checkForUpdate,
-                child: Text(_checkingUpdate ? '正在检查…' : '检查更新'),
+                child: OsmiumText(_checkingUpdate ? '正在检查…' : '检查更新'),
               ),
             ),
           ],
@@ -2024,7 +2025,7 @@ class _Row extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                OsmiumText(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -2035,7 +2036,7 @@ class _Row extends StatelessWidget {
                 if (caption != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
+                    child: OsmiumText(
                       caption!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -2159,7 +2160,7 @@ class _Pill extends StatelessWidget {
         color: t.controlFill,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
+      child: OsmiumText(
         text,
         maxLines: 1,
         style: MacosTheme.of(context).typography.body.copyWith(
@@ -2187,7 +2188,7 @@ class _Link extends StatelessWidget {
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Text(
+            child: OsmiumText(
               text,
               style: MacosTheme.of(context).typography.body
                   .copyWith(color: OsmiumMacTheme.brand(context)),
@@ -2256,7 +2257,7 @@ class _TabStrip extends StatelessWidget {
                               ]
                             : null,
                       ),
-                      child: Text(
+                      child: OsmiumText(
                         labels[i],
                         style: t.callout.copyWith(
                           fontWeight: on ? FontWeight.w600 : FontWeight.w400,

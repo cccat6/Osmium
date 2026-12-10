@@ -7,6 +7,7 @@ import 'package:flutter/material.dart'
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../../core/models/osmium_settings.dart';
 import '../../services/session/remote_session_controller.dart';
 import '../../services/session/standalone_workspace_client.dart';
@@ -291,12 +292,12 @@ class _StandaloneFilePageState extends ConsumerState<StandaloneFilePage> {
             children: [
               if (_busy) const ProgressCircle(radius: 8),
               Expanded(
-                child: Text(_message ?? _connection.statusText, maxLines: 2),
+                child: OsmiumText(_message ?? _connection.statusText, maxLines: 2),
               ),
               if (available && !connected && canRetry)
                 OsmiumButton(
                   onPressed: () => _run(_start),
-                  child: const Text('重试'),
+                  child: const OsmiumText('重试'),
                 ),
             ],
           ),
@@ -434,7 +435,7 @@ class _FilePaneState extends State<_FilePane> {
             spacing: 6,
             children: [
               Expanded(
-                child: Text(
+                child: OsmiumText(
                   widget.title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -445,11 +446,11 @@ class _FilePaneState extends State<_FilePane> {
                 onPressed: selected?.directory == true && widget.onOpen != null
                     ? () => widget.onOpen!(selected!)
                     : null,
-                child: const Text('进入'),
+                child: const OsmiumText('进入'),
               ),
               OsmiumButton(
                 onPressed: widget.transfer,
-                child: Text(widget.transferLabel),
+                child: OsmiumText(widget.transferLabel),
               ),
             ],
           ),
@@ -472,7 +473,7 @@ class _FilePaneState extends State<_FilePane> {
                           spacing: 5,
                           children: [
                             const Icon(CupertinoIcons.tray, size: 14),
-                            Text(volume.label),
+                            OsmiumText(volume.label),
                           ],
                         ),
                       ),
@@ -589,7 +590,7 @@ class _FileRowState extends State<_FileRow> {
                     size: 16,
                   ),
                   Expanded(
-                    child: Text(
+                    child: OsmiumText(
                       widget.entry.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

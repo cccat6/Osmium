@@ -4,6 +4,7 @@ import 'dart:math' show min;
 import 'package:flutter/cupertino.dart' hide ClipboardStatus;
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../../services/session/session_clipboard.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_card.dart';
@@ -130,7 +131,7 @@ class _ClipboardSessionStatusState extends State<ClipboardSessionStatus> {
                   )
                 : IgnorePointer(
                     child: _hint
-                        ? _panel(Text(_contentLabel()))
+                        ? _panel(OsmiumText(_contentLabel()))
                         : const SizedBox(),
                   ),
           ),
@@ -206,8 +207,8 @@ class _ClipboardSessionStatusState extends State<ClipboardSessionStatus> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 8,
         children: [
-          const Text('剪贴板同步状态', style: TextStyle(fontWeight: FontWeight.w600)),
-          Text(_fileLabel() ?? _contentLabel()),
+          const OsmiumText('剪贴板同步状态', style: TextStyle(fontWeight: FontWeight.w600)),
+          OsmiumText(_fileLabel() ?? _contentLabel()),
           if (entries.isNotEmpty)
             SizedBox(
               height: min(entries.length * 27.0, 216.0),
@@ -244,12 +245,12 @@ class _ClipboardSessionStatusState extends State<ClipboardSessionStatus> {
                           else
                             const Icon(CupertinoIcons.doc, size: 13),
                           Expanded(
-                            child: Text(
+                            child: OsmiumText(
                               parts.last.replaceAll(_nameControls, ' '),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                          if (!folder && running) Text(_sizePair(bytes, size)),
+                          if (!folder && running) OsmiumText(_sizePair(bytes, size)),
                           if (!folder &&
                               !running &&
                               bytes == size &&
@@ -263,7 +264,7 @@ class _ClipboardSessionStatusState extends State<ClipboardSessionStatus> {
               ),
             ),
           if (_fileLabel() != null && clipboard.contentStatus != null)
-            Text(
+            OsmiumText(
               _contentLabel(),
               style: MacosTheme.of(context).typography.footnote,
             ),
@@ -272,7 +273,7 @@ class _ClipboardSessionStatusState extends State<ClipboardSessionStatus> {
               secondary: true,
               controlSize: ControlSize.small,
               onPressed: _choosing ? null : () => _pasteFiles(offer),
-              child: const Text('选择保存位置'),
+              child: const OsmiumText('选择保存位置'),
             ),
         ],
       ),

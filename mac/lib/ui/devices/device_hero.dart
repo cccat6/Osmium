@@ -6,6 +6,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/cupertino.dart';
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/glass_focus.dart';
 import '../widgets/osmium_card.dart';
@@ -34,27 +35,24 @@ class DeviceHeader extends StatelessWidget {
         : online
         ? ('在线', OsmiumMacTheme.success)
         : ('离线', OsmiumMacTheme.secondaryText(context));
-    return SizedBox(
-      height: MediaQuery.textScalerOf(context).scale(30),
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: MediaQuery.textScalerOf(context).scale(30),
+      ),
       child: Row(
         spacing: 10,
         children: [
           StatusPill(label: label, color: color),
           Flexible(
-            child: Text(
+            child: OsmiumText(
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-              strutStyle: const StrutStyle(
-                fontSize: 22,
-                height: 1.2,
-                forceStrutHeight: true,
-              ),
             ),
           ),
           if (subtitle != null)
-            Text(
+            OsmiumText(
               subtitle!,
               style: TextStyle(
                 fontSize: 14,
@@ -94,14 +92,14 @@ class DeviceSessionBanner extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             spacing: 2,
             children: [
-              Text(
+              OsmiumText(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               if (subtitle != null)
-                Text(
+                OsmiumText(
                   subtitle!,
                   style: TextStyle(
                     fontSize: 13,
@@ -114,13 +112,13 @@ class DeviceSessionBanner extends StatelessWidget {
         OsmiumButton(
           secondary: true,
           onPressed: onDisconnect,
-          child: const Text('立即断开'),
+          child: const OsmiumText('立即断开'),
         ),
         if (onBlock != null)
           OsmiumButton(
             secondary: true,
             onPressed: onBlock,
-            child: const Text('拉黑控制方'),
+            child: const OsmiumText('拉黑控制方'),
           ),
       ],
     ),
@@ -238,7 +236,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                       children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
+                          child: OsmiumText(
                             widget.overlayTitle!,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
@@ -285,7 +283,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                   ),
                   Center(
                     child: ExcludeSemantics(
-                      child: Text(
+                      child: OsmiumText(
                         action.label,
                         style: const TextStyle(
                           color: Color(0xFFFFFFFF),
@@ -416,7 +414,7 @@ class _DockButtonState extends State<_DockButton> {
                   children: [
                     MacosIcon(a.icon, size: 18, color: color),
                     Flexible(
-                      child: Text(
+                      child: OsmiumText(
                         a.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -464,7 +462,7 @@ class _ElapsedState extends State<_Elapsed> {
     if (d.isNegative) d = Duration.zero;
     String two(int n) => n.toString().padLeft(2, '0');
     final mmss = '${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-    return Text(
+    return OsmiumText(
       d.inHours >= 1 ? '${two(d.inHours)}:$mmss' : mmss,
       style: const TextStyle(
         color: Color(0xE6FFFFFF),

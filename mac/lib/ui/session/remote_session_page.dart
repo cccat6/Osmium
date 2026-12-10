@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:macos_glass/macos_glass.dart' show GlassMenuItem, showGlassMenu;
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../../core/models/account_models.dart';
 import '../../core/models/host_status.dart';
 import '../../core/constants/osmium_constants.dart';
@@ -789,7 +790,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           const SizedBox(width: 8),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 220),
-            child: Text(
+            child: OsmiumText(
               widget.request.targetDeviceName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -809,7 +810,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 ),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: Text(
+              child: OsmiumText(
                 '扩展显示器',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -843,7 +844,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           if (streaming && !isExtended && status.privacyScreenActive)
             const Padding(
               padding: EdgeInsets.only(right: 8),
-              child: Text('隐私屏'),
+              child: OsmiumText('隐私屏'),
             ),
           if (streaming && status.screenLocked) ...[
             Container(
@@ -852,7 +853,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 color: OsmiumMacTheme.danger.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
+              child: const OsmiumText(
                 '当前已锁屏',
                 style: TextStyle(
                   fontSize: 11.5,
@@ -918,9 +919,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (_session.pointerCaptureActive) const Text('Esc 释放鼠标'),
+        if (_session.pointerCaptureActive) const OsmiumText('Esc 释放鼠标'),
         if (showStats)
-          Text(
+          OsmiumText(
             [
               '${stats.fps} FPS  ·  ${stats.rttMs} ms',
               if (level.index >= OsdLevel.standard.index)
@@ -930,7 +931,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
             ].join('  ·  '),
           ),
         if (transfer != null && !transfer.completed && !transfer.failed)
-          Text(
+          OsmiumText(
             '${transfer.summaryName}  ${(transfer.progress * 100).round()}%',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -948,7 +949,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     child: !_windowAllowsControl
         ? const ColoredBox(
             color: Color(0xFF000000),
-            child: Center(child: Text('本机正在受控，远程操作已暂停')),
+            child: Center(child: OsmiumText('本机正在受控，远程操作已暂停')),
           )
         : ColoredBox(
       color: const Color(0xFF000000),
@@ -995,7 +996,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                               ),
                               child: Semantics(
                                 liveRegion: true,
-                                child: Text(
+                                child: OsmiumText(
                                   isChinese
                                       ? '网络不稳定，画面和操作可能延迟'
                                       : 'Unstable network. Video and input may be delayed.',
@@ -1124,7 +1125,7 @@ class _DisplayTabState extends State<_DisplayTab> {
                 const MacosIcon(CupertinoIcons.desktopcomputer, size: 13),
                 ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 150),
-                  child: Text(
+                  child: OsmiumText(
                     widget.label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -1179,7 +1180,7 @@ class SessionConnectionPanel extends StatelessWidget {
             else
               const ProgressCircle(),
             if (failed)
-              const Text(
+              const OsmiumText(
                 '连接失败',
                 style: TextStyle(
                   color: Color(0xFFFFFFFF),
@@ -1187,7 +1188,7 @@ class SessionConnectionPanel extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-            Text(
+            OsmiumText(
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(color: Color(0xFFD4D8DE)),
@@ -1197,11 +1198,11 @@ class SessionConnectionPanel extends StatelessWidget {
               spacing: 8,
               children: [
                 if (failed && onRetry != null)
-                  OsmiumButton(onPressed: onRetry, child: const Text('重试')),
+                  OsmiumButton(onPressed: onRetry, child: const OsmiumText('重试')),
                 OsmiumButton(
                   secondary: true,
                   onPressed: onClose,
-                  child: Text(failed ? '关闭' : '取消'),
+                  child: OsmiumText(failed ? '关闭' : '取消'),
                 ),
               ],
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:macos_glass/macos_glass.dart';
 import 'package:macos_ui/macos_ui.dart';
 
+import '../theme/osmium_typography.dart';
 import '../theme/osmium_mac_theme.dart';
 import 'glass_focus.dart';
 
@@ -62,7 +63,7 @@ class OsmiumToolbarButton extends StatelessWidget {
       spacing: 6,
       children: [
         IconTheme.merge(data: const IconThemeData(size: 14), child: leading),
-        Text(label, maxLines: 1, style: const TextStyle(fontSize: 13)),
+        OsmiumText(label, maxLines: 1, style: const TextStyle(fontSize: 13)),
       ],
     ),
   );
@@ -120,8 +121,8 @@ class _OsmiumFieldState extends State<OsmiumField> {
   Widget build(BuildContext context) {
     final t = GlassTheme.of(context);
     final focused = _focus.hasFocus;
-    return SizedBox(
-      height: kOsmiumControlHeight,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: kOsmiumControlHeight),
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: t.fieldFill,
@@ -149,6 +150,7 @@ class _OsmiumFieldState extends State<OsmiumField> {
                 style: widget.enabled
                     ? t.body
                     : t.body.copyWith(color: t.tertiaryLabel),
+                strutStyle: OsmiumTypography.strut(t.body),
                 placeholderStyle: t.body.copyWith(color: t.tertiaryLabel),
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 // Empty (non-null) decoration: a null one paints a grey band when disabled.
@@ -242,7 +244,7 @@ class SettingsGroup extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-          child: Text(
+          child: OsmiumText(
             title!,
             style: MacosTheme.of(context).typography.headline.copyWith(
               fontWeight: FontWeight.w600,
@@ -293,7 +295,7 @@ class SettingsRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
+                  OsmiumText(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -304,7 +306,7 @@ class SettingsRow extends StatelessWidget {
                   if (caption != null && caption!.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 2),
-                      child: Text(
+                      child: OsmiumText(
                         caption!,
                         style: theme.typography.footnote.copyWith(
                           color: OsmiumMacTheme.secondaryText(context),
@@ -402,7 +404,7 @@ class PopupRow<T> extends StatelessWidget {
               },
         items: [
           for (final e in options.entries)
-            MacosPopupMenuItem<T>(value: e.key, child: Text(e.value)),
+            MacosPopupMenuItem<T>(value: e.key, child: OsmiumText(e.value)),
         ],
       ),
     );
@@ -433,7 +435,7 @@ class StatusPill extends StatelessWidget {
             decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(
+          OsmiumText(
             label,
             style: MacosTheme.of(context).typography.caption1
                 .copyWith(color: color, fontWeight: FontWeight.w600),
@@ -473,10 +475,10 @@ class EmptyState extends StatelessWidget {
             color: OsmiumMacTheme.tertiaryText(context),
           ),
           const SizedBox(height: 14),
-          Text(title, style: theme.typography.title3),
+          OsmiumText(title, style: theme.typography.title3),
           if (message != null) ...[
             const SizedBox(height: 6),
-            Text(
+            OsmiumText(
               message!,
               textAlign: TextAlign.center,
               style: theme.typography.body.copyWith(
