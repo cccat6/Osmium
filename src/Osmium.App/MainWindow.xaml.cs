@@ -100,6 +100,7 @@ public sealed partial class MainWindow : Window
         });
         App.Engine.AccountService.SameAccountDevicesChanged += _ =>
             DispatcherQueue.TryEnqueue(SyncSameAccountPeerNavItems);
+        App.Engine.Signaling.StateChanged += OnDevicePresenceChanged;
         LocalizationService.LanguageChanged += () => DispatcherQueue.TryEnqueue(() =>
         {
             ApplyLocalization();
@@ -107,6 +108,7 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
+            App.Engine.Signaling.StateChanged -= OnDevicePresenceChanged;
             (LaunchSplashHost.Child as LaunchSplashControl)?.Dismiss();
             StopLanNavigation();
             _remoteLockTimer?.Stop();
@@ -182,10 +184,6 @@ public sealed partial class MainWindow : Window
         NavHeaderThisDevice.Content = LocalizationService.GetString("Nav_SectionThisDevice");
         NavHeaderRemote.Content = LocalizationService.GetString("Nav_SectionRemoteAssist");
 
-        string machine = App.Engine.AccountService.GetEffectiveLocalDeviceName();
-        NavOverviewText.Text = machine;
-        ToolTipService.SetToolTip(NavOverviewItem, machine);
-
         NavRemoteConnectText.Text = LocalizationService.GetString("Nav_ConnectWorkspace");
         NavQuickLaunchText.Text = LocalizationService.GetString("Nav_QuickLaunch");
         NavGamepadText.Text = LocalizationService.GetString("Nav_GamepadMapper");
@@ -215,13 +213,18 @@ public sealed partial class MainWindow : Window
         SyncSameAccountPeerNavItems();
     }
 
+    private void OnDevicePresenceChanged(SignalingConnectionState state, string message) =>
+        DispatcherQueue.TryEnqueue(SyncSameAccountPeerNavItems);
+
     public void SyncSameAccountPeerNavItems()
     {
         if (NavView?.MenuItems == null) return;
 
         string localDisplay = App.Engine.AccountService.GetEffectiveLocalDeviceName();
-        NavOverviewText.Text = localDisplay;
-        ToolTipService.SetToolTip(NavOverviewItem, localDisplay);
+        bool localOnline = App.Engine.Signaling.State == SignalingConnectionState.Connected;
+        NavOverviewLabel.Update(localDisplay, localOnline, isLocal: true);
+        ToolTipService.SetToolTip(NavOverviewItem,
+            $"{localDisplay} - {LocalizationService.GetString(localOnline ? "Status_Online" : "Status_Offline")}");
 
         var settings = App.Engine.SettingsService.Settings;
         var hiddenIds = settings.HiddenSidebarDeviceIds;
@@ -295,11 +298,8 @@ public sealed partial class MainWindow : Window
             double itemOpacity = peer.IsOnline ? 1.0 : 0.55;
             if (_peerDeviceNavItems.TryGetValue(devId, out var existingItem))
             {
-                if (existingItem.Content is TextBlock tb)
-                {
-                    tb.Text = displayText;
-                    tb.Opacity = itemOpacity;
-                }
+                if (existingItem.Content is DevicePresenceLabel label)
+                    label.Update(displayText, peer.IsOnline);
 
                 if (existingItem.Icon is UIElement existingIcon)
                 {
@@ -323,18 +323,8 @@ public sealed partial class MainWindow : Window
                     icon.FontFamily = ff;
                 }
 
-                var labelBlock = new TextBlock
-                {
-                    Text = displayText,
-                    Opacity = itemOpacity,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    TextWrapping = TextWrapping.NoWrap
-                };
-                if (Application.Current.Resources.TryGetValue("AppGlobalFont", out object? appFontObj) &&
-                    appFontObj is FontFamily appFf)
-                {
-                    labelBlock.FontFamily = appFf;
-                }
+                var labelBlock = new DevicePresenceLabel();
+                labelBlock.Update(displayText, peer.IsOnline);
 
                 var navItem = new NavigationViewItem
                 {
