@@ -12,6 +12,9 @@ import Osmium.UI.Xaml.WindowExBase;
 import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
+import winrt.Microsoft.UI.Xaml.Shapes;
+import winrt.Microsoft.UI.Xaml.Automation;
+import winrt.Windows.UI;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Windowing;
 import winrt.Microsoft.UI;
@@ -29,6 +32,88 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     using namespace Microsoft::UI::Xaml::Data;
     using winrt::Windows::Foundation::EventHandler;
     using winrt::Windows::Foundation::IInspectable;
+
+    namespace
+    {
+        void ApplySidebarLabel(NavigationViewItem const& item, hstring const& name, hstring const& glyph,
+                               std::optional<bool> online = {}, bool isLocal = false)
+        {
+            Grid row;
+            row.VerticalAlignment(VerticalAlignment::Center);
+            row.ColumnSpacing(6);
+            for (const auto column : {GridUnitType::Auto, GridUnitType::Auto, GridUnitType::Star, GridUnitType::Auto})
+            {
+                ColumnDefinition definition;
+                definition.Width(GridLength{1.0, column});
+                row.ColumnDefinitions().Append(definition);
+            }
+
+            Shapes::Ellipse dot;
+            dot.Width(7);
+            dot.Height(7);
+            dot.VerticalAlignment(VerticalAlignment::Center);
+            dot.Opacity(online ? 1.0 : 0.0);
+            const auto color = online.value_or(false)
+                ? winrt::Windows::UI::Color{255, 34, 153, 84}
+                : winrt::Windows::UI::Color{255, 140, 140, 140};
+            dot.Fill(Media::SolidColorBrush(color));
+            row.Children().Append(dot);
+
+            FontIcon icon;
+            icon.Glyph(glyph);
+            icon.FontSize(20);
+            icon.Width(20);
+            icon.VerticalAlignment(VerticalAlignment::Center);
+            icon.FontFamily(Application::Current().Resources().Lookup(box_value(L"FluentIconsFont")).as<Media::FontFamily>());
+            Grid::SetColumn(icon, 1);
+            row.Children().Append(icon);
+
+            TextBlock label;
+            label.Text(name);
+            label.VerticalAlignment(VerticalAlignment::Center);
+            label.TextTrimming(TextTrimming::CharacterEllipsis);
+            label.TextWrapping(TextWrapping::NoWrap);
+            Grid::SetColumn(label, 2);
+            row.Children().Append(label);
+            if (online == false)
+            {
+                label.Opacity(0.55);
+                icon.Opacity(0.55);
+            }
+
+            if (isLocal)
+            {
+                Border badge;
+                badge.CornerRadius(CornerRadius{4, 4, 4, 4});
+                badge.Padding(Thickness{4, 1, 4, 1});
+                badge.BorderThickness(Thickness{1, 1, 1, 1});
+                badge.BorderBrush(Media::SolidColorBrush(winrt::Windows::UI::Color{72, 127, 127, 127}));
+                badge.VerticalAlignment(VerticalAlignment::Center);
+                TextBlock local;
+                local.Text(LocalizationService::GetString(L"Nav_LocalDeviceBadge"));
+                local.FontSize(10);
+                local.HorizontalAlignment(HorizontalAlignment::Center);
+                local.VerticalAlignment(VerticalAlignment::Center);
+                badge.Child(local);
+                Grid::SetColumn(badge, 3);
+                row.Children().Append(badge);
+            }
+
+            item.Icon(nullptr);
+            item.Content(row);
+            if (online)
+            {
+                const auto description = name + hstring(L" - ") +
+                    hstring(LocalizationService::GetString(*online ? L"Status_Online" : L"Status_Offline"));
+                ToolTipService::SetToolTip(item, box_value(description));
+                Automation::AutomationProperties::SetName(item, description);
+            }
+            else
+            {
+                Automation::AutomationProperties::SetName(item, name);
+            }
+        }
+    }
 
     void MainWindow::InitializeComponent()
     {
@@ -55,6 +140,15 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ExtendsContentIntoTitleBar(true);
         SetTitleBar(AppTitleBar());
 
+        for (auto const& entry : NavigationRoot().MenuItems())
+        {
+            const auto item = entry.try_as<NavigationViewItem>();
+            if (!item) continue;
+            const auto tag = unbox_value_or<hstring>(item.Tag(), L"");
+            if (tag != L"RemoteConnect" && tag != L"QuickLaunch" && tag != L"PortMapping" && tag != L"Gamepad") continue;
+            if (const auto icon = item.Icon().try_as<FontIcon>())
+                ApplySidebarLabel(item, unbox_value_or<hstring>(item.Content(), L""), icon.Glyph());
+        }
         m_initialized = true;
         NavigateTo(L"Overview");
     }
@@ -617,6 +711,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_peerDeviceSelected.remove(token);
     }
 
+    void MainWindow::UpdateLocalDevicePresence(hstring const& name, bool online)
+    {
+        if (m_sidebarLocalName == name && m_sidebarLocalOnline == online) return;
+        m_sidebarLocalName = name;
+        m_sidebarLocalOnline = online;
+        ApplySidebarLabel(LocalDeviceNavItem(), name, L"", online, true);
+    }
+
     void MainWindow::UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId)
     {
         auto items = NavigationRoot().MenuItems();
@@ -631,16 +733,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             {
                 NavigationViewItem item;
                 item.Tag(box_value(hstring(L"PeerDevice:") + id));
-                item.Icon(SymbolIcon{ Symbol::Contact });
-                item.Content(box_value(device.Name()));
-                item.Opacity(device.Online() ? 1.0 : 0.55);
+                ApplySidebarLabel(item, device.Name(), L"", device.Online());
                 items.InsertAt(static_cast<uint32_t>(m_peerItems.size() + 1), item);
                 m_peerItems.emplace(id, item);
             }
             else
             {
-                it->second.Content(box_value(device.Name()));
-                it->second.Opacity(device.Online() ? 1.0 : 0.55);
+                ApplySidebarLabel(it->second, device.Name(), L"", device.Online());
             }
         }
         for (auto it = m_peerItems.begin(); it != m_peerItems.end();)
