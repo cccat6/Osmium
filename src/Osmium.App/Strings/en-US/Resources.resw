@@ -730,9 +730,9 @@
   <data name="Set_DeviceRenameCleared" xml:space="preserve"><value>Restored default device name</value></data>
   <data name="Host_AlertConnectedTitle" xml:space="preserve"><value>Remote Control Connected</value></data>
   <data name="Host_AlertConnectedBodyFmt" xml:space="preserve"><value>{0} is now remotely controlling this computer</value></data>
-  <data name="Session_ClipboardTransferTitle" xml:space="preserve"><value>Clipboard &amp; File Transfer</value></data>
+  <data name="Session_ClipboardTransferTitle" xml:space="preserve"><value>Clipboard</value></data>
   <data name="Session_SharedClipboardHeader" xml:space="preserve"><value>Shared Clipboard (Controller → Host)</value></data>
-  <data name="Session_FileTransferHeader" xml:space="preserve"><value>File Transfer (Copy &amp; Paste)</value></data>
+  <data name="Session_FileTransferHeader" xml:space="preserve"><value>Clipboard file paste</value></data>
   <data name="Session_ToastSharedClipboardOn" xml:space="preserve"><value>Shared clipboard enabled (Controller → Host)</value></data>
   <data name="Session_ToastSharedClipboardOff" xml:space="preserve"><value>Shared clipboard disabled</value></data>
   <data name="Session_ToastFileTransferOn" xml:space="preserve"><value>File transfer enabled; copy and paste files directly</value></data>
@@ -1307,6 +1307,12 @@
   <data name="Lan_ErrorTrustFull" xml:space="preserve"><value>The pairing list is full. Remove an unused device to continue.</value></data>
   <data name="Lan_ErrorUnavailable" xml:space="preserve"><value>Connection failed. Check that both PCs are on the same local network and local access is enabled on the host.</value></data>
   <data name="Peer_UploadFilesAction" xml:space="preserve"><value>Upload files</value></data>
+  <data name="FileTransfer_Connect" xml:space="preserve"><value>Connect for file transfer</value></data>
+  <data name="FileTransfer_ConnectedFmt" xml:space="preserve"><value>Connected to {0}</value></data>
+  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>The other device has not authorized standalone file transfer.</value></data>
+  <data name="FileTransfer_StandaloneUnsupported" xml:space="preserve"><value>Standalone file transfer requires a compatible signaling server and device.</value></data>
+  <data name="Host_StandaloneFileTransfer" xml:space="preserve"><value>Allow standalone file transfer</value></data>
+  <data name="Host_StandaloneFileTransferDescription" xml:space="preserve"><value>Allow devices on this account to browse, upload and download files in your home folder using a separate connection.</value></data>
   <data name="FileTransfer_Title" xml:space="preserve"><value>File transfer</value></data>
   <data name="FileTransfer_LocalComputer" xml:space="preserve"><value>This computer</value></data>
   <data name="FileTransfer_Enable" xml:space="preserve"><value>Enable transfer</value></data>
