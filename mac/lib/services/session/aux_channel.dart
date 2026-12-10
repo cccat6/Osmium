@@ -1268,36 +1268,6 @@ class AuxTransferChannel {
     return _sendRaw(buf);
   }
 
-  /// Standalone sessions already negotiated their authorization in signaling.
-  void enableStandaloneWorkspace() {
-    _fileEnabled = true;
-    _peerFiles = true;
-    _hostAllowsFiles = true;
-    _fileDirection = FileTransferDirection.bidirectional;
-  }
-
-  void handleStandaloneWorkspacePacket(Uint8List packet) {
-    if (packet.isEmpty) return;
-    switch (packet[0]) {
-      case _kindTransferStart:
-        if (packet.length < 6) return;
-        final type = AuxTransferType.fromWire(packet[5]);
-        if (type != AuxTransferType.workspaceControl &&
-            type != AuxTransferType.workspaceData) {
-          _sendStartAck(ByteData.sublistView(packet).getUint32(1, Endian.little), false, 4);
-          return;
-        }
-      case _kindTransferStartAck:
-      case _kindTransferChunk:
-      case _kindTransferAck:
-      case _kindTransferCancel:
-        break;
-      default:
-        return;
-    }
-    handleIncomingPacket(packet);
-  }
-
   int _buildSackMask(_IncomingTransfer inc) {
     var mask = 0;
     final workspace =
@@ -1347,6 +1317,36 @@ class AuxTransferChannel {
       table[i] = c & 0xFFFFFFFF;
     }
     return table;
+  }
+
+  /// Standalone sessions already negotiated their authorization in signaling.
+  void enableStandaloneWorkspace() {
+    _fileEnabled = true;
+    _peerFiles = true;
+    _hostAllowsFiles = true;
+    _fileDirection = FileTransferDirection.bidirectional;
+  }
+
+  void handleStandaloneWorkspacePacket(Uint8List packet) {
+    if (packet.isEmpty) return;
+    switch (packet[0]) {
+      case _kindTransferStart:
+        if (packet.length < 6) return;
+        final type = AuxTransferType.fromWire(packet[5]);
+        if (type != AuxTransferType.workspaceControl &&
+            type != AuxTransferType.workspaceData) {
+          _sendStartAck(ByteData.sublistView(packet).getUint32(1, Endian.little), false, 4);
+          return;
+        }
+      case _kindTransferStartAck:
+      case _kindTransferChunk:
+      case _kindTransferAck:
+      case _kindTransferCancel:
+        break;
+      default:
+        return;
+    }
+    handleIncomingPacket(packet);
   }
 
   static int _crc32(Uint8List data) {
