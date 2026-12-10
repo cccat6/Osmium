@@ -16,8 +16,6 @@ public sealed partial class RemoteSessionWindow : Window
     private AuxTransferChannel? _auxChannel;
     private PortMappingClient? _portMapping;
     private ShellAssistanceWindow? _shellAssistance;
-    private FileWorkspace? _fileWorkspace;
-    private FileWorkspaceQueue? _workspaceQueue;
     private int _uploadRoute;
     internal string MappingDeviceId => _launchArgs.TargetDeviceId;
     internal string MappingDeviceName => string.IsNullOrEmpty(_launchArgs.TargetDeviceName)
@@ -27,9 +25,6 @@ public sealed partial class RemoteSessionWindow : Window
     internal PortMappingClient? PortMapping => TransferSessionReady && !_launchArgs.IsLan ? _portMapping : null;
     private PortMappingClient? ShellMapping => TransferSessionReady ? _portMapping : null;
     internal bool IsDirectTransferRoute => TransferSessionReady && Volatile.Read(ref _uploadRoute) is >= 1 and <= 3;
-    internal bool WorkspaceFileTransferEnabled => _fileTransferEnabled;
-    internal FileWorkspace? TransferWorkspace => TransferSessionReady ? _fileWorkspace : null;
-    internal FileWorkspaceQueue? TransferQueue => TransferSessionReady ? _workspaceQueue : null;
     private bool _clipboardListenerRegistered;
 
     private volatile bool _sharedClipboardEnabled;
@@ -49,8 +44,6 @@ public sealed partial class RemoteSessionWindow : Window
         _fileTransferEnabled = _savedProfile?.FileTransfer ?? s.EnableFileTransfer;
 
         SharedClipboardMenuItem.IsChecked = _sharedClipboardEnabled;
-        FileTransferMenuItem.IsChecked = _fileTransferEnabled;
-        UpdateTransferStatusHintUi();
     }
 
     private void AttachClipboardListener()
@@ -184,7 +177,6 @@ public sealed partial class RemoteSessionWindow : Window
             DispatcherQueue.TryEnqueue(() =>
             {
                 if (_isClosed) return;
-                UpdateTransferStatusHintUi();
                 if (_sharedClipboardEnabled && (!hadBefore || hostAllows != prev))
                     clipboard.Check(refreshFiles: true);
                 if (!hostAllows && _fileTransferEnabled && (!hadBefore || prev))
@@ -199,13 +191,6 @@ public sealed partial class RemoteSessionWindow : Window
         if (_launchArgs.Encrypted)
         {
             _portMapping = new PortMappingClient(channel);
-            _fileWorkspace = new FileWorkspace(channel, () => IsDirectTransferRoute,
-                () => _fileTransferEnabled && _hostAllowsFileTransfer &&
-                    App.Engine.SettingsService.Settings.FileTransferDirection != FileTransferDirection.ControllerToHostOnly,
-                () => _fileTransferEnabled && _hostAllowsFileTransfer &&
-                    App.Engine.SettingsService.Settings.FileTransferDirection != FileTransferDirection.HostToControllerOnly);
-            _workspaceQueue = new FileWorkspaceQueue(_fileWorkspace,
-                App.Engine.SettingsService.Settings.ParallelFileTransfers);
         }
         Volatile.Write(ref _clipboardSync, clipboard);
         Volatile.Write(ref _auxChannel, channel);
@@ -230,8 +215,6 @@ public sealed partial class RemoteSessionWindow : Window
             else DispatcherQueue.TryEnqueue(shell.Close);
         }
         Interlocked.Exchange(ref _portMapping, null)?.Dispose();
-        Interlocked.Exchange(ref _workspaceQueue, null)?.Dispose();
-        Interlocked.Exchange(ref _fileWorkspace, null)?.Dispose();
         Interlocked.Exchange(ref _clipboardSync, null)?.Stop();
         var ch = Interlocked.Exchange(ref _auxChannel, null);
         if (ch != null)
@@ -297,43 +280,9 @@ public sealed partial class RemoteSessionWindow : Window
         SaveSessionProfile();
 
         SendAuxFeatureConfig();
-        UpdateTransferStatusHintUi();
 
         Volatile.Read(ref _clipboardSync)?.Check(refresh: true, refreshFiles: true);
         if (!_sharedClipboardEnabled) ClipboardStatus.Reset();
-    }
-
-    private void FileTransferMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (_isUpdatingUi) return;
-        _fileTransferEnabled = FileTransferMenuItem.IsChecked;
-
-        var s = App.Engine.SettingsService.Settings;
-        s.EnableFileTransfer = _fileTransferEnabled;
-        SaveSessionProfile();
-
-        SendAuxFeatureConfig();
-        UpdateTransferStatusHintUi();
-
-        if (_fileTransferEnabled)
-        {
-            if (_hasHostFilePolicy && !_hostAllowsFileTransfer)
-            {
-                ShowTopToast(LocalizationService.GetString("Session_ToastHostFileTransferDisabled"));
-            }
-            else
-            {
-                ShowTopToast(LocalizationService.GetString("Session_ToastFileTransferOn"));
-            }
-        }
-        else
-        {
-            var channel = Volatile.Read(ref _auxChannel);
-            channel?.CancelAllFileTransfers();
-            _latestTransferStatusText = string.Empty;
-            UpdateTransferStatusHintUi();
-            ShowTopToast(LocalizationService.GetString("Session_ToastFileTransferOff"));
-        }
     }
 
     private void OnLocalClipboardUpdated()
@@ -373,14 +322,7 @@ public sealed partial class RemoteSessionWindow : Window
         }
     }
 
-    internal void EnableWorkspaceFileTransfer()
-    {
-        if (_fileTransferEnabled || TransferWorkspace == null) return;
-        _fileTransferEnabled = true;
-        FileTransferMenuItem.IsChecked = true;
-        SendAuxFeatureConfig();
-        UpdateTransferStatusHintUi();
-    }
+
 
     private void OnAuxTransferProgressChanged(AuxTransferProgress p)
     {
@@ -444,7 +386,6 @@ public sealed partial class RemoteSessionWindow : Window
                     break;
             }
 
-            UpdateTransferStatusHintUi();
         });
     }
 
@@ -455,24 +396,5 @@ public sealed partial class RemoteSessionWindow : Window
         _latestTransferStatusText = string.Empty;
     }
 
-    private void UpdateTransferStatusHintUi()
-    {
-        if (TransferStatusMenuItem == null) return;
 
-        if (!string.IsNullOrEmpty(_latestTransferStatusText))
-        {
-            TransferStatusMenuItem.Text = _latestTransferStatusText;
-            TransferStatusMenuItem.Visibility = Visibility.Visible;
-        }
-        else if (_fileTransferEnabled && _hasHostFilePolicy && !_hostAllowsFileTransfer)
-        {
-            TransferStatusMenuItem.Text = LocalizationService.GetString("Session_ToastHostFileTransferDisabled");
-            TransferStatusMenuItem.Visibility = Visibility.Visible;
-        }
-        else
-        {
-            TransferStatusMenuItem.Text = string.Empty;
-            TransferStatusMenuItem.Visibility = Visibility.Collapsed;
-        }
-    }
 }

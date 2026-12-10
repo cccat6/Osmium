@@ -520,10 +520,6 @@
                                                       Click="SharedClipboardMenuItem_Click" />
                                 <ToggleMenuFlyoutItem x:Name="ShowClipboardStatusMenuItem" IsChecked="True"
                                                       Click="ShowClipboardStatusMenuItem_Click" />
-                                <ToggleMenuFlyoutItem x:Name="FileTransferMenuItem" Click="FileTransferMenuItem_Click" />
-                                <MenuFlyoutItem x:Name="TransferStatusMenuItem"
-                                                IsEnabled="False"
-                                                Visibility="Collapsed" />
                             </MenuFlyoutSubItem>
 
                             <MenuFlyoutSubItem x:Name="MenuSubTools">

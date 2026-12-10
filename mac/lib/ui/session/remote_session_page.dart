@@ -509,24 +509,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     }
   }
 
-  Future<void> _sendFiles({bool directory = false}) async {
-    try {
-      final paths = directory
-          ? [?await FilePicker.platform.getDirectoryPath()]
-          : (await FilePicker.platform.pickFiles(allowMultiple: true))
-                    ?.paths
-                    .nonNulls
-                    .toList() ??
-                <String>[];
-      if (!mounted || _closing || paths.isEmpty) return;
-      await _session.sendFiles(paths);
-    } on FileSystemException catch (error) {
-      if (mounted) OsmiumToast.show(context, error.message);
-    }
-  }
-
-  /// Windows session title bar: brand chip with the host name, browser-style
-  /// display tabs, the screen-locked pill and the single 控制中心 menu.
   Widget _toolbar() {
     final streaming =
         _session.phase == SessionPhase.streaming &&
@@ -677,7 +659,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                 : null,
           ),
         ],
-        _item('剪贴板与传输', null),
+        _item('剪贴板', null),
         _item(
           '${_showClipboardStatus ? '✓ ' : ''}显示剪贴板同步状态',
           () => setState(() => _showClipboardStatus = !_showClipboardStatus),
@@ -688,16 +670,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               ? _session.pushLocalClipboard
               : null,
         ),
-        _item('发送文件…', _session.canSendFiles ? _sendFiles : null),
-        _item(
-          '发送文件夹…',
-          _session.canSendFiles ? () => _sendFiles(directory: true) : null,
-        ),
-        if (_session.lastReceivedFile case final path?)
-          _item(
-            '在访达中显示接收的文件',
-            () => _session.platformBridge.revealInFinder(path),
-          ),
         if (!isExtended) ...[
           _item('工具', null),
           if (status.allowPrivacyScreen)

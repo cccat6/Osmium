@@ -1450,7 +1450,6 @@ public sealed partial class RemoteSessionWindow : Window
         RefreshLocalMicList();
         UpdateOutputVolumeMenuState();
         UpdateDisplayMenuSelection();
-        UpdateTransferStatusHintUi();
     }
 
     private void SettingsFlyout_Closed(object? sender, object e)
