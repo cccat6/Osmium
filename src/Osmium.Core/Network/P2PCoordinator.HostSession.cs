@@ -15,7 +15,6 @@ public sealed partial class P2PCoordinator : IDisposable
 {
     public Func<IntPtr, bool>? IsRemoteClipboardWindow { get; set; }
     public Func<Func<bool>, Task<bool>>? OnClipboardThread { get; set; }
-    public event Action<ClipboardUpdate>? HostClipboardChanged;
 
     private const string ApprovalTimeoutCode = "APPROVAL_TIMEOUT";
 
@@ -1122,11 +1121,6 @@ public sealed partial class P2PCoordinator : IDisposable
                     maxBytes: () => (long)Math.Clamp(_settings.Settings.SharedClipboardMaxSizeMb, 0, 64) * 1024 * 1024,
                     canWatch: () => IsRemoteClipboardWindow?.Invoke((IntPtr)PInvoke.GetForegroundWindow()) != true);
                 Volatile.Write(ref _hostClipboardSync, clipboard);
-                auxChannel.ClipboardChanged += update =>
-                {
-                    if (ReferenceEquals(Volatile.Read(ref _hostClipboardSync), clipboard))
-                        HostClipboardChanged?.Invoke(update);
-                };
 
                 auxChannel.RemoteFeatureConfigReceived += cfg =>
                 {

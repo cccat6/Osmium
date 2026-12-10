@@ -512,7 +512,7 @@
                                 <MenuFlyoutSubItem x:Name="MenuSubLocalMic" />
                             </MenuFlyoutSubItem>
 
-                            <MenuFlyoutSubItem x:Name="MenuSubClipboardTransfer">
+                            <MenuFlyoutSubItem x:Name="MenuSubClipboard">
                                 <MenuFlyoutSubItem.Icon>
                                     <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF4C8;" />
                                 </MenuFlyoutSubItem.Icon>

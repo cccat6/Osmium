@@ -88,7 +88,6 @@ public sealed partial class MainWindow : Window
         App.Engine.Coordinator.HostSessionStarted += info =>
             DispatcherQueue.TryEnqueue(() => OnHostSessionStarted(info));
         App.Engine.Coordinator.HostSessionEnded += _ => DispatcherQueue.TryEnqueue(OnHostSessionEnded);
-        InitializeHostClipboardStatus();
         App.Engine.QuickLaunch.AppLaunchedOnHost += args =>
             DispatcherQueue.TryEnqueue(() => OnQuickLaunchAppStartedOnHost(args));
         App.Engine.AccountService.SessionChanged += () => DispatcherQueue.TryEnqueue(() =>
@@ -107,7 +106,6 @@ public sealed partial class MainWindow : Window
         });
         Closed += (_, _) =>
         {
-            DetachHostClipboardStatus();
             (LaunchSplashHost.Child as LaunchSplashControl)?.Dismiss();
             StopLanNavigation();
             _remoteLockTimer?.Stop();
@@ -204,7 +202,6 @@ public sealed partial class MainWindow : Window
         RemoteLockModeLabelText.Text = LocalizationService.GetString("RemoteLock_ModeLabel");
         RemoteLockDurationLabelText.Text = LocalizationService.GetString("RemoteLock_DurationLabel");
         BtnRemoteLockDisconnect.Content = LocalizationService.GetString("RemoteLock_DisconnectBtn");
-        HostClipboardStatus.Render();
         if (_isRemoteWindowLocked)
         {
             UpdateRemoteLockSessionDisplay();
@@ -575,7 +572,6 @@ public sealed partial class MainWindow : Window
 
     private void OnHostSessionStarted(HostSessionActiveInfo info)
     {
-        SyncHostClipboardSession();
         var settings = App.Engine.SettingsService.Settings;
         if (settings.HostLockWindowDuringRemote)
         {
@@ -739,7 +735,6 @@ public sealed partial class MainWindow : Window
 
     private void OnHostSessionEnded()
     {
-        SyncHostClipboardSession();
         ExitRemoteWindowLockMode();
         _taskbarFlasher?.Clear(_hwnd);
         SyncTrayIconVisibility();

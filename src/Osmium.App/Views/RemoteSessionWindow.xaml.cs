@@ -320,6 +320,7 @@ public sealed partial class RemoteSessionWindow : Window
         if (_isClosed || HasAttachedSession) throw new InvalidOperationException(nameof(AttachSession));
 
         _launchArgs = launchArgs;
+        ClipboardStatus.SetIndicatorEnabled(!launchArgs.IsLan);
         _videoParamsRoute = launchArgs.TransportRoute;
         bool reusingConnectionWindow = !ReferenceEquals(Content, RootSessionGrid);
         if (reusingConnectionWindow)
@@ -629,7 +630,7 @@ public sealed partial class RemoteSessionWindow : Window
             VirtualMicMenuItem.Text = LocalizationService.GetString("Session_VirtualMic");
             MenuSubLocalMic.Text = LocalizationService.GetString("Session_LocalMicHeader");
 
-            MenuSubClipboardTransfer.Text = LocalizationService.GetString("Session_ClipboardTransferTitle");
+            MenuSubClipboard.Text = LocalizationService.GetString("Session_ClipboardMenuTitle");
             SharedClipboardMenuItem.Text = LocalizationService.GetString("Session_SharedClipboardHeader");
             ShowClipboardStatusMenuItem.Text = LocalizationService.GetString("Session_ShowClipboardStatus");
             ClipboardStatus.Render();
@@ -808,7 +809,7 @@ public sealed partial class RemoteSessionWindow : Window
         _logDel = msg => App.Engine.Logging.RawNative(msg);
         if (_launchArgs.IsLan)
         {
-            MenuSubClipboardTransfer.Visibility = Visibility.Collapsed;
+            MenuSubClipboard.Visibility = Visibility.Collapsed;
             MenuSubDrivers.Visibility = Visibility.Collapsed;
         }
         if (!_launchArgs.IsLan || _launchArgs.Encrypted)

@@ -712,7 +712,6 @@ class AudioTransferSettingsPage extends ConsumerWidget {
                             onChanged: (v) =>
                                 update(s.copyWith(sharedClipboardEnabled: v)),
                           ),
-                          ..._clipboardSettings(context, s, update),
                         ],
                       ),
                     ),

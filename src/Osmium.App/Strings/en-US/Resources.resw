@@ -734,7 +734,7 @@
   <data name="Set_DeviceRenameCleared" xml:space="preserve"><value>Restored default device name</value></data>
   <data name="Host_AlertConnectedTitle" xml:space="preserve"><value>Remote Control Connected</value></data>
   <data name="Host_AlertConnectedBodyFmt" xml:space="preserve"><value>{0} is now remotely controlling this computer</value></data>
-  <data name="Session_ClipboardTransferTitle" xml:space="preserve"><value>Clipboard</value></data>
+  <data name="Session_ClipboardMenuTitle" xml:space="preserve"><value>Clipboard</value></data>
   <data name="Session_SharedClipboardHeader" xml:space="preserve"><value>Shared clipboard</value></data>
   <data name="Session_FileTransferHeader" xml:space="preserve"><value>File transfer</value></data>
   <data name="Session_ToastFileTransferOn" xml:space="preserve"><value>File transfer enabled</value></data>
@@ -758,7 +758,6 @@
   <data name="Session_ClipboardIndicator" xml:space="preserve"><value>Clipboard sync</value></data>
   <data name="Session_ClipboardFileDone" xml:space="preserve"><value>File transfer complete</value></data>
   <data name="Session_ClipboardTooLarge" xml:space="preserve"><value>Clipboard too large to paste</value></data>
-  <data name="Session_ClipboardController" xml:space="preserve"><value>controller</value></data>
   <data name="Session_ClipboardHost" xml:space="preserve"><value>host</value></data>
   <data name="Session_ClipboardSyncedFrom" xml:space="preserve"><value>Clipboard synced from the {0}</value></data>
   <data name="Session_ClipboardSyncedTo" xml:space="preserve"><value>Clipboard synced to the {0}</value></data>

@@ -30,8 +30,6 @@ public sealed partial class SessionClipboardStatus : UserControl
         Render();
     }
 
-    internal bool IsHost { get; set; }
-
     public SessionClipboardStatus()
     {
         InitializeComponent();
@@ -109,8 +107,7 @@ public sealed partial class SessionClipboardStatus : UserControl
         ContentText.Visibility = selected != null && _content != null ? Visibility.Visible : Visibility.Collapsed;
         ContentText.Text = ContentLabel();
         if (_detailsOpen) RenderFiles(selected, running);
-        Visibility = !_indicatorEnabled || (IsHost && selected == null && _content == null)
-            ? Visibility.Collapsed : Visibility.Visible;
+        Visibility = _indicatorEnabled ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void RenderFiles(ClipboardUpdate.File? file, bool running)
@@ -199,7 +196,7 @@ public sealed partial class SessionClipboardStatus : UserControl
         return $"{(bytes / scale).ToString(precision)} / {(total / scale).ToString(precision)} {units[unit]}";
     }
 
-    private string Peer => GetString(IsHost ? "Session_ClipboardController" : "Session_ClipboardHost");
+    private static string Peer => GetString("Session_ClipboardHost");
 
     private string WithDirection(string label, bool outgoing) => Format("Session_ClipboardStatusFmt", label,
         Format(outgoing ? "Session_ClipboardSending" : "Session_ClipboardReceiving", Peer));

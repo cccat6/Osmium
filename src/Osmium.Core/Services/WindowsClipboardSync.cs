@@ -90,7 +90,6 @@ public sealed class WindowsClipboardSync(
             channel.WithdrawWindowsFileClipboard(IsCurrent);
             if (!MaySend() || !channel.PeerSupportsRawClipboard) return;
 
-            long startedAt = Environment.TickCount64;
             byte[]? packet = null;
             for (int attempt = 1; attempt <= MaxAttempts && MaySend(); attempt++)
             {
@@ -109,7 +108,6 @@ public sealed class WindowsClipboardSync(
             }
 
             if (packet == null || !MaySend()) return;
-            long readyAt = Environment.TickCount64;
             Task<ClipboardContentState> pending;
             lock (_gate)
             {
@@ -118,7 +116,6 @@ public sealed class WindowsClipboardSync(
                 pending = channel.SendClipboardAsync(packet, MaySend);
             }
             var result = await pending.ConfigureAwait(false);
-            channel.LogSlowClipboardCopy(readyAt - startedAt, Environment.TickCount64 - readyAt, packet.Length, result);
             if (MaySend()) Report(true, result);
         }
         catch (ObjectDisposedException)
