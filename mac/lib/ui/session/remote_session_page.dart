@@ -67,6 +67,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   bool _showToolbar = false;
   bool _closing = false;
   bool _confirmingWindowClose = false;
+  bool _showClipboardStatus = true;
   bool _starting = false;
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
@@ -678,6 +679,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
         ],
         _item('剪贴板与传输', null),
         _item(
+          '${_showClipboardStatus ? '✓ ' : ''}显示剪贴板同步状态',
+          () => setState(() => _showClipboardStatus = !_showClipboardStatus),
+        ),
+        _item(
           '发送剪贴板',
           s.sharedClipboardEnabled && !_session.viewOnly
               ? _session.pushLocalClipboard
@@ -828,7 +833,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
             ),
             const SizedBox(width: 8),
           ],
-          if (_session.clipboard case final clipboard?) ...[
+          if ((_showClipboardStatus ? _session.clipboard : null) case final clipboard?) ...[
             ClipboardSessionStatus(
               key: ObjectKey(clipboard),
               clipboard: clipboard,
