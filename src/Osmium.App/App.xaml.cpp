@@ -5250,7 +5250,7 @@ namespace winrt::Osmium::implementation
                                                           }
                                                           app->OnAccountAuthenticated();
                                                           app->m_accountViewModel.AccountStatus(
-                                                              LocalizationService::GetString(L"Acc_ErrAuthRequired"));
+                                                              ::Osmium::Core::LocalizationService::GetString(L"Acc_ErrAuthRequired"));
                                                           if (app->m_logging) app->m_logging->Warn("Signaling account was revoked by the server");
                                                       }
                                                       else if (type == L"connect_challenge") app->m_accountViewModel.AccountStatus(L"Incoming remote connection challenge");
