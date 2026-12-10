@@ -96,6 +96,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     RemoteSessionWindow::RemoteSessionWindow()
     {
         InitializeComponent();
+        Title(Core::LocalizationService::GetString(L"Xaml_Osmium_Remote_Title.Title"));
         TitleBarCenter().SizeChanged([weak = get_weak()](auto const&, SizeChangedEventArgs const& args)
                                      {
                                          if (auto self = weak.get()) self->BrowserTabsArea().MaxWidth(args.NewSize().Width * 0.62);
@@ -126,6 +127,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         FullscreenRightItem().Text(LocalizationService::GetString(L"Session_FullscreenBarRight"));
         FullscreenMenuItem().Text(LocalizationService::GetString(L"Session_FullscreenEnter"));
         ImmersiveFullscreenMenuItem().Text(LocalizationService::GetString(L"Session_ImmersiveFullscreen"));
+        AppWindow().Closing([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (const auto self = weak.get()) self->OnWindowClosing(args);
+        });
         Closed([weak = get_weak()](auto const&, auto const&)
                {
                    if (auto self = weak.get()) self->Stop();
@@ -200,7 +205,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::CancelConnection_Click(IInspectable const&, RoutedEventArgs const&)
     {
-        if (m_connectionPending) Close();
+        if (m_connectionPending) CloseWithoutConfirmation();
     }
 
     bool RemoteSessionWindow::AttachSession(hstring const& id)
@@ -380,7 +385,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     bool RemoteSessionWindow::CanInput() const noexcept
     {
-        return m_started && m_focused && !m_closed && !m_menuOpen && !m_virtualDisplayDialogOpen && !(m_fullscreen && m_pointerInFullscreenBar) && !m_linkInterrupted && !m_bossKeyHidden && m_session && !m_session->StopRequested() && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
+        return m_started && m_focused && !m_closed && !m_closePromptPending && !m_menuOpen && !m_virtualDisplayDialogOpen && !(m_fullscreen && m_pointerInFullscreenBar) && !m_linkInterrupted && !m_bossKeyHidden && m_session && !m_session->StopRequested() && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
     }
 
     void RemoteSessionWindow::Tick()
@@ -1006,9 +1011,96 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ScheduleFullscreenBarHide();
     }
 
+    void RemoteSessionWindow::ConfigureCloseConfirmation(std::function<bool()> enabled,
+        std::function<ElementTheme()> mainWindowTheme)
+    {
+        m_confirmCloseEnabled = std::move(enabled);
+        m_mainWindowTheme = std::move(mainWindowTheme);
+    }
+
+    void RemoteSessionWindow::CloseWithoutConfirmation()
+    {
+        m_bypassCloseConfirmation = true;
+        Close();
+    }
+
+    void RemoteSessionWindow::OnWindowClosing(Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args)
+    {
+        if (m_closed || m_bypassCloseConfirmation || m_connectionFailed ||
+            (m_session && m_session->StopRequested()) ||
+            (m_confirmCloseEnabled && !m_confirmCloseEnabled())) return;
+
+        if (!m_closePromptPending)
+        {
+            m_closePromptPending = DispatcherQueue().TryEnqueue([weak = get_weak()]
+            {
+                if (const auto self = weak.get()) self->ConfirmWindowClose();
+            });
+        }
+        args.Cancel(m_closePromptPending);
+    }
+
+    fire_and_forget RemoteSessionWindow::ConfirmWindowClose()
+    {
+        auto strong = get_strong();
+        if (m_closed)
+        {
+            m_closePromptPending = false;
+            co_return;
+        }
+
+        bool confirmed = false;
+        try
+        {
+            ReleaseMouseCapture();
+            ReleaseInput();
+            SyncKeyboardCapture();
+            if (const auto root = Root().XamlRoot())
+            {
+                using Core::LocalizationService;
+                ContentDialog dialog;
+                dialog.XamlRoot(root);
+                const auto theme = m_mainWindowTheme ? m_mainWindowTheme() : ElementTheme::Default;
+                dialog.RequestedTheme(theme == ElementTheme::Default ? Root().ActualTheme() : theme);
+                dialog.Title(box_value(hstring(LocalizationService::GetString(L"Session_ConfirmWindowCloseTitle"))));
+                TextBlock message;
+                message.Text(hstring(LocalizationService::GetString(L"Session_ConfirmWindowCloseMessage")));
+                message.TextWrapping(TextWrapping::Wrap);
+                message.MaxWidth(400);
+                dialog.Content(message);
+                dialog.PrimaryButtonText(LocalizationService::GetString(L"Session_DisconnectBtn"));
+                dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
+                dialog.DefaultButton(ContentDialogButton::Close);
+                confirmed = co_await dialog.ShowAsync() == ContentDialogResult::Primary;
+            }
+        }
+        catch (hresult_error const&)
+        {
+            // A dialog can fail during dispatcher shutdown.
+        }
+
+        if (confirmed && !m_closed)
+        {
+            try
+            {
+                CloseWithoutConfirmation();
+            }
+            catch (hresult_error const&)
+            {
+                m_bypassCloseConfirmation = false;
+            }
+        }
+        m_closePromptPending = false;
+        if (!m_closed && m_session && !m_session->StopRequested())
+        {
+            InputSurface().Focus(FocusState::Programmatic);
+            SyncKeyboardCapture();
+        }
+    }
+
     void RemoteSessionWindow::Disconnect_Click(IInspectable const&, RoutedEventArgs const&)
     {
-        Close();
+        CloseWithoutConfirmation();
     }
 
     fire_and_forget RemoteSessionWindow::SendText_Click(IInspectable const&, RoutedEventArgs const&)

@@ -161,6 +161,7 @@ export namespace Osmium::Core
         AppThemePreference UiTheme{ AppThemePreference::Light };
         bool KeepAwake{ true };
         bool CloseToTray{};
+        bool ConfirmRemoteWindowClose{true};
         bool HideToTrayOnMinimize{};
         bool HostNotifyOnConnect{ true };
         bool HostFlashTaskbarOnConnect{ true };

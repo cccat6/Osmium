@@ -19,6 +19,7 @@ namespace Osmium.ViewModels
         String BossKeyText;
         Boolean AllowRemoteControl;
         Boolean CloseToTray;
+        Boolean ConfirmRemoteWindowClose;
         Boolean HideToTrayOnMinimize;
         Boolean KeepAwake;
         Boolean ShowSameAccountDevicesInSidebar;
