@@ -99,7 +99,6 @@ public sealed class AuxTransferChannel : IDisposable
     private const byte NativeDemandClipboardCapability = 64;
     private const byte ClipboardPasteAckFeature = 0x02;
     private const byte WholeClipboardCapability = 0x08;
-    private const byte ClipboardFileFlag = 2;
     private const int StartRetransmitMs = 180;
     private const int StartTimeoutMs = 8000;
     private const int ChunkRetransmitMs = 130;
@@ -867,9 +866,6 @@ public sealed class AuxTransferChannel : IDisposable
         int requestOffset = 24 + summaryLen;
         bool fileBatch = type == AuxTransferType.FileBatch;
         var suffix = data[requestOffset..];
-        bool clipboardFiles = fileBatch &&
-            ((suffix.Length >= 4 && BinaryPrimitives.ReadUInt32LittleEndian(suffix) != 0) ||
-             (suffix.Length >= 5 && (suffix[4] & ClipboardFileFlag) != 0));
         bool clipboardContent = IsClipboardContent(type);
         bool directUpload = fileBatch && suffix.Length >= 5 && (suffix[4] & 1) != 0;
         uint workspaceGrant = type == AuxTransferType.FileWorkspaceData && data.Length == requestOffset + 4
@@ -925,6 +921,7 @@ public sealed class AuxTransferChannel : IDisposable
             _ when clipboardContent && _incoming.Values.Count(t => t.TransferType == type) >= 3 =>
                 AuxTransferRejectReason.Cancelled,
             AuxTransferType.ClipboardRaw => _contentClipboard?.ValidateIncoming(totalBytes) ?? AuxTransferRejectReason.Disabled,
+            AuxTransferType.FileBatch => AuxTransferRejectReason.Disabled,
             _ => ValidateIncomingTransfer?.Invoke(type, totalBytes) ?? AuxTransferRejectReason.None
         };
         uint? ReadClipboardSequence() => GetIncomingClipboardSequence is { } getSequence
@@ -932,8 +929,6 @@ public sealed class AuxTransferChannel : IDisposable
             : WindowsClipboardHelper.GetSequenceNumber();
 
         bool orderedClipboard = clipboardContent;
-        if (reject == AuxTransferRejectReason.None && clipboardFiles)
-            reject = AuxTransferRejectReason.Disabled; // Unsolicited clipboard file bytes are never accepted.
         if (reject != AuxTransferRejectReason.None)
         {
             TransmitTransferStartAckPacket(transferId, accepted: false, reject);
@@ -963,8 +958,8 @@ public sealed class AuxTransferChannel : IDisposable
             incoming = new IncomingTransfer(
                 transferId, type, totalBytes, totalChunks, itemCount, summaryName, _stagingSubDir, directUpload)
             {
-                ClipboardSequenceAtStart = type == AuxTransferType.FileBatch ||
-                    type == AuxTransferType.FileClipboard && itemCount == 1 ? ReadClipboardSequence() : null,
+                ClipboardSequenceAtStart = type == AuxTransferType.FileClipboard && itemCount == 1
+                    ? ReadClipboardSequence() : null,
                 WorkspaceSink = workspaceSink
             };
         }
@@ -1424,12 +1419,6 @@ public sealed class AuxTransferChannel : IDisposable
                 }
                 else if (inc.TransferType == AuxTransferType.FileBatch && stagedRoots != null)
                 {
-                    if (_contentClipboard is { } clipboard && inc.ClipboardSequenceAtStart is uint expected &&
-                        ValidateIncomingTransfer?.Invoke(AuxTransferType.FileBatch, 0) == AuxTransferRejectReason.None)
-                    {
-                        lock (_clipboardWriteLock)
-                            WindowsClipboardHelper.TrySetDropFiles(stagedRoots, clipboard.RecordRemoteWrite, expected);
-                    }
                     FilesReceived?.Invoke(stagedRoots, inc.ItemCount, inc.TotalBytes);
                     RaiseProgress(new AuxTransferProgress(
                         IsOutgoing: false,
