@@ -1,0 +1,15 @@
+import "ViewModels/AccountViewModel.idl";
+import "ViewModels/RemoteConnectViewModel.idl";
+
+namespace Osmium.UI.Xaml.View.Pages
+{
+    [default_interface]
+    runtimeclass AccountPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        AccountPage();
+        Osmium.ViewModels.AccountViewModel ViewModel { get; };
+        void SetDeviceListModel(Osmium.ViewModels.RemoteConnectViewModel model);
+        Microsoft.UI.Xaml.Visibility AccountVisibility(Boolean signedIn);
+        Microsoft.UI.Xaml.Visibility SignInVisibility(Boolean signedIn);
+    }
+}
