@@ -142,7 +142,6 @@ class DeviceHero extends StatefulWidget {
     required this.actions,
     required this.more,
     this.wallpaperBytes,
-    this.wallpaperPlaceholder,
     this.wallpaperAction,
     this.overlayTitle,
     this.overlaySince,
@@ -150,7 +149,6 @@ class DeviceHero extends StatefulWidget {
 
   final String? wallpaper;
   final Uint8List? wallpaperBytes;
-  final String? wallpaperPlaceholder;
   final DockAction? wallpaperAction;
   final String? overlayTitle;
   final DateTime? overlaySince;
@@ -177,29 +175,18 @@ class _DeviceHeroState extends State<DeviceHero> {
     final action = widget.wallpaperAction;
     final wallpaper = widget.wallpaper;
     final bytes = widget.wallpaperBytes;
-    Widget fallback(BuildContext context) =>
-        widget.wallpaperPlaceholder == null ||
-            widget.overlayTitle != null ||
-            _wallpaperHovered
-        ? const SizedBox.shrink()
-        : Center(
-            child: Text(
-              widget.wallpaperPlaceholder!,
-              style: TextStyle(color: OsmiumMacTheme.secondaryText(context)),
-            ),
-          );
     final wallpaperImage = bytes != null
         ? Image.memory(
             bytes,
             fit: BoxFit.cover,
-            errorBuilder: (c, _, _) => fallback(c),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           )
         : wallpaper == null
         ? null
         : Image.file(
             File(wallpaper),
             fit: BoxFit.cover,
-            errorBuilder: (c, _, _) => fallback(c),
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
     Widget vline() => Container(
       width: 1,
@@ -233,7 +220,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                     ),
                   ),
                 ),
-                wallpaperImage ?? fallback(context),
+                ?wallpaperImage,
                 if (widget.overlayTitle != null && !_wallpaperHovered)
                   ColoredBox(
                     color: const Color(0x59000000),
