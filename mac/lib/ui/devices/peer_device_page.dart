@@ -288,15 +288,6 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
             ),
           ],
         ),
-        if (title != null)
-          DeviceSessionBanner(
-            title: title,
-            subtitle: d.controllerDeviceId?.isNotEmpty == true
-                ? DeviceIdentity.formatDeviceId(d.controllerDeviceId!)
-                : null,
-            onDisconnect: disconnect,
-            onBlock: selfController ? null : blacklist,
-          ),
         DeviceHero(
           wallpaper: app.wallpaperPathFor(deviceId),
           wallpaperAction: DockAction(
@@ -394,6 +385,15 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
             ),
           ],
         ),
+        if (title != null)
+          DeviceSessionBanner(
+            title: title,
+            subtitle: d.controllerDeviceId?.isNotEmpty == true
+                ? DeviceIdentity.formatDeviceId(d.controllerDeviceId!)
+                : null,
+            onDisconnect: disconnect,
+            onBlock: selfController ? null : blacklist,
+          ),
         OsmiumCard(
           child: Row(
             children: [
