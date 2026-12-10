@@ -23,19 +23,32 @@ class OsmiumButton extends StatelessWidget {
   final bool secondary;
 
   @override
-  Widget build(BuildContext context) => GlassFocus(
-    onActivate: onPressed,
-    child: GlassButton(
+  Widget build(BuildContext context) {
+    final (size, height, labelSize) = switch (controlSize) {
+      ControlSize.large => (GlassControlSize.large, 34.0, 14.0),
+      ControlSize.small || ControlSize.mini =>
+        (GlassControlSize.small, 22.0, 13.0),
+      _ => (GlassControlSize.regular, 28.0, 13.0),
+    };
+    final labelHeight =
+        MediaQuery.textScalerOf(context).scale(labelSize) *
+        OsmiumTypography.lineHeight;
+    final button = GlassButton(
       onPressed: onPressed,
       style: secondary ? GlassButtonStyle.bezel : GlassButtonStyle.primary,
-      size: controlSize == ControlSize.large
-          ? GlassControlSize.large
-          : controlSize == ControlSize.small || controlSize == ControlSize.mini
-          ? GlassControlSize.small
-          : GlassControlSize.regular,
+      size: size,
       child: child,
-    ),
-  );
+    );
+    // The glass control has a fixed height. Expand it when scaled type
+    // needs a taller line box.
+    final scaledHeight = labelHeight.ceilToDouble() + 4;
+    return GlassFocus(
+      onActivate: onPressed,
+      child: scaledHeight > height
+          ? SizedBox(height: scaledHeight, child: button)
+          : button,
+    );
+  }
 }
 
 /// Secondary actions in the session toolbar share one size and icon baseline.
