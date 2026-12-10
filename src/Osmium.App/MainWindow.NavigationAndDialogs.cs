@@ -400,6 +400,8 @@ public sealed partial class MainWindow : Window
 
     internal void NavigateToFileTransfer(string deviceId)
     {
+        if (!App.Engine.Signaling.SupportsStandaloneFileTransfer) return;
+
         var window = new Window { Title = LocalizationService.GetString("FileTransfer_Title") };
         var frame = new Frame();
         window.Content = frame;
