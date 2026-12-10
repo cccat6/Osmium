@@ -183,10 +183,10 @@ public sealed partial class MainWindow : Window
         NavHeaderThisDevice.Content = LocalizationService.GetString("Nav_SectionThisDevice");
         NavHeaderRemote.Content = LocalizationService.GetString("Nav_SectionRemoteAssist");
 
-        NavRemoteConnectText.Text = LocalizationService.GetString("Nav_ConnectWorkspace");
-        NavQuickLaunchText.Text = LocalizationService.GetString("Nav_QuickLaunch");
-        NavGamepadText.Text = LocalizationService.GetString("Nav_GamepadMapper");
-        NavPortMappingText.Text = LocalizationService.GetString("Nav_PortMapping");
+        NavRemoteConnectText.SetShortcutName(LocalizationService.GetString("Nav_ConnectWorkspace"));
+        NavQuickLaunchText.SetShortcutName(LocalizationService.GetString("Nav_QuickLaunch"));
+        NavGamepadText.SetShortcutName(LocalizationService.GetString("Nav_GamepadMapper"));
+        NavPortMappingText.SetShortcutName(LocalizationService.GetString("Nav_PortMapping"));
         NavHeaderLan.Content = LocalizationService.GetString("Lan_Title");
         NavLanText.Text = LocalizationService.GetString("Lan_Manage");
         SyncLanNavigation();

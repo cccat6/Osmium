@@ -14,10 +14,23 @@ public sealed partial class DevicePresenceLabel : UserControl
 
     public DevicePresenceLabel() => InitializeComponent();
 
+    public IconElement ShortcutIcon
+    {
+        get => (IconElement)IconSlot.Content;
+        set => IconSlot.Content = value;
+    }
+
+    internal void SetShortcutName(string name)
+    {
+        Dot.Opacity = 0;
+        DeviceName.Text = name;
+        AutomationProperties.SetName(this, name);
+    }
+
     internal void Update(string name, bool online, bool isLocal = false)
     {
         Dot.Fill = online ? OnlineBrush : OfflineBrush;
-        DeviceIcon.Opacity = online || isLocal ? 1.0 : 0.55;
+        IconSlot.Opacity = online || isLocal ? 1.0 : 0.55;
         DeviceName.Text = name;
         DeviceName.Opacity = online || isLocal ? 1.0 : 0.65;
         LocalBadge.Visibility = isLocal ? Visibility.Visible : Visibility.Collapsed;

@@ -10,15 +10,18 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <Ellipse x:Name="Dot" Width="7" Height="7" VerticalAlignment="Center" />
-        <FontIcon x:Name="DeviceIcon" Grid.Column="1" Glyph="&#xF35A;"
-                  FontFamily="{StaticResource FluentIconsFont}" FontSize="20" VerticalAlignment="Center"
-                  Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+        <ContentPresenter x:Name="IconSlot" Grid.Column="1" Width="20"
+                          HorizontalContentAlignment="Center" VerticalAlignment="Center">
+            <FontIcon Glyph="&#xF35A;" FontFamily="{StaticResource FluentIconsFont}" FontSize="20"
+                      Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+        </ContentPresenter>
         <TextBlock x:Name="DeviceName" Grid.Column="2" FontFamily="{StaticResource AppGlobalFont}"
                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
         <Border x:Name="LocalBadge" Grid.Column="3" Visibility="Collapsed" CornerRadius="4" Padding="4,1"
                 VerticalAlignment="Center" HorizontalAlignment="Right"
                 Background="{ThemeResource ControlFillColorSecondaryBrush}">
-            <TextBlock x:Name="LocalLabel" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+            <TextBlock x:Name="LocalLabel" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
         </Border>
     </Grid>
 </UserControl>
