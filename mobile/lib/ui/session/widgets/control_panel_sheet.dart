@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
-import 'package:flutter_miuix/miuix.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/constants/osmium_strings.dart';
@@ -15,8 +13,6 @@ import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/models/stream_display_options.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
-import 'package:osmium_mobile/services/permissions/file_permission_service.dart';
-import 'package:osmium_mobile/services/session/aux_channel.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_panel_widgets.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_signals.dart';
@@ -27,8 +23,7 @@ import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
 /// Supports two in-panel pages:
 /// - Main page (Image 8): status banner, horizontal square quick tiles,
 ///   Key Mapping card, split "屏幕触控 | 鼠标指针" mode card, and Display card.
-/// - More page (Image 7): stacked dark rounded action cards (File Transfer,
-///   Network Status with live ms, Relay/Encryption toggle, Port Mapping,
+/// - More page (Image 7): stacked dark rounded action cards (Network Status with live ms, Relay/Encryption toggle, Port Mapping,
 ///   Clipboard, Audio/Mic, and System actions).
 class ControlPanelSheet extends StatefulWidget {
   static const Key surfaceKey = ValueKey('control-panel-surface');
@@ -176,37 +171,6 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
     _dragSpring.animateWith(
       SpringSimulation(OsmiumMotion.sheetExit, _dragExtent, 0, velocity * 0.35),
     );
-  }
-
-  Future<void> _pickAndSendFile() async {
-    await FilePermissionService.ensureFilePickerAccess(
-      platformBridge: widget.controller.platformBridge,
-    );
-    if (!mounted) return;
-    FilePickerResult? result;
-    try {
-      result = await FilePicker.platform.pickFiles();
-    } catch (_) {
-      widget.controller.showToast(OsmiumI18n.current.grantStorageAccess);
-      return;
-    }
-    if (!mounted) return;
-    final picked = result?.files.firstOrNull;
-    if (picked == null) return;
-    final path = picked.path;
-    bool started = false;
-    if (path != null && path.isNotEmpty) {
-      started = await widget.controller.sendFile(
-        File(path),
-        fileName: picked.name,
-      );
-    } else if (picked.bytes != null) {
-      started = widget.controller.sendFileBytes(picked.bytes!, picked.name);
-    } else {
-      widget.controller.showToast(OsmiumI18n.current.couldnTReadSelectedFile);
-      return;
-    }
-    if (mounted && started) widget.onClose();
   }
 
   void _openPortMapping() {
@@ -1102,24 +1066,6 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Card 1: File Transfer (Image 7)
-          _MoreActionCard(
-            icon: Icons.drive_file_move_outlined,
-            title: isZh ? '文件传输' : context.l10n.sendFile,
-            onTap: _pickAndSendFile,
-          ),
-          ValueListenableBuilder<AuxTransferProgressEvent?>(
-            valueListenable: widget.signals.transfer,
-            builder: (_, progress, _) {
-              if (progress == null) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: _TransferProgress(progress: progress),
-              );
-            },
-          ),
-          const SizedBox(height: 10),
-
           // Card 2: Network Status with live ms (Image 7)
           ValueListenableBuilder<SessionStatsSnapshot>(
             valueListenable: widget.signals.stats,
@@ -1739,81 +1685,6 @@ class _LabeledRow extends StatelessWidget {
             ),
           ),
           Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
-
-class _TransferProgress extends StatelessWidget {
-  const _TransferProgress({required this.progress});
-
-  final AuxTransferProgressEvent progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final progressColor = progress.failed
-        ? OsmiumColors.dangerFgDark
-        : OsmiumColors.accentOnGlass;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: OsmiumColors.sessionCardFill.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  progress.summaryName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: OsmiumTheme.fontFamily,
-                    fontSize: 13,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              Text(
-                progress.failed
-                    ? context.l10n.failed
-                    : progress.completed
-                    ? context.l10n.completed
-                    : '${(progress.progress * 100).round()}%',
-                style: OsmiumTheme.monoStyle(
-                  fontSize: 12,
-                  color: progressColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          MiuixLinearProgressIndicator(
-            progress: progress.progress,
-            height: 4,
-            colors: MiuixProgressIndicatorColors(
-              foregroundColor: progressColor,
-              disabledForegroundColor: const Color(0x663B82F6),
-              backgroundColor: Colors.white12,
-            ),
-          ),
-          if (progress.failed && progress.message.isNotEmpty) ...[
-            const SizedBox(height: 5),
-            Text(
-              progress.message,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontFamily: OsmiumTheme.fontFamily,
-                fontSize: 11.5,
-                color: OsmiumColors.dangerFgDark,
-              ),
-            ),
-          ],
         ],
       ),
     );
