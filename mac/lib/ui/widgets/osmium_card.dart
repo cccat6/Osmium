@@ -44,7 +44,7 @@ class OsmiumButton extends StatelessWidget {
     final scaledHeight = labelHeight.ceilToDouble() + 4;
     return GlassFocus(
       onActivate: onPressed,
-      child: scaledHeight > height
+      child: labelHeight > height
           ? SizedBox(height: scaledHeight, child: button)
           : button,
     );
