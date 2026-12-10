@@ -41,9 +41,7 @@ class HostFileWorkspace {
   bool _closed = false;
 
   bool get _ready => !_closed && direct();
-  bool get _canUpload =>
-      _ready && fileAllowed() && channel.canReceiveWorkspaceFile;
-  bool get _canDownload => _ready && fileAllowed() && channel.canSendFile;
+  bool get _canTransfer => _ready && fileAllowed() && channel.allowsWorkspace;
 
   void _receive(Uint8List packet) {
     if (!_ready) return;
@@ -68,11 +66,9 @@ class HostFileWorkspace {
     RandomAccessFile? stream;
     var error = 'target';
     try {
-      if (!_canUpload && !_canDownload) throw const _WorkspaceError('denied');
+      if (!_canTransfer) throw const _WorkspaceError('denied');
       if (op == 'upload' || op == 'download') {
         final upload = op == 'upload';
-        if (upload ? !_canUpload : !_canDownload)
-          throw const _WorkspaceError('denied');
         final size = request['size'];
         if (size is! int || size < 0) throw const _WorkspaceError('size');
         final now = DateTime.now();
@@ -118,12 +114,11 @@ class HostFileWorkspace {
             'next': offset + page.length < entries.length
                 ? offset + page.length
                 : null,
-            'canUpload': _canUpload,
-            'canDownload': _canDownload,
+            'canUpload': _canTransfer,
+            'canDownload': _canTransfer,
           });
           return;
         case 'mkdir':
-          if (!_canUpload) throw const _WorkspaceError('denied');
           _resolve(root, path, createDirectories: true);
           await _reply(id, {});
           return;
@@ -145,7 +140,7 @@ class HostFileWorkspace {
           if (await stream.length() != job!.size)
             throw const _WorkspaceError('changed');
           if (await _reply(id, {'path': source}) &&
-              _canDownload &&
+              _canTransfer &&
               !job.cancelled) {
             job.waiting = false;
             final outgoing = stream;
@@ -154,7 +149,7 @@ class HostFileWorkspace {
               outgoing,
               job.size,
               id,
-              () => _canDownload && !job!.cancelled,
+              () => _canTransfer && !job!.cancelled,
             );
           }
           return;
@@ -192,7 +187,7 @@ class HostFileWorkspace {
 
   AuxWorkspaceFile? _open(int id, int size) {
     final job = _jobs[id];
-    if (!_canUpload ||
+    if (!_canTransfer ||
         job == null ||
         !job.upload ||
         !job.waiting ||
@@ -208,7 +203,7 @@ class HostFileWorkspace {
       return WorkspaceFileSink(
         job.destination!,
         job.verify!,
-        () => _canUpload && !job.cancelled,
+        () => _canTransfer && !job.cancelled,
         (_) => _removeJob(id, job),
       );
     } on Exception {

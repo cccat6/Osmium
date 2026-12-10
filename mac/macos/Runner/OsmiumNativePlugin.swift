@@ -529,7 +529,6 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       )
     case "chooseStandaloneFileDirectory":
       guard let window, window.attachedSheet == nil else {
-        NSLog("Osmium file directory picker requires an available main window")
         result(FlutterError(code: "WINDOW_UNAVAILABLE", message: nil, details: nil))
         return
       }

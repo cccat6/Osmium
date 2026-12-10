@@ -24,7 +24,6 @@ import '../devices/local_device_page.dart';
 import '../gamepad/gamepad_page.dart';
 import '../quick_launch/quick_launch_page.dart';
 import '../session/captcha_webview_page.dart';
-import '../session/clipboard_session_status.dart';
 import '../session/remote_session_page.dart';
 import '../session/session_windows.dart';
 import '../settings/settings_page.dart';
@@ -64,6 +63,7 @@ class _MacShellState extends ConsumerState<MacShell>
   bool _unreachableShown = false;
   bool _checkingUpdate = false;
   bool _storageCaptchaOpen = false;
+  bool _savingClipboardFiles = false;
   late final _host = ref.read(appControllerProvider).host;
   late final _account = ref.read(accountServiceProvider);
 
@@ -496,7 +496,6 @@ class _MacShellState extends ConsumerState<MacShell>
           ),
           child: Column(
             children: [
-              _clipboardStatus(host),
               Expanded(
                 child: Platform.isLinux
                     ? Row(
@@ -567,6 +566,7 @@ class _MacShellState extends ConsumerState<MacShell>
                                 onPressed: host.sendClipboard,
                               ),
                             ),
+                          ?_hostFilePasteAction(host),
                           OsmiumButton(
                             controlSize: ControlSize.regular,
                             secondary: true,
@@ -594,49 +594,61 @@ class _MacShellState extends ConsumerState<MacShell>
   ) => MacosWindow(
     key: const ValueKey('host-window-locked'),
     disableWallpaperTinting: widget.disableWallpaperTinting,
-    child: Column(
-      children: [
-        _clipboardStatus(host),
-        Expanded(
-          child: Center(
-            child: OsmiumCard(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                spacing: 14,
-                children: [
-                  const MacosIcon(CupertinoIcons.desktopcomputer, size: 28),
-                  Text(
-                    '正在共享屏幕 · ${host.controllerName}',
-                    style: MacosTheme.of(context).typography.title2,
-                  ),
-                  OsmiumButton(
-                    onPressed: host.disconnect,
-                    child: const Text('断开连接'),
-                  ),
-                ],
-              ),
+    child: Center(
+      child: OsmiumCard(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            const MacosIcon(CupertinoIcons.desktopcomputer, size: 28),
+            Text(
+              '正在共享屏幕 · ${host.controllerName}',
+              style: MacosTheme.of(context).typography.title2,
             ),
-          ),
+            ?_hostFilePasteAction(host),
+            OsmiumButton(
+              onPressed: host.disconnect,
+              child: const Text('断开连接'),
+            ),
+          ],
         ),
-      ],
+      ),
     ),
   );
 
-  Widget _clipboardStatus(HostSessionController host) => ListenableBuilder(
-    listenable: host,
-    builder: (_, _) {
-      final clipboard = host.clipboard;
-      if (clipboard == null) return const SizedBox.shrink();
-      return ClipboardSessionStatus(
-        key: ObjectKey(clipboard),
-        clipboard: clipboard,
-        paused: host.clipboardSharingPaused,
-        isHost: true,
-        chooseFileDestination:
-            ref.read(platformBridgeProvider).chooseClipboardFileDestination,
-      );
-    },
-  );
+  Widget? _hostFilePasteAction(HostSessionController host) {
+    final clipboard = host.clipboard;
+    // Linux still needs an explicit destination for an incoming clipboard
+    // file. macOS publishes clipboard file offers to Finder.
+    final offer = clipboard?.pendingFileOfferToken;
+    if (clipboard == null || offer == null) return null;
+    return OsmiumButton(
+      secondary: true,
+      onPressed: _savingClipboardFiles
+          ? null
+          : () async {
+              setState(() => _savingClipboardFiles = true);
+              try {
+                final path = await ref.read(platformBridgeProvider)
+                    .chooseClipboardFileDestination();
+                if (!mounted || path == null ||
+                    !identical(host.clipboard, clipboard)) {
+                  return;
+                }
+                final saved = await clipboard.pasteFilesToDirectory(
+                  path,
+                  expectedOfferToken: offer,
+                );
+                if (!saved && mounted) {
+                  OsmiumToast.show(context, '无法保存剪贴板文件');
+                }
+              } finally {
+                if (mounted) setState(() => _savingClipboardFiles = false);
+              }
+            },
+      child: const Text('保存剪贴板文件'),
+    );
+  }
 
   Widget _buildPage() {
     return switch (_destination.section) {
