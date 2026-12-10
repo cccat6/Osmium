@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -419,8 +418,6 @@ class SessionClipboard {
         }
         if (attempts >= _maxAttempts) {
           _revision = revision;
-          developer.log('Clipboard sync stopped: could not read the selected format',
-              name: 'osmium.clipboard');
         }
         return;
       }

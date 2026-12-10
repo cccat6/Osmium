@@ -873,7 +873,6 @@ class HostSessionController extends ChangeNotifier {
         if (permission != 'ready') {
           if (!attempt.active) return;
           if (permission == null && _usesSystemSettings) {
-            debugPrint('macOS remote authorization unavailable for this connection');
             return _reject(request, 'REMOTE_DISABLED', 'Could not verify Mac host permissions');
           }
           if (_usesSystemSettings) {
@@ -1265,7 +1264,6 @@ class HostSessionController extends ChangeNotifier {
           fileAllowed: filesAllowed,
           roots: allowedRoots,
         );
-        workspace.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         tunnelReady = true;
         workspace.start();
         await workspace.ended;
@@ -1365,7 +1363,6 @@ class HostSessionController extends ChangeNotifier {
         }
         aux.sendFeatureConfig(
           sharedClipboard: settings.hostAllowClipboard,
-          fileTransfer: false,
           clipboardInlineLimitBytes: settings.clipboardInlineLimitBytes,
         );
         attempt.clipboard = SessionClipboard(
@@ -1373,9 +1370,11 @@ class HostSessionController extends ChangeNotifier {
           channel: aux,
           canShare: () => attempt.active && attempt.streaming,
           canWatch: () => shouldWatchClipboard?.call() ?? true,
-          onChanged: Platform.isLinux ? () {
-            if (attempt.active) _changed();
-          } : null,
+          onChanged: Platform.isLinux
+              ? () {
+                  if (attempt.active) _changed();
+                }
+              : null,
         );
         var drainingAux = false;
         void drainAux() {
@@ -1390,7 +1389,6 @@ class HostSessionController extends ChangeNotifier {
           final couldSendClipboard = aux.canSendClipboard;
           aux.sendFeatureConfig(
             sharedClipboard: current.hostAllowClipboard,
-            fileTransfer: false,
             clipboardInlineLimitBytes: current.clipboardInlineLimitBytes,
           );
           if (!drainingAux) drainAux();

@@ -624,23 +624,28 @@ class _MacShellState extends ConsumerState<MacShell>
     if (clipboard == null || offer == null) return null;
     return OsmiumButton(
       secondary: true,
-      onPressed: _savingClipboardFiles ? null : () async {
-        setState(() => _savingClipboardFiles = true);
-        try {
-          final path = await ref.read(platformBridgeProvider)
-              .chooseClipboardFileDestination();
-          if (!mounted || path == null || !identical(host.clipboard, clipboard)) {
-            return;
-          }
-          if (!await clipboard.pasteFilesToDirectory(
-            path, expectedOfferToken: offer,
-          ) && mounted) {
-            OsmiumToast.show(context, '无法保存剪贴板文件');
-          }
-        } finally {
-          if (mounted) setState(() => _savingClipboardFiles = false);
-        }
-      },
+      onPressed: _savingClipboardFiles
+          ? null
+          : () async {
+              setState(() => _savingClipboardFiles = true);
+              try {
+                final path = await ref.read(platformBridgeProvider)
+                    .chooseClipboardFileDestination();
+                if (!mounted || path == null ||
+                    !identical(host.clipboard, clipboard)) {
+                  return;
+                }
+                final saved = await clipboard.pasteFilesToDirectory(
+                  path,
+                  expectedOfferToken: offer,
+                );
+                if (!saved && mounted) {
+                  OsmiumToast.show(context, '无法保存剪贴板文件');
+                }
+              } finally {
+                if (mounted) setState(() => _savingClipboardFiles = false);
+              }
+            },
       child: const Text('保存剪贴板文件'),
     );
   }

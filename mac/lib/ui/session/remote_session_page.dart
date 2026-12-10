@@ -911,7 +911,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   Widget _hud() {
     final stats = _session.stats;
     final level = _session.settings.osdLevel;
-    final transfer = _session.lastTransferProgress;
     final showStats = _session.hasReceivedFirstFrame && level != OsdLevel.off;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -927,12 +926,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               if (level == OsdLevel.detailed)
                 '丢包 ${stats.packetLossPercent.toStringAsFixed(1)}%  ·  解码 ${stats.decodeTimeMs.toStringAsFixed(1)} ms',
             ].join('  ·  '),
-          ),
-        if (transfer != null && !transfer.completed && !transfer.failed)
-          Text(
-            '${transfer.summaryName}  ${(transfer.progress * 100).round()}%',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
       ],
     );

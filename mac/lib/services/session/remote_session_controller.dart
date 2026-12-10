@@ -397,9 +397,6 @@ class RemoteSessionController extends ChangeNotifier {
   bool get viewOnlyLocked =>
       _request?.viewOnly == true || !_hostStatus.inputAllowed;
 
-  AuxTransferProgressEvent? _lastTransferProgress;
-  AuxTransferProgressEvent? get lastTransferProgress => _lastTransferProgress;
-
   String? _toastMessage;
   String? get toastMessage => _toastMessage;
 
@@ -442,7 +439,12 @@ class RemoteSessionController extends ChangeNotifier {
   StreamSubscription<String>? _sessionEstablishedSub;
   SessionClipboard? _clipboard;
   SessionClipboard? get clipboard =>
-      _hasReceivedFirstFrame && !_viewOnly && !_cancelling ? _clipboard : null;
+      _hasReceivedFirstFrame &&
+          !_viewOnly &&
+          !_cancelling &&
+          _auxChannel?.clipboardPeerReady == true
+      ? _clipboard
+      : null;
   bool get clipboardSharingPaused => !_settings.sharedClipboardEnabled;
   bool get watchesLocalClipboard =>
       clipboard != null &&
@@ -453,7 +455,6 @@ class RemoteSessionController extends ChangeNotifier {
   AuxTransferChannel? get standaloneWorkspace => _standaloneFileChannel?.aux;
 
   StreamSubscription<Uint8List>? _auxWallpaperSub;
-  StreamSubscription<AuxTransferProgressEvent>? _auxProgressSub;
 
   bool _disposed = false;
   bool _cancelling = false;
@@ -1254,7 +1255,6 @@ class RemoteSessionController extends ChangeNotifier {
           allowed: () => !aborted(),
           onPeerReady: () => ready.complete(true),
         );
-        fileChannel.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         signaling.sendSessionConfirm(sessionId: sid);
         fileChannel.start();
         if (!await Future.any([ready.future, fileChannel.ended.then((_) => false)])) {
@@ -1639,7 +1639,6 @@ class RemoteSessionController extends ChangeNotifier {
   void _publishAuxSettings() {
     _auxChannel?.sendFeatureConfig(
       sharedClipboard: !_viewOnly && _settings.sharedClipboardEnabled,
-      fileTransfer: false,
       clipboardInlineLimitBytes: _settings.clipboardInlineLimitBytes,
     );
   }
@@ -1669,11 +1668,6 @@ class RemoteSessionController extends ChangeNotifier {
       if (targetId != null && targetId.isNotEmpty && bytes.isNotEmpty) {
         onDesktopWallpaperReceived?.call(targetId, bytes);
       }
-    });
-
-    _auxProgressSub = _auxChannel!.progressStream.listen((p) {
-      _lastTransferProgress = p;
-      notifyListeners();
     });
 
     _nativeInputSub?.cancel();
@@ -1790,7 +1784,10 @@ class RemoteSessionController extends ChangeNotifier {
             } catch (_) {}
             break;
           case 3: // AuxData
-            _auxChannel?.handleIncomingPacket(ev.payload);
+            final aux = _auxChannel;
+            final wasClipboardReady = aux?.clipboardPeerReady;
+            aux?.handleIncomingPacket(ev.payload);
+            if (wasClipboardReady != aux?.clipboardPeerReady) notifyListeners();
             break;
           case 6: // HostTextFocus
             final next = HostTextFocus.fromBytes(ev.payload);
@@ -2584,8 +2581,6 @@ class RemoteSessionController extends ChangeNotifier {
     _sessionEstablishedSub = null;
     await _auxWallpaperSub?.cancel();
     _auxWallpaperSub = null;
-    await _auxProgressSub?.cancel();
-    _auxProgressSub = null;
 
     _auxChannel?.dispose();
     _auxChannel = null;

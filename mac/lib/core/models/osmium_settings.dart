@@ -22,9 +22,6 @@ enum HostEncoderMode { auto, hardware, software }
 /// Windows `AccessCodeRefreshPolicy`; indices match the Windows values.
 enum AccessCodeRefreshPolicy { manualOnly, afterEachSession, onAppStartup }
 
-// The order is also used by the auxiliary transfer protocol.
-enum FileTransferDirection { bidirectional, controllerToHost, hostToController }
-
 class ConnectionHistoryEntry {
   const ConnectionHistoryEntry({
     required this.deviceId,
