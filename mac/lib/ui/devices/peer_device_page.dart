@@ -275,49 +275,17 @@ class _PeerDevicePageState extends ConsumerState<PeerDevicePage> {
           ],
         ),
         if (title != null)
-          OsmiumCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              spacing: 8,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: 2,
-                    children: [
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      if (d.controllerDeviceId?.isNotEmpty == true)
-                        Text(
-                          DeviceIdentity.formatDeviceId(d.controllerDeviceId!),
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: OsmiumMacTheme.secondaryText(context),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                OsmiumButton(
-                  secondary: true,
-                  onPressed: disconnect,
-                  child: const Text('立即断开'),
-                ),
-                if (!selfController)
-                  OsmiumButton(
-                    secondary: true,
-                    onPressed: blacklist,
-                    child: const Text('拉黑控制方'),
-                  ),
-              ],
-            ),
+          DeviceSessionBanner(
+            title: title,
+            subtitle: d.controllerDeviceId?.isNotEmpty == true
+                ? DeviceIdentity.formatDeviceId(d.controllerDeviceId!)
+                : null,
+            onDisconnect: disconnect,
+            onBlock: selfController ? null : blacklist,
           ),
         DeviceHero(
           wallpaper: app.wallpaperPathFor(deviceId),
+          wallpaperPlaceholder: '成功连接后显示桌面壁纸',
           wallpaperAction: DockAction(
             remoteControl.icon,
             '开始远控',

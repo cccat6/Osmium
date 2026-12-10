@@ -68,6 +68,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   bool _closing = false;
   bool _confirmingWindowClose = false;
   bool _starting = false;
+  bool _hasStreamed = false;
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
   String? _shownToast;
@@ -173,7 +174,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
 
   void _onSessionChanged() {
     _publishWindowClipboardWatch();
-    if (_session.phase == SessionPhase.ended && !_closing) {
+    _hasStreamed |= _session.hasReceivedFirstFrame;
+    if (_session.phase == SessionPhase.ended &&
+        !_closing &&
+        (widget.window == null || _hasStreamed)) {
       scheduleMicrotask(() {
         if (mounted) unawaited(_close());
       });
@@ -873,26 +877,11 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (!failed && _session.hasReceivedFirstFrame) {
       return const SizedBox.shrink();
     }
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (!failed) const ProgressCircle(),
-          const SizedBox(height: 16),
-          Text(
-            _session.statusText.isEmpty ? '正在连接…' : _session.statusText,
-            style: const TextStyle(color: Color(0xFFFFFFFF)),
-          ),
-          if (failed) ...[
-            const SizedBox(height: 16),
-            OsmiumButton(
-              controlSize: ControlSize.large,
-              onPressed: _connect,
-              child: const Text('重试'),
-            ),
-          ],
-        ],
-      ),
+    return SessionConnectionPanel(
+      message: _session.statusText.isEmpty ? '正在连接…' : _session.statusText,
+      failed: failed,
+      onRetry: _connect,
+      onClose: _close,
     );
   }
 
@@ -1130,4 +1119,71 @@ class _DisplayTabState extends State<_DisplayTab> {
       ),
     );
   }
+}
+
+/// The connection and its startup use the same view in the remote window.
+class SessionConnectionPanel extends StatelessWidget {
+  const SessionConnectionPanel({
+    super.key,
+    required this.message,
+    required this.failed,
+    this.onRetry,
+    required this.onClose,
+  });
+
+  final String message;
+  final bool failed;
+  final VoidCallback? onRetry;
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 14,
+          children: [
+            if (failed)
+              const Icon(
+                CupertinoIcons.exclamationmark_circle,
+                size: 28,
+                color: Color(0xFFFFAD80),
+              )
+            else
+              const ProgressCircle(),
+            if (failed)
+              const Text(
+                '连接失败',
+                style: TextStyle(
+                  color: Color(0xFFFFFFFF),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFD4D8DE)),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              spacing: 8,
+              children: [
+                if (failed && onRetry != null)
+                  OsmiumButton(onPressed: onRetry, child: const Text('重试')),
+                OsmiumButton(
+                  secondary: true,
+                  onPressed: onClose,
+                  child: Text(failed ? '关闭' : '取消'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
