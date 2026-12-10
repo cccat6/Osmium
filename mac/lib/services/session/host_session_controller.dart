@@ -280,7 +280,6 @@ class HostSessionController extends ChangeNotifier {
   SessionClipboard? get clipboard => streaming ? _attempt?.clipboard : null;
   bool Function()? shouldWatchClipboard;
 
-  bool get clipboardSharingPaused => !_settings().hostAllowClipboard;
 
   bool get isVirtualDisplaySupported => _engine.isVirtualDisplaySupported;
 
@@ -1374,9 +1373,9 @@ class HostSessionController extends ChangeNotifier {
           channel: aux,
           canShare: () => attempt.active && attempt.streaming,
           canWatch: () => shouldWatchClipboard?.call() ?? true,
-          onChanged: () {
+          onChanged: Platform.isLinux ? () {
             if (attempt.active) _changed();
-          },
+          } : null,
         );
         var drainingAux = false;
         void drainAux() {

@@ -44,18 +44,15 @@ class OsmiumToolbarButton extends StatelessWidget {
     required this.leading,
     required this.label,
     required this.onPressed,
-    this.compact = false,
   });
 
   final Widget leading;
   final String label;
   final VoidCallback onPressed;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) => OsmiumButton(
     secondary: true,
-    controlSize: compact ? ControlSize.small : ControlSize.regular,
     onPressed: onPressed,
     child: Row(
       mainAxisSize: MainAxisSize.min,

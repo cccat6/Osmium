@@ -868,7 +868,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               key: ObjectKey(clipboard),
               clipboard: clipboard,
               paused: _session.clipboardSharingPaused,
-              isHost: false,
               chooseFileDestination: _session.platformBridge.chooseClipboardFileDestination,
             ),
             const SizedBox(width: 6),
