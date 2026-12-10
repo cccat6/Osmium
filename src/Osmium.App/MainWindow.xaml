@@ -89,10 +89,7 @@
                         </FontIcon>
                     </NavigationViewItem.Icon>
                     <NavigationViewItem.Content>
-                        <TextBlock x:Name="NavOverviewText"
-                                   FontFamily="{StaticResource AppGlobalFont}"
-                                   TextTrimming="CharacterEllipsis"
-                                   TextWrapping="NoWrap" />
+                        <controls:DevicePresenceLabel x:Name="NavOverviewLabel" />
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
 

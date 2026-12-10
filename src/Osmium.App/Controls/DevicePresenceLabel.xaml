@@ -1,0 +1,19 @@
+<UserControl
+    x:Class="Osmium.App.Controls.DevicePresenceLabel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnSpacing="6" VerticalAlignment="Center">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Ellipse x:Name="Dot" Width="7" Height="7" VerticalAlignment="Center" />
+        <TextBlock x:Name="DeviceName" Grid.Column="1" FontFamily="{StaticResource AppGlobalFont}"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+        <Border x:Name="LocalBadge" Grid.Column="2" Visibility="Collapsed" CornerRadius="4" Padding="4,1"
+                Background="{ThemeResource ControlFillColorSecondaryBrush}">
+            <TextBlock x:Name="LocalLabel" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Border>
+    </Grid>
+</UserControl>
