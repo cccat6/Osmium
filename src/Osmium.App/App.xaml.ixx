@@ -357,9 +357,7 @@ export namespace winrt::Osmium::implementation
         std::jthread m_qrWorker;
         ::Osmium::Core::OsmiumSettings m_settingsModel;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_clipboardSyncTimer{ nullptr };
-        std::wstring m_activeClipboardSessionId, m_clipboardSyncSessionId;
-        std::uint32_t m_lastClipboardSequence{};
-        std::uint32_t m_lastClipboardConfigSequence{};
+        std::wstring m_activeClipboardSessionId;
         winrt::hstring m_deviceId;
         std::unordered_map<std::wstring, std::pair<bool, std::int64_t>> m_workspaceEntryTypes;
         std::wstring m_workspaceTargetDeviceId;

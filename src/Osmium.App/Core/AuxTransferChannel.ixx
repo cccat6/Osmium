@@ -13,6 +13,7 @@ export namespace Osmium::Core
         using Received = std::function<bool(AuxTransferType, std::filesystem::path const&,
                                             std::wstring_view, std::int32_t, std::uint32_t, std::uint32_t, bool, std::optional<std::uint32_t>)>;
         using SmallPacketReceived = std::function<bool(AuxTransferType, std::vector<std::byte>, std::optional<std::uint32_t>)>;
+        using RawClipboardReceived = std::function<AuxTransferState(std::span<std::byte const>, std::uint32_t)>;
         using IncomingFileStarted = std::function<bool(std::uint32_t, std::int64_t)>;
         using IncomingClipboardSequence = std::function<std::optional<std::uint32_t>()>;
         using ClipboardRequestValidator = std::function<bool(std::uint32_t)>;
@@ -25,6 +26,9 @@ export namespace Osmium::Core
 
         void SetReceivedHandler(Received handler);
         void SetSmallPacketReceivedHandler(SmallPacketReceived handler);
+        void SetRawClipboardReceivedHandler(RawClipboardReceived handler);
+        void EnableVirtualClipboardFiles();
+        void ReportClipboardProgress(AuxTransferProgress progress);
         void SetIncomingFileStartedHandler(IncomingFileStarted handler);
         void SetIncomingClipboardSequenceHandler(IncomingClipboardSequence handler);
         void SetClipboardRequestValidator(ClipboardRequestValidator validator);
@@ -57,9 +61,18 @@ export namespace Osmium::Core
     private:
         struct OutgoingTransfer;
         struct IncomingTransfer;
+        struct IncomingReceipt
+        {
+            std::uint64_t Chunks{};
+            std::chrono::steady_clock::time_point Time;
+            bool Superseded{};
+            bool Failed{};
+        };
         void Pump(std::stop_token stopToken);
         AuxFeatureState ReadFeaturesLocked() const;
         bool CanSendPayloadLocked(AuxTransferType type) const;
+        std::optional<AuxClipboardPeer> LocalClipboardLocked() const;
+        void ApplyClipboardPeerLocked(std::optional<AuxClipboardPeer> const& peer);
         void Receive(AuxTransferMessage const& message);
         void ReceiveStart(AuxTransferStartPacket const& packet);
         void ReceiveChunk(AuxTransferChunkPacket const& packet);
@@ -74,7 +87,7 @@ export namespace Osmium::Core
         std::unordered_map<std::uint32_t, std::unique_ptr<OutgoingTransfer>> outgoing_;
         std::unordered_map<std::uint32_t, std::pair<bool, std::chrono::steady_clock::time_point>> completedOutgoing_;
         std::unordered_map<std::uint32_t, std::unique_ptr<IncomingTransfer>> incoming_;
-        std::unordered_map<std::uint32_t, std::pair<std::uint64_t, std::chrono::steady_clock::time_point>> completedIncoming_;
+        std::unordered_map<std::uint32_t, IncomingReceipt> completedIncoming_;
         AuxFeatureConfig localConfig_;
         bool hostAllowsFileTransfer_{ true };
         std::optional<AuxFeatureConfig> remoteConfig_;
@@ -85,6 +98,10 @@ export namespace Osmium::Core
         std::uint32_t lastRemoteConfigSequence_{};
         std::chrono::steady_clock::time_point configLastSent_{};
         bool remoteHostFileTransferAllowed_{ true };
+        std::optional<AuxClipboardPeer> clipboardPeer_;
+        std::uint32_t latestIncomingClipboard_{};
+        bool nativeClipboardFiles_{};
+        RawClipboardReceived rawClipboardReceived_;
         Received received_;
         SmallPacketReceived smallPacketReceived_;
         IncomingFileStarted incomingFileStarted_;
