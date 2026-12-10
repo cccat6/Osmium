@@ -4,7 +4,6 @@ using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Animation;
 using Osmium.App.Controls;
 using Osmium.App.Helpers;
 using Osmium.App.Services;
@@ -19,8 +18,6 @@ public sealed partial class MainWindow : Window
 {
     private string? _pendingSettingsTab;
     private string? _pendingAccountTab;
-    private int _currentNavIndex = -1;
-    private Storyboard? _navTransitionStoryboard;
     private IntPtr _hwnd;
     private AppWindow? _appWindow;
     private TrayIconHelper? _trayIcon;

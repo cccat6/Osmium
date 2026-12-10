@@ -216,9 +216,6 @@
                     <Frame.ContentTransitions>
                         <TransitionCollection />
                     </Frame.ContentTransitions>
-                    <Frame.RenderTransform>
-                        <TranslateTransform x:Name="ContentFrameTranslate" Y="0" />
-                    </Frame.RenderTransform>
                 </Frame>
             </Grid>
         </NavigationView>
