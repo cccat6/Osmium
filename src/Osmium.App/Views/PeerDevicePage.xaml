@@ -213,9 +213,9 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition x:Name="ColDockShutdown" Width="0" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition x:Name="ColDockDisconnect" Width="0" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition x:Name="ColDockBlacklist" Width="*" />
+                                <ColumnDefinition x:Name="ColDockBlacklist" Width="0" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="52" />
                             </Grid.ColumnDefinitions>
@@ -307,10 +307,12 @@
                                 </StackPanel>
                             </Button>
 
-                            <Border Grid.Column="11" Style="{StaticResource OsmiumVerticalDividerStyle}" />
+                            <Border x:Name="DockDisconnectDivider" Grid.Column="11" Visibility="Collapsed"
+                                    Style="{StaticResource OsmiumVerticalDividerStyle}" />
 
                             <Button x:Name="DockDisconnectBtn"
                                     Grid.Column="12"
+                                    Visibility="Collapsed"
                                     Style="{StaticResource OsmiumHeroDockButtonStyle}"
                                     Click="DisconnectPeerSession_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
@@ -320,10 +322,12 @@
                             </Button>
 
                             <Border x:Name="DockBlacklistDivider" Grid.Column="13"
+                                    Visibility="Collapsed"
                                     Style="{StaticResource OsmiumVerticalDividerStyle}" />
 
                             <Button x:Name="DockBlacklistBtn"
                                     Grid.Column="14"
+                                    Visibility="Collapsed"
                                     Style="{StaticResource OsmiumHeroDockButtonStyle}"
                                     Click="BlacklistController_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">

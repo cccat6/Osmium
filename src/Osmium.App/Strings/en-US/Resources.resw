@@ -1333,6 +1333,7 @@
   <data name="FileTransfer_ClearFinished" xml:space="preserve"><value>Clear finished transfers</value></data>
   <data name="FileTransfer_EmptyQueue" xml:space="preserve"><value>No transfers</value></data>
   <data name="FileTransfer_BackToDevice" xml:space="preserve"><value>Back to device</value></data>
+  <data name="FileTransfer_EditPath" xml:space="preserve"><value>Enter a path and press Enter</value></data>
   <data name="FileTransfer_LocalParent" xml:space="preserve"><value>Local parent folder</value></data>
   <data name="FileTransfer_ChooseLocalFolder" xml:space="preserve"><value>Choose local folder</value></data>
   <data name="FileTransfer_RemoteParent" xml:space="preserve"><value>Remote parent folder</value></data>

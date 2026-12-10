@@ -272,12 +272,7 @@ public sealed partial class PeerDevicePage : Page
             SetPillState(online: false, streaming: false);
             ActivePeerBanner.Visibility = Visibility.Collapsed;
             ActivePeerBanner.IsExpanded = false;
-            BannerBlacklistBtn.Visibility = Visibility.Collapsed;
-            DockBlacklistBtn.Visibility = Visibility.Visible;
-            DockBlacklistDivider.Visibility = Visibility.Visible;
-            ColDockBlacklist.Width = new GridLength(1, GridUnitType.Star);
-            DockDisconnectBtn.IsEnabled = false;
-            DockBlacklistBtn.IsEnabled = false;
+            UpdateDockSessionActions(canDisconnect: false, canBlacklist: false);
             UpdateDockPowerState(null);
             MenuRenameItem.IsEnabled = false;
             FlyoutRenameDevice.IsEnabled = false;
@@ -391,19 +386,22 @@ public sealed partial class PeerDevicePage : Page
             ActivePeerBanner.IsExpanded = false;
         }
 
-        bool hideBlacklist = isMobilePeer || (dev.IsBeingControlled && isSelfAccount);
-        BannerBlacklistBtn.Visibility =
-            (!isMobilePeer && dev.IsBeingControlled && !isSelfAccount) ? Visibility.Visible : Visibility.Collapsed;
-        DockBlacklistBtn.Visibility = hideBlacklist ? Visibility.Collapsed : Visibility.Visible;
-        DockBlacklistDivider.Visibility = hideBlacklist ? Visibility.Collapsed : Visibility.Visible;
-        ColDockBlacklist.Width = hideBlacklist ? new GridLength(0) : new GridLength(1, GridUnitType.Star);
-
-        DockDisconnectBtn.IsEnabled = dev.IsBeingControlled || activeExt != null;
-        DockBlacklistBtn.IsEnabled = !isMobilePeer && dev.IsBeingControlled && !isSelfAccount;
+        bool hasController = dev.IsOnline && dev.IsBeingControlled;
+        UpdateDockSessionActions(hasController || activeExt != null, hasController && !isMobilePeer && !isSelfAccount);
         UpdateDockPowerState(dev);
         UpdatePeerControllingOverlay(dev.IsBeingControlled);
         UpdateDockCooldownState();
         _ = UpdateWallpaperAsync();
+    }
+
+    private void UpdateDockSessionActions(bool canDisconnect, bool canBlacklist)
+    {
+        DockDisconnectBtn.Visibility = DockDisconnectDivider.Visibility =
+            canDisconnect ? Visibility.Visible : Visibility.Collapsed;
+        ColDockDisconnect.Width = canDisconnect ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        DockBlacklistBtn.Visibility = DockBlacklistDivider.Visibility = BannerBlacklistBtn.Visibility =
+            canBlacklist ? Visibility.Visible : Visibility.Collapsed;
+        ColDockBlacklist.Width = canBlacklist ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
 
     private void FileTransfer_Click(object sender, RoutedEventArgs e) =>
