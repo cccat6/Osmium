@@ -5,7 +5,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../core/models/account_models.dart';
 
 class SecureStorageService {
-  static const _kAccountSessionKey = 'osmium_account_session_v1';
+  static const _kAccountSessionKey =
+      bool.fromEnvironment('OSMIUM_HOU_FLEET_PREVIEW')
+      ? 'osmium_account_session_v1_hou_fleet'
+      : 'osmium_account_session_v1';
   static const _kFixedAccessCodeKey = 'osmium_fixed_access_code_v1';
   static const _kTemporaryCodeKey = 'osmium_temporary_code_v1';
 
