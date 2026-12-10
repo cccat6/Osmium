@@ -273,6 +273,7 @@ class AppController extends ChangeNotifier {
     _history = await settingsRepo.loadHistory();
     _sessionProfiles = await settingsRepo.loadSessionProfiles();
     _deviceWallpapers = Map.unmodifiable(await wallpaperStore.loadAll());
+    await secureStorage.importHouPreviewSession(_settings.signalingServerUrl);
     _account = await accountService.initialize();
 
     _sigStateSub = signaling.stateStream.listen((state) {
