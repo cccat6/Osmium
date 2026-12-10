@@ -426,7 +426,7 @@ public sealed partial class P2PCoordinator : IDisposable
                         await CompleteTransportProbeAsync(videoProbe, relayOnly, probeTimeout.Token);
                     var audioProbe = preAudioTransportTask;
                     preAudioTransportTask = null;
-                    if (!args.FileTransferOnly)
+                    if (audioProbe != null)
                         (audioTransport, localAudioCandidatesJson) =
                             await CompleteTransportProbeAsync(audioProbe, relayOnly, probeTimeout.Token);
                 }
