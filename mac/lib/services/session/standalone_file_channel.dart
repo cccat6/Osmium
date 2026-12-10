@@ -22,9 +22,9 @@ class StandaloneFileChannel {
     aux = AuxTransferChannel(
       isHost: isHost,
       reliableUnderlyingTransport: reliable,
-      standaloneFiles: true,
       sendRaw: (bytes) => !_ended.isCompleted && _allowed() && _send(auxData, bytes),
     );
+    aux.enableStandaloneWorkspace();
   }
 
   static const auxData = 0x40;
@@ -67,7 +67,7 @@ class StandaloneFileChannel {
         _onPeerReady();
       }
       if (_ended.isCompleted) return;
-      if (packet.payload.isNotEmpty) aux.handleIncomingPacket(packet.payload);
+      if (packet.payload.isNotEmpty) aux.handleStandaloneWorkspacePacket(packet.payload);
     }
     if (now - _lastReceived >= _idleMs) return close();
     if (now - _lastSent >= _keepaliveMs) {

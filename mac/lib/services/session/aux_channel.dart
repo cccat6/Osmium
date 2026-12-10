@@ -139,9 +139,7 @@ class AuxTransferChannel {
     required bool Function(Uint8List data) sendRaw,
     bool reliableUnderlyingTransport = false,
     bool isHost = false,
-    bool standaloneFiles = false,
   }) : _isHost = isHost,
-       _standaloneFiles = standaloneFiles,
        _nextId = isHost ? 2 : 1,
        _startRetransmitMs = reliableUnderlyingTransport ? 600 : 200,
        _chunkRetransmitMs = reliableUnderlyingTransport ? 600 : 140,
@@ -174,7 +172,6 @@ class AuxTransferChannel {
   final int _maxBurst;
   Timer? _pumpTimer;
   final bool _isHost;
-  final bool _standaloneFiles;
   int _nextId;
   int _configSeq = 0;
   int _lastPeerConfigSeq = -1;
@@ -192,19 +189,19 @@ class AuxTransferChannel {
   bool get canSendFile =>
       !_disposed &&
       _fileEnabled &&
-      (_standaloneFiles || (_isHost
+      (_isHost
           ? _peerFiles &&
                 _fileDirection != FileTransferDirection.controllerToHost
           : _hostAllowsFiles != false &&
-                _fileDirection != FileTransferDirection.hostToController));
+                _fileDirection != FileTransferDirection.hostToController);
   bool get canAutomaticallySendFile =>
       canSendFile && (_isHost || _hostAllowsFiles == true);
   bool get _canReceiveFile =>
       _fileEnabled &&
-      (_standaloneFiles || (_isHost
+      (_isHost
           ? _peerFiles &&
                 _fileDirection != FileTransferDirection.hostToController
-          : _fileDirection != FileTransferDirection.controllerToHost));
+          : _fileDirection != FileTransferDirection.controllerToHost);
   bool _clipboardEnabled = false;
   bool _fileEnabled = false;
   int _maxFileBytes = 512 * 1024 * 1024;
@@ -240,13 +237,13 @@ class AuxTransferChannel {
     int maxClipMb = 16,
   }) {
     if (_disposed) return;
-    _clipboardEnabled = !_standaloneFiles && sharedClipboard;
+    _clipboardEnabled = sharedClipboard;
     _fileEnabled = fileTransfer;
     if (!_isHost) _fileDirection = direction;
     _maxFileBytes = maxFileMb.clamp(1, 8192) * 1024 * 1024;
     _maxClipBytes = maxClipMb.clamp(1, 64) * 1024 * 1024;
     _pruneTransfers();
-    if (_standaloneFiles || _isHost) return;
+    if (_isHost) return;
     _configSeq++;
     final bd = ByteData(12);
     bd.setUint8(0, _kindFeatureConfig);
@@ -309,7 +306,7 @@ class AuxTransferChannel {
   Future<void> sendFile(File file) => sendFiles([file.path]);
 
   Future<void> sendFiles(List<String> paths) async {
-    if (_disposed || _standaloneFiles || !canSendFile || paths.isEmpty) return;
+    if (_disposed || !canSendFile || paths.isEmpty) return;
     int limit() => _isHost && _peerMaxFileBytes < _maxFileBytes
         ? _peerMaxFileBytes
         : _maxFileBytes;
@@ -596,9 +593,7 @@ class AuxTransferChannel {
     final wireChunkCount = bd.getUint32(14, Endian.little);
     final itemCount = bd.getInt32(18, Endian.little);
     final summaryLen = bd.getUint16(22, Endian.little);
-    if (type == null || 24 + summaryLen > data.length ||
-        (_standaloneFiles && type != AuxTransferType.workspaceControl &&
-            type != AuxTransferType.workspaceData)) {
+    if (type == null || 24 + summaryLen > data.length) {
       _sendStartAck(id, false, 4);
       return;
     }
@@ -1271,6 +1266,36 @@ class AuxTransferChannel {
     bd.setUint32(9, crc, Endian.little);
     buf.setAll(13, slice);
     return _sendRaw(buf);
+  }
+
+  /// Standalone sessions already negotiated their authorization in signaling.
+  void enableStandaloneWorkspace() {
+    _fileEnabled = true;
+    _peerFiles = true;
+    _hostAllowsFiles = true;
+    _fileDirection = FileTransferDirection.bidirectional;
+  }
+
+  void handleStandaloneWorkspacePacket(Uint8List packet) {
+    if (packet.isEmpty) return;
+    switch (packet[0]) {
+      case _kindTransferStart:
+        if (packet.length < 6) return;
+        final type = AuxTransferType.fromWire(packet[5]);
+        if (type != AuxTransferType.workspaceControl &&
+            type != AuxTransferType.workspaceData) {
+          _sendStartAck(ByteData.sublistView(packet).getUint32(1, Endian.little), false, 4);
+          return;
+        }
+      case _kindTransferStartAck:
+      case _kindTransferChunk:
+      case _kindTransferAck:
+      case _kindTransferCancel:
+        break;
+      default:
+        return;
+    }
+    handleIncomingPacket(packet);
   }
 
   int _buildSackMask(_IncomingTransfer inc) {

@@ -1239,7 +1239,6 @@ class RemoteSessionController extends ChangeNotifier {
           allowed: () => !aborted(),
           onPeerReady: () => ready.complete(true),
         );
-        fileChannel.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         signaling.sendSessionConfirm(sessionId: sid);
         fileChannel.start();
         if (!await Future.any([ready.future, fileChannel.ended.then((_) => false)])) {

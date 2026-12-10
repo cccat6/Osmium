@@ -1264,7 +1264,6 @@ class HostSessionController extends ChangeNotifier {
           receiveDirectory: () async => folder,
           createRoot: false,
         );
-        workspace.aux.sendFeatureConfig(sharedClipboard: false, fileTransfer: true);
         tunnelReady = true;
         workspace.start();
         await workspace.ended;
