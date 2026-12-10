@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 
 import '../core/constants/osmium_constants.dart';
 import '../core/models/account_models.dart';
@@ -314,32 +313,24 @@ class AppController extends ChangeNotifier {
       return;
     }
     final home = Platform.environment['HOME'];
-    if (home == null || home == '/' || home == '/root') return;
+    if (home == null || !home.startsWith('/')) return;
     try {
-      final homePath = await Directory(home).resolveSymbolicLinks();
-      String? path;
-      try {
-        final documents = await getApplicationDocumentsDirectory();
-        if (await documents.exists()) {
-          final resolved = await documents.resolveSymbolicLinks();
-          if (resolved.startsWith('$homePath/')) path = resolved;
-        }
-      } on MissingPlatformDirectoryException {
-        // Some desktop environments do not define a Documents directory.
+      final uid = await Process.run('id', ['-u']);
+      if (uid.exitCode != 0 || (int.tryParse('${uid.stdout}'.trim()) ?? 0) <= 0) {
+        return;
       }
-      if (path == null) {
-        final workspace = Directory('$homePath/Osmium Files');
-        if (await FileSystemEntity.type(workspace.path, followLinks: false) ==
-            FileSystemEntityType.notFound) {
-          await workspace.create();
-        }
-        path = workspace.path;
+      final path = await Directory(home).resolveSymbolicLinks();
+      if (path == '/' ||
+          path == '/root' ||
+          !await canAccessStandaloneFileDirectory(path)) {
+        return;
       }
-      if (!await canAccessStandaloneFileDirectory(path)) return;
       _settings = _settings.copyWith(standaloneFileTransferRoot: path);
       await settingsRepo.saveSettings(_settings);
     } on FileSystemException {
       // Keep the directory picker available if the default is inaccessible.
+    } on ProcessException {
+      // A missing user ID check cannot authorize a default directory.
     }
   }
 
