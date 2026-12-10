@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
@@ -60,6 +61,64 @@ class DeviceHeader extends StatelessWidget {
   }
 }
 
+class DeviceSessionBanner extends StatelessWidget {
+  const DeviceSessionBanner({
+    super.key,
+    required this.title,
+    this.subtitle,
+    required this.onDisconnect,
+    this.onBlock,
+  });
+
+  final String title;
+  final String? subtitle;
+  final VoidCallback onDisconnect;
+  final VoidCallback? onBlock;
+
+  @override
+  Widget build(BuildContext context) => OsmiumCard(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Row(
+      spacing: 8,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 2,
+            children: [
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: OsmiumMacTheme.secondaryText(context),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        OsmiumButton(
+          secondary: true,
+          onPressed: onDisconnect,
+          child: const Text('立即断开'),
+        ),
+        if (onBlock != null)
+          OsmiumButton(
+            secondary: true,
+            onPressed: onBlock,
+            child: const Text('拉黑控制方'),
+          ),
+      ],
+    ),
+  );
+}
+
 class DockAction {
   const DockAction(
     this.icon,
@@ -82,12 +141,16 @@ class DeviceHero extends StatefulWidget {
     required this.wallpaper,
     required this.actions,
     required this.more,
+    this.wallpaperBytes,
+    this.wallpaperPlaceholder,
     this.wallpaperAction,
     this.overlayTitle,
     this.overlaySince,
   });
 
   final String? wallpaper;
+  final Uint8List? wallpaperBytes;
+  final String? wallpaperPlaceholder;
   final DockAction? wallpaperAction;
   final String? overlayTitle;
   final DateTime? overlaySince;
@@ -113,12 +176,30 @@ class _DeviceHeroState extends State<DeviceHero> {
     final divider = OsmiumMacTheme.divider(context);
     final action = widget.wallpaperAction;
     final wallpaper = widget.wallpaper;
-    final wallpaperImage = wallpaper == null
+    final bytes = widget.wallpaperBytes;
+    Widget fallback(BuildContext context) =>
+        widget.wallpaperPlaceholder == null ||
+            widget.overlayTitle != null ||
+            _wallpaperHovered
+        ? const SizedBox.shrink()
+        : Center(
+            child: Text(
+              widget.wallpaperPlaceholder!,
+              style: TextStyle(color: OsmiumMacTheme.secondaryText(context)),
+            ),
+          );
+    final wallpaperImage = bytes != null
+        ? Image.memory(
+            bytes,
+            fit: BoxFit.cover,
+            errorBuilder: (c, _, _) => fallback(c),
+          )
+        : wallpaper == null
         ? null
         : Image.file(
             File(wallpaper),
             fit: BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+            errorBuilder: (c, _, _) => fallback(c),
           );
     Widget vline() => Container(
       width: 1,
@@ -152,7 +233,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                     ),
                   ),
                 ),
-                ?wallpaperImage,
+                wallpaperImage ?? fallback(context),
                 if (widget.overlayTitle != null && !_wallpaperHovered)
                   ColoredBox(
                     color: const Color(0x59000000),
@@ -244,28 +325,49 @@ class _DeviceHeroState extends State<DeviceHero> {
               ],
             ),
           ),
-          Container(
-            height: 50,
-            decoration: BoxDecoration(
-              border: Border(top: BorderSide(color: divider)),
-            ),
-            child: Row(
-              children: [
-                for (final a in widget.actions) ...[
-                  Expanded(child: _DockButton(action: a)),
-                  vline(),
-                ],
-                SizedBox(
-                  width: 52,
-                  child: Center(
-                    child: MacosPulldownButton(
-                      icon: CupertinoIcons.ellipsis,
-                      items: widget.more,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final perRow = ((constraints.maxWidth - 52) / 94).floor().clamp(
+                1,
+                widget.actions.length + 1,
+              );
+              final rows = (widget.actions.length / perRow).ceil().clamp(
+                1,
+                widget.actions.length + 1,
+              );
+              return Column(
+                children: [
+                  for (var row = 0; row < rows; row++)
+                    Container(
+                      height: 50,
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: divider)),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final action
+                              in widget.actions
+                                  .skip(row * perRow)
+                                  .take(perRow)) ...[
+                            Expanded(child: _DockButton(action: action)),
+                            vline(),
+                          ],
+                          if (row + 1 == rows)
+                            SizedBox(
+                              width: 52,
+                              child: Center(
+                                child: MacosPulldownButton(
+                                  icon: CupertinoIcons.ellipsis,
+                                  items: widget.more,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ),
-              ],
-            ),
+                ],
+              );
+            },
           ),
         ],
       ),

@@ -79,7 +79,8 @@ class SessionWindows {
   };
 
   void _publishState() {
-    final data = _sharedState();
+    if (_windows.isEmpty) return;
+    final data = jsonEncode(_sharedState());
     for (final window in _windows.values) {
       window.client?.send(['state', data]);
     }
@@ -104,7 +105,7 @@ class SessionWindows {
       final peer = _app.findAccountDevice(window.target);
       port.send([
         'ready',
-        <String, Object?>{
+        jsonEncode(<String, Object?>{
           ..._sharedState(),
           'target': window.target,
           'name': req.targetDeviceName,
@@ -115,12 +116,12 @@ class SessionWindows {
           'profile': _app.sessionProfileFor(window.target).toJson(),
           'osVersion': peer?.osVersion,
           'allowRemotePower': peer?.allowRemotePower ?? false,
-        },
+        }),
       ]);
     } else if (message case ['clipboardWatch', final bool selected]) {
       window.watchesClipboard = selected;
-    } else if (message case ['send', final Map<String, dynamic> payload]) {
-      _send(window, payload);
+    } else if (message case ['send', final String payload]) {
+      _send(window, jsonDecode(payload) as Map<String, dynamic>);
     } else if (message case [
       'call',
       final String action,
@@ -269,7 +270,7 @@ class SessionWindowClient extends ChangeNotifier {
   SessionWindowClient(this._main) {
     signaling = SignalingClient.sessionWindow(
       send: (message) {
-        _main.send(['send', message]);
+        _main.send(['send', jsonEncode(message)]);
         return signaling.state == SignalingConnectionState.connected;
       },
       ensureConnected: (timeout) async =>
@@ -288,13 +289,15 @@ class SessionWindowClient extends ChangeNotifier {
   bool _watchingClipboard = false;
 
   void accept(Object? message) {
-    if (message case ['state', final Map<String, Object?> state]) {
+    if (message case ['state' || 'ready', final String payload]) {
+      if (message case ['ready', _] when boot.isCompleted) return;
+      final state = jsonDecode(payload) as Map<String, Object?>;
       _applyState(state);
-      notifyListeners();
-    } else if (message case ['ready', final Map<String, Object?> state]) {
-      if (boot.isCompleted) return;
-      _applyState(state);
-      boot.complete(state);
+      if (message case ['ready', _] when !boot.isCompleted) {
+        boot.complete(state);
+      } else {
+        notifyListeners();
+      }
     } else if (message case ['signal', final String raw]) {
       signaling.receiveSessionWindowMessage(raw);
     }
@@ -316,7 +319,12 @@ class SessionWindowClient extends ChangeNotifier {
   Future<T?> call<T>(String action, [Object? value]) async {
     final reply = ReceivePort();
     try {
-      _main.send(['call', action, value, reply.sendPort]);
+      _main.send([
+        'call',
+        action,
+        value is Map ? jsonDecode(jsonEncode(value)) : value,
+        reply.sendPort,
+      ]);
       return switch (await reply.first.timeout(const Duration(seconds: 20))) {
         [true, final T response] => response,
         _ => null,
@@ -353,12 +361,10 @@ class SessionWindowClient extends ChangeNotifier {
 }
 
 /// Called by an independent native engine; no host or account registration.
-Future<(Widget, ThemePreference)?> startSessionWindow(String portName) async {
-  final main = IsolateNameServer.lookupPortByName(portName);
-  if (main == null) {
-    await _windowChannel.invokeMethod<void>('close');
-    return null;
-  }
+Future<(Widget, ThemePreference)?> startSessionWindow(List<String> args) async {
+  if (args.length != 1) return null;
+  final main = IsolateNameServer.lookupPortByName(args.single);
+  if (main == null) return null;
   final client = SessionWindowClient(main);
   final receive = ReceivePort();
   receive.listen(client.accept);
@@ -373,7 +379,8 @@ Future<(Widget, ThemePreference)?> startSessionWindow(String portName) async {
   try {
     data = await client.boot.future.timeout(const Duration(seconds: 10));
   } on TimeoutException {
-    client.close();
+    receive.close();
+    _windowChannel.setMethodCallHandler(null);
     return null;
   }
   final storage = SecureStorageService();
@@ -415,3 +422,5 @@ Future<(Widget, ThemePreference)?> startSessionWindow(String portName) async {
     settings.themePreference,
   );
 }
+
+Future<void> closeSessionWindow() => _windowChannel.invokeMethod<void>('close');

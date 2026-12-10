@@ -370,6 +370,7 @@ class AccountDeviceDto {
     this.lastIp = '',
     this.isOnline = false,
     this.allowRemote = true,
+    this.allowStandaloneFileTransfer = false,
     this.allowRemotePower = false,
     this.allowQuickLaunch = false,
     this.supportsRemoteUpdate = false,
@@ -395,6 +396,7 @@ class AccountDeviceDto {
   final String lastIp;
   final bool isOnline;
   final bool allowRemote;
+  final bool allowStandaloneFileTransfer;
   final bool allowRemotePower;
   final bool allowQuickLaunch;
   final bool supportsRemoteUpdate;
@@ -469,6 +471,8 @@ class AccountDeviceDto {
       isOnline: json['is_online'] == true || json['isOnline'] == true,
       allowRemote:
           json['allow_remote'] != false && json['allowRemote'] != false,
+      allowStandaloneFileTransfer: json['allowStandaloneFileTransfer'] == true ||
+          json['allow_standalone_file_transfer'] == true,
       allowRemotePower:
           json['allow_remote_power'] == true ||
           json['allowRemotePower'] == true,
