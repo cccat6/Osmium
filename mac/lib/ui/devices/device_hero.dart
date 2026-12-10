@@ -44,6 +44,7 @@ class DeviceHeader extends StatelessWidget {
         children: [
           StatusPill(label: label, color: color),
           Flexible(
+            flex: 2,
             child: OsmiumText(
               name,
               maxLines: 1,
@@ -52,12 +53,16 @@ class DeviceHeader extends StatelessWidget {
             ),
           ),
           if (subtitle != null)
-            OsmiumText(
-              subtitle!,
-              style: TextStyle(
-                fontSize: 14,
-                color: OsmiumMacTheme.secondaryText(context),
-                fontFeatures: OsmiumMacTheme.tabular,
+            Flexible(
+              child: OsmiumText(
+                subtitle!,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14,
+                  color: OsmiumMacTheme.secondaryText(context),
+                  fontFeatures: OsmiumMacTheme.tabular,
+                ),
               ),
             ),
           MacosPulldownButton(icon: CupertinoIcons.ellipsis, items: menu),
