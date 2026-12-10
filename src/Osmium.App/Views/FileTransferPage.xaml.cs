@@ -51,7 +51,6 @@ public sealed partial class FileTransferPage : Page
         Label(CancelAll, LocalizationService.GetString("FileTransfer_CancelAll"));
         Label(ClearFinished, LocalizationService.GetString("FileTransfer_ClearFinished"));
         EmptyQueue.Text = LocalizationService.GetString("FileTransfer_EmptyQueue");
-        Label(BackButton, LocalizationService.GetString("Dialog_Close"));
         Label(LocalUp, LocalizationService.GetString("FileTransfer_LocalParent"));
         Label(LocalFolder, LocalizationService.GetString("FileTransfer_ChooseLocalFolder"));
         Label(RemoteUp, LocalizationService.GetString("FileTransfer_RemoteParent"));
@@ -332,8 +331,6 @@ public sealed partial class FileTransferPage : Page
             if (!cancellation.IsCancellationRequested) { PresentRemote(); Refresh(); }
         }
     }
-
-    private void Back_Click(object sender, RoutedEventArgs e) => _window?.Close();
 
     private async void LocalUp_Click(object sender, RoutedEventArgs e)
     {

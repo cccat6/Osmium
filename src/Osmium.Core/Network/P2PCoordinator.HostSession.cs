@@ -1131,10 +1131,6 @@ public sealed partial class P2PCoordinator : IDisposable
                 auxChannel.RemoteFeatureConfigReceived += cfg =>
                 {
                     _hostRemoteSharedClipboardEnabled = cfg.SharedClipboardEnabled;
-                    if (!cfg.FileTransferEnabled)
-                    {
-                        auxChannel.CancelAllFileTransfers();
-                    }
                     clipboard.Check(refreshFiles: true);
                 };
 

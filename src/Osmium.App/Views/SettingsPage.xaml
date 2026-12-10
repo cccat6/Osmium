@@ -163,7 +163,11 @@
                             </StackPanel>
                         </Border>
 
-                        <TextBlock x:Name="SecClipboardTransferTitle"
+                        <controls:SettingsRowCard x:Name="RowShellCredentials" Glyph="&#xE8D7;">
+                            <Button x:Name="ManageShellCredentialsButton" CornerRadius="6" Click="ManageShellCredentials_Click" />
+                        </controls:SettingsRowCard>
+
+                        <TextBlock x:Name="SecClipboardTitle"
                                    Style="{StaticResource OsmiumSectionHeaderStyle}"
                                    Margin="0,8,0,0" />
 
@@ -197,37 +201,14 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
-                            <StackPanel>
-                                <controls:SettingsRowCard x:Name="RowFileTransferDefault" IsGrouped="True"
-                                                          Glyph="&#xF4C8;">
-                                    <ToggleSwitch x:Name="FileTransferDefaultSwitch"
-                                                  Style="{StaticResource OsmiumCompactToggleStyle}"
-                                                  Toggled="SettingSwitch_Toggled" />
-                                </controls:SettingsRowCard>
+                        <TextBlock x:Name="SecStandaloneFileTransferTitle"
+                                   Style="{StaticResource OsmiumSectionHeaderStyle}"
+                                   Margin="0,8,0,0" />
 
-                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-
-                                <controls:SettingsRowCard x:Name="RowFileTransferDirection" IsGrouped="True"
-                                                          ShowIcon="False">
-                                    <ComboBox x:Name="FileTransferDirectionCombo"
-                                              Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                              SelectionChanged="ClientCombo_Changed" />
-                                </controls:SettingsRowCard>
-
-                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-
-                                <controls:SettingsRowCard x:Name="RowFileTransferClearCache" IsGrouped="True"
-                                                          ShowIcon="False">
-                                    <Button x:Name="ClearTransferCacheBtn"
-                                            CornerRadius="6"
-                                            Click="ClearTransferCacheBtn_Click" />
-                                </controls:SettingsRowCard>
-                            </StackPanel>
-                        </Border>
-
-                        <controls:SettingsRowCard x:Name="RowShellCredentials" Glyph="&#xE8D7;">
-                            <Button x:Name="ManageShellCredentialsButton" CornerRadius="6" Click="ManageShellCredentials_Click" />
+                        <controls:SettingsRowCard x:Name="RowAllowStandaloneFileTransfer" Glyph="&#xF4C8;">
+                            <ToggleSwitch x:Name="AllowStandaloneFileTransferSwitch"
+                                          Style="{StaticResource OsmiumCompactToggleStyle}"
+                                          Toggled="StandaloneFileTransfer_Toggled" />
                         </controls:SettingsRowCard>
 
                         <TextBlock x:Name="SecLocalLogsTitle"
@@ -516,22 +497,6 @@
                                                       Toggled="HostPermissionSwitch_Toggled" />
                                     </controls:SettingsRowCard>
 
-                                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-
-                                    <controls:SettingsRowCard x:Name="RowHostAllowFileTransfer" IsGrouped="True"
-                                                              Glyph="&#xF4C8;">
-                                        <ToggleSwitch x:Name="HostAllowFileTransferSwitch"
-                                                      Style="{StaticResource OsmiumCompactToggleStyle}"
-                                                      Toggled="HostPermissionSwitch_Toggled" />
-                                    </controls:SettingsRowCard>
-
-                                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-
-                                    <controls:SettingsRowCard x:Name="RowAllowStandaloneFileTransfer" IsGrouped="True" Glyph="&#xF4C8;">
-                                        <ToggleSwitch x:Name="AllowStandaloneFileTransferSwitch"
-                                                      Style="{StaticResource OsmiumCompactToggleStyle}"
-                                                      Toggled="StandaloneFileTransfer_Toggled" />
-                                    </controls:SettingsRowCard>
                                     <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
 
                                     <controls:SettingsRowCard x:Name="RowHostAllowQuickLaunch" IsGrouped="True"

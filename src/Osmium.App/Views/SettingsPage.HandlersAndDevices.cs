@@ -281,9 +281,6 @@ public sealed partial class SettingsPage : Page
             s.AudioChannels = (AudioChannelConfig)a;
         if (UiDisplayModeCombo.SelectedItem is ComboBoxItem uiItem && int.TryParse(uiItem.Tag?.ToString(), out int ui))
             s.UiDisplayMode = (UiWindowDisplayMode)ui;
-        if (FileTransferDirectionCombo.SelectedItem is ComboBoxItem dirItem &&
-            int.TryParse(dirItem.Tag?.ToString(), out int dirVal))
-            s.FileTransferDirection = (FileTransferDirection)Math.Clamp(dirVal, 0, 2);
         App.Engine.SettingsService.SaveSettings();
     }
 
@@ -532,7 +529,6 @@ public sealed partial class SettingsPage : Page
         s.ConfirmRemoteWindowClose = ConfirmRemoteWindowCloseSwitch.IsOn;
         s.EnableSharedClipboard = SharedClipboardDefaultSwitch.IsOn;
         s.SharedClipboardSyncImages = SharedClipboardImagesSwitch.IsOn;
-        s.EnableFileTransfer = FileTransferDefaultSwitch.IsOn;
         if (yuvChanged)
         {
             MaybeAutoAdjustBitrate();
@@ -665,25 +661,6 @@ public sealed partial class SettingsPage : Page
                 DefaultButton = ContentDialogButton.Close
             };
             await errDlg.ShowAsync();
-        }
-    }
-
-    private async void ClearTransferCacheBtn_Click(object sender, RoutedEventArgs e)
-    {
-        ClearTransferCacheBtn.IsEnabled = false;
-        try
-        {
-            long freedBytes = await Task.Run(WindowsClipboardHelper.ClearAllStagingCache);
-            double freedMb = freedBytes / (1024.0 * 1024.0);
-            LangRestartBar.Severity = InfoBarSeverity.Success;
-            LangRestartBar.Message = freedBytes > 0
-                ? LocalizationService.Format("Set_FileTransferCacheClearedFmt", $"{freedMb:F1}")
-                : LocalizationService.GetString("Set_FileTransferCacheEmpty");
-            LangRestartBar.IsOpen = true;
-        }
-        finally
-        {
-            ClearTransferCacheBtn.IsEnabled = true;
         }
     }
 

@@ -748,7 +748,7 @@
   <data name="Session_ToastFileTooLargeFmt" xml:space="preserve"><value>文件总大小超出单次传输上限（{0} MB）</value></data>
   <data name="Session_ToastFileDirectionBlocked" xml:space="preserve"><value>当前文件传输方向设置不允许该方向传输</value></data>
   <data name="Session_ToastFileTransferFailed" xml:space="preserve"><value>文件传输失败，请重新复制再试</value></data>
-  <data name="Set_SecClipboardTransfer" xml:space="preserve"><value>剪贴板与文件传输</value></data>
+  <data name="Set_SecClipboard" xml:space="preserve"><value>剪贴板</value></data>
   <data name="Set_SharedClipboardDefault" xml:space="preserve"><value>默认开启共享剪贴板</value></data>
   <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>在设备之间双向同步剪贴板内容，可在远控窗口菜单中调整本次会话设置。</value></data>
   <data name="Set_SharedClipboardImages" xml:space="preserve"><value>同步剪贴板图片</value></data>
@@ -775,18 +775,6 @@
   <data name="Session_ClipboardFileSynced" xml:space="preserve"><value>已粘贴剪贴板文件</value></data>
   <data name="Session_ClipboardFileSyncFailed" xml:space="preserve"><value>剪贴板文件传输失败</value></data>
   <data name="Set_SharedClipboardMaxSizeDesc" xml:space="preserve"><value>适用于文本、富文本和图片，超过上限的内容无法粘贴。</value></data>
-  <data name="Set_FileTransferDefault" xml:space="preserve"><value>默认开启文件传输</value></data>
-  <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>允许从文件传输页面发送和接收文件，可在远控窗口菜单中调整。</value></data>
-  <data name="Set_FileTransferDirection" xml:space="preserve"><value>文件传输方向</value></data>
-  <data name="Set_FileDirBidirectional" xml:space="preserve"><value>双向传输</value></data>
-  <data name="Set_FileDirCtrlToHost" xml:space="preserve"><value>仅主控端 → 被控端</value></data>
-  <data name="Set_FileDirHostToCtrl" xml:space="preserve"><value>仅被控端 → 主控端</value></data>
-  <data name="Set_FileTransferMaxSize" xml:space="preserve"><value>单次文件传输大小上限</value></data>
-  <data name="Set_FileTransferClearCache" xml:space="preserve"><value>清理文件传输临时缓存</value></data>
-  <data name="Set_FileTransferClearCacheDesc" xml:space="preserve"><value>清理复制粘贴文件时在临时目录中缓存的历史中转文件</value></data>
-  <data name="Set_ClearCacheBtn" xml:space="preserve"><value>立即清理</value></data>
-  <data name="Set_FileTransferCacheClearedFmt" xml:space="preserve"><value>已清理文件传输临时缓存，释放{0} MB</value></data>
-  <data name="Set_FileTransferCacheEmpty" xml:space="preserve"><value>当前没有需要清理的文件传输缓存</value></data>
   <data name="Set_SecLocalLogs" xml:space="preserve"><value>本机日志</value></data>
   <data name="Set_LocalLogsTitle" xml:space="preserve"><value>本机运行日志</value></data>
   <data name="Set_LocalLogsDesc" xml:space="preserve"><value>记录客户端运行状态与崩溃诊断信息的本地日志文件</value></data>
@@ -795,8 +783,6 @@
   <data name="Set_ClearLogsBtn" xml:space="preserve"><value>清理日志</value></data>
   <data name="Set_LocalLogsClearedFmt" xml:space="preserve"><value>已清理{0}个本机日志文件，释放{1}</value></data>
   <data name="Set_LocalLogsEmpty" xml:space="preserve"><value>当前没有可清理的本机日志</value></data>
-  <data name="Host_RowAllowFileTransfer" xml:space="preserve"><value>允许主控端使用文件传输</value></data>
-  <data name="Host_RowAllowFileTransferDesc" xml:space="preserve"><value>允许远控连接期间发送、接收和粘贴文件。</value></data>
   <data name="Host_SecAlerts" xml:space="preserve"><value>被控端连接提醒</value></data>
   <data name="Host_RowNotifyOnConnect" xml:space="preserve"><value>被远控连接时发送Windows系统通知</value></data>
   <data name="Host_RowNotifyOnConnectDesc" xml:space="preserve"><value>当有远程设备连接控制本机时，在屏幕右下角弹出Windows默认通知提醒</value></data>
@@ -1331,7 +1317,9 @@
   <data name="Peer_UploadFilesAction" xml:space="preserve"><value>上传文件</value></data>
   <data name="FileTransfer_Connect" xml:space="preserve"><value>连接文件传输</value></data>
   <data name="FileTransfer_ConnectedFmt" xml:space="preserve"><value>已连接到 {0}</value></data>
-  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>对端尚未允许独立文件传输。</value></data>
+  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>请在目标设备的文件传输设置中开启独立文件传输。</value></data>
+  <data name="FileTransfer_StandaloneDeniedWindows" xml:space="preserve"><value>请在目标 Windows 的「设置 → 常规 → 文件传输」中开启独立文件传输。</value></data>
+  <data name="FileTransfer_StandaloneDeniedMac" xml:space="preserve"><value>请在目标 Mac 的本机页授权文件访问，或在「设置 → 文件传输」中开启。</value></data>
   <data name="FileTransfer_StandaloneUnsupported" xml:space="preserve"><value>对端设备或信令服务尚未支持独立文件传输。</value></data>
   <data name="Host_StandaloneFileTransfer" xml:space="preserve"><value>允许独立文件传输</value></data>
   <data name="Host_StandaloneFileTransferDescription" xml:space="preserve"><value>允许同一账号的设备单独连接并浏览、上传和下载本机用户文件夹中的文件。</value></data>
@@ -1356,10 +1344,8 @@
   <data name="FileTransfer_LocalTab" xml:space="preserve"><value>本机</value></data>
   <data name="FileTransfer_RemoteTab" xml:space="preserve"><value>远端</value></data>
   <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>远端 · {0}</value></data>
-  <data name="FileTransfer_ConnectFirst" xml:space="preserve"><value>请先进入该设备的远程控制会话。</value></data>
   <data name="FileTransfer_WaitForDirect" xml:space="preserve"><value>等待P2P直连。</value></data>
   <data name="FileTransfer_EncryptionRequired" xml:space="preserve"><value>文件传输需要加密会话。</value></data>
-  <data name="FileTransfer_EnableForSession" xml:space="preserve"><value>请开启本次会话的文件传输。</value></data>
   <data name="FileTransfer_ReadingRemoteFolder" xml:space="preserve"><value>正在读取远端目录…</value></data>
   <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} · P2P直连</value></data>
   <data name="FileTransfer_UploadSelected" xml:space="preserve"><value>上传所选</value></data>

@@ -163,7 +163,6 @@ public sealed partial class SettingsPage : Page
         HostAllowDriverMgmtSwitch.IsEnabled = !locked;
         HostAllowVirtualKeyboardSwitch.IsEnabled = !locked && HostAllowInputSwitch.IsOn;
         HostRequireDriverConfirmSwitch.IsEnabled = !locked && HostAllowDriverMgmtSwitch.IsOn;
-        HostAllowFileTransferSwitch.IsEnabled = !locked;
         HostAllowQuickLaunchSwitch.IsEnabled = !locked;
         bool powerProfileBlocked = App.Engine.AccountService.IsLoggedIn && !App.Engine.AccountService.IsProfileComplete;
         HostAllowRemotePowerSwitch.IsEnabled = !locked && !powerProfileBlocked;
@@ -479,8 +478,7 @@ public sealed partial class SettingsPage : Page
         HostAllowVirtualKeyboardSwitch.IsEnabled = !locked && s.HostAllowInputControl;
         HostRequireDriverConfirmSwitch.IsOn = s.HostRequireDriverConfirm;
         HostRequireDriverConfirmSwitch.IsEnabled = !locked && s.HostAllowRemoteDriverMgmt;
-        HostAllowFileTransferSwitch.IsOn = s.HostAllowFileTransfer;
-        AllowStandaloneFileTransferSwitch.IsOn = s.HostAllowStandaloneFileTransfer;
+        AllowStandaloneFileTransferSwitch.IsOn = s.StandaloneFileTransferEnabled;
         HostAllowQuickLaunchSwitch.IsOn = s.HostAllowQuickLaunch;
         HostAllowRemotePowerSwitch.IsOn = s.HostAllowRemotePower;
         HostNotifyOnConnectSwitch.IsOn = s.HostNotifyOnConnect;
@@ -552,8 +550,6 @@ public sealed partial class SettingsPage : Page
         SharedClipboardDefaultSwitch.IsOn = s.EnableSharedClipboard;
         SharedClipboardImagesSwitch.IsOn = s.SharedClipboardSyncImages;
         SharedClipboardMaxSizeBox.Value = Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64);
-        FileTransferDefaultSwitch.IsOn = s.EnableFileTransfer;
-        SelectByTag(FileTransferDirectionCombo, ((int)s.FileTransferDirection).ToString());
         ShowSidebarDevicesSwitch.IsOn = s.ShowSameAccountDevicesInSidebar;
         ShowLocalDeviceSwitch.IsOn = s.ShowLocalDeviceInSidebar;
         LaunchOnStartupSwitch.IsOn = StartupHelper.IsAutoStartEnabled();
@@ -602,7 +598,7 @@ public sealed partial class SettingsPage : Page
         RowServiceAutoStart.Title = LocalizationService.GetString("Set_ServiceAutoStart");
         RowServiceAutoStart.Description = LocalizationService.GetString("Set_ServiceAutoStartDesc");
 
-        SecClipboardTransferTitle.Text = LocalizationService.GetString("Set_SecClipboardTransfer");
+        SecClipboardTitle.Text = LocalizationService.GetString("Set_SecClipboard");
         RowSharedClipboardDefault.Title = LocalizationService.GetString("Set_SharedClipboardDefault");
         RowSharedClipboardDefault.Description = LocalizationService.GetString("Set_SharedClipboardDefaultDesc");
         RowSharedClipboardImages.Title = LocalizationService.GetString("Set_SharedClipboardImages");
@@ -610,12 +606,6 @@ public sealed partial class SettingsPage : Page
         RowSharedClipboardMaxSize.Title = LocalizationService.GetString("Set_SharedClipboardMaxSize");
         RowSharedClipboardMaxSize.Description = LocalizationService.GetString("Set_SharedClipboardMaxSizeDesc");
         AutomationProperties.SetName(SharedClipboardMaxSizeBox, RowSharedClipboardMaxSize.Title);
-        RowFileTransferDefault.Title = LocalizationService.GetString("Set_FileTransferDefault");
-        RowFileTransferDefault.Description = LocalizationService.GetString("Set_FileTransferDefaultDesc");
-        RowFileTransferDirection.Title = LocalizationService.GetString("Set_FileTransferDirection");
-        RowFileTransferClearCache.Title = LocalizationService.GetString("Set_FileTransferClearCache");
-        RowFileTransferClearCache.Description = LocalizationService.GetString("Set_FileTransferClearCacheDesc");
-        ClearTransferCacheBtn.Content = LocalizationService.GetString("Set_ClearCacheBtn");
 
         SecLocalLogsTitle.Text = LocalizationService.GetString("Set_SecLocalLogs");
         RowLocalLogs.Title = LocalizationService.GetString("Set_LocalLogsTitle");
@@ -626,10 +616,6 @@ public sealed partial class SettingsPage : Page
         OpenLogDirBtn.Content = LocalizationService.GetString("Set_OpenLogDirBtn");
         ClearLogsBtn.Content = LocalizationService.GetString("Set_ClearLogsBtn");
 
-        LocalizationService.SetComboItems(FileTransferDirectionCombo,
-            ("Set_FileDirBidirectional", "0"),
-            ("Set_FileDirCtrlToHost", "1"),
-            ("Set_FileDirHostToCtrl", "2"));
 
         LocalizationService.SetComboItems(LanguageCombo,
             ("Set_LangAuto", "auto"), ("Set_LangZh", "zh-CN"), ("Set_LangEn", "en-US"));
@@ -699,10 +685,9 @@ public sealed partial class SettingsPage : Page
         RowHostAllowVirtualKeyboard.Description = LocalizationService.GetString("Host_RowAllowVirtualKeyboardDesc");
         RowHostRequireDriverConfirm.Title = LocalizationService.GetString("Host_RowRequireDriverConfirm");
         RowHostRequireDriverConfirm.Description = LocalizationService.GetString("Host_RowRequireDriverConfirmDesc");
+        SecStandaloneFileTransferTitle.Text = LocalizationService.GetString("FileTransfer_Title");
         RowAllowStandaloneFileTransfer.Title = LocalizationService.GetString("Host_StandaloneFileTransfer");
         RowAllowStandaloneFileTransfer.Description = LocalizationService.GetString("Host_StandaloneFileTransferDescription");
-        RowHostAllowFileTransfer.Title = LocalizationService.GetString("Host_RowAllowFileTransfer");
-        RowHostAllowFileTransfer.Description = LocalizationService.GetString("Host_RowAllowFileTransferDesc");
         RowHostAllowQuickLaunch.Title = LocalizationService.GetString("Host_RowAllowQuickLaunch");
         RowHostAllowQuickLaunch.Description = LocalizationService.GetString("Host_RowAllowQuickLaunchDesc");
         SecRemotePowerLocalTitle.Text = LocalizationService.GetString("Power_SecLocalTitle");
@@ -982,7 +967,7 @@ public sealed partial class SettingsPage : Page
     private async void StandaloneFileTransfer_Toggled(object sender, RoutedEventArgs e)
     {
         if (_loading) return;
-        App.Engine.SettingsService.Settings.HostAllowStandaloneFileTransfer = AllowStandaloneFileTransferSwitch.IsOn;
+        App.Engine.SettingsService.Settings.StandaloneFileTransferEnabled = AllowStandaloneFileTransferSwitch.IsOn;
         App.Engine.SettingsService.SaveSettings();
         await App.Engine.SyncSignalingStatusAsync();
     }
@@ -1002,7 +987,6 @@ public sealed partial class SettingsPage : Page
         s.HostAllowVirtualKeyboard = HostAllowVirtualKeyboardSwitch.IsOn;
         HostAllowVirtualKeyboardSwitch.IsEnabled = s.HostAllowInputControl;
         s.HostRequireDriverConfirm = HostRequireDriverConfirmSwitch.IsOn;
-        s.HostAllowFileTransfer = HostAllowFileTransferSwitch.IsOn;
         bool quickLaunchChanged = s.HostAllowQuickLaunch != HostAllowQuickLaunchSwitch.IsOn;
         s.HostAllowQuickLaunch = HostAllowQuickLaunchSwitch.IsOn;
         s.HostNotifyOnConnect = HostNotifyOnConnectSwitch.IsOn;

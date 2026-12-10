@@ -124,13 +124,6 @@ public enum RemoteMouseMode
     SmartMode = 2
 }
 
-public enum FileTransferDirection
-{
-    Bidirectional = 0,
-    ControllerToHostOnly = 1,
-    HostToControllerOnly = 2
-}
-
 public sealed class RecentSessionRecord
 {
     public string DeviceId
@@ -834,13 +827,7 @@ public sealed class OsmiumSettings
         set;
     } = false;
 
-    public bool HostAllowStandaloneFileTransfer { get; set; }
-
-    public bool HostAllowFileTransfer
-    {
-        get;
-        set;
-    } = true;
+    public bool StandaloneFileTransferEnabled { get; set; } = true;
 
     public bool HostAllowRemotePower
     {
@@ -871,25 +858,6 @@ public sealed class OsmiumSettings
         get;
         set;
     } = 5;
-
-    public bool EnableFileTransfer
-    {
-        get;
-        set;
-    } = false;
-
-    public FileTransferDirection FileTransferDirection
-    {
-        get;
-        set;
-    } = FileTransferDirection.Bidirectional;
-
-    // Saved for compatibility with clipboard file transfers.
-    public int FileTransferMaxSizeMb
-    {
-        get;
-        set;
-    } = 256;
 
     public bool AdvancedSettingsUnlocked
     {

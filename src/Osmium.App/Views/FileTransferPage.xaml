@@ -50,19 +50,15 @@
 
         <Grid ColumnSpacing="12">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <Button x:Name="BackButton" Click="Back_Click" VerticalAlignment="Center">
-                <SymbolIcon Symbol="Back" />
-            </Button>
-            <StackPanel Grid.Column="1" Spacing="3">
+            <StackPanel Spacing="3">
                 <TextBlock x:Name="PageTitle" Style="{StaticResource OsmiumPageTitleStyle}" />
                 <TextBlock x:Name="ConnectionText" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             </StackPanel>
-            <Button x:Name="EnableButton" Grid.Column="2" Click="Enable_Click"
+            <Button x:Name="EnableButton" Grid.Column="1" Click="Enable_Click"
                     VerticalAlignment="Center" Style="{StaticResource AccentButtonStyle}" Visibility="Collapsed" />
         </Grid>
 

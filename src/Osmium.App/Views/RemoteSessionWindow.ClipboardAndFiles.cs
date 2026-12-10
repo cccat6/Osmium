@@ -217,9 +217,6 @@ public sealed partial class RemoteSessionWindow : Window
         var s = App.Engine.SettingsService.Settings;
         var cfg = new AuxFeatureConfig(
             SharedClipboardEnabled: _sharedClipboardEnabled,
-            FileTransferEnabled: false,
-            FileTransferDirection: s.FileTransferDirection,
-            MaxFileTransferMb: Math.Clamp(s.FileTransferMaxSizeMb, 1, 4096),
             MaxClipboardMb: Math.Clamp(s.SharedClipboardMaxSizeMb, 1, 64));
 
         if (!force && Equals(_lastSentFeatureConfig, cfg)) return;

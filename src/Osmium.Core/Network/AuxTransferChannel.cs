@@ -62,9 +62,6 @@ public enum ClipboardFileState
 
 public sealed record AuxFeatureConfig(
     bool SharedClipboardEnabled,
-    bool FileTransferEnabled,
-    FileTransferDirection FileTransferDirection,
-    int MaxFileTransferMb,
     int MaxClipboardMb);
 
 public sealed record AuxTransferProgress(
@@ -186,16 +183,9 @@ public sealed class AuxTransferChannel : IDisposable
         set;
     }
 
-    public Func<bool>? GetHostAllowsFileTransfer
-    {
-        get;
-        set;
-    }
-
     public Func<uint?>? GetIncomingClipboardSequence { get; set; }
 
     public event Action<AuxFeatureConfig>? RemoteFeatureConfigReceived;
-    public event Action<bool>? HostFileTransferPolicyReceived;
     public event Action<byte[]>? DesktopWallpaperReceived;
     public event Action<IReadOnlyList<string>, int, long>? FilesReceived;
     public event Action<AuxTransferProgress>? TransferProgressChanged;
@@ -431,25 +421,6 @@ public sealed class AuxTransferChannel : IDisposable
                 return false;
             }
         });
-    }
-
-    public void CancelAllFileTransfers()
-    {
-        foreach (var kv in _outgoing)
-        {
-            if (kv.Value.TransferType == AuxTransferType.FileBatch)
-            {
-                CancelOutgoing(kv.Key, AuxTransferRejectReason.Cancelled, notifyPeer: true);
-            }
-        }
-
-        foreach (var kv in _incoming)
-        {
-            if (kv.Value.TransferType == AuxTransferType.FileBatch)
-            {
-                CancelIncoming(kv.Key, AuxTransferRejectReason.Cancelled, notifyPeer: true);
-            }
-        }
     }
 
     public void HandleIncomingPacket(ReadOnlySpan<byte> data)
@@ -805,9 +776,6 @@ public sealed class AuxTransferChannel : IDisposable
         if (data.Length < 12) return;
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(1, 4));
         bool sharedClipboard = data[5] != 0;
-        bool fileTransfer = data[6] != 0;
-        var direction = (FileTransferDirection)Math.Clamp((int)data[7], 0, 2);
-        int maxFileMb = Math.Clamp((int)BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(8, 2)), 1, 8192);
         int maxClipMb = Math.Clamp((int)BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(10, 2)), 1, 64);
 
         bool retryClipboard = false;
@@ -815,7 +783,7 @@ public sealed class AuxTransferChannel : IDisposable
         {
             _lastRecvConfigSeq = seq;
             retryClipboard = ReadClipboardCapabilities(data, 12);
-            var cfg = new AuxFeatureConfig(sharedClipboard, fileTransfer, direction, maxFileMb, maxClipMb);
+            var cfg = new AuxFeatureConfig(sharedClipboard, maxClipMb);
             try
             {
                 RemoteFeatureConfigReceived?.Invoke(cfg);
@@ -824,8 +792,7 @@ public sealed class AuxTransferChannel : IDisposable
             {
             }
         }
-        bool hostAllows = GetHostAllowsFileTransfer?.Invoke() ?? true;
-        TransmitFeatureConfigAckPacket(seq, hostAllows);
+        TransmitFeatureConfigAckPacket(seq);
         if (retryClipboard) _contentClipboard?.Check(refresh: true);
     }
 
@@ -833,7 +800,6 @@ public sealed class AuxTransferChannel : IDisposable
     {
         if (data.Length < 6) return;
         uint seq = BinaryPrimitives.ReadUInt32LittleEndian(data.Slice(1, 4));
-        bool hostAllows = data[5] != 0;
         bool retryClipboard = false;
 
         lock (_configLock)
@@ -846,13 +812,6 @@ public sealed class AuxTransferChannel : IDisposable
         }
 
         _contentClipboard?.Check(refresh: retryClipboard);
-        try
-        {
-            HostFileTransferPolicyReceived?.Invoke(hostAllows);
-        }
-        catch
-        {
-        }
     }
 
     private bool ReadClipboardCapabilities(ReadOnlySpan<byte> data, int offset)
@@ -1714,19 +1673,16 @@ public sealed class AuxTransferChannel : IDisposable
         buf[0] = KindFeatureConfig;
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(1, 4), seq);
         buf[5] = (byte)(cfg.SharedClipboardEnabled ? 1 : 0);
-        buf[6] = (byte)(cfg.FileTransferEnabled ? 1 : 0);
-        buf[7] = (byte)cfg.FileTransferDirection;
-        BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(8, 2), (ushort)Math.Clamp(cfg.MaxFileTransferMb, 1, 8192));
+        // Keep bytes 6–9 reserved so the clipboard capability offsets stay stable across platforms.
         BinaryPrimitives.WriteUInt16LittleEndian(buf.AsSpan(10, 2), (ushort)Math.Clamp(cfg.MaxClipboardMb, 1, 64));
         SafeSendRaw(buf, buf.Length);
     }
 
-    private void TransmitFeatureConfigAckPacket(uint seq, bool hostAllowsFileTransfer)
+    private void TransmitFeatureConfigAckPacket(uint seq)
     {
         byte[] buf = ClipboardFeaturePacket(6);
         buf[0] = KindFeatureConfigAck;
         BinaryPrimitives.WriteUInt32LittleEndian(buf.AsSpan(1, 4), seq);
-        buf[5] = (byte)(hostAllowsFileTransfer ? 1 : 0);
         SafeSendRaw(buf, buf.Length);
     }
 

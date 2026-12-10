@@ -748,7 +748,7 @@
   <data name="Session_ToastFileTooLargeFmt" xml:space="preserve"><value>Selected files exceed max transfer size ({0} MB)</value></data>
   <data name="Session_ToastFileDirectionBlocked" xml:space="preserve"><value>Blocked by current file transfer direction setting</value></data>
   <data name="Session_ToastFileTransferFailed" xml:space="preserve"><value>File transfer failed; please copy and try again</value></data>
-  <data name="Set_SecClipboardTransfer" xml:space="preserve"><value>Clipboard &amp; File Transfer</value></data>
+  <data name="Set_SecClipboard" xml:space="preserve"><value>Clipboard</value></data>
   <data name="Set_SharedClipboardDefault" xml:space="preserve"><value>Enable shared clipboard by default</value></data>
   <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>Sync clipboard content between devices. Change this for a session in its menu.</value></data>
   <data name="Set_SharedClipboardImages" xml:space="preserve"><value>Sync clipboard images</value></data>
@@ -775,18 +775,6 @@
   <data name="Session_ClipboardFileSynced" xml:space="preserve"><value>Clipboard files pasted</value></data>
   <data name="Session_ClipboardFileSyncFailed" xml:space="preserve"><value>Clipboard file transfer failed</value></data>
   <data name="Set_SharedClipboardMaxSizeDesc" xml:space="preserve"><value>Applies to text, rich text, and images. Content over the limit cannot be pasted.</value></data>
-  <data name="Set_FileTransferDefault" xml:space="preserve"><value>Enable file transfer by default</value></data>
-  <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>Send and receive files from the File Transfer page. Change this for a session in its menu.</value></data>
-  <data name="Set_FileTransferDirection" xml:space="preserve"><value>File transfer direction</value></data>
-  <data name="Set_FileDirBidirectional" xml:space="preserve"><value>Bidirectional</value></data>
-  <data name="Set_FileDirCtrlToHost" xml:space="preserve"><value>Controller → Host only</value></data>
-  <data name="Set_FileDirHostToCtrl" xml:space="preserve"><value>Host → Controller only</value></data>
-  <data name="Set_FileTransferMaxSize" xml:space="preserve"><value>Max single transfer size</value></data>
-  <data name="Set_FileTransferClearCache" xml:space="preserve"><value>Clear file transfer temp cache</value></data>
-  <data name="Set_FileTransferClearCacheDesc" xml:space="preserve"><value>Remove staged temporary files created during copy/paste file transfers</value></data>
-  <data name="Set_ClearCacheBtn" xml:space="preserve"><value>Clear Now</value></data>
-  <data name="Set_FileTransferCacheClearedFmt" xml:space="preserve"><value>Cleared file transfer cache ({0} MB freed)</value></data>
-  <data name="Set_FileTransferCacheEmpty" xml:space="preserve"><value>No temporary file transfer cache to clear</value></data>
   <data name="Set_SecLocalLogs" xml:space="preserve"><value>Local Logs</value></data>
   <data name="Set_LocalLogsTitle" xml:space="preserve"><value>Local diagnostic logs</value></data>
   <data name="Set_LocalLogsDesc" xml:space="preserve"><value>Local diagnostic and crash log files saved on this computer</value></data>
@@ -795,8 +783,6 @@
   <data name="Set_ClearLogsBtn" xml:space="preserve"><value>Clear Logs</value></data>
   <data name="Set_LocalLogsClearedFmt" xml:space="preserve"><value>Cleared {0} local log file(s) ({1} freed)</value></data>
   <data name="Set_LocalLogsEmpty" xml:space="preserve"><value>No local log files to clear</value></data>
-  <data name="Host_RowAllowFileTransfer" xml:space="preserve"><value>Allow controller file transfer</value></data>
-  <data name="Host_RowAllowFileTransferDesc" xml:space="preserve"><value>Allow sending, receiving, and pasting files during remote sessions.</value></data>
   <data name="Host_SecAlerts" xml:space="preserve"><value>Host Connection Alerts</value></data>
   <data name="Host_RowNotifyOnConnect" xml:space="preserve"><value>Show Windows notification on remote connect</value></data>
   <data name="Host_RowNotifyOnConnectDesc" xml:space="preserve"><value>Display a native Windows bottom-right toast alert when a controller connects to this computer</value></data>
@@ -1331,7 +1317,9 @@
   <data name="Peer_UploadFilesAction" xml:space="preserve"><value>Upload files</value></data>
   <data name="FileTransfer_Connect" xml:space="preserve"><value>Connect for file transfer</value></data>
   <data name="FileTransfer_ConnectedFmt" xml:space="preserve"><value>Connected to {0}</value></data>
-  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>The other device has not authorized standalone file transfer.</value></data>
+  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>Enable standalone file transfer in the target device’s file transfer settings.</value></data>
+  <data name="FileTransfer_StandaloneDeniedWindows" xml:space="preserve"><value>On the target Windows device, enable standalone file transfer in Settings → General → File Transfer.</value></data>
+  <data name="FileTransfer_StandaloneDeniedMac" xml:space="preserve"><value>On the target Mac, grant folder access from the local device page or enable file transfer in Settings.</value></data>
   <data name="FileTransfer_StandaloneUnsupported" xml:space="preserve"><value>Standalone file transfer requires a compatible signaling server and device.</value></data>
   <data name="Host_StandaloneFileTransfer" xml:space="preserve"><value>Allow standalone file transfer</value></data>
   <data name="Host_StandaloneFileTransferDescription" xml:space="preserve"><value>Allow devices on this account to browse, upload and download files in your home folder using a separate connection.</value></data>
@@ -1356,10 +1344,8 @@
   <data name="FileTransfer_LocalTab" xml:space="preserve"><value>Local</value></data>
   <data name="FileTransfer_RemoteTab" xml:space="preserve"><value>Remote</value></data>
   <data name="FileTransfer_RemoteTitleFmt" xml:space="preserve"><value>Remote · {0}</value></data>
-  <data name="FileTransfer_ConnectFirst" xml:space="preserve"><value>Connect to this device to transfer files.</value></data>
   <data name="FileTransfer_WaitForDirect" xml:space="preserve"><value>Waiting for a direct P2P connection.</value></data>
   <data name="FileTransfer_EncryptionRequired" xml:space="preserve"><value>File transfer requires an encrypted session.</value></data>
-  <data name="FileTransfer_EnableForSession" xml:space="preserve"><value>Enable file transfer for this session.</value></data>
   <data name="FileTransfer_ReadingRemoteFolder" xml:space="preserve"><value>Reading the remote folder…</value></data>
   <data name="FileTransfer_ConnectedDirectFmt" xml:space="preserve"><value>{0} · Direct connection</value></data>
   <data name="FileTransfer_UploadSelected" xml:space="preserve"><value>Upload selected</value></data>
