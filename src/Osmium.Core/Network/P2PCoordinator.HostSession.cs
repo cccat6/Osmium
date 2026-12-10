@@ -103,7 +103,7 @@ public sealed partial class P2PCoordinator : IDisposable
         try
         {
             if (args.FileTransferOnly && (!args.SameAccountVerified || !args.EnableEncryption ||
-                args.WebRtcRequested || args.ExtendedDisplay || !_settings.Settings.HostAllowStandaloneFileTransfer))
+                args.WebRtcRequested || args.ExtendedDisplay || !CanHostStandaloneFiles()))
             {
                 await _signaling.SendConnectRejectAsync(args.SessionId, args.ClientDeviceId, "FILE_TRANSFER_NOT_ALLOWED",
                     "Standalone file transfer is not authorized");
@@ -1045,7 +1045,7 @@ public sealed partial class P2PCoordinator : IDisposable
                 var s = _settings.Settings;
                 if (args.FileTransferOnly)
                 {
-                    bool Allowed() => _settings.Settings.HostAllowStandaloneFileTransfer;
+                    bool Allowed() => CanHostStandaloneFiles();
                     using var files = CreateFileWorkspaceChannel(transport, controller: false, reliableUnderlying);
                     using var workspace = FileWorkspace.ForHost(files,
                         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),

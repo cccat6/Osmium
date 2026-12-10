@@ -7,6 +7,11 @@ public sealed partial class P2PCoordinator
     private const byte FileWorkspacePacket = 0x40;
     private const int FileWorkspacePacketCapacity = 1240;
 
+    // A service in session 0 must never expose its SYSTEM profile as a user folder.
+    private static readonly bool IsStandaloneFileUserSession = System.Diagnostics.Process.GetCurrentProcess().SessionId != 0;
+
+    private bool CanHostStandaloneFiles() => IsStandaloneFileUserSession && _settings.Settings.HostAllowStandaloneFileTransfer;
+
     private AuxTransferChannel CreateFileWorkspaceChannel(IntPtr transport, bool controller, bool reliable) =>
         new(controller, (data, length) => NativeMethods.Osmium_TransportSendPacket(
             transport, FileWorkspacePacket, data, length) == 1, _log, reliable)

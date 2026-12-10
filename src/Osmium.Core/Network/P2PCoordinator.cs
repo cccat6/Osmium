@@ -770,7 +770,7 @@ public sealed partial class P2PCoordinator : IDisposable
         _account = account;
         _log = log;
 
-        _signaling.AllowStandaloneFileTransfer = () => _settings.Settings.HostAllowStandaloneFileTransfer;
+        _signaling.AllowStandaloneFileTransfer = CanHostStandaloneFiles;
         _signaling.IncomingConnect += OnIncomingConnect;
         _signaling.SessionEnded += OnSignalingSessionEnded;
         _signaling.SessionEstablishedReceived += OnSignalingSessionEstablished;
