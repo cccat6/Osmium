@@ -14,6 +14,7 @@ import '../../core/constants/osmium_constants.dart';
 import '../../core/models/osmium_settings.dart';
 import '../../core/models/remote_session_profile.dart';
 import '../../services/session/remote_session_controller.dart';
+import '../../services/engine/platform_bridge.dart';
 import '../../state/app_controller.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/osmium_card.dart';
@@ -44,6 +45,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   int _buttons = 0;
   Offset _scrollRemainder = Offset.zero;
   String? _shownToast;
+  NativeVideoGeometryEvent? _presentedGeometry;
+  NativeVideoGeometryEvent? _pendingGeometry;
+  int? _fittedTexture;
+
 
   @override
   void initState() {
@@ -288,16 +293,39 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     };
   }
 
+  void _presentAfterLayout(NativeVideoGeometryEvent geometry) {
+    if (identical(_pendingGeometry, geometry)) return;
+    _pendingGeometry = geometry;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _closing || !identical(_session.videoGeometry, geometry)) return;
+      final shouldFit = _fittedTexture != geometry.textureId && !_fullScreen &&
+          !_session.isExtendedDisplay &&
+          _session.settings.sessionWindowMode != SessionWindowMode.fullScreen;
+      final presented = await _session.platformBridge.presentVideoGeometry(
+        geometry, fitToolbarHeight: shouldFit ? 52 : null,
+      );
+      if (presented && mounted && !_closing && identical(_session.videoGeometry, geometry)) {
+        if (shouldFit) _fittedTexture = geometry.textureId;
+        setState(() => _presentedGeometry = geometry);
+      }
+    });
+  }
+
   Widget _video(BuildContext context) {
     if (!_session.hasReceivedFirstFrame || _session.textureId == null) {
       return const SizedBox.shrink();
     }
+    final geometry = _session.videoGeometry;
+    if (geometry != null && !identical(geometry, _presentedGeometry)) {
+      _presentAfterLayout(geometry);
+      return const SizedBox.shrink();
+    }
     final status = _session.hostStatus;
     final stats = _session.stats;
-    final width = stats.videoWidth > 0 ? stats.videoWidth : status.streamWidth;
-    final height = stats.videoHeight > 0
-        ? stats.videoHeight
-        : status.streamHeight;
+    final width = geometry?.width ??
+        (stats.videoWidth > 0 ? stats.videoWidth : status.streamWidth);
+    final height = geometry?.height ??
+        (stats.videoHeight > 0 ? stats.videoHeight : status.streamHeight);
     return Center(
       child: AspectRatio(
         aspectRatio: width > 0 && height > 0 ? width / height : 16 / 9,

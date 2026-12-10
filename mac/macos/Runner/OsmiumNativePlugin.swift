@@ -87,6 +87,13 @@ private final class VideoTexture: NSObject, FlutterTexture {
   private let copy: Copy
   private let frameLock = NSLock()
   private var framePending = false
+  // The decoder mailbox can change sizes ahead of Flutter layout. Keep the
+  // published buffer separate until the layout acknowledges the new size.
+  private var displayedBuffer: CVPixelBuffer?
+  private var displayedSize: CGSize?
+  private var pending: (geometry: Int64, size: CGSize, buffer: CVPixelBuffer)?
+  private var generation: Int64 = 0
+  var onGeometry: (([String: Any]) -> Void)?
   private(set) var textureId: Int64 = 0
   private(set) var surfaceId: Int64 = 0
 
@@ -121,23 +128,74 @@ private final class VideoTexture: NSObject, FlutterTexture {
       self.frameLock.lock()
       self.framePending = false
       self.frameLock.unlock()
-      if self.textureId != 0 { self.registry.textureFrameAvailable(self.textureId) }
+      guard self.textureId != 0, let raw = self.copy(self.surfaceId) else { return }
+      self.stage(Unmanaged<CVPixelBuffer>.fromOpaque(raw).takeRetainedValue())
     }
   }
 
+  private func stage(_ buffer: CVPixelBuffer) {
+    let size = CGSize(width: CVPixelBufferGetWidth(buffer), height: CVPixelBufferGetHeight(buffer))
+    if let waiting = pending, waiting.size == size {
+      pending = (waiting.geometry, size, buffer)
+    } else if pending == nil, displayedSize == size {
+      publish(buffer, size: size)
+    } else {
+      generation += 1
+      pending = (generation, size, buffer)
+      announceGeometry()
+    }
+  }
+
+  func announceGeometry() {
+    guard let pending else { return }
+    onGeometry?([
+      "kind": "video_geometry", "textureId": textureId, "generation": pending.geometry,
+      "width": Int(pending.size.width), "height": Int(pending.size.height),
+    ])
+  }
+
+  func presentGeometry(_ generation: Int64) -> CGSize? {
+    guard let waiting = pending, waiting.geometry == generation else { return nil }
+    pending = nil
+    publish(waiting.buffer, size: waiting.size)
+    return waiting.size
+  }
+
+  private func publish(_ buffer: CVPixelBuffer, size: CGSize) {
+    displayedSize = size
+    frameLock.lock()
+    displayedBuffer = buffer
+    frameLock.unlock()
+    registry.textureFrameAvailable(textureId)
+  }
+
   func copyPixelBuffer() -> Unmanaged<CVPixelBuffer>? {
-    // The registry may make one last raster-thread call during unregister.
-    // The native mailbox lookup is synchronized and returns nil once removed.
-    guard let pixelBuffer = copy(surfaceId) else { return nil }
-    return Unmanaged<CVPixelBuffer>.fromOpaque(pixelBuffer)
+    frameLock.lock()
+    defer { frameLock.unlock() }
+    return displayedBuffer.map { Unmanaged.passRetained($0) }
   }
 
   func close() {
     if textureId != 0 { registry.unregisterTexture(textureId); textureId = 0 }
     destroy(surfaceId)
+    pending = nil
+    frameLock.lock()
+    displayedBuffer = nil
+    frameLock.unlock()
   }
 
   deinit { dlclose(engine) }
+}
+
+private func sessionWindowContentSize(videoPixels: CGSize, backingScale: CGFloat,
+    available: CGSize, minimum: CGSize, toolbar: CGFloat) -> CGSize {
+  let scale = max(1, backingScale)
+  let video = CGSize(width: videoPixels.width / scale, height: videoPixels.height / scale)
+  let factor = min(1, available.width / video.width, max(1, available.height - toolbar) / video.height)
+  return CGSize(
+    width: min(available.width, max(minimum.width, ceil(video.width * factor))),
+    height: min(available.height, max(minimum.height, ceil(video.height * factor) + toolbar))
+  )
 }
 
 private final class InputEvents: NSObject, FlutterStreamHandler {
@@ -340,11 +398,15 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   private var hostAttention = 0
   private var hostNotification: UUID?
   private var announcementWindow: AnnouncementWindowController?
+  private weak var windowRegistrar: FlutterPluginRegistrar?
+  private var mainWindowFit: (before: NSRect, fitted: NSRect)?
+
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let plugin = OsmiumNativePlugin(registry: registrar.textures)
     registrar.addMethodCallDelegate(plugin, channel: FlutterMethodChannel(
       name: "com.osmium.mac/native", binaryMessenger: registrar.messenger))
+    plugin.windowRegistrar = registrar
     FlutterEventChannel(name: "com.osmium.mac/input_events", binaryMessenger: registrar.messenger)
       .setStreamHandler(plugin.events)
   }
@@ -352,7 +414,10 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
   private init(registry: FlutterTextureRegistry) {
     self.registry = registry
     super.init()
-    events.onChange = { [weak self] in self?.updateGamepadTimer() }
+    events.onChange = { [weak self] in
+      self?.updateGamepadTimer()
+      self?.video?.announceGeometry()
+    }
     NotificationCenter.default.addObserver(self, selector: #selector(lostFocus),
       name: NSWindow.didResignKeyNotification, object: nil)
     NotificationCenter.default.addObserver(self, selector: #selector(clearHostAttention),
@@ -366,11 +431,26 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
     case "createSurface":
       video?.close()
       video = VideoTexture(registry: registry)
+      video?.onGeometry = { [weak self] geometry in self?.events.sink?(geometry) }
       result(video.map { ["textureId": $0.textureId, "surfaceHandleId": $0.surfaceId] })
+    case "presentVideoGeometry":
+      guard let textureId = args["textureId"] as? Int64, video?.textureId == textureId,
+            let generation = args["generation"] as? Int64,
+            let frameSize = video?.presentGeometry(generation)
+      else { result(false); return }
+      if let toolbar = args["fitToolbarHeight"] as? Double {
+        fitSessionWindow(videoPixels: frameSize, toolbar: toolbar)
+      }
+      result(true)
     case "rebindSurface": result(video?.surfaceId ?? 0)
     case "destroySurface":
       video?.close()
       video = nil
+      if let fit = mainWindowFit, let window = windowRegistrar?.view?.window,
+         window.frame == fit.fitted, !window.styleMask.contains(.fullScreen) {
+        window.setFrame(fit.before, display: true)
+      }
+      mainWindowFit = nil
       result(nil)
     case "setPointerCapture": result(setPointerCapture(enabled))
     case "setSystemKeyCapture": result(setSystemKeyCapture(enabled))
@@ -669,6 +749,27 @@ final class OsmiumNativePlugin: NSObject, FlutterPlugin {
       GCController.shouldMonitorBackgroundEvents = backgroundGamepad
       result(nil)
     default: result(FlutterMethodNotImplemented)
+    }
+  }
+
+  private func fitSessionWindow(videoPixels: CGSize, toolbar: CGFloat) {
+    guard (0...100).contains(toolbar),
+          let window = windowRegistrar?.view?.window, let screen = window.screen,
+          !window.styleMask.contains(.fullScreen)
+    else { return }
+    let visible = screen.visibleFrame
+    let frame = window.frame
+    let available = window.contentRect(forFrameRect: visible).size
+    let content = sessionWindowContentSize(
+      videoPixels: videoPixels, backingScale: window.backingScaleFactor,
+      available: available, minimum: window.contentMinSize, toolbar: toolbar)
+
+    var fitted = window.frameRect(forContentRect: CGRect(origin: .zero, size: content))
+    fitted.origin.x = min(max(visible.minX, frame.midX - fitted.width / 2), visible.maxX - fitted.width)
+    fitted.origin.y = min(max(visible.minY, frame.midY - fitted.height / 2), visible.maxY - fitted.height)
+    window.setFrame(fitted, display: true)
+    if window is MainFlutterWindow {
+      mainWindowFit = (frame, window.frame)
     }
   }
 
