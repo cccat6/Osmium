@@ -7,6 +7,8 @@ module Osmium.App;
 import std;
 import winrt.Windows.Foundation.Collections;
 import winrt.Windows.System;
+import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.DeviceIdentity;
@@ -164,24 +166,25 @@ namespace winrt::Osmium::implementation
             dialog.Title(box_value(hstring(LocalizationService::GetString(L"ExtDisplay_PickerTitle"))));
             if (targets.empty())
             {
-                TextBlock empty;
-                empty.Text(LocalizationService::GetString(L"ExtDisplay_PickerEmpty"));
-                empty.TextWrapping(TextWrapping::Wrap);
-                empty.MaxWidth(380);
-                dialog.Content(empty);
+                dialog.Content(box_value(hstring(LocalizationService::GetString(L"ExtDisplay_PickerEmpty"))));
+                dialog.ContentTemplate(Application::Current().Resources().Lookup(
+                    box_value(hstring(L"OsmiumDialogNarrowMessageTemplate"))).as<DataTemplate>());
                 dialog.CloseButtonText(LocalizationService::GetString(L"Assist_OkBtn"));
                 co_await dialog.ShowAsync();
                 co_return;
             }
             ListView list;
+            list.SelectionMode(ListViewSelectionMode::Single);
             list.MaxHeight(260);
             list.MinWidth(320);
+            list.ItemTemplate(Application::Current().Resources().Lookup(
+                box_value(hstring(L"ExtendedDisplayTargetItemTemplate"))).as<DataTemplate>());
             for (auto const& device : targets)
             {
-                TextBlock item;
-                item.Text(device.deviceName + L"\n" + device.osVersion + L" · " +
-                          std::wstring(::Osmium::Core::DeviceIdentity::FormatDeviceId(device.deviceId)));
-                item.TextWrapping(TextWrapping::Wrap);
+                const auto subtitle = hstring(device.osVersion + L" · " +
+                    std::wstring(::Osmium::Core::DeviceIdentity::FormatDeviceId(device.deviceId)));
+                winrt::Osmium::ViewModels::ListEntry item{ hstring(device.deviceId), hstring(device.deviceName) };
+                item.Subtitle(subtitle);
                 list.Items().Append(item);
             }
             list.SelectedIndex(0);
@@ -220,18 +223,10 @@ namespace winrt::Osmium::implementation
                 progress.XamlRoot(root);
                 progress.Title(box_value(hstring(LocalizationService::GetString(L"ExtDisplay_InvitingTitle"))));
                 progress.CloseButtonText(LocalizationService::GetString(L"Assist_CancelBtn"));
-                StackPanel body;
-                body.Spacing(12);
-                ProgressRing ring;
-                ring.IsActive(true);
-                ring.HorizontalAlignment(HorizontalAlignment::Left);
-                body.Children().Append(ring);
                 const std::array name{ device.deviceName };
-                TextBlock message;
-                message.Text(LocalizationService::Format(L"ExtDisplay_InvitingMsgFmt", name));
-                message.TextWrapping(TextWrapping::Wrap);
-                body.Children().Append(message);
-                progress.Content(body);
+                progress.Content(box_value(hstring(LocalizationService::Format(L"ExtDisplay_InvitingMsgFmt", name))));
+                progress.ContentTemplate(Application::Current().Resources().Lookup(
+                    box_value(hstring(L"OsmiumExtendedDisplayProgressTemplate"))).as<DataTemplate>());
                 progress.Closing([cancellation](auto const&, auto const& args) mutable
                                  {
                                      if (args.Result() == ContentDialogResult::None) cancellation.request_stop();
