@@ -765,7 +765,7 @@ class _SidebarList extends ConsumerWidget {
           icon: CupertinoIcons.desktopcomputer,
           label: localName,
           deviceOnline: online,
-          trailing: const _SidebarDeviceTag('本机'),
+          trailing: const _SidebarDeviceTag('本机', outlined: true),
           selected: destination == ShellDestination.localDevice,
           onTap: () => onSelect(ShellDestination.localDevice),
         ),
@@ -789,6 +789,7 @@ class _SidebarList extends ConsumerWidget {
         SidebarTile(
           icon: CupertinoIcons.bolt_horizontal_circle,
           label: '开始协助',
+          alignDeviceIcon: true,
           selected: destination == ShellDestination.connect,
           onTap: () => onSelect(ShellDestination.connect),
           trailing: online
@@ -802,12 +803,14 @@ class _SidebarList extends ConsumerWidget {
         SidebarTile(
           icon: CupertinoIcons.square_grid_2x2,
           label: '快速启动',
+          alignDeviceIcon: true,
           selected: destination == ShellDestination.quickLaunch,
           onTap: () => onSelect(ShellDestination.quickLaunch),
         ),
         SidebarTile(
           icon: CupertinoIcons.game_controller,
           label: '手柄映射',
+          alignDeviceIcon: true,
           selected: destination == ShellDestination.gamepad,
           onTap: () => onSelect(ShellDestination.gamepad),
         ),
@@ -817,21 +820,37 @@ class _SidebarList extends ConsumerWidget {
 }
 
 class _SidebarDeviceTag extends StatelessWidget {
-  const _SidebarDeviceTag(this.label);
+  const _SidebarDeviceTag(this.label, {this.outlined = false});
 
   final String label;
+  final bool outlined;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 6),
-    child: Text(
+  Widget build(BuildContext context) {
+    final text = Text(
       label,
       style: TextStyle(
         color: OsmiumMacTheme.secondaryText(context),
         fontSize: 11,
       ),
-    ),
-  );
+    );
+    return Padding(
+      padding: const EdgeInsets.only(left: 6),
+      child: outlined
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                color: OsmiumMacTheme.cardFill(context),
+                border: Border.all(color: OsmiumMacTheme.cardStroke(context)),
+                borderRadius: BorderRadius.circular(5),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                child: text,
+              ),
+            )
+          : text,
+    );
+  }
 }
 
 class _SidebarFooter extends ConsumerWidget {
@@ -901,6 +920,7 @@ class SidebarTile extends StatefulWidget {
     this.tooltip,
     this.trailing,
     this.deviceOnline,
+    this.alignDeviceIcon = false,
     this.dimmed = false,
   });
 
@@ -911,6 +931,7 @@ class SidebarTile extends StatefulWidget {
   final String? tooltip;
   final Widget? trailing;
   final bool? deviceOnline;
+  final bool alignDeviceIcon;
   final bool dimmed;
 
   @override
@@ -918,6 +939,9 @@ class SidebarTile extends StatefulWidget {
 }
 
 class _SidebarTileState extends State<SidebarTile> {
+  static const double _statusDotSize = 7;
+  static const double _statusDotSpacing = 7;
+
   bool _hover = false;
   bool _focused = false;
 
@@ -958,7 +982,7 @@ class _SidebarTileState extends State<SidebarTile> {
                   Semantics(
                     label: deviceOnline ? '在线' : '离线',
                     child: SizedBox.square(
-                      dimension: 7,
+                      dimension: _statusDotSize,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: deviceOnline
@@ -969,8 +993,9 @@ class _SidebarTileState extends State<SidebarTile> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 7),
-                ],
+                  const SizedBox(width: _statusDotSpacing),
+                ] else if (widget.alignDeviceIcon)
+                  const SizedBox(width: _statusDotSize + _statusDotSpacing),
                 GlassIconTile(
                   icon: widget.icon,
                   color: widget.selected

@@ -34,29 +34,37 @@ class DeviceHeader extends StatelessWidget {
         : online
         ? ('在线', OsmiumMacTheme.success)
         : ('离线', OsmiumMacTheme.secondaryText(context));
-    return Row(
-      spacing: 10,
-      children: [
-        StatusPill(label: label, color: color),
-        Flexible(
-          child: Text(
-            name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-          ),
-        ),
-        if (subtitle != null)
-          Text(
-            subtitle!,
-            style: TextStyle(
-              fontSize: 14,
-              color: OsmiumMacTheme.secondaryText(context),
-              fontFeatures: OsmiumMacTheme.tabular,
+    return SizedBox(
+      height: MediaQuery.textScalerOf(context).scale(30),
+      child: Row(
+        spacing: 10,
+        children: [
+          StatusPill(label: label, color: color),
+          Flexible(
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
+              strutStyle: const StrutStyle(
+                fontSize: 22,
+                height: 1.2,
+                forceStrutHeight: true,
+              ),
             ),
           ),
-        MacosPulldownButton(icon: CupertinoIcons.ellipsis, items: menu),
-      ],
+          if (subtitle != null)
+            Text(
+              subtitle!,
+              style: TextStyle(
+                fontSize: 14,
+                color: OsmiumMacTheme.secondaryText(context),
+                fontFeatures: OsmiumMacTheme.tabular,
+              ),
+            ),
+          MacosPulldownButton(icon: CupertinoIcons.ellipsis, items: menu),
+        ],
+      ),
     );
   }
 }
@@ -331,6 +339,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                         border: Border(top: BorderSide(color: divider)),
                       ),
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           for (final action
                               in widget.actions
