@@ -16,6 +16,7 @@ public sealed class WindowsClipboardSync(
 
     private readonly object _gate = new();
     private uint? _scheduledSequence;
+    private uint? _initialSequence;
     private bool _scheduledWithSharing;
     private int _generation;
     private volatile bool _stopped;
@@ -25,8 +26,11 @@ public sealed class WindowsClipboardSync(
     private long InlineLimit => (long)Math.Min(AutoLimitMb, channel.PeerClipboardAutoLimitMb) * MiB;
     internal bool CanShareContent => !_stopped && isActive() && canShare();
 
-    public void Bind(Func<Func<bool>, Task<bool>>? onClipboardThread = null) =>
+    public void Bind(Func<Func<bool>, Task<bool>>? onClipboardThread = null)
+    {
+        _initialSequence = WindowsClipboardHelper.GetSequenceNumber();
         channel.AttachWindowsClipboard(this, onClipboardThread);
+    }
 
     public void RecordRemoteWrite(uint sequence) => Volatile.Write(ref _remoteWriteSequence, sequence);
 
@@ -39,6 +43,8 @@ public sealed class WindowsClipboardSync(
         {
             uint sequence = WindowsClipboardHelper.GetSequenceNumber();
             if (_stopped || IsOwnWrite(sequence) || WindowsClipboardHelper.HasRemoteOrigin()) return;
+            if (_initialSequence == sequence) return;
+            _initialSequence = null;
 
             bool sharing = canShare();
             bool hasFiles = WindowsClipboardHelper.HasDropFiles();
@@ -84,6 +90,7 @@ public sealed class WindowsClipboardSync(
             channel.WithdrawWindowsFileClipboard(IsCurrent);
             if (!MaySend() || !channel.PeerSupportsRawClipboard) return;
 
+            long startedAt = Environment.TickCount64;
             byte[]? packet = null;
             for (int attempt = 1; attempt <= MaxAttempts && MaySend(); attempt++)
             {
@@ -101,12 +108,8 @@ public sealed class WindowsClipboardSync(
                 if (attempt < MaxAttempts) await Task.Delay(60 * attempt).ConfigureAwait(false);
             }
 
-            if (!MaySend()) return;
-            if (packet == null)
-            {
-                channel.ReportClipboard(new ClipboardUpdate.Content(true, ClipboardContentState.Unavailable));
-                return;
-            }
+            if (packet == null || !MaySend()) return;
+            long readyAt = Environment.TickCount64;
             Task<ClipboardContentState> pending;
             lock (_gate)
             {
@@ -115,6 +118,7 @@ public sealed class WindowsClipboardSync(
                 pending = channel.SendClipboardAsync(packet, MaySend);
             }
             var result = await pending.ConfigureAwait(false);
+            channel.LogSlowClipboardCopy(readyAt - startedAt, Environment.TickCount64 - readyAt, packet.Length, result);
             if (MaySend()) Report(true, result);
         }
         catch (ObjectDisposedException)
