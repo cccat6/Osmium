@@ -18,7 +18,7 @@ export namespace Osmium::Core
         using ClipboardRequestValidator = std::function<bool(std::uint32_t)>;
         using ProgressChanged = std::function<void(AuxTransferProgress const&)>;
 
-        explicit AuxTransferChannel(bool isController, SendRaw sendRaw);
+        explicit AuxTransferChannel(bool isController, SendRaw sendRaw, bool workspaceOnly = false);
         ~AuxTransferChannel();
         AuxTransferChannel(AuxTransferChannel const&) = delete;
         AuxTransferChannel& operator=(AuxTransferChannel const&) = delete;
@@ -32,6 +32,7 @@ export namespace Osmium::Core
         void SetHostFileTransferPolicy(bool allowed) noexcept;
         void SendFeatureConfig(AuxFeatureConfig config);
         AuxFeatureState ReadFeatures() const;
+        bool IsStandaloneWorkspace() const noexcept { return workspaceOnly_; }
         std::uint32_t SendStream(AuxTransferType type, std::filesystem::path source,
                                  std::int64_t totalBytes, std::int32_t itemCount, std::wstring summaryName, std::uint32_t workspaceGrant = 0,
                                  std::function<void(std::int64_t)> progress = {});
@@ -68,6 +69,7 @@ export namespace Osmium::Core
         bool SendPacket(std::vector<std::byte> const& packet) noexcept;
 
         const bool isController_;
+        const bool workspaceOnly_;
         SendRaw sendRaw_;
         mutable std::mutex mutex_;
         std::condition_variable_any changed_;

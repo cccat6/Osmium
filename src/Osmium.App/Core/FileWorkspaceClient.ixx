@@ -15,7 +15,8 @@ export namespace Osmium::Core
             std::function<void(std::int64_t)> const&, std::stop_token)>;
         using Access = std::function<bool()>;
 
-        FileWorkspaceClient(SendControl sendControl, SendFile sendFile, Access canSend, Access canReceive);
+        FileWorkspaceClient(SendControl sendControl, SendFile sendFile, Access canSend, Access canReceive,
+                            bool standalone = false);
         ~FileWorkspaceClient();
         FileWorkspaceClient(FileWorkspaceClient const&) = delete;
         FileWorkspaceClient& operator=(FileWorkspaceClient const&) = delete;
@@ -47,6 +48,7 @@ export namespace Osmium::Core
         winrt::Windows::Data::Json::JsonObject Request(std::uint32_t id,
             winrt::Windows::Data::Json::JsonObject request, std::stop_token cancellation);
         void SendCancel(std::uint32_t id) noexcept;
+        const bool standalone_;
         SendControl sendControl_;
         SendFile sendFile_;
         Access canSend_;

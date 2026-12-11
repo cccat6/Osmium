@@ -13,6 +13,8 @@ export namespace Osmium::Core
         std::optional<int> Next;
         bool CanUpload{};
         bool CanDownload{};
+        std::optional<std::wstring> Parent;
+        std::vector<std::pair<std::wstring, std::wstring>> Volumes;
     };
 
     WorkspaceFolderPage ReadWorkspacePage(std::filesystem::path const& root, std::wstring_view relative,

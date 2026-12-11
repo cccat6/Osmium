@@ -5033,6 +5033,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.HostAllowRemotePower = m_settingsViewModel.HostAllowRemotePower();
             m_settingsModel.HostAllowQuickLaunch = m_settingsViewModel.HostAllowQuickLaunch();
             m_settingsModel.HostAllowFileTransfer = m_settingsViewModel.HostAllowFileTransfer();
+            m_settingsModel.StandaloneFileTransferEnabled = m_settingsViewModel.StandaloneFileTransferEnabled();
             m_settingsModel.HostAllowVirtualKeyboard = m_settingsViewModel.HostAllowVirtualKeyboard();
             m_settingsModel.HostWakeDisplayOnConnect = m_settingsViewModel.HostWakeDisplayOnConnect();
             m_settingsModel.HostDisableEnergySaverDuringSession = m_settingsViewModel.HostDisableEnergySaver();
@@ -5477,6 +5478,12 @@ namespace winrt::Osmium::implementation
                                                                                                                  app->m_activeConnectSessionId.clear();
                                                                                                                  app->m_remoteConnectViewModel.IsConnecting(false);
                                                                                                              }
+                                                                                                             if (app->m_workspaceConnectionId == id)
+                                                                                                             {
+                                                                                                                 app->m_workspaceConnectionId.clear();
+                                                                                                                 app->m_workspaceConnectionFailed = true;
+                                                                                                                 app->RefreshWorkspaceConnection();
+                                                                                                             }
                                                                                                              app->RefreshPeerDetails();
                                                                                                          }
                                                                                                      });
@@ -5635,6 +5642,7 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.HostAllowRemotePower(m_settingsModel.HostAllowRemotePower);
             m_settingsViewModel.HostAllowQuickLaunch(m_settingsModel.HostAllowQuickLaunch);
             m_settingsViewModel.HostAllowFileTransfer(m_settingsModel.HostAllowFileTransfer);
+            m_settingsViewModel.StandaloneFileTransferEnabled(m_settingsModel.StandaloneFileTransferEnabled);
             m_settingsViewModel.HostAllowVirtualKeyboard(m_settingsModel.HostAllowVirtualKeyboard);
             m_settingsViewModel.HostWakeDisplayOnConnect(m_settingsModel.HostWakeDisplayOnConnect);
             m_settingsViewModel.HostDisableEnergySaver(m_settingsModel.HostDisableEnergySaverDuringSession);
