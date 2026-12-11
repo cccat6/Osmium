@@ -37,6 +37,12 @@ export namespace Osmium::Core
             std::chrono::steady_clock::time_point Expires;
             bool Opened{}, Committing{}, Cancelled{};
         };
+        struct DownloadWorker final
+        {
+            std::shared_ptr<std::atomic_bool> Finished;
+            std::jthread Thread;
+        };
+        void RequireTransferSlotLocked(std::uint32_t id);
         bool SendReply(std::uint32_t id, std::wstring_view path, std::wstring_view error,
             std::span<WorkspaceEntry const> entries = {}, std::optional<int> next = std::nullopt, bool listing = false);
         std::filesystem::path Resolve(std::wstring_view path, bool file = false, bool create = false) const;
@@ -51,7 +57,7 @@ export namespace Osmium::Core
         std::mutex mutex_;
         std::unordered_map<std::uint32_t, Grant> grants_;
         std::unordered_map<std::uint32_t, std::uint32_t> outgoingTransfers_;
-        std::vector<std::jthread> workers_;
+        std::vector<DownloadWorker> workers_;
         bool closed_{};
     };
 }

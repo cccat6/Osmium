@@ -76,6 +76,17 @@ namespace Osmium::Core
                            : ResolveWorkspacePath(root_, path, file, create);
     }
 
+    void FileWorkspaceHost::RequireTransferSlotLocked(std::uint32_t id)
+    {
+        if (closed_) throw FileWorkspaceException("closed");
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(grants_, [now](auto const& entry) { return entry.second.Expires <= now; });
+        std::erase_if(workers_, [](auto const& worker) { return worker.Finished->load(std::memory_order_acquire); });
+        constexpr std::size_t maxParallelFiles = 8;
+        if (grants_.size() + workers_.size() >= maxParallelFiles || grants_.contains(id) || outgoingTransfers_.contains(id))
+            throw FileWorkspaceException("busy");
+    }
+
     bool FileWorkspaceHost::SendReply(std::uint32_t id, std::wstring_view path, std::wstring_view error,
         std::span<WorkspaceEntry const> entries, std::optional<int> next, bool listing)
     {
@@ -198,14 +209,12 @@ namespace Osmium::Core
                 {
                     {
                         std::scoped_lock lock(mutex_);
-                        const auto now = std::chrono::steady_clock::now();
-                        std::erase_if(grants_, [now](auto const& entry) { return entry.second.Expires <= now; });
-                        if (closed_ || grants_.size() >= 8 || grants_.contains(id)) throw FileWorkspaceException("busy");
+                        RequireTransferSlotLocked(id);
                         std::vector<std::filesystem::path> reserved;
                         reserved.reserve(grants_.size());
                         for (const auto& entry : grants_) reserved.push_back(entry.second.Destination);
                         target = ReserveWorkspaceDestination(target.parent_path(), target.filename().native(), reserved);
-                        grants_.emplace(id, Grant{target, size, now + std::chrono::seconds(25)});
+                        grants_.emplace(id, Grant{target, size, std::chrono::steady_clock::now() + std::chrono::seconds(25)});
                     }
                     const auto remotePath = standalone_ ? target.generic_wstring()
                         : std::filesystem::relative(target, root_).generic_wstring();
@@ -225,24 +234,45 @@ namespace Osmium::Core
                 if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE)) != 0)
                     throw FileWorkspaceException("source");
                 if (std::filesystem::file_size(target) != static_cast<std::uint64_t>(size)) throw FileWorkspaceException("changed");
-                const auto transfer = sendFile_(target, size, id, target.filename().native());
-                if (!transfer) throw FileWorkspaceException("transfer");
+                std::uint32_t transfer{};
+                try
                 {
-                    std::scoped_lock lock(mutex_);
-                    if (closed_) { cancelTransfer_(transfer); throw FileWorkspaceException("closed"); }
-                    outgoingTransfers_[id] = transfer;
-                    workers_.emplace_back([this, id, transfer](std::stop_token stop)
                     {
-                        waitTransfer_(transfer, stop);
-                        std::scoped_lock workerLock(mutex_);
-                        if (auto found = outgoingTransfers_.find(id); found != outgoingTransfers_.end() && found->second == transfer)
-                            outgoingTransfers_.erase(found);
-                    });
+                        std::scoped_lock lock(mutex_);
+                        RequireTransferSlotLocked(id);
+                        const auto finished = std::make_shared<std::atomic_bool>(false);
+                        auto& worker = workers_.emplace_back();
+                        try
+                        {
+                            transfer = sendFile_(target, size, id, target.filename().native());
+                            if (!transfer) throw FileWorkspaceException("transfer");
+                            outgoingTransfers_.emplace(id, transfer);
+                            worker.Finished = finished;
+                            worker.Thread = std::jthread([this, id, transfer, finished](std::stop_token stop)
+                            {
+                                try { waitTransfer_(transfer, stop); }
+                                catch (...) { try { cancelTransfer_(transfer); } catch (...) {} }
+                                {
+                                    std::scoped_lock workerLock(mutex_);
+                                    if (auto found = outgoingTransfers_.find(id); found != outgoingTransfers_.end() && found->second == transfer)
+                                        outgoingTransfers_.erase(found);
+                                }
+                                finished->store(true, std::memory_order_release);
+                            });
+                        }
+                        catch (...)
+                        {
+                            workers_.pop_back();
+                            outgoingTransfers_.erase(id);
+                            throw;
+                        }
+                    }
+                    if (!SendReply(id, relative, {})) throw FileWorkspaceException("transfer");
                 }
-                if (!SendReply(id, relative, {}))
+                catch (...)
                 {
-                    cancelTransfer_(transfer);
-                    throw FileWorkspaceException("transfer");
+                    if (transfer) try { cancelTransfer_(transfer); } catch (...) {}
+                    throw;
                 }
                 return;
             }
@@ -323,17 +353,17 @@ namespace Osmium::Core
 
     void FileWorkspaceHost::Close() noexcept
     {
-        std::vector<std::uint32_t> transfers;
+        decltype(outgoingTransfers_) transfers;
+        decltype(workers_) workers;
         {
             std::scoped_lock lock(mutex_);
             if (closed_) return;
             closed_ = true;
             grants_.clear();
-            for (auto const& [request, transfer] : outgoingTransfers_) transfers.push_back(transfer);
-            outgoingTransfers_.clear();
-            for (auto& worker : workers_) worker.request_stop();
+            transfers.swap(outgoingTransfers_);
+            workers.swap(workers_);
         }
-        for (auto transfer : transfers) try { cancelTransfer_(transfer); } catch (...) { }
-        workers_.clear();
+        for (auto& worker : workers) worker.Thread.request_stop();
+        for (auto const& [request, transfer] : transfers) try { cancelTransfer_(transfer); } catch (...) {}
     }
 }
