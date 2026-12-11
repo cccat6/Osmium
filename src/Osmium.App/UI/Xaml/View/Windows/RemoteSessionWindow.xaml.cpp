@@ -30,6 +30,7 @@ import Osmium.Core.SettingsService;
 import Osmium.Core.WindowManagerService;
 import Osmium.Core.Win32CursorHelper;
 import Osmium.Core.LocalizationService;
+import Osmium.UI.Xaml.Control.Dialog.ContentDialogFactory;
 
 using namespace winrt::Microsoft::UI::Xaml;
 using namespace winrt::Microsoft::UI::Xaml::Controls;
@@ -1017,8 +1018,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::CloseWithoutConfirmation()
     {
+        if (m_closed) return;
         m_bypassCloseConfirmation = true;
-        Close();
+        try { Close(); }
+        catch (hresult_error const&)
+        {
+            m_bypassCloseConfirmation = false;
+        }
     }
 
     void RemoteSessionWindow::OnWindowClosing(Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args)
@@ -1055,8 +1061,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (const auto root = Root().XamlRoot())
             {
                 using Core::LocalizationService;
-                ContentDialog dialog;
-                dialog.XamlRoot(root);
+                auto dialog = ::Osmium::UI::Xaml::Control::Dialog::ContentDialogFactory::CreateStandardContentDialog(root);
+                dialog.IsPrimaryButtonEnabled(true);
                 const auto theme = m_mainWindowTheme ? m_mainWindowTheme() : ElementTheme::Default;
                 dialog.RequestedTheme(theme == ElementTheme::Default ? Root().ActualTheme() : theme);
                 dialog.Title(box_value(hstring(LocalizationService::GetString(L"Session_ConfirmWindowCloseTitle"))));
@@ -1065,7 +1071,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                     box_value(hstring(L"OsmiumDialogNarrowMessageTemplate"))).as<DataTemplate>());
                 dialog.PrimaryButtonText(LocalizationService::GetString(L"Session_DisconnectBtn"));
                 dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
-                dialog.DefaultButton(ContentDialogButton::Close);
                 confirmed = co_await dialog.ShowAsync() == ContentDialogResult::Primary;
             }
         }
@@ -1074,17 +1079,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             // A dialog can fail during dispatcher shutdown.
         }
 
-        if (confirmed && !m_closed)
-        {
-            try
-            {
-                CloseWithoutConfirmation();
-            }
-            catch (hresult_error const&)
-            {
-                m_bypassCloseConfirmation = false;
-            }
-        }
+        if (confirmed) CloseWithoutConfirmation();
         m_closePromptPending = false;
         if (!m_closed && m_session && !m_session->StopRequested())
         {
