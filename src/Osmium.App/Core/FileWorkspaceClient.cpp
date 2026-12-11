@@ -211,7 +211,7 @@ namespace Osmium::Core
         auto future = completion->get_future();
         {
             std::scoped_lock lock(mutex_);
-            if (closed_ || !pendingFiles_.emplace(id, PendingFile{destination, size, std::move(progress), completion}).second)
+            if (closed_ || !pendingFiles_.emplace(id, PendingFile{destination, size, std::move(progress), completion, cancellation}).second)
                 throw FileWorkspaceException("busy");
         }
         winrt::Windows::Data::Json::JsonObject request;
@@ -272,7 +272,7 @@ namespace Osmium::Core
     {
         std::scoped_lock lock(mutex_);
         const auto found = pendingFiles_.find(grantId);
-        if (closed_ || found == pendingFiles_.end() || found->second.Size != size || !canReceive_()) return false;
+        if (closed_ || found == pendingFiles_.end() || found->second.Opened || found->second.Size != size || found->second.Cancellation.stop_requested() || !canReceive_()) return false;
         found->second.Opened = true;
         return true;
     }
@@ -295,18 +295,25 @@ namespace Osmium::Core
             if (!canReceive_() || std::filesystem::file_size(payload) != static_cast<std::uint64_t>(size))
                 throw FileWorkspaceException("transfer");
             std::ifstream input(payload, std::ios::binary);
-            WorkspaceFileSink sink(pending->Destination, size, canReceive_, pending->Progress);
+            WorkspaceFileSink sink(pending->Destination, size, [this]
+            {
+                {
+                    std::scoped_lock lock(mutex_);
+                    if (closed_) return false;
+                }
+                return canReceive_();
+            }, pending->Progress);
             std::array<std::byte, 128 * 1024> buffer{};
             while (input)
             {
                 input.read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(buffer.size()));
                 const auto count = input.gcount();
                 if (count <= 0) break;
-                sink.Write(std::span<std::byte const>(buffer.data(), static_cast<std::size_t>(count)));
+                sink.Write(std::span<std::byte const>(buffer.data(), static_cast<std::size_t>(count)), pending->Cancellation);
             }
             if (!input.eof()) throw FileWorkspaceException("source");
             input.close();
-            sink.Commit();
+            sink.Commit(pending->Cancellation);
             std::error_code ignored;
             std::filesystem::remove(payload, ignored);
             if (pending->Progress) pending->Progress(size);

@@ -41,6 +41,7 @@ export namespace Osmium::Core
             std::int64_t Size{};
             std::function<void(std::int64_t)> Progress;
             std::shared_ptr<std::promise<std::filesystem::path>> Completion;
+            std::stop_token Cancellation;
             std::chrono::steady_clock::time_point Created{std::chrono::steady_clock::now()};
             bool Opened{};
         };
