@@ -725,6 +725,7 @@ namespace Osmium::Core
                     }
                     else ++it;
                 }
+                progressBytes = completed ? transfer.TotalBytes : static_cast<std::int64_t>(transfer.AcknowledgedBytes);
                 if (ack->Complete)
                 {
                     progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
@@ -733,7 +734,6 @@ namespace Osmium::Core
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                     static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Progress };
-                progressBytes = completed ? transfer.TotalBytes : static_cast<std::int64_t>(transfer.AcknowledgedBytes);
             }
             if (progress) RaiseProgress(std::move(*progress));
             if (fileProgress) fileProgress(progressBytes);

@@ -31,11 +31,22 @@ namespace Osmium::Core
                 (attributes & (FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_DEVICE)) == 0;
         }
 
-        std::filesystem::path UniqueName(std::filesystem::path const& folder, std::wstring_view name)
+        std::filesystem::path UniqueName(std::filesystem::path const& folder, std::wstring_view name,
+                                         std::span<std::filesystem::path const> reserved)
         {
             if (!IsPortableWorkspaceName(name)) throw FileWorkspaceException("target");
+            const auto available = [reserved](std::filesystem::path const& candidate)
+            {
+                if (GetFileAttributesW(candidate.c_str()) != INVALID_FILE_ATTRIBUTES) return false;
+                const auto normalized = candidate.generic_wstring();
+                return std::ranges::none_of(reserved, [&](auto const& path)
+                {
+                    const auto other = path.generic_wstring();
+                    return CompareStringOrdinal(normalized.c_str(), -1, other.c_str(), -1, TRUE) == CSTR_EQUAL;
+                });
+            };
             auto candidate = folder / std::wstring(name);
-            if (GetFileAttributesW(candidate.c_str()) == INVALID_FILE_ATTRIBUTES) return candidate;
+            if (available(candidate)) return candidate;
 
             auto stem = std::filesystem::path(name).stem().native();
             auto extension = std::filesystem::path(name).extension().native();
@@ -46,7 +57,7 @@ namespace Osmium::Core
                 const auto maxStem = reserved >= 240 ? std::size_t{1} : 240 - reserved;
                 auto base = stem.substr(0, std::min(stem.size(), maxStem));
                 candidate = folder / (base + suffix + extension);
-                if (GetFileAttributesW(candidate.c_str()) == INVALID_FILE_ATTRIBUTES) return candidate;
+                if (available(candidate)) return candidate;
             }
             throw FileWorkspaceException("busy");
         }
@@ -130,10 +141,11 @@ namespace Osmium::Core
         if (!IsSafeExistingDirectory(path)) throw FileWorkspaceException("target");
     }
 
-    std::filesystem::path ReserveWorkspaceDestination(std::filesystem::path const& folder, std::wstring_view name)
+    std::filesystem::path ReserveWorkspaceDestination(std::filesystem::path const& folder, std::wstring_view name,
+        std::span<std::filesystem::path const> reserved)
     {
         if (!IsSafeExistingDirectory(folder)) throw FileWorkspaceException("target");
-        return UniqueName(folder, name);
+        return UniqueName(folder, name, reserved);
     }
 
     std::vector<FileJobInput> BuildWorkspaceUploadPlan(std::span<std::filesystem::path const> sources,

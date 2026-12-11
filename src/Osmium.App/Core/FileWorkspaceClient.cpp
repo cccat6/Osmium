@@ -181,10 +181,14 @@ namespace Osmium::Core
         const auto reply = Request(id, std::move(request), cancellation);
         const auto destination = ReadString(reply, L"path");
         if (destination.empty()) throw FileWorkspaceException("target");
-        if (!sendFile_(source, size, id, progress, cancellation))
+        try
+        {
+            if (!sendFile_(source, size, id, progress, cancellation)) throw FileWorkspaceException("transfer");
+        }
+        catch (...)
         {
             SendCancel(id);
-            throw FileWorkspaceException("transfer");
+            throw;
         }
         if (progress) progress(size);
         return destination;

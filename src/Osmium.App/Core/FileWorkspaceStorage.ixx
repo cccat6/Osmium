@@ -20,7 +20,8 @@ export namespace Osmium::Core
     WorkspaceFolderPage ReadWorkspacePage(std::filesystem::path const& root, std::wstring_view relative,
         int offset, bool canUpload, bool canDownload);
     void CreateWorkspaceFolder(std::filesystem::path const& root, std::wstring_view relative);
-    std::filesystem::path ReserveWorkspaceDestination(std::filesystem::path const& folder, std::wstring_view name);
+    std::filesystem::path ReserveWorkspaceDestination(std::filesystem::path const& folder, std::wstring_view name,
+        std::span<std::filesystem::path const> reserved = {});
     std::vector<FileJobInput> BuildWorkspaceUploadPlan(std::span<std::filesystem::path const> sources,
         std::wstring_view remoteFolder, std::int64_t maxTotalBytes);
     std::vector<FileJobInput> BuildWorkspaceDownloadPlan(std::span<WorkspaceEntry const> entries,

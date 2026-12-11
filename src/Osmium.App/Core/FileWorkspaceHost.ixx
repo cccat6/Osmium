@@ -35,7 +35,7 @@ export namespace Osmium::Core
             std::filesystem::path Destination;
             std::int64_t Size{};
             std::chrono::steady_clock::time_point Expires;
-            bool Opened{};
+            bool Opened{}, Committing{}, Cancelled{};
         };
         bool SendReply(std::uint32_t id, std::wstring_view path, std::wstring_view error,
             std::span<WorkspaceEntry const> entries = {}, std::optional<int> next = std::nullopt, bool listing = false);
