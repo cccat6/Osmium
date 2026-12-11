@@ -154,7 +154,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_exiting || !m_workspaceWindow || m_workspaceTargetDeviceId.empty() ||
             m_workspaceConnecting || !m_workspaceConnectionId.empty()) co_return;
-        if (!m_remoteSessions || !m_signaling || !m_signaling->SupportsStandaloneFileTransfer())
+        if (!m_remoteSessions || !m_signaling || !m_signaling->IsConnected())
         {
             m_workspaceConnectionFailed = true;
             RefreshWorkspaceConnection();
@@ -167,6 +167,7 @@ namespace winrt::Osmium::implementation
         const winrt::apartment_context uiThread;
         m_workspaceConnecting = true;
         m_workspaceConnectionFailed = false;
+        m_workspaceConnectionError.clear();
         RefreshWorkspaceConnection();
 
         ::Osmium::Core::RemoteConnectResult result;
@@ -191,6 +192,7 @@ namespace winrt::Osmium::implementation
         m_workspaceConnecting = false;
         m_workspaceConnectionFailed = !result.accepted || !m_remoteSessions->HasClientSession(result.sessionId);
         if (!m_workspaceConnectionFailed) m_workspaceConnectionId = result.sessionId;
+        else if (!result.accepted) m_workspaceConnectionError = result.message;
         RefreshWorkspaceConnection();
     }
 
@@ -241,7 +243,9 @@ namespace winrt::Osmium::implementation
             canOpen = found != m_workspaceEntryTypes.end() && (found->second.first || (!m_localWorkspaceReading && !m_localWorkspacePath.empty() && CanDownloadWorkspace(sessionId)));
         }
 
-        m_fileTransferViewModel.UpdateWorkspaceAccess(label, LocalizationService::GetString(status), targeted, canEnable, canBrowse, canUpload, canOpen);
+        const auto statusText = canEnable && !m_workspaceConnectionError.empty()
+            ? m_workspaceConnectionError : LocalizationService::GetString(status);
+        m_fileTransferViewModel.UpdateWorkspaceAccess(label, statusText, targeted, canEnable, canBrowse, canUpload, canOpen);
         UpdateWorkspacePaging();
         if ((m_workspaceWindow || m_window.SelectedSection() == L"FileTransfer") && !m_localWorkspaceInitialized)
         {

@@ -4213,6 +4213,9 @@
   <data name="FileTransfer_Cancelled" xml:space="preserve">
     <value>已取消</value>
   </data>
+  <data name="FileTransfer_P2pRequired" xml:space="preserve">
+    <value>无法建立 P2P 直连。文件传输仅支持 P2P。</value>
+  </data>
   <data name="FileTransfer_DirectDisconnected" xml:space="preserve">
     <value>P2P直连已断开。</value>
   </data>

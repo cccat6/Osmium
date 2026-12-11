@@ -55,6 +55,8 @@ export namespace Osmium::Core
         void UpdateStatus(bool allowRemote, bool allowRemotePower, bool allowQuickLaunch,
             std::wstring_view deviceName, std::vector<std::wstring> wolMacs = {},
             std::vector<std::wstring> wolBroadcasts = {}, bool wolReady = false);
+        static constexpr std::wstring_view FileWorkspacePurpose = L"file-workspace-v1";
+        static constexpr std::wstring_view FileWorkspaceChallengePrefix = L"file-workspace-v1:";
         bool IsConnected() const noexcept;
         bool GuestControllerEnabled() const noexcept;
         bool IsAccountAuthenticated() const noexcept;
@@ -62,8 +64,6 @@ export namespace Osmium::Core
         bool IsAccountAuthUpdatePending() const;
         bool IsAccountDeviceIdentityRejected() const;
         std::pair<std::wstring, std::wstring> DeviceIdentitySnapshot() const;
-        bool SupportsStandaloneFileTransfer() const noexcept;
-        void UpdateStandaloneFileAuthorization(bool enabled);
         ExtendedDisplayInviteReply InviteExtendedDisplay(std::wstring_view inviteId, std::wstring_view targetDeviceId,
             std::wstring_view hostDeviceName, std::stop_token cancellation = {});
         std::pair<std::wstring, std::uint16_t> StunEndpoint() const;
@@ -81,7 +81,7 @@ export namespace Osmium::Core
             bool enableEncryption, bool sameAccountConnect, bool viewOnly, bool relayOnly, bool fileTransferOnly = false);
         void SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view authTagBase64, winrt::Windows::Data::Json::JsonArray const& candidates,
-            winrt::Windows::Data::Json::JsonArray const& audioCandidates);
+            winrt::Windows::Data::Json::JsonArray const& audioCandidates, bool fileWorkspace = false);
         void SendConnectRejected(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view code, std::wstring_view message);
         void SendConnectChallenge(std::wstring_view sessionId, std::wstring_view targetClientDeviceId,
@@ -135,8 +135,6 @@ export namespace Osmium::Core
         std::wstring stunHost_;
         std::uint16_t stunPort_{3478};
         bool allowRemote_{true};
-        std::atomic_bool allowStandaloneFiles_{};
-        std::atomic_bool supportsStandaloneFiles_{};
         bool allowRemotePower_{};
         bool allowQuickLaunch_{};
         bool wolReady_{};

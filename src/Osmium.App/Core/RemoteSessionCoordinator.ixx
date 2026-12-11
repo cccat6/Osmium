@@ -68,7 +68,7 @@ export namespace Osmium::Core
         RemoteConnectResult Connect(std::wstring_view targetDeviceId, std::wstring_view accessCode,
                                     bool viewOnly = false, bool relayOnly = false, bool sameAccountConnect = false,
                                     bool fileTransferOnly = false);
-        void Cancel(std::wstring_view sessionId);
+        void Cancel(std::wstring_view sessionId, std::wstring const& error = {});
         void UpdateProfile(LocalProfile profile);
         void UpdateSessionVirtualDisplayAccount(std::wstring_view userId);
         void UpdateSettings(OsmiumSettings settings);
@@ -134,7 +134,7 @@ export namespace Osmium::Core
         void SetClientWindowHandler(std::function<bool(std::wstring const&)> handler);
         void StopClientSessions();
         bool HasClientSession(std::wstring_view id) const;
-        void SetClientFinishedHandler(std::function<void(std::wstring const&)> handler);
+        void SetClientFinishedHandler(std::function<void(std::wstring const&, std::wstring const&)> handler);
 
     private:
         struct PendingSession;
@@ -177,7 +177,7 @@ export namespace Osmium::Core
                                std::uint32_t* clipboardSequence = nullptr);
         std::shared_ptr<FileWorkspaceClient> WorkspaceClientForSession(std::wstring_view sessionId) const;
         void SetState(std::wstring state);
-        void NotifyClientFinished(std::wstring const& id);
+        void NotifyClientFinished(std::wstring const& id, std::wstring const& error = {});
 
         Engine& engine_;
         SignalingClient& signaling_;
@@ -204,7 +204,7 @@ export namespace Osmium::Core
         std::wstring m_lastExtendedDisplayError;
         std::function<void(std::wstring const&)> stateHandler_;
         std::function<bool(std::wstring const&)> clientWindowHandler_;
-        std::function<void(std::wstring const&)> clientFinishedHandler_;
+        std::function<void(std::wstring const&, std::wstring const&)> clientFinishedHandler_;
         ApprovalHandler approvalHandler_;
         PortMappingApprovalHandler portMappingApprovalHandler_;
         ShellApprovalHandler shellApprovalHandler_;

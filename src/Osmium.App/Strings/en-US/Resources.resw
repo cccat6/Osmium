@@ -4213,6 +4213,9 @@ Pairing code {2}</value>
   <data name="FileTransfer_Cancelled" xml:space="preserve">
     <value>Cancelled</value>
   </data>
+  <data name="FileTransfer_P2pRequired" xml:space="preserve">
+    <value>Could not establish a direct P2P connection. File transfer requires P2P.</value>
+  </data>
   <data name="FileTransfer_DirectDisconnected" xml:space="preserve">
     <value>The direct P2P link disconnected.</value>
   </data>

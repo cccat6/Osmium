@@ -393,6 +393,7 @@ export namespace winrt::Osmium::implementation
         std::wstring m_workspaceTargetDeviceId;
         std::optional<std::wstring> m_workspaceParent;
         bool m_workspaceConnectionFailed{}, m_workspaceConnecting{};
+        std::wstring m_workspaceConnectionError;
         std::wstring m_workspaceTargetName;
         std::wstring m_workspaceObservedSession;
         bool m_workspaceLoading{}, m_workspaceAttempted{}, m_workspaceCanUpload{}, m_workspaceCanDownload{};

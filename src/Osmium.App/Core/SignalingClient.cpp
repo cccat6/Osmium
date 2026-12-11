@@ -133,9 +133,6 @@ namespace Osmium::Core
     {
         Stop();
         const auto profile = settings.ReadLocalProfile();
-        DWORD sessionId{};
-        allowStandaloneFiles_ = ProcessIdToSessionId(GetCurrentProcessId(), &sessionId) && sessionId != 0 &&
-            settings.ReadSettings().StandaloneFileTransferEnabled;
         const auto powerProfile = CollectLocalPowerProfile(profile.hostAllowRemotePower);
         {
             std::lock_guard lock(mutex_);
@@ -173,7 +170,6 @@ namespace Osmium::Core
             worker_.join();
         }
         connected_ = false;
-        supportsStandaloneFiles_ = false;
         m_guestControllerPolicy = false;
         m_accountAuthenticated = false;
     }
@@ -193,23 +189,6 @@ namespace Osmium::Core
     bool SignalingClient::IsAccountAuthenticated() const noexcept
     {
         return connected_.load() && m_accountAuthenticated.load();
-    }
-
-    bool SignalingClient::SupportsStandaloneFileTransfer() const noexcept
-    {
-        return connected_.load() && supportsStandaloneFiles_.load();
-    }
-
-    void SignalingClient::UpdateStandaloneFileAuthorization(bool enabled)
-    {
-        DWORD sessionId{};
-        const bool allowed = enabled && ProcessIdToSessionId(GetCurrentProcessId(), &sessionId) && sessionId != 0;
-        if (allowStandaloneFiles_.exchange(allowed) == allowed || !connected_) return;
-        using namespace winrt::Windows::Data::Json;
-        JsonObject message;
-        message.Insert(L"type", JsonValue::CreateStringValue(L"update_status"));
-        message.Insert(L"allowStandaloneFileTransfer", JsonValue::CreateBooleanValue(allowed));
-        SendJson(message.Stringify().c_str());
     }
 
     bool SignalingClient::WaitForAccountAuth(std::chrono::milliseconds timeout)
@@ -442,14 +421,19 @@ namespace Osmium::Core
         request.Insert(L"ltoken", JsonValue::CreateStringValue(ltoken));
         request.Insert(L"sameAccountConnect", JsonValue::CreateBooleanValue(sameAccountConnect));
         request.Insert(L"viewOnly", JsonValue::CreateBooleanValue(viewOnly));
-        if (fileTransferOnly) request.Insert(L"fileTransferOnly", JsonValue::CreateBooleanValue(true));
+        if (fileTransferOnly)
+        {
+            JsonObject profile;
+            profile.Insert(L"purpose", JsonValue::CreateStringValue(FileWorkspacePurpose));
+            request.Insert(L"requestedProfile", profile);
+        }
         request.Insert(L"relayOnly", JsonValue::CreateBooleanValue(relayOnly));
         SendJson(request.Stringify().c_str());
     }
 
     void SignalingClient::SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
         std::wstring_view authTagBase64, winrt::Windows::Data::Json::JsonArray const& candidates,
-        winrt::Windows::Data::Json::JsonArray const& audioCandidates)
+        winrt::Windows::Data::Json::JsonArray const& audioCandidates, bool fileWorkspace)
     {
         using namespace winrt::Windows::Data::Json;
         JsonObject request;
@@ -460,10 +444,13 @@ namespace Osmium::Core
         request.Insert(L"candidates", candidates);
         request.Insert(L"audioCandidates", audioCandidates);
         auto caps = winrt::Windows::Data::Json::JsonArray{};
-        for (auto const capability : {L"kcp-v1", L"audio-sep-v2", L"community-relay-v2",
-             L"community-relay-queue", L"community-relay-recovery", L"community-relay-quality-v1",
-             L"community-relay-path-v1", L"community-relay-overlap-v1"})
-            caps.Append(JsonValue::CreateStringValue(capability));
+        if (!fileWorkspace)
+        {
+            for (auto const capability : {L"kcp-v1", L"audio-sep-v2", L"community-relay-v2",
+                 L"community-relay-queue", L"community-relay-recovery", L"community-relay-quality-v1",
+                 L"community-relay-path-v1", L"community-relay-overlap-v1"})
+                caps.Append(JsonValue::CreateStringValue(capability));
+        }
         request.Insert(L"transportCaps", caps);
         SendJson(request.Stringify().c_str());
     }
@@ -808,7 +795,6 @@ namespace Osmium::Core
         message.Insert(L"supportsDeviceIdReassign", JsonValue::CreateBooleanValue(true));
         message.Insert(L"deviceName", JsonValue::CreateStringValue(deviceName_));
         message.Insert(L"allowRemote", JsonValue::CreateBooleanValue(allowRemote_));
-        message.Insert(L"allowStandaloneFileTransfer", JsonValue::CreateBooleanValue(allowStandaloneFiles_.load()));
         message.Insert(L"allowQuickLaunch", JsonValue::CreateBooleanValue(allowQuickLaunch_));
         message.Insert(L"clientVersion", JsonValue::CreateStringValue(AppVersionInfo::Current()));
         message.Insert(L"osVersion", JsonValue::CreateStringValue(L"Windows"));
@@ -1042,7 +1028,6 @@ namespace Osmium::Core
                             }
                             else
                             {
-                                supportsStandaloneFiles_ = json.GetNamedBoolean(L"standaloneFileTransfer", false);
                                 m_guestControllerPolicy = json.GetNamedBoolean(L"guestControllerEnabled", false);
                                 m_accountAuthenticated = accountAuthenticated;
                                 connected_ = true;

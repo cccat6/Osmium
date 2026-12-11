@@ -5461,9 +5461,9 @@ namespace winrt::Osmium::implementation
                                                                                                             }
                                                                                                         });
                                                          });
-                m_remoteSessions->SetClientFinishedHandler([weak = get_weak(), dispatcher](std::wstring const& id)
+                m_remoteSessions->SetClientFinishedHandler([weak = get_weak(), dispatcher](std::wstring const& id, std::wstring const& error)
                                                            {
-                                                               if (dispatcher) dispatcher.TryEnqueue([weak, id]
+                                                               if (dispatcher) dispatcher.TryEnqueue([weak, id, error]
                                                                                                      {
                                                                                                          if (auto app = weak.get(); app && !app->m_exiting)
                                                                                                          {
@@ -5482,6 +5482,7 @@ namespace winrt::Osmium::implementation
                                                                                                              {
                                                                                                                  app->m_workspaceConnectionId.clear();
                                                                                                                  app->m_workspaceConnectionFailed = true;
+                                                                                                                 app->m_workspaceConnectionError = error;
                                                                                                                  app->RefreshWorkspaceConnection();
                                                                                                              }
                                                                                                              app->RefreshPeerDetails();
