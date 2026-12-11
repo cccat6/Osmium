@@ -1183,7 +1183,10 @@ namespace Osmium::Core
                     return [lease](std::uint32_t index, std::uint64_t position, std::span<std::byte> output)
                     {
                         const auto owner = lease->Owner.lock();
-                        return owner && owner->OpenTarget(*lease) && owner->Fetch(*lease->Target, index, position, output);
+                        if (!owner || !owner->OpenTarget(*lease)) return false;
+                        // Fetch pumps COM calls. EndOperation can release the lease during that wait.
+                        const auto target = lease->Target;
+                        return target && owner->Fetch(*target, index, position, output);
                     };
                 }, [lease](std::optional<bool> success) { lease->Close(success); }));
                 if (FAILED(OleSetClipboard(object.get()))) return false;
