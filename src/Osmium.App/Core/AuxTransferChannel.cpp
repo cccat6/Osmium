@@ -730,13 +730,14 @@ namespace Osmium::Core
                         transfer.TotalBytes, transfer.TotalBytes, AuxTransferState::Completed };
                     completedOutgoing_[ack->TransferId] = { true, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
+                    changed_.notify_all();
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                     static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Progress };
             }
-            changed_.notify_all();
             if (progress) RaiseProgress(std::move(*progress));
             if (fileProgress) fileProgress(progressBytes);
+            if (!completed) changed_.notify_all();
         }
         else if (auto cancelPacket = std::get_if<AuxTransferCancelPacket>(&message))
         {

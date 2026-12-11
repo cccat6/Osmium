@@ -53,8 +53,8 @@ namespace Osmium::Core
             for (int index = 1; index < 10000; ++index)
             {
                 auto suffix = L" (" + std::to_wstring(index) + L")";
-                const auto reserved = suffix.size() + extension.size();
-                const auto maxStem = reserved >= 240 ? std::size_t{1} : 240 - reserved;
+                const auto suffixLength = suffix.size() + extension.size();
+                const auto maxStem = suffixLength >= 240 ? std::size_t{1} : 240 - suffixLength;
                 auto base = stem.substr(0, std::min(stem.size(), maxStem));
                 candidate = folder / (base + suffix + extension);
                 if (available(candidate)) return candidate;
