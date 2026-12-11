@@ -678,8 +678,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 NavigationViewItem item;
                 item.Tag(box_value(hstring(L"PeerDevice:") + id));
                 ApplySidebarLabel(item, device.Name(), L"", device.Online());
-                // Keep peers after the local navigation entries and before Remote Assist.
-                items.InsertAt(static_cast<uint32_t>(m_peerItems.size() + 2), item);
+                uint32_t remoteHeaderIndex{};
+                if (items.IndexOf(NavHeaderRemote(), remoteHeaderIndex)) items.InsertAt(remoteHeaderIndex, item);
+                else items.Append(item);
                 m_peerItems.emplace(id, item);
             }
             else
