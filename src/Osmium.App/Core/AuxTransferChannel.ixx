@@ -65,7 +65,6 @@ export namespace Osmium::Core
         void ReceiveStart(AuxTransferStartPacket const& packet);
         void ReceiveChunk(AuxTransferChunkPacket const& packet);
         void RaiseProgress(AuxTransferProgress progress);
-        void CompleteOutgoing(std::uint32_t id, bool succeeded);
         bool SendPacket(std::vector<std::byte> const& packet) noexcept;
 
         const bool isController_;

@@ -676,7 +676,6 @@ namespace Osmium::Core
         else if (auto startAck = std::get_if<AuxTransferStartAckPacket>(&message))
         {
             std::optional<AuxTransferProgress> progress;
-            bool rejected{};
             {
                 std::scoped_lock lock(mutex_);
                 auto found = outgoing_.find(startAck->TransferId);
@@ -685,8 +684,8 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, found->second->Type, FromUtf8(found->second->Summary),
                         found->second->ItemCount, 0, found->second->TotalBytes, AuxTransferState::Rejected, startAck->Reason };
+                    completedOutgoing_[startAck->TransferId] = { false, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
-                    rejected = true;
                 }
                 else
                 {
@@ -694,9 +693,8 @@ namespace Osmium::Core
                     found->second->LastActivity = std::chrono::steady_clock::now();
                 }
             }
-            if (progress) RaiseProgress(std::move(*progress));
-            if (rejected) CompleteOutgoing(startAck->TransferId, false);
             changed_.notify_all();
+            if (progress) RaiseProgress(std::move(*progress));
         }
         else if (auto ack = std::get_if<AuxTransferAckPacket>(&message))
         {
@@ -730,28 +728,27 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                         transfer.TotalBytes, transfer.TotalBytes, AuxTransferState::Completed };
+                    completedOutgoing_[ack->TransferId] = { true, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                     static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Progress };
             }
+            changed_.notify_all();
             if (progress) RaiseProgress(std::move(*progress));
             if (fileProgress) fileProgress(progressBytes);
-            if (completed) CompleteOutgoing(ack->TransferId, true);
-            changed_.notify_all();
         }
         else if (auto cancelPacket = std::get_if<AuxTransferCancelPacket>(&message))
         {
             std::optional<AuxTransferProgress> progress;
-            bool cancelledOutgoing{};
             {
                 std::scoped_lock lock(mutex_);
                 if (auto outgoing = outgoing_.find(cancelPacket->TransferId); outgoing != outgoing_.end())
                 {
                     progress = AuxTransferProgress{ true, outgoing->second->Type, FromUtf8(outgoing->second->Summary),
                         outgoing->second->ItemCount, 0, outgoing->second->TotalBytes, AuxTransferState::Cancelled, cancelPacket->Reason };
+                    completedOutgoing_[cancelPacket->TransferId] = { false, std::chrono::steady_clock::now() };
                     outgoing_.erase(outgoing);
-                    cancelledOutgoing = true;
                 }
                 if (auto incoming = incoming_.find(cancelPacket->TransferId); incoming != incoming_.end())
                 {
@@ -760,8 +757,8 @@ namespace Osmium::Core
                     incoming_.erase(incoming);
                 }
             }
+            changed_.notify_all();
             if (progress) RaiseProgress(std::move(*progress));
-            if (cancelledOutgoing) CompleteOutgoing(cancelPacket->TransferId, false);
         }
     }
 
@@ -1197,19 +1194,9 @@ namespace Osmium::Core
         if (handler) handler(progress);
     }
 
-    void AuxTransferChannel::CompleteOutgoing(std::uint32_t id, bool succeeded)
-    {
-        {
-            std::scoped_lock lock(mutex_);
-            completedOutgoing_[id] = { succeeded, std::chrono::steady_clock::now() };
-        }
-        changed_.notify_all();
-    }
-
     void AuxTransferChannel::Cancel(std::uint32_t id, AuxTransferRejectReason reason)
     {
         std::optional<AuxTransferProgress> progress;
-        bool cancelledOutgoing{};
         {
             std::scoped_lock lock(mutex_);
             if (auto out = outgoing_.find(id); out != outgoing_.end())
@@ -1217,8 +1204,8 @@ namespace Osmium::Core
                 progress = AuxTransferProgress{ true, out->second->Type, FromUtf8(out->second->Summary), out->second->ItemCount,
                     static_cast<std::int64_t>(out->second->AcknowledgedBytes), out->second->TotalBytes,
                     AuxTransferState::Cancelled, reason };
+                completedOutgoing_[id] = { false, std::chrono::steady_clock::now() };
                 outgoing_.erase(out);
-                cancelledOutgoing = true;
             }
             if (auto in = incoming_.find(id); in != incoming_.end())
             {
@@ -1228,9 +1215,9 @@ namespace Osmium::Core
                 incoming_.erase(in);
             }
         }
+        changed_.notify_all();
         SendPacket(EncodeAuxTransferCancelPacket(id, reason));
         if (progress) RaiseProgress(std::move(*progress));
-        if (cancelledOutgoing) CompleteOutgoing(id, false);
     }
 
     void AuxTransferChannel::Stop() noexcept
