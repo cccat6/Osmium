@@ -16,7 +16,6 @@ export namespace Osmium::Core
         using RawClipboardReceived = std::function<AuxTransferState(std::span<std::byte const>, std::uint32_t)>;
         using IncomingFileStarted = std::function<bool(std::uint32_t, std::int64_t)>;
         using IncomingClipboardSequence = std::function<std::optional<std::uint32_t>()>;
-        using ClipboardRequestValidator = std::function<bool(std::uint32_t)>;
         using ProgressChanged = std::function<void(AuxTransferProgress const&)>;
 
         explicit AuxTransferChannel(bool isController, SendRaw sendRaw);
@@ -31,7 +30,6 @@ export namespace Osmium::Core
         void ReportClipboardProgress(AuxTransferProgress progress);
         void SetIncomingFileStartedHandler(IncomingFileStarted handler);
         void SetIncomingClipboardSequenceHandler(IncomingClipboardSequence handler);
-        void SetClipboardRequestValidator(ClipboardRequestValidator validator);
         void SetProgressHandler(ProgressChanged handler);
         void SetHostFileTransferPolicy(bool allowed) noexcept;
         void SendFeatureConfig(AuxFeatureConfig config);
@@ -44,8 +42,6 @@ export namespace Osmium::Core
         std::uint32_t SendFileBatch(std::span<std::filesystem::path const> sources, std::int64_t maxTotalBytes);
         std::uint32_t SendFileBatch(std::span<std::filesystem::path const> sources, std::int64_t maxTotalBytes,
                                     std::uint32_t clipboardRequestId, bool directUpload);
-        bool SendClipboardText(std::wstring_view text, std::int64_t maxBytes);
-        bool SendClipboardImageDib(std::span<std::uint8_t const> dibBytes, std::int64_t maxCompressedBytes);
         bool SendDesktopWallpaper(std::span<std::uint8_t const> imageBytes);
         std::uint32_t SendPortPacket(std::span<std::byte const> packet);
         std::uint32_t SendWorkspaceControl(std::span<std::byte const> packet);
@@ -77,7 +73,6 @@ export namespace Osmium::Core
         void ReceiveStart(AuxTransferStartPacket const& packet);
         void ReceiveChunk(AuxTransferChunkPacket const& packet);
         void RaiseProgress(AuxTransferProgress progress);
-        void CompleteOutgoing(std::uint32_t id, bool succeeded);
         bool SendPacket(std::vector<std::byte> const& packet) noexcept;
 
         const bool isController_;
@@ -106,7 +101,6 @@ export namespace Osmium::Core
         SmallPacketReceived smallPacketReceived_;
         IncomingFileStarted incomingFileStarted_;
         IncomingClipboardSequence incomingClipboardSequence_;
-        ClipboardRequestValidator clipboardRequestValidator_;
         ProgressChanged progressChanged_;
         std::jthread pump_;
         bool stopped_{};

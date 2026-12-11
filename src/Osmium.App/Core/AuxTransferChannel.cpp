@@ -1,7 +1,6 @@
 ﻿module;
 #include <windows.h>
 #include <objbase.h>
-#include <zlib.h>
 
 module Osmium.Core.AuxTransferChannel;
 
@@ -200,11 +199,6 @@ namespace Osmium::Core
         std::scoped_lock lock(mutex_);
         incomingClipboardSequence_ = std::move(handler);
     }
-    void AuxTransferChannel::SetClipboardRequestValidator(ClipboardRequestValidator validator)
-    {
-        std::scoped_lock lock(mutex_);
-        clipboardRequestValidator_ = std::move(validator);
-    }
     void AuxTransferChannel::SetProgressHandler(ProgressChanged handler)
     {
         std::scoped_lock lock(mutex_); progressChanged_ = std::move(handler);
@@ -350,61 +344,6 @@ namespace Osmium::Core
         outgoing_.emplace(id, std::move(transfer));
         changed_.notify_all();
         return id;
-    }
-
-    bool AuxTransferChannel::SendClipboardText(std::wstring_view text, std::int64_t maxBytes)
-    {
-        try
-        {
-            {
-                std::scoped_lock lock(mutex_);
-                if (stopped_ || !localConfig_.SharedClipboardEnabled ||
-                    (remoteConfig_ && !remoteConfig_->SharedClipboardEnabled)) return false;
-                if (remoteConfig_) maxBytes = std::min<std::int64_t>(maxBytes,
-                                                                     static_cast<std::int64_t>(remoteConfig_->MaxClipboardMb) * 1024 * 1024);
-            }
-            auto payload = ToUtf8(text);
-            if (maxBytes < 0 || payload.size() > static_cast<std::uint64_t>(maxBytes)) return false;
-            SendMemory(AuxTransferType::ClipboardText, payload, 1, L"Clipboard");
-            return true;
-        }
-        catch (...)
-        {
-            return false;
-        }
-    }
-
-    bool AuxTransferChannel::SendClipboardImageDib(std::span<std::uint8_t const> dibBytes, std::int64_t maxCompressedBytes)
-    {
-        if (dibBytes.size() < 40 || dibBytes.size() > 64ull * 1024 * 1024 || maxCompressedBytes < 0) return false;
-        {
-            std::scoped_lock lock(mutex_);
-            if (stopped_ || !localConfig_.SharedClipboardEnabled ||
-                (remoteConfig_ && !remoteConfig_->SharedClipboardEnabled)) return false;
-            if (remoteConfig_) maxCompressedBytes = std::min<std::int64_t>(maxCompressedBytes,
-                                                                           static_cast<std::int64_t>(remoteConfig_->MaxClipboardMb) * 1024 * 1024);
-        }
-        z_stream stream{};
-        if (deflateInit2(&stream, Z_DEFAULT_COMPRESSION, Z_DEFLATED, -MAX_WBITS, 8, Z_DEFAULT_STRATEGY) != Z_OK) return false;
-        std::vector<std::uint8_t> compressed(compressBound(static_cast<uLong>(dibBytes.size())));
-        stream.next_in = const_cast<Bytef*>(dibBytes.data());
-        stream.avail_in = static_cast<uInt>(dibBytes.size());
-        stream.next_out = compressed.data();
-        stream.avail_out = static_cast<uInt>(compressed.size());
-        const int status = deflate(&stream, Z_FINISH);
-        const auto outputSize = stream.total_out;
-        deflateEnd(&stream);
-        if (status != Z_STREAM_END || outputSize > compressed.size() || outputSize > static_cast<std::uint64_t>(maxCompressedBytes)) return false;
-        compressed.resize(static_cast<std::size_t>(outputSize));
-        try
-        {
-            SendMemory(AuxTransferType::ClipboardImage, std::as_bytes(std::span(compressed)), 1, L"Image");
-            return true;
-        }
-        catch (...)
-        {
-            return false;
-        }
     }
 
     bool AuxTransferChannel::SendDesktopWallpaper(std::span<std::uint8_t const> imageBytes)
@@ -701,7 +640,6 @@ namespace Osmium::Core
         else if (auto startAck = std::get_if<AuxTransferStartAckPacket>(&message))
         {
             std::optional<AuxTransferProgress> progress;
-            bool rejected{};
             {
                 std::scoped_lock lock(mutex_);
                 auto found = outgoing_.find(startAck->TransferId);
@@ -710,8 +648,8 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, found->second->Type, FromUtf8(found->second->Summary),
                         found->second->ItemCount, 0, found->second->TotalBytes, AuxTransferState::Rejected, startAck->Reason };
+                    completedOutgoing_[startAck->TransferId] = { false, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
-                    rejected = true;
                 }
                 else
                 {
@@ -719,9 +657,8 @@ namespace Osmium::Core
                     found->second->LastActivity = std::chrono::steady_clock::now();
                 }
             }
-            if (progress) RaiseProgress(std::move(*progress));
-            if (rejected) CompleteOutgoing(startAck->TransferId, false);
             changed_.notify_all();
+            if (progress) RaiseProgress(std::move(*progress));
         }
         else if (auto ack = std::get_if<AuxTransferAckPacket>(&message))
         {
@@ -750,35 +687,38 @@ namespace Osmium::Core
                     }
                     else ++it;
                 }
+                progressBytes = completed ? transfer.TotalBytes : static_cast<std::int64_t>(transfer.AcknowledgedBytes);
                 if (ack->Complete)
                 {
                     progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
-                        transfer.TotalBytes, transfer.TotalBytes,
-                        ack->Superseded && transfer.Type == AuxTransferType::ClipboardRaw ?
-                            AuxTransferState::Cancelled : AuxTransferState::Completed };
+                        transfer.TotalBytes, transfer.TotalBytes, AuxTransferState::Completed };
+                    completedOutgoing_[ack->TransferId] = { true, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
+                    changed_.notify_all();
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                     static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Progress };
-                progressBytes = completed ? transfer.TotalBytes : static_cast<std::int64_t>(transfer.AcknowledgedBytes);
             }
-            if (progress) RaiseProgress(std::move(*progress));
+            if (progress)
+            {
+                if (completed && ack->Superseded && progress->TransferType == AuxTransferType::ClipboardRaw)
+                    progress->State = AuxTransferState::Cancelled;
+                RaiseProgress(std::move(*progress));
+            }
             if (fileProgress) fileProgress(progressBytes);
-            if (completed) CompleteOutgoing(ack->TransferId, true);
-            changed_.notify_all();
+            if (!completed) changed_.notify_all();
         }
         else if (auto cancelPacket = std::get_if<AuxTransferCancelPacket>(&message))
         {
             std::optional<AuxTransferProgress> progress;
-            bool cancelledOutgoing{};
             {
                 std::scoped_lock lock(mutex_);
                 if (auto outgoing = outgoing_.find(cancelPacket->TransferId); outgoing != outgoing_.end())
                 {
                     progress = AuxTransferProgress{ true, outgoing->second->Type, FromUtf8(outgoing->second->Summary),
                         outgoing->second->ItemCount, 0, outgoing->second->TotalBytes, AuxTransferState::Cancelled, cancelPacket->Reason };
+                    completedOutgoing_[cancelPacket->TransferId] = { false, std::chrono::steady_clock::now() };
                     outgoing_.erase(outgoing);
-                    cancelledOutgoing = true;
                 }
                 if (auto incoming = incoming_.find(cancelPacket->TransferId); incoming != incoming_.end())
                 {
@@ -787,8 +727,8 @@ namespace Osmium::Core
                     incoming_.erase(incoming);
                 }
             }
+            changed_.notify_all();
             if (progress) RaiseProgress(std::move(*progress));
-            if (cancelledOutgoing) CompleteOutgoing(cancelPacket->TransferId, false);
         }
     }
 
@@ -801,25 +741,13 @@ namespace Osmium::Core
             count != packet.TotalChunks || count > std::numeric_limits<std::uint32_t>::max()) reject = AuxTransferRejectReason::IoError;
 
         IncomingClipboardSequence sequenceHandler;
-        ClipboardRequestValidator requestValidator;
         {
             std::scoped_lock lock(mutex_);
             sequenceHandler = incomingClipboardSequence_;
-            requestValidator = clipboardRequestValidator_;
         }
 
         if (reject == AuxTransferRejectReason::None && packet.Type == AuxTransferType::FileBatch && packet.ClipboardRequestId)
-        {
-            try
-            {
-                if (!requestValidator || !requestValidator(packet.ClipboardRequestId))
-                    reject = AuxTransferRejectReason::Cancelled;
-            }
-            catch (...)
-            {
-                reject = AuxTransferRejectReason::Cancelled;
-            }
-        }
+            reject = AuxTransferRejectReason::Cancelled;
 
         std::optional<std::uint32_t> clipboardSequence;
         const bool clipboardRelated = (IsClipboardPayload(packet.Type) && packet.Type != AuxTransferType::FileClipboard) ||
@@ -1272,19 +1200,9 @@ namespace Osmium::Core
         if (handler) handler(progress);
     }
 
-    void AuxTransferChannel::CompleteOutgoing(std::uint32_t id, bool succeeded)
-    {
-        {
-            std::scoped_lock lock(mutex_);
-            completedOutgoing_[id] = { succeeded, std::chrono::steady_clock::now() };
-        }
-        changed_.notify_all();
-    }
-
     void AuxTransferChannel::Cancel(std::uint32_t id, AuxTransferRejectReason reason)
     {
         std::optional<AuxTransferProgress> progress;
-        bool cancelledOutgoing{};
         {
             std::scoped_lock lock(mutex_);
             if (auto out = outgoing_.find(id); out != outgoing_.end())
@@ -1292,8 +1210,8 @@ namespace Osmium::Core
                 progress = AuxTransferProgress{ true, out->second->Type, FromUtf8(out->second->Summary), out->second->ItemCount,
                     static_cast<std::int64_t>(out->second->AcknowledgedBytes), out->second->TotalBytes,
                     AuxTransferState::Cancelled, reason };
+                completedOutgoing_[id] = { false, std::chrono::steady_clock::now() };
                 outgoing_.erase(out);
-                cancelledOutgoing = true;
             }
             if (auto in = incoming_.find(id); in != incoming_.end())
             {
@@ -1303,9 +1221,9 @@ namespace Osmium::Core
                 incoming_.erase(in);
             }
         }
+        changed_.notify_all();
         SendPacket(EncodeAuxTransferCancelPacket(id, reason));
         if (progress) RaiseProgress(std::move(*progress));
-        if (cancelledOutgoing) CompleteOutgoing(id, false);
     }
 
     void AuxTransferChannel::Stop() noexcept
