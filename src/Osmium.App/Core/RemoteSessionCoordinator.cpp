@@ -1191,6 +1191,7 @@ namespace Osmium::Core
         // after releasing it. Relay and Aux methods can block or invoke other components.
         // 锁只保护会话表快照，不跨模块调用持锁，降低重入和锁顺序死锁风险。
         std::vector<std::shared_ptr<DirectRelayRecovery>> relays;
+        std::vector<std::shared_ptr<WindowsFileClipboardService>> clipboardServices;
         std::vector<std::pair<std::shared_ptr<AuxTransferChannel>, bool>> channels;
         {
             std::lock_guard lock(mutex_);
@@ -1199,15 +1200,18 @@ namespace Osmium::Core
                 const auto& session = entry.second;
                 session->automaticRelayFallback->store(settings.AutomaticRelayFallback, std::memory_order_release);
                 if (session->relay) relays.push_back(session->relay);
+                if (session->fileClipboard) clipboardServices.push_back(session->fileClipboard);
                 if (session->aux) channels.emplace_back(session->aux, true);
             }
             for (auto const& entry : hostSessions_)
             {
                 const auto& session = entry.second;
                 if (session->relay) relays.push_back(session->relay);
+                if (session->fileClipboard) clipboardServices.push_back(session->fileClipboard);
                 if (session->aux) channels.emplace_back(session->aux, false);
             }
         }
+        for (auto const& service : clipboardServices) service->SetImageSync(settings.SharedClipboardSyncImages);
         for (auto const& relay : relays)
         {
             relay->UpdateSettings(settings);
@@ -2392,18 +2396,13 @@ namespace Osmium::Core
                                                                 });
             session->aux->SetHostFileTransferPolicy(preferences.HostAllowFileTransfer);
             session->fileClipboard = std::make_shared<WindowsFileClipboardService>(
-                session->aux, false, !session->viewOnly);
+                session->aux, false, !session->viewOnly, preferences.SharedClipboardSyncImages);
             const std::weak_ptr<WindowsFileClipboardService> weakFileClipboard = session->fileClipboard;
             session->aux->SetIncomingClipboardSequenceHandler([weakFileClipboard]
                                                               {
                                                                   if (auto clipboard = weakFileClipboard.lock()) return clipboard->IncomingClipboardSequence();
                                                                   return std::optional<std::uint32_t>{};
                                                               });
-            session->aux->SetClipboardRequestValidator([weakFileClipboard](std::uint32_t requestId)
-                                                       {
-                                                           if (auto clipboard = weakFileClipboard.lock()) return clipboard->IsExpectedRequest(requestId);
-                                                           return false;
-                                                       });
             PortMappingApprovalHandler approvePort;
             ShellApprovalHandler approveShell;
             LocalProfile portMappingProfile;
@@ -3306,18 +3305,14 @@ namespace Osmium::Core
                                                                             }
                                                                             return engine_.SendClientSessionAuxData(data);
                                                                         });
-                    session->fileClipboard = std::make_shared<WindowsFileClipboardService>(session->aux, true);
+                    session->fileClipboard = std::make_shared<WindowsFileClipboardService>(
+                        session->aux, true, !session->viewOnly, preferences.SharedClipboardSyncImages);
                     const std::weak_ptr<WindowsFileClipboardService> weakFileClipboard = session->fileClipboard;
                     session->aux->SetIncomingClipboardSequenceHandler([weakFileClipboard]
                                                                       {
                                                                           if (auto clipboard = weakFileClipboard.lock()) return clipboard->IncomingClipboardSequence();
                                                                           return std::optional<std::uint32_t>{};
                                                                       });
-                    session->aux->SetClipboardRequestValidator([weakFileClipboard](std::uint32_t requestId)
-                                                               {
-                                                                   if (auto clipboard = weakFileClipboard.lock()) return clipboard->IsExpectedRequest(requestId);
-                                                                   return false;
-                                                               });
                     std::weak_ptr<AuxTransferChannel> weakAux = session->aux;
                     session->portMapping = std::make_shared<PortMappingBridge>(false,
                                                                                [weakAux](std::span<std::byte const> packet)
@@ -3579,16 +3574,9 @@ namespace Osmium::Core
                 return true;
             }
             (void)workspaceGrant;
+            (void)clipboardRequestId;
             if (!delivered.ReceivedFiles.empty())
             {
-                if (fileClipboard)
-                    static_cast<void>(fileClipboard->ReceiveFiles(delivered.ReceivedFiles, clipboardRequestId,
-                                                                  expectedClipboardSequence, clipboardSequence));
-                else if (!clipboardRequestId && expectedClipboardSequence &&
-                         ClipboardService::WriteDropFiles(delivered.ReceivedFiles, expectedClipboardSequence, clipboardSequence))
-                {
-                    if (clipboardSequence) logging_.Info("Received files were placed on the clipboard");
-                }
                 logging_.Info("Received " + std::to_string(delivered.ReceivedFiles.size()) + " files in a file batch");
             }
             else if (delivered.StoredPayload)
