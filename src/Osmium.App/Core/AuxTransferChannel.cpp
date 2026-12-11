@@ -723,6 +723,7 @@ namespace Osmium::Core
                 if (auto incoming = incoming_.find(cancelPacket->TransferId); incoming != incoming_.end())
                 {
                     std::error_code ignored;
+                    incoming->second->Output.close();
                     std::filesystem::remove(incoming->second->StagingPath, ignored);
                     incoming_.erase(incoming);
                 }
@@ -844,14 +845,26 @@ namespace Osmium::Core
         auto incoming = std::make_unique<IncomingTransfer>();
         incoming->Start = packet;
         incoming->ClipboardSequenceAtStart = clipboardSequence;
+        std::filesystem::path stagingPath;
+        const auto discardStaging = [&]
+        {
+            if (incoming) incoming->Output.close();
+            if (!stagingPath.empty())
+            {
+                std::error_code ignored;
+                std::filesystem::remove(stagingPath, ignored);
+            }
+        };
         try
         {
-            incoming->StagingPath = MakeTransferPath();
-            incoming->Output.open(incoming->StagingPath, std::ios::binary | std::ios::trunc);
+            stagingPath = MakeTransferPath();
+            incoming->StagingPath = stagingPath;
+            incoming->Output.open(stagingPath, std::ios::binary | std::ios::trunc);
             if (!incoming->Output) throw std::runtime_error("Could not open transfer staging file");
         }
         catch (...)
         {
+            discardStaging();
             SendPacket(EncodeAuxTransferStartAckPacket(packet.TransferId, false, AuxTransferRejectReason::IoError));
             return;
         }
@@ -862,7 +875,9 @@ namespace Osmium::Core
         }
         if (!stored)
         {
-            SendPacket(EncodeAuxTransferStartAckPacket(packet.TransferId, false, AuxTransferRejectReason::Cancelled)); return;
+            discardStaging();
+            SendPacket(EncodeAuxTransferStartAckPacket(packet.TransferId, false, AuxTransferRejectReason::Cancelled));
+            return;
         }
         SendPacket(EncodeAuxTransferStartAckPacket(packet.TransferId, true, AuxTransferRejectReason::None));
         RaiseProgress({ false, packet.Type, FromUtf8(packet.SummaryUtf8), packet.ItemCount, 0,
@@ -898,7 +913,12 @@ namespace Osmium::Core
                 RaiseProgress({ false, packet.Type, FromUtf8(packet.SummaryUtf8), packet.ItemCount, 0,
                     packet.TotalBytes, AuxTransferState::Completed });
             }
-            else SendPacket(EncodeAuxTransferCancelPacket(packet.TransferId, AuxTransferRejectReason::IoError));
+            else
+            {
+                std::error_code ignored;
+                std::filesystem::remove(path, ignored);
+                SendPacket(EncodeAuxTransferCancelPacket(packet.TransferId, AuxTransferRejectReason::IoError));
+            }
         }
     }
 
