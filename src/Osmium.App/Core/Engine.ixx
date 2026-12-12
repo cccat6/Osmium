@@ -543,13 +543,16 @@ export namespace Osmium::Core
                 transport.handle, key.data()) != 0;
         }
 
-        bool AuthenticateClient(Transport const& transport, std::span<std::uint8_t const> authTag,
+        // The native ABI distinguishes an explicit negative reply from receiving no reply.
+        enum class AuthResult : std::int32_t { Rejected = -1, Timeout = 0, Accepted = 1 };
+
+        AuthResult AuthenticateClient(Transport const& transport, std::span<std::uint8_t const> authTag,
                                 ClientProfile const& profile, int timeoutMs) const
         {
-            if (!transport.handle || authTag.size() != 32) return false;
+            if (!transport.handle || authTag.size() != 32) throw std::invalid_argument("Invalid tunnel authentication inputs");
             const auto config = NativeClientConfig(profile);
-            return Export<decltype(&Osmium_AuthenticateClient)>("Osmium_AuthenticateClient")(
-                transport.handle, authTag.data(), &config, timeoutMs) == 1;
+            return static_cast<AuthResult>(Export<decltype(&Osmium_AuthenticateClient)>("Osmium_AuthenticateClient")(
+                transport.handle, authTag.data(), &config, timeoutMs));
         }
 
         int RunClientSession(Transport const& transport, ClientProfile const& profile) const
@@ -563,13 +566,17 @@ export namespace Osmium::Core
         }
 
         void* StartClientEmbedded(Transport const& transport, void* panel, int width, int height, float scale,
-                                  ClientProfile const& profile, OsmiumClientContextCallbacks callbacks) const
+                                  ClientProfile const& profile, OsmiumClientContextCallbacks const& callbacks, bool viewOnly) const
         {
             if (!transport.handle || !panel) return nullptr;
             const auto config = NativeClientConfig(profile);
             void* handle{};
-            const auto started = Export<decltype(&Osmium_StartClientEmbeddedWithContext)>("Osmium_StartClientEmbeddedWithContext")(
-                transport.handle, panel, width, height, scale, &config, &callbacks, &handle);
+            // Select the native role before workers are created. A legacy interactive entry point
+            // must never be used as a fallback when a viewer export is missing.
+            const auto start = viewOnly
+                ? Export<decltype(&Osmium_StartViewerEmbeddedWithContext)>("Osmium_StartViewerEmbeddedWithContext")
+                : Export<decltype(&Osmium_StartClientEmbeddedWithContext)>("Osmium_StartClientEmbeddedWithContext");
+            const auto started = start(transport.handle, panel, width, height, scale, &config, &callbacks, &handle);
             return started ? handle : nullptr;
         }
 
@@ -579,14 +586,14 @@ export namespace Osmium::Core
             return Export<Function>(name)(handle, std::forward<Args>(args)...);
         }
 
-        bool WaitClientAuthHost(Transport const& transport, std::span<std::uint8_t const> temporaryTag,
+        AuthResult WaitClientAuthHost(Transport const& transport, std::span<std::uint8_t const> temporaryTag,
                                 std::span<std::uint8_t const> fixedTag, bool hasFixedCode, int timeoutMs,
                                 OsmiumClientConfig& negotiatedProfile) const
         {
-            if (!transport.handle || temporaryTag.size() != 32 || fixedTag.size() != 32) return false;
-            return Export<decltype(&Osmium_WaitClientAuthHost)>("Osmium_WaitClientAuthHost")(
+            if (!transport.handle || temporaryTag.size() != 32 || fixedTag.size() != 32) throw std::invalid_argument("Invalid tunnel authentication inputs");
+            return static_cast<AuthResult>(Export<decltype(&Osmium_WaitClientAuthHost)>("Osmium_WaitClientAuthHost")(
                 transport.handle, temporaryTag.data(), fixedTag.data(), hasFixedCode ? 1 : 0,
-                timeoutMs, &negotiatedProfile) == 1;
+                timeoutMs, &negotiatedProfile));
         }
 
         void* StartHostSession(Transport const& transport, OsmiumHostConfig const& hostProfile,
@@ -652,18 +659,18 @@ export namespace Osmium::Core
                 : StartHostSession(transport, config, negotiatedProfile);
             if (!host) return nullptr;
             Export<decltype(&Osmium_HostSetVirtualKeyboardPermission)>("Osmium_HostSetVirtualKeyboardPermission")(
-                host, settings.hostAllowVirtualKeyboard ? 1 : 0);
+                host, config.allowInputControl && settings.hostAllowVirtualKeyboard ? 1 : 0);
             return host;
         }
 
         void* StartLanHostSession(Transport const& transport, LocalProfile const& settings,
                                   OsmiumSettings const& preferences, OsmiumClientConfig const& negotiatedProfile,
-                                  OsmiumHostEndedContextCallback onEnded, void* context,
+                                  bool viewOnly, OsmiumHostEndedContextCallback onEnded, void* context,
                                   OsmiumVirtualDisplayInfo const* displayBehavior = nullptr) const
         {
             OsmiumHostConfig config{};
             std::string gpuId;
-            BuildHostConfig(config, gpuId, settings, preferences, false, false, true);
+            BuildHostConfig(config, gpuId, settings, preferences, viewOnly, false, true);
             if (displayBehavior)
             {
                 config.displayIndex = displayBehavior->displayIndex;
@@ -672,7 +679,7 @@ export namespace Osmium::Core
             void* host = StartHostSessionWithContext(transport, config, negotiatedProfile, onEnded, context);
             if (!host) return nullptr;
             Export<decltype(&Osmium_HostSetVirtualKeyboardPermission)>("Osmium_HostSetVirtualKeyboardPermission")(
-                host, settings.hostAllowVirtualKeyboard ? 1 : 0);
+                host, config.allowInputControl && settings.hostAllowVirtualKeyboard ? 1 : 0);
             return host;
         }
 
@@ -789,9 +796,9 @@ export namespace Osmium::Core
             config.captureAudio = settings.hostCaptureAudio ?
                 (webClient ? OSMIUM_HOST_AUDIO_MIXED : OSMIUM_HOST_AUDIO_MUSIC) : OSMIUM_HOST_AUDIO_DISABLED;
             config.preferredEncoderGpuId = gpuId.empty() ? nullptr : gpuId.c_str();
-            config.allowInputControl = settings.hostAllowInputControl && !viewOnly ? 1 : 0;
+            config.allowInputControl = settings.allowRemoteControl && settings.hostAllowInputControl && !viewOnly ? 1 : 0;
             config.captureCursor = settings.hostCaptureCursor ? 1 : 0;
-            config.allowRemoteDriverMgmt = !lan && settings.hostAllowRemoteDriverMgmt && !viewOnly ? 1 : 0;
+            config.allowRemoteDriverMgmt = !lan && config.allowInputControl && settings.hostAllowRemoteDriverMgmt ? 1 : 0;
             config.requireLocalDriverConfirm = settings.hostRequireDriverConfirm ? 1 : 0;
             config.wakeDisplayOnConnect = preferences.HostWakeDisplayOnConnect ? 1 : 0;
         }
@@ -842,7 +849,7 @@ export namespace Osmium::Core
             config.muteOnFocusLoss = profile.muteOnFocusLoss ? 1 : 0;
             config.enableVirtualSpeaker = profile.enableVirtualSpeaker ? 1 : 0;
             config.enableVirtualMic = profile.enableVirtualMic ? 1 : 0;
-            config.localMicDeviceId = profile.localMicDeviceId.c_str();
+            config.localMicDeviceId = profile.localMicDeviceId.empty() ? nullptr : profile.localMicDeviceId.c_str();
             config.preferredDecoderGpuId = profile.preferredDecoderGpuId.c_str();
             return config;
         }

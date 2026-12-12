@@ -145,6 +145,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void UpdateEffectiveFps();
         void ReleaseInput();
         void UpdateMouseCapture();
+        bool CanUseClipboard() const noexcept;
+        void UpdateClipboardVisibility();
         void UpdateClipboardStatus(::Osmium::Core::EmbeddedClientSession::Snapshot const&);
         void UpdateAuxFeatures(::Osmium::Core::EmbeddedClientSession::Snapshot const& snapshot);
         void ReleaseMouseCapture(bool pause = false);

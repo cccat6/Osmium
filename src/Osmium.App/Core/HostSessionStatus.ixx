@@ -50,6 +50,12 @@ export namespace Osmium::Core
         std::uint32_t RequestId{};
     };
 
+    struct HostFpsLimit final
+    {
+        int Requested{}, Max{};
+        bool operator==(HostFpsLimit const&) const = default;
+    };
+
     struct HostSessionStatus final
     {
         int ActiveDisplayIndex{-1}, NativeWidth{}, NativeHeight{}, StreamWidth{}, StreamHeight{};
@@ -63,6 +69,7 @@ export namespace Osmium::Core
         std::vector<HostDisplayStatus> Displays;
         std::optional<HostSmartMouseStatus> SmartMouse;
         std::optional<HostDesktopPairStatus> DesktopPair;
+        std::optional<HostFpsLimit> WindowsFpsLimit;
         std::optional<HostSessionVirtualDisplayStatus> SessionVirtualDisplay;
         bool RequiresSecureDesktopInput() const noexcept { return ScreenLocked || SecureDesktopActive; }
     };
@@ -139,6 +146,8 @@ export namespace Osmium::Core
                 result.StreamWidth = Number(root, L"streamWidth");
                 result.StreamHeight = Number(root, L"streamHeight");
                 result.Fps = Number(root, L"fps");
+                if (auto limit = root.GetNamedObject(L"windowsFpsLimit", nullptr))
+                    result.WindowsFpsLimit = HostFpsLimit{ Number(limit, L"requested"), Number(limit, L"max") };
                 result.BitrateKbps = Number(root, L"bitrateKbps");
                 result.MouseMode = Number(root, L"mouseMode");
                 result.TransportRoute = Number(root, L"transportRoute");

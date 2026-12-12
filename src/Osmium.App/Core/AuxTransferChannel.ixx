@@ -26,12 +26,12 @@ export namespace Osmium::Core
         void SetReceivedHandler(Received handler);
         void SetSmallPacketReceivedHandler(SmallPacketReceived handler);
         void SetRawClipboardReceivedHandler(RawClipboardReceived handler);
-        void EnableVirtualClipboardFiles();
+        void EnableVirtualClipboardFiles(std::function<void()> policyChanged);
         void ReportClipboardProgress(AuxTransferProgress progress);
         void SetIncomingFileStartedHandler(IncomingFileStarted handler);
         void SetIncomingClipboardSequenceHandler(IncomingClipboardSequence handler);
         void SetProgressHandler(ProgressChanged handler);
-        void SetHostFileTransferPolicy(bool allowed) noexcept;
+        void SetHostFileTransferPolicy(bool allowed);
         void SendFeatureConfig(AuxFeatureConfig config);
         AuxFeatureState ReadFeatures() const;
         std::uint32_t SendStream(AuxTransferType type, std::filesystem::path source,
@@ -65,6 +65,7 @@ export namespace Osmium::Core
             bool Superseded{};
             bool Failed{};
         };
+        void RefreshClipboardFilePolicy(bool updateAck = false);
         void Pump(std::stop_token stopToken);
         AuxFeatureState ReadFeaturesLocked() const;
         bool CanSendPayloadLocked(AuxTransferType type) const;
@@ -97,6 +98,7 @@ export namespace Osmium::Core
         std::optional<AuxClipboardPeer> clipboardPeer_;
         std::uint32_t latestIncomingClipboard_{};
         bool nativeClipboardFiles_{};
+        std::function<void()> clipboardPolicyChanged_;
         RawClipboardReceived rawClipboardReceived_;
         Received received_;
         SmallPacketReceived smallPacketReceived_;

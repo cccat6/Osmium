@@ -164,10 +164,11 @@ namespace Osmium::Core
         rawClipboardReceived_ = std::move(handler);
     }
 
-    void AuxTransferChannel::EnableVirtualClipboardFiles()
+    void AuxTransferChannel::EnableVirtualClipboardFiles(std::function<void()> policyChanged)
     {
         std::scoped_lock lock(mutex_);
         nativeClipboardFiles_ = true;
+        clipboardPolicyChanged_ = std::move(policyChanged);
     }
 
     void AuxTransferChannel::ReportClipboardProgress(AuxTransferProgress progress)
@@ -180,13 +181,18 @@ namespace Osmium::Core
     {
         if (!rawClipboardReceived_ && !nativeClipboardFiles_) return {};
         return AuxClipboardPeer{ClipboardService::SourceIdentity(),
-            static_cast<std::uint8_t>(8 | (nativeClipboardFiles_ ? 64 : 0)), 10, localConfig_.MaxClipboardMb};
+            static_cast<std::uint8_t>(8 | (nativeClipboardFiles_ ? 64 : 0)),
+            static_cast<std::uint8_t>(nativeClipboardFiles_ && localConfig_.SharedClipboardEnabled ? 10 : 8), localConfig_.MaxClipboardMb};
     }
 
     void AuxTransferChannel::ApplyClipboardPeerLocked(std::optional<AuxClipboardPeer> const& peer)
     {
         if (!peer || peer->Source == ClipboardService::SourceIdentity() ||
-            (clipboardPeer_ && clipboardPeer_->Source != peer->Source)) return;
+            (clipboardPeer_ && clipboardPeer_->Source != peer->Source))
+        {
+            if (clipboardPeer_) clipboardPeer_->Features &= 0xFD; // A missing range capability cannot renew file access.
+            return;
+        }
         clipboardPeer_ = peer;
     }
 
@@ -203,17 +209,45 @@ namespace Osmium::Core
     {
         std::scoped_lock lock(mutex_); progressChanged_ = std::move(handler);
     }
-    void AuxTransferChannel::SetHostFileTransferPolicy(bool allowed) noexcept
+    void AuxTransferChannel::SetHostFileTransferPolicy(bool allowed)
     {
-        std::scoped_lock lock(mutex_);
-        hostAllowsFileTransfer_ = allowed;
+        {
+            std::scoped_lock lock(mutex_);
+            if (hostAllowsFileTransfer_ == allowed) return;
+            hostAllowsFileTransfer_ = allowed;
+        }
+        RefreshClipboardFilePolicy(true);
+    }
+
+    void AuxTransferChannel::RefreshClipboardFilePolicy(bool updateAck)
+    {
+        std::vector<std::uint32_t> cancelled;
+        std::function<void()> notify;
+        std::vector<std::byte> ack;
+        {
+            std::scoped_lock lock(mutex_);
+            if (stopped_) return;
+            const auto features = ReadFeaturesLocked();
+            for (auto const& [id, transfer] : outgoing_)
+                if (transfer->Type == AuxTransferType::FileClipboard &&
+                    (!transfer->Memory || !features.AllowsClipboardFrame(true, *transfer->Memory))) cancelled.push_back(id);
+            for (auto const& [id, transfer] : incoming_)
+                if (transfer->Start.Type == AuxTransferType::FileClipboard &&
+                    !features.AcceptsClipboardStart(transfer->Start.ItemCount, transfer->Start.TotalBytes)) cancelled.push_back(id);
+            notify = clipboardPolicyChanged_;
+            if (updateAck && !isController_ && lastRemoteConfigSequence_)
+                ack = EncodeAuxFeatureConfigAckPacket(lastRemoteConfigSequence_, hostAllowsFileTransfer_, LocalClipboardLocked());
+        }
+        for (auto id : cancelled) Cancel(id, AuxTransferRejectReason::Disabled);
+        if (notify) notify();
+        if (!ack.empty()) SendPacket(ack);
     }
 
     AuxFeatureState AuxTransferChannel::ReadFeaturesLocked() const
     {
         return { localConfig_, remoteConfig_, pendingConfigSequence_, isController_, stopped_,
             isController_ ? remoteHostFileTransferAllowed_ : hostAllowsFileTransfer_,
-            pendingConfigSequence_ != 0 && ackedConfigSequence_ == pendingConfigSequence_, clipboardPeer_ };
+            pendingConfigSequence_ != 0 && ackedConfigSequence_ == pendingConfigSequence_, clipboardPeer_, nativeClipboardFiles_ };
     }
 
     AuxFeatureState AuxTransferChannel::ReadFeatures() const
@@ -248,7 +282,7 @@ namespace Osmium::Core
         if (type == AuxTransferType::DesktopWallpaper && isController_) return false;
         const auto features = ReadFeaturesLocked();
         if (type == AuxTransferType::ClipboardRaw) return features.CanExchangeRawClipboard();
-        if (type == AuxTransferType::FileClipboard) return features.CanExchangeClipboardFiles();
+        if (type == AuxTransferType::FileClipboard) return false; // Only direction-checked memory frames are valid.
         if (IsClipboardPayload(type)) return features.CanSendClipboard();
         if (IsFilePayload(type)) return features.CanSendFiles();
         return true;
@@ -280,8 +314,9 @@ namespace Osmium::Core
                 if ((cancelFiles && IsFilePayload(transfer->Start.Type)) || (cancelClipboard && IsClipboardPayload(transfer->Start.Type)))
                     cancelled.push_back(id);
         }
-        SendPacket(EncodeAuxFeatureConfigPacket(sequence, config, clipboard));
         for (auto id : cancelled) Cancel(id, AuxTransferRejectReason::Disabled);
+        RefreshClipboardFilePolicy(true);
+        SendPacket(EncodeAuxFeatureConfigPacket(sequence, config, clipboard));
         changed_.notify_all();
     }
 
@@ -336,7 +371,9 @@ namespace Osmium::Core
         if (transfer->Summary.size() > 200) throw std::invalid_argument("Transfer summary is too long");
         transfer->ItemCount = itemCount;
         std::scoped_lock lock(mutex_);
-        if (!CanSendPayloadLocked(transfer->Type)) throw std::runtime_error("Transfer channel is stopped or the feature is disabled");
+        if (type == AuxTransferType::FileClipboard ? !ReadFeaturesLocked().AllowsClipboardFrame(true, bytes)
+                                                   : !CanSendPayloadLocked(type))
+            throw std::runtime_error("Transfer channel is stopped or the feature is disabled");
         transfer->Id = nextTransferId_;
         nextTransferId_ += 2;
         if (nextTransferId_ == 0) nextTransferId_ = isController_ ? 1u : 2u;
@@ -631,17 +668,19 @@ namespace Osmium::Core
                 accept = isController_ || hostAllowsFileTransfer_;
                 reply = LocalClipboardLocked();
             }
+            RefreshClipboardFilePolicy();
             SendPacket(EncodeAuxFeatureConfigAckPacket(configPacket->Sequence, accept, reply));
         }
         else if (auto configAck = std::get_if<AuxFeatureConfigAckPacket>(&message))
         {
-            std::scoped_lock lock(mutex_);
-            if (configAck->Sequence == pendingConfigSequence_)
             {
+                std::scoped_lock lock(mutex_);
+                if (!pendingConfigSequence_ || configAck->Sequence != pendingConfigSequence_) return;
                 ackedConfigSequence_ = configAck->Sequence;
                 ApplyClipboardPeerLocked(configAck->Clipboard);
                 if (isController_) remoteHostFileTransferAllowed_ = configAck->HostAllowsFileTransfer;
             }
+            RefreshClipboardFilePolicy();
         }
         else if (auto startPacket = std::get_if<AuxTransferStartPacket>(&message)) ReceiveStart(*startPacket);
         else if (auto chunkPacket = std::get_if<AuxTransferChunkPacket>(&message)) ReceiveChunk(*chunkPacket);
@@ -798,7 +837,7 @@ namespace Osmium::Core
                       packet.TotalBytes <= 36 || packet.TotalBytes > static_cast<std::int64_t>(ReadFeaturesLocked().ClipboardLimit()) + 32804))
                 reject = AuxTransferRejectReason::TooLarge;
             else if (packet.Type == AuxTransferType::FileClipboard &&
-                     (!ReadFeaturesLocked().CanExchangeClipboardFiles() ||
+                     (!ReadFeaturesLocked().AcceptsClipboardStart(packet.ItemCount, packet.TotalBytes) ||
                       packet.TotalBytes < 9 || packet.TotalBytes > 4 * 1024 * 1024 + 41))
                 reject = AuxTransferRejectReason::Disabled;
             else if ((packet.Type == AuxTransferType::ClipboardRaw || packet.Type == AuxTransferType::FileClipboard) &&
@@ -1076,6 +1115,7 @@ namespace Osmium::Core
                             superseded = result == AuxTransferState::Cancelled;
                             return superseded || result == AuxTransferState::Completed;
                         }
+                        if (completedType == AuxTransferType::FileClipboard && !ReadFeatures().AllowsClipboardFrame(false, payload)) return false;
                         return smallHandler(completedType, std::move(payload), completedClipboardSequence);
                     }
                     return handler && handler(completedType, completedPath, completedSummary, completedCount, completedGrant,
@@ -1123,6 +1163,7 @@ namespace Osmium::Core
         while (!stopToken.stop_requested())
         {
             std::vector<std::vector<std::byte>> packets;
+            std::vector<std::pair<std::uint32_t, std::vector<std::byte>>> clipboardPackets;
             std::vector<AuxTransferProgress> failed;
             const auto now = std::chrono::steady_clock::now();
             {
@@ -1160,6 +1201,12 @@ namespace Osmium::Core
                         it = outgoing_.erase(it);
                         continue;
                     }
+                    const auto queuePacket = [&](std::vector<std::byte> packet)
+                    {
+                        if (transfer.Type == AuxTransferType::FileClipboard)
+                            clipboardPackets.emplace_back(transfer.Id, std::move(packet));
+                        else packets.push_back(std::move(packet));
+                    };
                     if (!transfer.Accepted)
                     {
                         if (transfer.LastStart.time_since_epoch().count() == 0 || now - transfer.LastStart >= StartRetry)
@@ -1167,7 +1214,7 @@ namespace Osmium::Core
                             AuxTransferStartPacket start{ transfer.Id, transfer.Type, transfer.TotalBytes,
                                 static_cast<std::uint32_t>(transfer.TotalChunks), transfer.ItemCount, transfer.Summary,
                                 transfer.ClipboardRequestId, transfer.WorkspaceGrant, transfer.DirectUpload };
-                            packets.push_back(EncodeAuxTransferStartPacket(start));
+                            queuePacket(EncodeAuxTransferStartPacket(start));
                             transfer.LastStart = now;
                         }
                         ++it;
@@ -1197,13 +1244,13 @@ namespace Osmium::Core
                             }
                         }
                         chunk.LastSent = now;
-                        packets.push_back(EncodeAuxTransferChunkPacket(transfer.Id, sequence, chunk.Payload));
+                        queuePacket(EncodeAuxTransferChunkPacket(transfer.Id, sequence, chunk.Payload));
                         transfer.InFlight.emplace(sequence, std::move(chunk));
                     }
                     for (auto& [sequence, chunk] : transfer.InFlight)
                     {
                         if (now - chunk.LastSent < ChunkRetry) continue;
-                        packets.push_back(EncodeAuxTransferChunkPacket(transfer.Id, sequence, chunk.Payload));
+                        queuePacket(EncodeAuxTransferChunkPacket(transfer.Id, sequence, chunk.Payload));
                         chunk.LastSent = now;
                         ++chunk.Retries;
                     }
@@ -1211,6 +1258,16 @@ namespace Osmium::Core
                 }
             }
             for (auto const& packet : packets) SendPacket(packet);
+            for (auto const& [id, packet] : clipboardPackets)
+            {
+                {
+                    std::scoped_lock lock(mutex_);
+                    const auto found = outgoing_.find(id);
+                    if (found == outgoing_.end() || !found->second->Memory ||
+                        !ReadFeaturesLocked().AllowsClipboardFrame(true, *found->second->Memory)) continue;
+                }
+                SendPacket(packet);
+            }
             for (auto& progress : failed) RaiseProgress(std::move(progress));
             changed_.notify_all();
         }

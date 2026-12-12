@@ -15,7 +15,9 @@ import '../services/engine/osmium_engine.dart';
 import '../services/engine/platform_bridge.dart';
 import '../services/network/wake_on_lan_service.dart';
 import '../services/session/host_account_actions.dart';
+import '../services/session/host_file_workspace.dart';
 import '../services/session/host_session_controller.dart';
+import '../services/session/workspace_mounts.dart';
 import '../services/signaling/signaling_client.dart';
 import '../services/storage/device_wallpaper_store.dart';
 import '../services/storage/secure_storage_service.dart';
@@ -85,6 +87,7 @@ class AppController extends ChangeNotifier {
     platformBridge,
     () => _settings,
     persistCode: secureStorage.saveTemporaryCode,
+    standaloneFileRoots: () => _accessibleStandaloneFileRoots,
   );
 
   late final _hostAccountActions = HostAccountActions(
@@ -196,10 +199,13 @@ class AppController extends ChangeNotifier {
 
   List<AccountDeviceDto> _accountDevices = const [];
   List<AccountDeviceDto> get accountDevices => _accountDevices;
+  AccountDeviceDto? _localAccountDevice;
+  AccountDeviceDto? get localAccountDevice => isLoggedIn ? _localAccountDevice : null;
 
   List<QuickLaunchAppDto> _quickLaunchApps = const [];
   List<QuickLaunchAppDto> get quickLaunchApps => _quickLaunchApps;
 
+  int _accountGeneration = 0;
   bool _refreshingQuickLaunch = false;
   bool get refreshingQuickLaunch => _refreshingQuickLaunch;
 
@@ -224,6 +230,7 @@ class AppController extends ChangeNotifier {
 
   StreamSubscription<SignalingConnectionState>? _sigStateSub;
   StreamSubscription<bool>? _sigAccountAuthSub;
+  StreamSubscription<String>? _sigAccountRevokedSub;
   StreamSubscription<List<AccountDeviceDto>>? _sigDevicesSub;
   StreamSubscription<void>? _sigUnreachableSub;
   StreamSubscription<void>? _sigQuickLaunchSyncSub;
@@ -243,6 +250,116 @@ class AppController extends ChangeNotifier {
   void retrySignaling() {
     _unreachableAlertArmed = true;
     signaling.retryNow();
+  }
+
+  List<String> _accessibleStandaloneFileRoots = const [];
+  bool _linuxFileVolumes = false;
+  bool _choosingStandaloneFileDirectory = false;
+  int _standaloneFileDirectoryCheck = 0;
+
+  bool get supportsStandaloneFileHost => engine.supportsStandaloneFileHost;
+  List<String> get accessibleStandaloneFileRoots => _accessibleStandaloneFileRoots;
+  bool get standaloneFileDirectoryAvailable => _accessibleStandaloneFileRoots.isNotEmpty;
+  bool isStandaloneFileDirectoryAvailable(String path) =>
+      _accessibleStandaloneFileRoots.contains(path);
+  bool get choosingStandaloneFileDirectory => _choosingStandaloneFileDirectory;
+  bool get standaloneFileTransferAvailable =>
+      host.standaloneFileTransferAvailable;
+
+  Future<void> _refreshStandaloneFileDirectory() async {
+    final check = ++_standaloneFileDirectoryCheck;
+    final roots = <String>{..._settings.standaloneFileTransferRoots};
+    if (supportsStandaloneFileHost && _linuxFileVolumes) {
+      roots.addAll((await linuxWorkspaceVolumes()).map((volume) => volume.path));
+    }
+    final available = supportsStandaloneFileHost
+        ? [
+            for (final path in roots)
+              if (await canAccessStandaloneFileDirectory(path)) path,
+          ]
+        : const <String>[];
+    if (check != _standaloneFileDirectoryCheck ||
+        listEquals(_accessibleStandaloneFileRoots, available)) {
+      return;
+    }
+    host.disconnectStandaloneFiles();
+    _accessibleStandaloneFileRoots = List.unmodifiable(available);
+    host.refreshHostAccess();
+    notifyListeners();
+  }
+
+  Future<bool> chooseStandaloneFileDirectory(
+    Future<String?> Function(String?) pick,
+  ) async {
+    if (_choosingStandaloneFileDirectory) return false;
+    _choosingStandaloneFileDirectory = true;
+    notifyListeners();
+    try {
+      final path = await pick(
+        _accessibleStandaloneFileRoots.firstOrNull ??
+            Platform.environment['HOME'],
+      );
+      if (path == null) return false;
+      final root = await Directory(path).resolveSymbolicLinks();
+      if (!await canAccessStandaloneFileDirectory(root)) {
+        throw FileSystemException('The selected directory is unavailable');
+      }
+      final roots = _settings.standaloneFileTransferRoots;
+      if (roots.contains(root)) {
+        await _refreshStandaloneFileDirectory();
+      } else {
+        await _saveStandaloneFileRoots([...roots, root]);
+      }
+      return true;
+    } finally {
+      _choosingStandaloneFileDirectory = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> removeStandaloneFileDirectory(String path) =>
+      _saveStandaloneFileRoots(
+        _settings.standaloneFileTransferRoots.where((root) => root != path).toList(),
+      );
+
+  Future<void> _saveStandaloneFileRoots(List<String> roots) => updateSettings(
+    _settings.copyWith(
+      standaloneFileTransferRoot: roots.firstOrNull ?? '',
+      standaloneFileTransferEnabled:
+          Platform.isMacOS && roots.isEmpty ? false : null,
+      standaloneFileTransferExtraRoots: roots.skip(1).toList(growable: false),
+    ),
+  );
+
+  Future<void> _selectDefaultFileDirectory() async {
+    if (!supportsStandaloneFileHost) {
+      return;
+    }
+    final home = Platform.environment['HOME'];
+    if (home == null || !home.startsWith('/')) return;
+    try {
+      final uid = await Process.run('id', ['-u']);
+      if (uid.exitCode != 0 || (int.tryParse('${uid.stdout}'.trim()) ?? 0) <= 0) {
+        return;
+      }
+      final path = await Directory(home).resolveSymbolicLinks();
+      if (path == '/' ||
+          path == '/root' ||
+          path == '/private/var/root' ||
+          !await canAccessStandaloneFileDirectory(path)) {
+        return;
+      }
+      _linuxFileVolumes = Platform.isLinux;
+      if (_settings.standaloneFileTransferEnabled &&
+          _settings.standaloneFileTransferRoots.isEmpty) {
+        _settings = _settings.copyWith(standaloneFileTransferRoot: path);
+        await settingsRepo.saveSettings(_settings);
+      }
+    } on FileSystemException {
+      // Keep the directory picker available if the default is inaccessible.
+    } on ProcessException {
+      // A missing user ID check cannot authorize a default directory.
+    }
   }
 
   Future<void> initialize() async {
@@ -299,6 +416,12 @@ class AppController extends ChangeNotifier {
       }
     });
 
+    _sigAccountRevokedSub = signaling.accountRevokedStream.listen((userId) {
+      if (accountService.session?.userId == userId) {
+        unawaited(accountService.clearSession());
+      }
+    });
+
     _sigUnreachableSub = signaling.unreachableStream.listen((_) {
       if (_signalingEverConnected || !_unreachableAlertArmed) return;
       _unreachableAlertArmed = false;
@@ -306,9 +429,7 @@ class AppController extends ChangeNotifier {
     });
 
     _sigDevicesSub = signaling.accountDevicesStream.listen((devices) {
-      _accountDevices = devices
-          .where((d) => d.deviceId != _identity.deviceId)
-          .toList();
+      _applyAccountDevices(devices);
       notifyListeners();
     });
 
@@ -327,6 +448,7 @@ class AppController extends ChangeNotifier {
       final prevUserId = _account?.userId;
       final prevLtoken = _account?.ltoken;
       _account = session;
+      if (prevUserId != session?.userId) _resetAccountLists();
       if (session != null && session.assignedDeviceId != null) {
         final normAssigned = DeviceIdentity.normalizeDeviceId(
           session.assignedDeviceId!,
@@ -353,11 +475,7 @@ class AppController extends ChangeNotifier {
         }
       } else {
         host.disconnectAllExtendedDisplays();
-        _accountDevices = const [];
-        _quickLaunchApps = const [];
-        _oauthBindings = null;
-        _oauthBindingsLoading = false;
-        _oauthBindingsFailed = false;
+        host.disconnectStandaloneFiles();
       }
       notifyListeners();
     });
@@ -366,6 +484,8 @@ class AppController extends ChangeNotifier {
       _hostAccountActions.handle,
     );
     await _publishAccountActions();
+    await _selectDefaultFileDirectory();
+    await _refreshStandaloneFileDirectory();
     await host.refreshAuthorization();
     signaling.start(
       serverUrl: _settings.signalingServerUrl,
@@ -475,6 +595,7 @@ class AppController extends ChangeNotifier {
     _appInForeground = true;
     if (!_initialized) return;
     unawaited(host.refreshAuthorization());
+    unawaited(_refreshStandaloneFileDirectory());
     signaling.ensureAlive(forceProbe: true);
     unawaited(_publishAccountActions());
     if (!accountService.isLoggedIn) return;
@@ -538,11 +659,13 @@ class AppController extends ChangeNotifier {
         message: '未登录',
       );
     }
+    final generation = _accountGeneration;
     _oauthBindingsLoading = true;
     _oauthBindingsFailed = false;
     notifyListeners();
     try {
       final res = await accountService.fetchOAuthBindings();
+      if (generation != _accountGeneration) return res;
       if (res.ok && res.data != null) {
         _oauthBindings = res.data;
         _oauthBindingsFailed = false;
@@ -551,8 +674,10 @@ class AppController extends ChangeNotifier {
       }
       return res;
     } finally {
-      _oauthBindingsLoading = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _oauthBindingsLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -720,16 +845,19 @@ class AppController extends ChangeNotifier {
     final normalizedOverride = SignalingClient.normalizeServerOverride(
       next.signalingServerOverride,
     );
+    final hostInputChanged =
+        _settings.hostAllowInputControl != next.hostAllowInputControl;
+    if (hostInputChanged && !next.hostAllowInputControl &&
+        next.allowRemoteControl && host.inputEnabled) {
+      next = next.copyWith(hostViewOnlyApproved: true);
+    }
     final effective = normalizedOverride == next.signalingServerOverride
         ? next
         : next.copyWith(signalingServerOverride: normalizedOverride);
     final serverChanged =
         effective.signalingServerUrl != _settings.signalingServerUrl;
-    final hostInputChanged =
-        _settings.hostAllowInputControl != effective.hostAllowInputControl;
     if (serverChanged ||
         _settings.enableEncryption != effective.enableEncryption ||
-        hostInputChanged ||
         _settings.hostAllowPrivacyScreen != effective.hostAllowPrivacyScreen ||
         _settings.hostCaptureAudio != effective.hostCaptureAudio ||
         _settings.hostCaptureCursor != effective.hostCaptureCursor) {
@@ -740,9 +868,30 @@ class AppController extends ChangeNotifier {
     final accountActionsChanged =
         _settings.hostAllowQuickLaunch != effective.hostAllowQuickLaunch ||
         _settings.hostAllowRemotePower != effective.hostAllowRemotePower;
+    final standaloneRootChanged = !listEquals(
+      _settings.standaloneFileTransferRoots,
+      effective.standaloneFileTransferRoots,
+    );
+    final standaloneEnabledChanged =
+        _settings.standaloneFileTransferEnabled !=
+            effective.standaloneFileTransferEnabled ||
+        _settings.standaloneFileTransferExplicit !=
+            effective.standaloneFileTransferExplicit;
     _settings = effective;
+    if (hostInputChanged && !effective.hostAllowInputControl) {
+      host.revokeInput();
+    }
+    if (standaloneRootChanged) {
+      _standaloneFileDirectoryCheck++;
+      _accessibleStandaloneFileRoots = const [];
+    }
+    if (serverChanged) host.disconnectStandaloneFiles();
+    if (standaloneRootChanged || standaloneEnabledChanged) {
+      host.refreshHostAccess();
+    }
     if (hostInputChanged) unawaited(host.refreshAuthorization());
     if (serverChanged) {
+      _resetAccountLists();
       accountService.setApiBaseUrl(
         SignalingClient.apiBaseUrlFromSignaling(effective.signalingServerUrl),
       );
@@ -756,12 +905,20 @@ class AppController extends ChangeNotifier {
     }
     notifyListeners();
     await settingsRepo.saveSettings(effective);
+    if (standaloneRootChanged || standaloneEnabledChanged) {
+      await _refreshStandaloneFileDirectory();
+    }
   }
 
-  Future<void> setAllowRemoteControl(bool allow) async {
+  Future<void> setAllowRemoteControl(bool allow, {bool viewOnly = false}) async {
     if (host.changing || host.streaming) return;
+    final onlyView = allow && (viewOnly || host.needsViewConsent);
     await Future.wait([
-      updateSettings(_settings.copyWith(allowRemoteControl: allow)),
+      updateSettings(_settings.copyWith(
+        allowRemoteControl: allow,
+        hostAllowInputControl: onlyView ? false : null,
+        hostViewOnlyApproved: allow,
+      )),
       host.setEnabled(allow),
     ]);
   }
@@ -810,12 +967,36 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  void _applyAccountDevices(List<AccountDeviceDto> devices) {
+    _localAccountDevice = null;
+    final peers = <AccountDeviceDto>[];
+    for (final device in devices) {
+      if (device.deviceId == _identity.deviceId) {
+        _localAccountDevice = device;
+      } else {
+        peers.add(device);
+      }
+    }
+    _accountDevices = peers;
+  }
+
+  void _resetAccountLists() {
+    _accountGeneration++;
+    _refreshingQuickLaunch = false;
+    _applyAccountDevices(const []);
+    _quickLaunchApps = const [];
+    _oauthBindings = null;
+    _oauthBindingsLoading = false;
+    _oauthBindingsFailed = false;
+  }
+
   Future<void> refreshAccountDevices({bool silent = false}) async {
     if (!accountService.isLoggedIn) return;
     if (_devicesFetchInFlight) {
       _pendingDevicesRefresh = true;
       return;
     }
+    final generation = _accountGeneration;
     _devicesFetchInFlight = true;
     final showLoader = !silent || _accountDevices.isEmpty;
     if (showLoader && !_refreshingDevices) {
@@ -824,10 +1005,8 @@ class AppController extends ChangeNotifier {
     }
     try {
       final res = await accountService.fetchDevices();
-      if (res.ok && res.data != null) {
-        _accountDevices = res.data!
-            .where((d) => d.deviceId != _identity.deviceId)
-            .toList();
+      if (generation == _accountGeneration && res.ok && res.data != null) {
+        _applyAccountDevices(res.data!);
       }
     } finally {
       _devicesFetchInFlight = false;
@@ -842,16 +1021,19 @@ class AppController extends ChangeNotifier {
 
   Future<void> refreshQuickLaunchApps() async {
     if (!accountService.isLoggedIn || _refreshingQuickLaunch) return;
+    final generation = _accountGeneration;
     _refreshingQuickLaunch = true;
     notifyListeners();
     try {
       final res = await accountService.fetchQuickLaunchApps();
-      if (res.ok && res.data != null) {
+      if (generation == _accountGeneration && res.ok && res.data != null) {
         _quickLaunchApps = res.data!;
       }
     } finally {
-      _refreshingQuickLaunch = false;
-      notifyListeners();
+      if (generation == _accountGeneration) {
+        _refreshingQuickLaunch = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -1082,13 +1264,25 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  Future<bool> updateDeviceAnnotations(
+    String deviceId,
+    String note,
+    String? tagColor,
+  ) async {
+    final userId = account?.userId;
+    if (userId == null || !isLoggedIn || account?.locked == true) return false;
+    final result = await accountService.updateDeviceAnnotations(deviceId, note, tagColor);
+    if (result.ok && account?.userId == userId) {
+      await refreshAccountDevices(silent: true);
+    }
+    return result.ok;
+  }
+
   Future<bool> renameRemoteDevice(String deviceId, String customName) async {
     final res = await accountService.renameDevice(deviceId, customName);
     if (res.ok) {
       if (res.data != null) {
-        _accountDevices = res.data!
-            .where((d) => d.deviceId != _identity.deviceId)
-            .toList();
+        _applyAccountDevices(res.data!);
         notifyListeners();
       } else {
         await refreshAccountDevices();
@@ -1102,9 +1296,7 @@ class AppController extends ChangeNotifier {
     if (res.ok) {
       final normalized = DeviceIdentity.normalizeDeviceId(deviceId);
       if (res.data != null) {
-        _accountDevices = res.data!
-            .where((d) => d.deviceId != _identity.deviceId)
-            .toList();
+        _applyAccountDevices(res.data!);
       } else {
         _accountDevices = _accountDevices
             .where(
@@ -1137,18 +1329,16 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void forceDisconnectDevice(String deviceId) {
-    signaling.sendForceDisconnect(deviceId);
-  }
+  // Signaling accepts a Windows host paired with a mobile display.
+  static bool get canHostExtendedDisplays => Platform.isWindows;
 
   static bool canBeExtendedDisplayClient(AccountDeviceDto d) =>
-      !d.isComputerDevice || d.osVersion.toLowerCase().contains('mac');
+      canHostExtendedDisplays && !d.isComputerDevice;
 
-  static bool canBeExtendedDisplayHost(AccountDeviceDto d) {
-    if (!d.isComputerDevice) return false;
-    final lower = d.osVersion.toLowerCase();
-    return lower.contains('win') || lower.contains('mac');
-  }
+  static bool canBeExtendedDisplayHost(AccountDeviceDto d) =>
+      (Platform.isAndroid || Platform.isIOS) &&
+      d.isComputerDevice &&
+      RegExp(r'\bwindows\b', caseSensitive: false).hasMatch(d.osVersion);
 
   Future<({bool ok, String code, String message})>
   inviteDeviceAsExtendedDisplay(AccountDeviceDto device) {
@@ -1267,11 +1457,7 @@ class AppController extends ChangeNotifier {
       deviceId: _identity.deviceId,
       revokeAll: revokeAll,
     );
-    _accountDevices = const [];
-    _quickLaunchApps = const [];
-    _oauthBindings = null;
-    _oauthBindingsLoading = false;
-    _oauthBindingsFailed = false;
+    if (!accountService.isLoggedIn) _resetAccountLists();
     notifyListeners();
   }
 
@@ -1304,6 +1490,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _standaloneFileDirectoryCheck++;
     _powerProfileRevision++;
     _hostAccountActions.dispose();
     _hostCommands?.cancel();
@@ -1311,6 +1498,7 @@ class AppController extends ChangeNotifier {
     _foregroundPresenceTimer?.cancel();
     _sigStateSub?.cancel();
     _sigAccountAuthSub?.cancel();
+    _sigAccountRevokedSub?.cancel();
     _sigDevicesSub?.cancel();
     _sigUnreachableSub?.cancel();
     _sigQuickLaunchSyncSub?.cancel();

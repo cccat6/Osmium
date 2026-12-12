@@ -29,8 +29,6 @@ namespace Osmium::Core
         constexpr std::size_t MaxManifest = 4 * 1024 * 1024;
         constexpr std::size_t HeaderSize = 9;
 
-        enum class FileMessage : std::uint8_t { Offer = 1, Withdraw = 2, Open = 8, Read = 9, Data = 10, Close = 11 };
-
         template<typename T>
         T ReadWire(std::span<std::byte const> bytes, std::size_t position)
         {
@@ -756,7 +754,7 @@ namespace Osmium::Core
         std::uint32_t Revision{}, LatestRemoteRevision{}, NextRequest{}, NextPaste{};
         std::optional<std::uint32_t> LastWrite;
         HWND Window{};
-        bool Scheduled{}, Stopped{};
+        bool Scheduled{}, Stopped{}, RetireSelection{};
         std::stop_source Cancellation;
         std::jthread Worker;
         std::deque<ReadJob> Jobs;
@@ -782,7 +780,11 @@ namespace Osmium::Core
                 if (const auto self = weak.lock()) return self->ReceiveRaw(data, sequence);
                 return AuxTransferState::Cancelled;
             });
-            aux->EnableVirtualClipboardFiles();
+            if (OutgoingAllowed)
+                aux->EnableVirtualClipboardFiles([weak = weak_from_this()]
+                {
+                    if (const auto self = weak.lock()) self->RefreshPolicy();
+                });
             Worker = std::jthread([this](std::stop_token stop)
             {
                 winrt::init_apartment(winrt::apartment_type::multi_threaded);
@@ -920,20 +922,64 @@ namespace Osmium::Core
             }
         }
 
+        void RefreshPolicy()
+        {
+            const auto aux = Channel.lock();
+            if (!aux) return;
+            const auto state = aux->ReadFeatures();
+            std::vector<std::shared_ptr<Paste>> cancelled;
+            {
+                const std::lock_guard lock(Mutex);
+                if (Stopped) return;
+                if (!state.PeerAcceptsClipboardFiles())
+                {
+                    RetireSelection |= static_cast<bool>(Selection);
+                    for (auto const& [id, source] : Sources) source->Closed = true;
+                    Sources.clear();
+                    Jobs.clear();
+                }
+                if (!state.CanReceiveClipboardFiles())
+                {
+                    for (auto const& [id, paste] : Targets)
+                    {
+                        paste->Closed = true;
+                        paste->Cache.clear();
+                        cancelled.push_back(paste);
+                    }
+                    for (auto const& [id, range] : Ranges) SetEvent(range->Ready.get());
+                }
+                Scheduled = true;
+            }
+            Changed.notify_all();
+            for (const auto& paste : cancelled) FinishTarget(paste, false);
+            if (!state.CanReceiveClipboardFiles() && HasVirtualOffer.load())
+                OleClipboardThread::Instance().Post([self = shared_from_this()] { self->ClearPublished(true); });
+        }
+
         void Sync()
         {
             const auto aux = Channel.lock();
             if (!aux) return;
             const auto features = aux->ReadFeatures();
             // Withdraw cannot travel over a disabled channel. Retire our own offer locally.
-            if (HasVirtualOffer.load() && (!features.CanExchangeClipboardFiles() || Clock::now() >= ReleaseAt.load()))
+            if (HasVirtualOffer.load() && (!features.CanReceiveClipboardFiles() || Clock::now() >= ReleaseAt.load()))
                 OleClipboardThread::Instance().Post([self = shared_from_this()]
                 {
                     const auto channel = self->Channel.lock();
-                    if (channel && !channel->ReadFeatures().CanExchangeClipboardFiles()) self->ClearPublished(true);
+                    if (channel && !channel->ReadFeatures().CanReceiveClipboardFiles()) self->ClearPublished(true);
                     else if (self->PublishedLease && Clock::now() >= self->ReleaseAt.load()) self->PublishedLease->Close(false);
                 });
             if (!OutgoingAllowed) return;
+            bool retire{};
+            {
+                const std::lock_guard lock(Mutex);
+                retire = std::exchange(RetireSelection, false);
+            }
+            if (retire)
+            {
+                Withdraw();
+                LastSentSequence = 0;
+            }
             if (!features.CanExchangeRawClipboard())
             {
                 Withdraw();
@@ -996,6 +1042,9 @@ namespace Osmium::Core
 
         void PublishFiles(std::uint32_t sequence)
         {
+            const auto aux = Channel.lock();
+            const auto allowed = [&] { return aux && aux->ReadFeatures().PeerAcceptsClipboardFiles() && StillLocal(sequence, true); };
+            if (!allowed()) return;
             std::uint32_t readSequence{};
             auto roots = ClipboardService::ReadDropFiles(&readSequence);
             if (!roots || readSequence != sequence) return;
@@ -1008,17 +1057,17 @@ namespace Osmium::Core
                 for (const auto& root : *roots)
                 {
                     const auto name = root.filename().native();
-                    ScanSource(*selection, paths, root, name, 0, [&] { return StillLocal(sequence, true); });
+                    ScanSource(*selection, paths, root, name, 0, allowed);
                     selection->Roots.push_back(name);
                 }
             }
             catch (...)
             {
-                if (StillLocal(sequence, true)) LastSentSequence = sequence;
+                if (allowed()) LastSentSequence = sequence;
                 return;
             }
             const auto manifest = EncodeManifest(*selection);
-            if (manifest.size() > MaxManifest || selection->Entries.empty() || !StillLocal(sequence, true)) return;
+            if (manifest.size() > MaxManifest || selection->Entries.empty() || !allowed()) return;
             selection->Revision = NextId(Revision);
             auto packet = Frame(FileMessage::Offer, selection->Revision, 0, ClipboardStamp::Size + manifest.size());
             const auto stamp = selection->Stamp.Encode();
@@ -1041,7 +1090,7 @@ namespace Osmium::Core
             if (!aux || !aux->ReadFeatures().PeerAcceptsClipboardFiles()) return false;
             const std::lock_guard lock(Mutex);
             if (const auto found = Sources.find(id); found != Sources.end()) return found->second->Files->Revision == revision;
-            if (Stopped || Sources.size() >= 8 || !Selection || Selection->Revision != revision ||
+            if (Stopped || RetireSelection || Sources.size() >= 8 || !Selection || Selection->Revision != revision ||
                 Selection->ClipboardSequence != ClipboardService::SequenceNumber()) return false;
             auto paste = std::make_shared<Paste>();
             paste->Files = Selection;
@@ -1085,6 +1134,11 @@ namespace Osmium::Core
                     auto data = Frame(FileMessage::Data, selection->Revision, job.Request, job.Size);
                     const bool read = ReadPinned(selection->Entries[job.Entry], job.Offset, std::span(data).subspan(HeaderSize));
                     if (!read) data.resize(HeaderSize);
+                    {
+                        const std::lock_guard lock(Mutex);
+                        const auto source = Sources.find(job.Source->Id);
+                        if (Stopped || source == Sources.end() || source->second != job.Source) return;
+                    }
                     sent = Send(data, true) && read;
                 }
             }
@@ -1139,7 +1193,7 @@ namespace Osmium::Core
         bool Fetch(Paste& paste, std::uint32_t index, std::uint64_t offset, std::span<std::byte> data)
         {
             const auto aux = Channel.lock();
-            if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles()) return false;
+            if (!aux || !aux->ReadFeatures().CanReceiveClipboardFiles()) return false;
             const auto size = paste.Files->Entries[index].Size;
             if (data.empty() || data.size() > MaxRange || offset > size || data.size() > size - offset) return false;
             std::shared_ptr<Range> result;
@@ -1175,7 +1229,7 @@ namespace Osmium::Core
             auto event = result->Ready.get();
             DWORD signaled{};
             const auto wait = CoWaitForMultipleHandles(COWAIT_DISPATCH_CALLS, 12000, 1, &event, &signaled);
-            if (FAILED(wait)) return false;
+            if (FAILED(wait) || !aux->ReadFeatures().CanReceiveClipboardFiles()) return false;
             std::uint64_t uniqueBytes{};
             {
                 const std::lock_guard lock(Mutex);
@@ -1194,6 +1248,8 @@ namespace Osmium::Core
 
         bool OpenTarget(Lease& lease)
         {
+            const auto aux = Channel.lock();
+            if (!aux || !aux->ReadFeatures().CanReceiveClipboardFiles()) return false;
             if (lease.Target)
             {
                 if (PublishedLease.get() == &lease && ReleaseAt.exchange(Clock::time_point::max()) != Clock::time_point::max() &&
@@ -1204,9 +1260,7 @@ namespace Osmium::Core
                 }
                 return true;
             }
-            const auto aux = Channel.lock();
-            if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles() ||
-                !Published || PublishedFiles != lease.Files || OleIsCurrentClipboard(Published.get()) != S_OK) return false;
+            if (!Published || PublishedFiles != lease.Files || OleIsCurrentClipboard(Published.get()) != S_OK) return false;
             auto paste = std::make_shared<Paste>();
             paste->Files = lease.Files;
             {
@@ -1215,7 +1269,7 @@ namespace Osmium::Core
                 paste->Id = UniqueId(NextPaste, Targets);
                 Targets.emplace(paste->Id, paste);
             }
-            if (!Send(Frame(FileMessage::Open, paste->Files->Revision, paste->Id), true))
+            if (!Send(Frame(FileMessage::Open, paste->Files->Revision, paste->Id), true) || !aux->ReadFeatures().CanReceiveClipboardFiles())
             {
                 FinishTarget(paste, false);
                 return false;
@@ -1264,7 +1318,7 @@ namespace Osmium::Core
                 const auto self = weak.lock();
                 if (!self || self->Cancellation.stop_requested()) return false;
                 const auto aux = self->Channel.lock();
-                if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles()) return false;
+                if (!aux || !aux->ReadFeatures().CanReceiveClipboardFiles()) return false;
                 if (ClipboardService::SequenceNumber() != expected) return false;
                 // A renewed grant for the same copy may replace only our own offer
                 // or the unchanged clipboard left by suspending that offer.
@@ -1292,7 +1346,7 @@ namespace Osmium::Core
                         return target && owner->Fetch(*target, index, position, output);
                     };
                 }, [lease](std::optional<bool> success) { lease->Close(success); }));
-                if (FAILED(OleSetClipboard(object.get()))) return false;
+                if (!aux->ReadFeatures().CanReceiveClipboardFiles() || FAILED(OleSetClipboard(object.get()))) return false;
                 {
                     const std::lock_guard lock(self->Mutex);
                     self->LatestRemoteRevision = files->Revision;
@@ -1313,6 +1367,8 @@ namespace Osmium::Core
         bool Handle(std::span<std::byte const> bytes, std::optional<std::uint32_t> expected)
         {
             if (bytes.size() < HeaderSize || Cancellation.stop_requested()) return false;
+            const auto channel = Channel.lock();
+            if (!channel || !channel->ReadFeatures().AllowsClipboardFrame(false, bytes)) return false;
             const auto kind = static_cast<FileMessage>(bytes.front());
             const auto revision = ReadWire<std::uint32_t>(bytes, 1);
             const auto request = ReadWire<std::uint32_t>(bytes, 5);

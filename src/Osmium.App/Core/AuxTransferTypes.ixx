@@ -43,6 +43,8 @@ export namespace Osmium::Core
         int LimitMiB{5};
     };
 
+    enum class FileMessage : std::uint8_t { Offer = 1, Withdraw = 2, Open = 8, Read = 9, Data = 10, Close = 11 };
+
     struct AuxFeatureState final
     {
         AuxFeatureConfig Local;
@@ -50,6 +52,7 @@ export namespace Osmium::Core
         std::uint32_t Sequence{};
         bool Controller{}, Stopped{}, HostAllowsFileTransfer{}, ConfigAcknowledged{};
         std::optional<AuxClipboardPeer> ClipboardPeer;
+        bool VirtualClipboardFiles{};
 
         bool CanExchangeRawClipboard() const noexcept
         {
@@ -57,14 +60,52 @@ export namespace Osmium::Core
                 (Remote ? Remote->SharedClipboardEnabled : Controller);
         }
 
-        bool CanExchangeClipboardFiles() const noexcept
+        // The controller selects the transfer direction. Hosts reply with their permission
+        // in the config ACK and need not send a reciprocal config (notably macOS).
+        bool AllowsClipboardFiles(bool outgoing) const noexcept
         {
-            return CanExchangeRawClipboard() && (ClipboardPeer->Features & 2) != 0;
+            if (!VirtualClipboardFiles || !CanExchangeRawClipboard() || !HostAllowsFileTransfer || !(ClipboardPeer->Features & 2)) return false;
+            if (Controller ? !ConfigAcknowledged : !Remote) return false;
+            const auto& config = Controller ? Local : *Remote;
+            if (!config.FileTransferEnabled) return false;
+            const auto requested = outgoing == Controller ? FileTransferDirection::ControllerToHostOnly
+                                                          : FileTransferDirection::HostToControllerOnly;
+            return config.Direction == FileTransferDirection::Bidirectional || config.Direction == requested;
         }
+
+        bool CanReceiveClipboardFiles() const noexcept { return AllowsClipboardFiles(false); }
 
         bool PeerAcceptsClipboardFiles() const noexcept
         {
-            return CanExchangeClipboardFiles() && (ClipboardPeer->Capabilities & 64) != 0;
+            return AllowsClipboardFiles(true) && (ClipboardPeer->Capabilities & 64) != 0;
+        }
+
+        // Open and Read travel against the file data. Close and Withdraw only release state.
+        bool AllowsClipboardFrame(bool outgoing, std::span<std::byte const> message) const noexcept
+        {
+            if (Stopped || !ClipboardPeer || message.size() < 9) return false;
+            switch (static_cast<FileMessage>(message.front()))
+            {
+            case FileMessage::Offer:
+            case FileMessage::Data:
+                return outgoing ? PeerAcceptsClipboardFiles() : CanReceiveClipboardFiles();
+            case FileMessage::Open:
+            case FileMessage::Read:
+                return outgoing ? CanReceiveClipboardFiles() : PeerAcceptsClipboardFiles();
+            case FileMessage::Close:
+            case FileMessage::Withdraw:
+                return message.size() == 9;
+            default:
+                return false;
+            }
+        }
+
+        bool AcceptsClipboardStart(std::int32_t items, std::int64_t bytes) const noexcept
+        {
+            if (Stopped || !ClipboardPeer) return false;
+            if (items == 1) return CanReceiveClipboardFiles();
+            return items == 0 && (bytes == 9 || CanReceiveClipboardFiles() ||
+                                  (bytes == 29 && PeerAcceptsClipboardFiles()));
         }
 
         std::size_t ClipboardLimit() const noexcept

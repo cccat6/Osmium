@@ -266,7 +266,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         if (m_isLan)
         {
-            ClipboardFilesMenu().Visibility(Visibility::Collapsed);
             InstallHostDriversItem().Visibility(Visibility::Collapsed);
             UninstallHostDriversItem().Visibility(Visibility::Collapsed);
             AutomaticRelayFallbackItem().Visibility(Visibility::Collapsed);
@@ -275,13 +274,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         else
         {
-            ClipboardFilesMenu().Visibility(Visibility::Visible);
-            ClipboardStatusButton().Visibility(Visibility::Visible);
             ClipboardStatusSummary().Text(Core::LocalizationService::GetString(L"Session_ClipboardIdle"));
+            FileTransferItem().Text(Core::LocalizationService::GetString(L"Session_FileTransferHeader"));
             InstallHostDriversItem().Visibility(Visibility::Visible);
             UninstallHostDriversItem().Visibility(Visibility::Visible);
             AutomaticRelayFallbackItem().Visibility(Visibility::Visible);
         }
+        UpdateClipboardVisibility();
         VsyncItem().IsChecked(m_profile.enableVsync);
         HdrItem().IsChecked(m_profile.enableHdr);
         YuvItem().IsChecked(m_profile.enableYuv444);
@@ -1246,8 +1245,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             saved.LocalMicDeviceId = to_hstring(m_profile.localMicDeviceId);
             if (rememberLocalMic) settings.PreferredLocalMicDeviceId = saved.LocalMicDeviceId;
             saved.DisplayIndex = m_savedDisplayIndex;
-            saved.SharedClipboard = m_viewModel.SharedClipboard();
-            saved.FileTransfer = m_viewModel.FileTransfer();
+            if (CanUseClipboard())
+            {
+                saved.SharedClipboard = m_viewModel.SharedClipboard();
+                saved.FileTransfer = m_viewModel.FileTransfer();
+            }
             saved.MouseMode = static_cast<Core::RemoteMouseMode>(m_profile.mouseMode);
             if (m_lastWindowPlacement) settings.RemoteSessionWindowSizes[m_session->DeviceId()] = *m_lastWindowPlacement;
             settings.PreferredMouseMode = static_cast<Core::RemoteMouseMode>(m_profile.mouseMode);
@@ -1311,6 +1313,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         if ((wasAllowed && !m_hostStatus.InputAllowed) || (!wasSecure && m_hostStatus.RequiresSecureDesktopInput())) ReleaseInput();
         m_viewModel.InputEnabled(m_hostStatus.InputAllowed && !m_session->ViewOnly());
+        if (wasAllowed != m_hostStatus.InputAllowed) UpdateClipboardVisibility();
         SyncKeyboardCapture();
         m_viewModel.SecureDesktopText(m_hostStatus.ScreenLocked ? L"Host locked" :
                                       m_hostStatus.SecureDesktopActive ? L"Secure desktop" : L"");
@@ -1667,11 +1670,24 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     }
 
 
+    bool RemoteSessionWindow::CanUseClipboard() const noexcept
+    {
+        return m_session && !m_isLan && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
+    }
+
+    void RemoteSessionWindow::UpdateClipboardVisibility()
+    {
+        const bool allowed = CanUseClipboard();
+        ClipboardFilesMenu().Visibility(allowed ? Visibility::Visible : Visibility::Collapsed);
+        ClipboardStatusButton().Visibility(allowed && ShowClipboardStatusItem().IsChecked() ?
+            Visibility::Visible : Visibility::Collapsed);
+    }
+
     void RemoteSessionWindow::AuxFeatures_Click(IInspectable const&, RoutedEventArgs const&)
     {
-        if (!m_session || m_isLan || m_closed) return;
+        if (m_closed || !CanUseClipboard()) return;
         const auto clipboard = SharedClipboardItem().IsChecked();
-        const auto files = m_viewModel.FileTransfer();
+        const auto files = FileTransferItem().IsChecked();
         m_session->SetAuxFeatures(clipboard, files);
         m_viewModel.SharedClipboard(clipboard);
         m_viewModel.FileTransfer(files);
@@ -1682,8 +1698,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::ClipboardStatusVisibility_Click(IInspectable const&, RoutedEventArgs const&)
     {
-        ClipboardStatusButton().Visibility(ShowClipboardStatusItem().IsChecked() && !m_isLan && m_session ?
-            Visibility::Visible : Visibility::Collapsed);
+        if (m_closed || !CanUseClipboard()) return;
+        UpdateClipboardVisibility();
     }
 
     void RemoteSessionWindow::UpdateClipboardStatus(Core::EmbeddedClientSession::Snapshot const& snapshot)
@@ -1707,7 +1723,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             auto key = L"Session_ClipboardSyncing";
             switch (progress->State)
             {
-            case State::Started: if (files) key = L"Session_ClipboardFileAwaitingPaste"; break;
+            case State::Started:
+                if (files) key = progress->IsOutgoing ? L"Session_ClipboardFileAwaitingPaste" : L"Session_ClipboardFileReady";
+                break;
             case State::Progress: if (files) key = L"Session_ClipboardFileSyncing"; break;
             case State::Completed: key = files ? L"Session_ClipboardFileTransferred" : L"Session_ClipboardDone"; break;
             case State::Cancelled: key = L"Session_ClipboardCancelled"; break;
@@ -1758,7 +1776,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         if (features->Local.FileTransferEnabled && features->ConfigAcknowledged && !features->HostAllowsFileTransfer)
         {
-            m_viewModel.TransferStatus(L"The host has disabled file transfer");
+            m_viewModel.TransferStatus(Core::LocalizationService::GetString(L"Session_ToastHostFileTransferDisabled"));
             m_transferExpires = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         }
         else if (!m_viewModel.TransferStatus().empty() && std::chrono::steady_clock::now() >= m_transferExpires)
