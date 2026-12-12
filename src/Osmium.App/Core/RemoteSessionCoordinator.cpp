@@ -1348,7 +1348,7 @@ namespace Osmium::Core
             }
             channel->SendFeatureConfig(config);
         }
-        if (!settings.StandaloneFileTransferEnabled)
+        if (!settings.AllowStandaloneFiles(settings.AllowRemoteControl))
         {
             std::vector<std::wstring> revoked;
             {
@@ -2271,10 +2271,9 @@ namespace Osmium::Core
     bool RemoteSessionCoordinator::CanHostStandaloneFiles(std::wstring_view controllerUserId) const
     {
         if (controllerUserId.empty() || !signaling_.IsAccountAuthenticated()) return false;
-        DWORD processSession{};
-        if (!ProcessIdToSessionId(GetCurrentProcessId(), &processSession) || !processSession) return false;
+        if (!settingsService_.IsInteractiveUserSession()) return false;
         std::scoped_lock lock(profileMutex_, mutex_);
-        return !stopping_ && appSettings_.StandaloneFileTransferEnabled &&
+        return !stopping_ && appSettings_.AllowStandaloneFiles(profile_.allowRemoteControl && appSettings_.AllowRemoteControl) &&
             m_virtualDisplayAccountId == controllerUserId;
     }
 

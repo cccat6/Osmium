@@ -5939,6 +5939,9 @@ Pairing code {2}</value>
   <data name="Xaml_Settings_FileTransfer_Text.Text" xml:space="preserve">
     <value>File transfer</value>
   </data>
+  <data name="Xaml_Settings_StandaloneFileTransfer.Description" xml:space="preserve">
+    <value>File access follows remote control by default. Turning it on manually allows devices on this account to browse, upload and download files on all accessible drives even with remote control off. Turning it off ends standalone file sessions.</value>
+  </data>
   <data name="Xaml_Settings_StandaloneFileTransfer.Title" xml:space="preserve">
     <value>Allow independent file transfer</value>
   </data>

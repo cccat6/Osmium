@@ -5939,6 +5939,9 @@
   <data name="Xaml_Settings_FileTransfer_Text.Text" xml:space="preserve">
     <value>文件传输</value>
   </data>
+  <data name="Xaml_Settings_StandaloneFileTransfer.Description" xml:space="preserve">
+    <value>默认跟随远程协助开关。手动开启后，即使关闭远程协助，同账号设备仍可浏览、上传和下载系统权限允许访问的所有驱动器中的文件。关闭此开关会断开独立文件连接。</value>
+  </data>
   <data name="Xaml_Settings_StandaloneFileTransfer.Title" xml:space="preserve">
     <value>允许独立文件传输</value>
   </data>

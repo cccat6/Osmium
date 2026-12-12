@@ -64,6 +64,8 @@ namespace Osmium.ViewModels
         Boolean HostAllowQuickLaunch;
         Boolean HostAllowFileTransfer;
         Boolean StandaloneFileTransferEnabled;
+        Boolean StandaloneFileTransferChanged { get; };
+        void LoadStandaloneFileTransfer(Boolean enabled, Boolean explicitlyEnabled);
         Boolean HostAllowVirtualKeyboard;
         Boolean HostWakeDisplayOnConnect;
         Boolean HostDisableEnergySaver;

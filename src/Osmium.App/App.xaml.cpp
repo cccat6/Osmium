@@ -3272,7 +3272,8 @@ namespace winrt::Osmium::implementation
             {
                 const auto profile = service.ReadLocalProfile();
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(profile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl),
+                                          power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
         }
@@ -5033,7 +5034,12 @@ namespace winrt::Osmium::implementation
             m_settingsModel.HostAllowRemotePower = m_settingsViewModel.HostAllowRemotePower();
             m_settingsModel.HostAllowQuickLaunch = m_settingsViewModel.HostAllowQuickLaunch();
             m_settingsModel.HostAllowFileTransfer = m_settingsViewModel.HostAllowFileTransfer();
-            m_settingsModel.StandaloneFileTransferEnabled = m_settingsViewModel.StandaloneFileTransferEnabled();
+            if (m_settingsViewModel.StandaloneFileTransferChanged())
+            {
+                const bool enabled = m_settingsViewModel.StandaloneFileTransferEnabled();
+                m_settingsModel.StandaloneFileTransferEnabled = enabled;
+                m_settingsModel.StandaloneFileTransferExplicitlyEnabled = enabled;
+            }
             m_settingsModel.HostAllowVirtualKeyboard = m_settingsViewModel.HostAllowVirtualKeyboard();
             m_settingsModel.HostWakeDisplayOnConnect = m_settingsViewModel.HostWakeDisplayOnConnect();
             m_settingsModel.HostDisableEnergySaverDuringSession = m_settingsViewModel.HostDisableEnergySaver();
@@ -5069,6 +5075,8 @@ namespace winrt::Osmium::implementation
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
             m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
             settings.SaveSettings(m_settingsModel);
+            m_settingsViewModel.LoadStandaloneFileTransfer(m_settingsModel.StandaloneFileTransferEnabled,
+                                                           m_settingsModel.StandaloneFileTransferExplicitlyEnabled);
             if (m_sleepPrevention) m_sleepPrevention->SetEnabled(m_settingsModel.KeepAwake);
             ApplyUiDisplayMode();
             m_uiDisplayModeInitialized = true;
@@ -5087,7 +5095,8 @@ namespace winrt::Osmium::implementation
             if (m_signaling)
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(localProfile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(localProfile.allowRemoteControl, power.allowRemotePower, localProfile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(localProfile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(localProfile.allowRemoteControl),
+                                          power.allowRemotePower, localProfile.hostAllowQuickLaunch,
                                           localProfile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
             if (m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
@@ -5602,10 +5611,11 @@ namespace winrt::Osmium::implementation
                 RefreshSignalingAuthIfNeeded();
                 FetchStartupAnnouncements();
             }
-            else if (m_signaling->IsConnected())
+            else
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(profile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl),
+                                          power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
             m_settingsModel = settings.ReadSettings();
@@ -5643,7 +5653,8 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.HostAllowRemotePower(m_settingsModel.HostAllowRemotePower);
             m_settingsViewModel.HostAllowQuickLaunch(m_settingsModel.HostAllowQuickLaunch);
             m_settingsViewModel.HostAllowFileTransfer(m_settingsModel.HostAllowFileTransfer);
-            m_settingsViewModel.StandaloneFileTransferEnabled(m_settingsModel.StandaloneFileTransferEnabled);
+            m_settingsViewModel.LoadStandaloneFileTransfer(m_settingsModel.StandaloneFileTransferEnabled,
+                                                           m_settingsModel.StandaloneFileTransferExplicitlyEnabled);
             m_settingsViewModel.HostAllowVirtualKeyboard(m_settingsModel.HostAllowVirtualKeyboard);
             m_settingsViewModel.HostWakeDisplayOnConnect(m_settingsModel.HostWakeDisplayOnConnect);
             m_settingsViewModel.HostDisableEnergySaver(m_settingsModel.HostDisableEnergySaverDuringSession);

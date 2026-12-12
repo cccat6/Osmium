@@ -121,7 +121,12 @@ namespace winrt::Osmium::ViewModels::implementation
         void HostAllowQuickLaunch(bool value);
         bool HostAllowFileTransfer() const { return m_hostAllowFileTransfer; }
         void HostAllowFileTransfer(bool value);
-        bool StandaloneFileTransferEnabled() const { return m_standaloneFileTransferEnabled; }
+        bool StandaloneFileTransferEnabled() const
+        {
+            return m_standaloneFileTransferEnabled && (m_allowRemoteControl || m_standaloneFileTransferExplicitlyEnabled);
+        }
+        bool StandaloneFileTransferChanged() const { return m_standaloneFileTransferChanged; }
+        void LoadStandaloneFileTransfer(bool enabled, bool explicitlyEnabled);
         void StandaloneFileTransferEnabled(bool value);
         bool HostAllowVirtualKeyboard() const { return m_hostAllowVirtualKeyboard; }
         void HostAllowVirtualKeyboard(bool value);
@@ -275,6 +280,8 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_hostAllowQuickLaunch{};
         bool m_hostAllowFileTransfer{};
         bool m_standaloneFileTransferEnabled{true};
+        bool m_standaloneFileTransferExplicitlyEnabled{};
+        bool m_standaloneFileTransferChanged{};
         bool m_hostAllowVirtualKeyboard{};
         bool m_hostWakeDisplayOnConnect{true};
         bool m_hostDisableEnergySaver{true};

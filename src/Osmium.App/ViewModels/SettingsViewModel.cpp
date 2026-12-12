@@ -228,6 +228,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_allowRemoteControl == value) return;
         m_allowRemoteControl = value;
+        Notify(L"StandaloneFileTransferEnabled");
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AllowRemoteControl"});
     }
 
@@ -364,11 +365,21 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostAllowFileTransfer"});
     }
 
+    void SettingsViewModel::LoadStandaloneFileTransfer(bool enabled, bool explicitlyEnabled)
+    {
+        m_standaloneFileTransferEnabled = enabled;
+        m_standaloneFileTransferExplicitlyEnabled = explicitlyEnabled;
+        m_standaloneFileTransferChanged = false;
+        Notify(L"StandaloneFileTransferEnabled");
+    }
+
     void SettingsViewModel::StandaloneFileTransferEnabled(bool value)
     {
-        if (m_standaloneFileTransferEnabled == value) return;
+        if (StandaloneFileTransferEnabled() == value) return;
         m_standaloneFileTransferEnabled = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"StandaloneFileTransferEnabled"});
+        m_standaloneFileTransferExplicitlyEnabled = value;
+        m_standaloneFileTransferChanged = true;
+        Notify(L"StandaloneFileTransferEnabled");
     }
 
     void SettingsViewModel::HostAllowVirtualKeyboard(bool value)

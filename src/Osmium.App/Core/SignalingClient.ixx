@@ -52,7 +52,7 @@ export namespace Osmium::Core
         void RequestReconnect() noexcept;
         void UpdateAuthToken(std::wstring_view ltoken);
         void UpdateDeviceIdentity(std::wstring_view deviceId, std::wstring_view deviceSecret);
-        void UpdateStatus(bool allowRemote, bool allowRemotePower, bool allowQuickLaunch,
+        void UpdateStatus(bool allowRemote, bool allowStandaloneFiles, bool allowRemotePower, bool allowQuickLaunch,
             std::wstring_view deviceName, std::vector<std::wstring> wolMacs = {},
             std::vector<std::wstring> wolBroadcasts = {}, bool wolReady = false);
         static constexpr std::wstring_view FileWorkspacePurpose = L"file-workspace-v1";
@@ -112,6 +112,7 @@ export namespace Osmium::Core
         void SendSessionEndNotice(std::wstring const& sessionId);
         std::vector<std::wstring> GetLiveSessionIds();
         std::wstring RegistrationMessage();
+        void SendStatusIfNeeded();
         void Log(std::string const& message);
 
         struct SessionEndNotice final
@@ -135,6 +136,11 @@ export namespace Osmium::Core
         std::wstring stunHost_;
         std::uint16_t stunPort_{3478};
         bool allowRemote_{true};
+        bool interactiveUser_{};
+        bool allowStandaloneFiles_{};
+        bool advertisedStandaloneFiles_{};
+        bool statusPending_{};
+        std::mutex statusSendMutex_;
         bool allowRemotePower_{};
         bool allowQuickLaunch_{};
         bool wolReady_{};
