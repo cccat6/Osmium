@@ -18,7 +18,9 @@ export namespace Osmium::Core
         using ClipboardRequestValidator = std::function<bool(std::uint32_t)>;
         using ProgressChanged = std::function<void(AuxTransferProgress const&)>;
 
-        explicit AuxTransferChannel(bool isController, SendRaw sendRaw, bool workspaceOnly = false);
+        enum class Mode { RemoteSession, StandaloneWorkspace };
+
+        explicit AuxTransferChannel(bool isController, SendRaw sendRaw, Mode mode = Mode::RemoteSession);
         ~AuxTransferChannel();
         AuxTransferChannel(AuxTransferChannel const&) = delete;
         AuxTransferChannel& operator=(AuxTransferChannel const&) = delete;

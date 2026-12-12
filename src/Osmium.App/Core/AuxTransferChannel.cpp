@@ -135,8 +135,9 @@ namespace Osmium::Core
         std::map<std::uint64_t, std::vector<std::byte>> OutOfOrder;
     };
 
-    AuxTransferChannel::AuxTransferChannel(bool isController, SendRaw sendRaw, bool workspaceOnly)
-        : isController_(isController), workspaceOnly_(workspaceOnly), sendRaw_(std::move(sendRaw)), nextTransferId_(isController ? 1u : 2u)
+    AuxTransferChannel::AuxTransferChannel(bool isController, SendRaw sendRaw, Mode mode)
+        : isController_(isController), workspaceOnly_(mode == Mode::StandaloneWorkspace),
+          sendRaw_(std::move(sendRaw)), nextTransferId_(isController ? 1u : 2u)
     {
         if (!sendRaw_) throw std::invalid_argument("Aux transfer channel needs a packet sender");
         if (workspaceOnly_)

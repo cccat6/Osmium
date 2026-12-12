@@ -658,6 +658,11 @@ namespace Osmium::Core
                 stunHost, stunPort, preferences.EffectiveStunProbeTimeoutMs(),
                 !fileTransferOnly && (relayOnly || preferences.ConnectionMode == RemoteConnectionMode::DirectOnly));
             if (!session->transport.handle) return { false, session->id, L"Could not create a local transport" };
+            auto releaseUnpublished = wil::scope_exit([this, &session] noexcept
+            {
+                session->relay.reset();
+                engine_.DestroyTransport(session->transport);
+            });
             if (!fileTransferOnly)
             {
                 engine_.SetAutomaticRelayFallback(session->transport, preferences.AutomaticRelayFallback);
@@ -680,13 +685,11 @@ namespace Osmium::Core
             }
             if (stopping || conflict != Conflict::None || !inserted)
             {
-                session->relay->Stop();
-                session->relay.reset();
-                engine_.DestroyTransport(session->transport);
                 if (stopping) return { false,{}, L"Session coordinator is stopping" };
                 if (conflict != Conflict::None) return conflictResult(conflict);
                 return { false,{}, L"Could not reserve a remote session" };
             }
+            releaseUnpublished.release();
             try
             {
                 signaling_.SendConnectRequest(session->id, target, winrt::to_hstring(Base64Encode(session->publicKey)),
@@ -2293,7 +2296,7 @@ namespace Osmium::Core
             {
                 return allowed() && IsFileWorkspaceP2p(engine_, transport) &&
                     engine_.SendTransportPacket(transport, StandaloneFilePacketType, packet);
-            }, false);
+            }, AuxTransferChannel::Mode::StandaloneWorkspace);
         const std::weak_ptr<AuxTransferChannel> weak = aux;
         const auto workspace = std::make_shared<FileWorkspaceHost>(home.get(),
             [weak](std::span<std::byte const> packet)
@@ -2335,7 +2338,7 @@ namespace Osmium::Core
             {
                 return allowed() && IsFileWorkspaceP2p(engine_, transport) &&
                     engine_.SendTransportPacket(transport, StandaloneFilePacketType, packet);
-            }, false);
+            }, AuxTransferChannel::Mode::StandaloneWorkspace);
         const std::weak_ptr<AuxTransferChannel> weak = aux;
         const auto workspace = std::make_shared<FileWorkspaceClient>(
             [weak](std::span<std::byte const> packet)
