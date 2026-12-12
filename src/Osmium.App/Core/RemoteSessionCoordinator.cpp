@@ -380,6 +380,8 @@ namespace Osmium::Core
         bool webClient{};
         bool isLan{};
         bool setupInProgress{}; // protected by coordinator mutex
+        std::optional<std::wstring> fileBridgeCandidates; // protected by coordinator mutex
+        std::condition_variable_any fileBridgeReady;
         std::atomic_bool cancelled{};
         std::atomic_bool finished{};
         std::stop_source cancellation;
@@ -2601,7 +2603,27 @@ namespace Osmium::Core
             const auto hostCandidates = winrt::Windows::Data::Json::JsonArray::Parse(session->transport.candidatesJson);
             signaling_.SendConnectAuthVerified(session->id, session->clientDeviceId,
                                                AppVersionInfo::Current(), hostCandidates);
-            const auto clientCandidates = authMessage.HasKey(L"candidates")
+            std::wstring clientCandidates;
+            if (session->fileTransferOnly)
+            {
+                // The hub forwards the proof in connect_auth, then sends the
+                // controller's direct candidates in bridge_ready after verification.
+                std::unique_lock lock(mutex_);
+                const auto stop = session->cancellation.get_token();
+                const bool ready = session->fileBridgeReady.wait_for(lock, stop, std::chrono::seconds(15),
+                    [&] { return session->fileBridgeCandidates.has_value(); });
+                if (ready) clientCandidates = std::move(*session->fileBridgeCandidates);
+                lock.unlock();
+                if (!ready || stop.stop_requested() || !CanHostStandaloneFiles(session->controllerUserId))
+                {
+                    if (!ready && !stop.stop_requested())
+                        signaling_.SendConnectRejected(session->id, session->clientDeviceId, L"FILE_TRANSFER_P2P_REQUIRED",
+                                                       L"File transfer requires P2P");
+                    FinishHostSession(session);
+                    return;
+                }
+            }
+            else clientCandidates = authMessage.HasKey(L"candidates")
                 ? std::wstring(authMessage.GetNamedValue(L"candidates").Stringify()) : L"[]";
             if (!engine_.SetTransportEncryption(session->transport, session->encryptionEnabled,
                                                 session->encryptionEnabled ? std::span<std::uint8_t const>(session->sessionKey) :
@@ -3530,6 +3552,16 @@ namespace Osmium::Core
             std::lock_guard lock(mutex_);
             const auto found = sessions_.find(id);
             const auto delay = static_cast<int>(std::clamp(message.GetNamedNumber(L"punchDelayMs", 0), 0.0, 300.0));
+            if (auto host = hostSessions_.find(id); host != hostSessions_.end() && host->second->fileTransferOnly)
+            {
+                auto& pending = *host->second;
+                if (stopping_ || pending.cancelled || !pending.setupInProgress || pending.fileBridgeCandidates ||
+                    JsonString(message, L"peerDeviceId") != pending.clientDeviceId) return;
+                engine_.ConfigurePunchHint(pending.transport, delay, JsonBool(message, L"samePublicNetwork", false));
+                pending.fileBridgeCandidates = candidates;
+                pending.fileBridgeReady.notify_one();
+                return;
+            }
             if (auto host = hostSessions_.find(id); host != hostSessions_.end() && host->second->relay)
                 host->second->relay->BridgeHints(delay, JsonBool(message, L"samePublicNetwork", false), JsonBool(message, L"kcpEnabled", false));
             if (stopping_ || found == sessions_.end() || found->second->bridgeStarted || found->second->cancelled) return;
