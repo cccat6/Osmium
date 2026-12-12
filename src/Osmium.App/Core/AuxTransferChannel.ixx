@@ -47,6 +47,7 @@ export namespace Osmium::Core
         std::uint32_t SendWorkspaceControl(std::span<std::byte const> packet);
         std::uint32_t SendFileClipboard(std::span<std::byte const> message);
         void HandleIncomingPacket(std::span<std::byte const> bytes);
+        std::optional<AuxTransferState> TakeTransferResult(std::uint32_t transferId);
         bool WaitForTransfer(std::uint32_t transferId, std::stop_token cancellation = {},
                              std::chrono::milliseconds timeout = std::chrono::minutes(2));
         bool HasActiveOutgoingFileTransfer() const;
@@ -80,7 +81,7 @@ export namespace Osmium::Core
         mutable std::mutex mutex_;
         std::condition_variable_any changed_;
         std::unordered_map<std::uint32_t, std::unique_ptr<OutgoingTransfer>> outgoing_;
-        std::unordered_map<std::uint32_t, std::pair<bool, std::chrono::steady_clock::time_point>> completedOutgoing_;
+        std::unordered_map<std::uint32_t, std::pair<AuxTransferState, std::chrono::steady_clock::time_point>> completedOutgoing_;
         std::unordered_map<std::uint32_t, std::unique_ptr<IncomingTransfer>> incoming_;
         std::unordered_map<std::uint32_t, IncomingReceipt> completedIncoming_;
         AuxFeatureConfig localConfig_;

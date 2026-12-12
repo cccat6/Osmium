@@ -731,8 +731,7 @@ namespace Osmium::Core
         std::condition_variable_any Changed;
         const std::uint32_t InitialSequence;
         std::uint32_t LastKnownSequence{};
-        std::uint32_t LastSentSequence{}, Revision{}, LatestRemoteRevision{}, NextRequest{}, NextPaste{};
-        std::uint32_t OutgoingRaw{};
+        std::uint32_t Revision{}, LatestRemoteRevision{}, NextRequest{}, NextPaste{};
         std::optional<std::uint32_t> LastWrite;
         HWND Window{};
         bool Scheduled{}, Stopped{};
@@ -740,6 +739,10 @@ namespace Osmium::Core
         std::jthread Worker;
         std::deque<ReadJob> Jobs;
         std::shared_ptr<FileSelection const> Selection;
+        bool SelectionOpened{};
+        // Worker only. A withdrawal must settle before the peer snapshots its clipboard for the next offer.
+        std::uint32_t LastSentSequence{}, OutgoingRaw{};
+        std::uint32_t PendingPublication{}, RetriedSequence{};
         std::map<std::uint32_t, std::shared_ptr<Paste>> Sources, Targets;
         std::map<std::uint32_t, std::shared_ptr<Range>> Ranges;
         // Only accessed on the OLE apartment.
@@ -774,16 +777,17 @@ namespace Osmium::Core
                     static_cast<std::int64_t>(bytes), files ? static_cast<std::int64_t>(files->Bytes) : 0, state, reason});
         }
 
-        bool Send(std::span<std::byte const> frame, bool wait = false) const
+        std::uint32_t Send(std::span<std::byte const> frame, bool wait = false) const
         {
             const auto aux = Channel.lock();
-            if (!aux || Cancellation.stop_requested()) return false;
+            if (!aux || Cancellation.stop_requested()) return 0;
             try
             {
                 const auto id = aux->SendFileClipboard(frame);
-                return id && (!wait || aux->WaitForTransfer(id, Cancellation.get_token(), std::chrono::seconds(6)));
+                if (wait && !aux->WaitForTransfer(id, Cancellation.get_token(), std::chrono::seconds(6))) return 0;
+                return id;
             }
-            catch (...) { return false; }
+            catch (...) { return 0; }
         }
 
         std::optional<std::uint32_t> IncomingSequence()
@@ -850,7 +854,7 @@ namespace Osmium::Core
                 try
                 {
                     if (job) Serve(*job);
-                    else if (inspect) Sync();
+                    if (inspect || PendingPublication) Sync();
                 }
                 catch (...) {}
             }
@@ -865,16 +869,32 @@ namespace Osmium::Core
                 !ClipboardService::HasRemoteOrigin();
         }
 
-        void Withdraw()
+        void Withdraw(AuxTransferState state = AuxTransferState::Cancelled)
         {
+            std::shared_ptr<FileSelection const> selection;
             std::uint32_t revision{};
+            bool opened{};
             {
                 const std::lock_guard lock(Mutex);
                 if (!Selection) return;
-                Selection.reset();
+                selection = std::move(Selection);
+                opened = SelectionOpened;
                 revision = NextId(Revision);
             }
-            Send(Frame(FileMessage::Withdraw, revision));
+            if (const auto aux = Channel.lock(); aux && PendingPublication) aux->Cancel(PendingPublication);
+            PendingPublication = Send(Frame(FileMessage::Withdraw, revision));
+            if (!opened) Report(selection, true, state, 0);
+        }
+
+        void FailOffer(std::uint32_t sequence, AuxTransferState state)
+        {
+            Withdraw(state);
+            // Retry a transient failure once. A rejected selection needs a new copy.
+            if (state == AuxTransferState::Failed && RetriedSequence != sequence)
+            {
+                RetriedSequence = sequence;
+                LastSentSequence = 0;
+            }
         }
 
         void Sync()
@@ -885,47 +905,57 @@ namespace Osmium::Core
             if (!features.CanExchangeRawClipboard())
             {
                 Withdraw();
-                const std::lock_guard lock(Mutex);
                 LastSentSequence = 0;
                 return;
             }
             const auto sequence = ClipboardService::SequenceNumber();
-            std::uint32_t replaced{};
+            if (sequence != LastSentSequence && OutgoingRaw) aux->Cancel(std::exchange(OutgoingRaw, 0));
+            std::shared_ptr<FileSelection const> selection;
             {
                 const std::lock_guard lock(Mutex);
-                if (sequence != LastSentSequence) replaced = std::exchange(OutgoingRaw, 0);
+                selection = Selection;
             }
-            if (replaced) aux->Cancel(replaced, AuxTransferRejectReason::Cancelled);
-            if (!sequence || sequence == InitialSequence || !StillLocal(sequence, true)) return;
+            if (selection && (selection->ClipboardSequence != sequence || !features.PeerAcceptsClipboardFiles()))
             {
-                const std::lock_guard lock(Mutex);
-                if (LastSentSequence == sequence) return;
+                Withdraw();
+                LastSentSequence = 0;
+                return;
             }
+            if (PendingPublication)
+            {
+                const auto result = aux->TakeTransferResult(PendingPublication);
+                if (!result) return;
+                PendingPublication = 0;
+                if (selection)
+                {
+                    {
+                        const std::lock_guard lock(Mutex);
+                        if (Selection != selection || SelectionOpened) return;
+                    }
+                    if (ClipboardService::SequenceNumber() != sequence) Withdraw();
+                    else if (*result != AuxTransferState::Completed) FailOffer(sequence, *result);
+                    else Report(selection, true, AuxTransferState::Started, 0);
+                    return;
+                }
+            }
+            if (!sequence || sequence == InitialSequence || sequence == LastSentSequence || !StillLocal(sequence, true)) return;
             const bool images = Images.load();
             if (ClipboardService::HasDropFiles() && !(images && ClipboardService::HasRawImage()))
             {
                 if (features.PeerAcceptsClipboardFiles()) PublishFiles(sequence);
                 return;
             }
-            Withdraw();
             bool oversized{};
             auto packet = ClipboardService::ReadRaw(sequence, images, features.ClipboardLimit(), oversized);
             if (!StillLocal(sequence, true)) return;
-            {
-                const std::lock_guard lock(Mutex);
-                LastSentSequence = sequence;
-            }
+            LastSentSequence = sequence;
             if (oversized) Report({}, true, AuxTransferState::Rejected, 0, AuxTransferRejectReason::TooLarge);
             if (packet.empty()) return;
             const auto id = aux->SendMemory(AuxTransferType::ClipboardRaw, packet, 1, L"");
             aux->ReportClipboardProgress({true, AuxTransferType::ClipboardRaw, L"", 1, 0,
                 static_cast<std::int64_t>(packet.size()), AuxTransferState::Started});
             if (!StillLocal(sequence, true)) aux->Cancel(id);
-            else
-            {
-                const std::lock_guard lock(Mutex);
-                OutgoingRaw = id;
-            }
+            else OutgoingRaw = id;
         }
 
         void PublishFiles(std::uint32_t sequence)
@@ -948,27 +978,25 @@ namespace Osmium::Core
             }
             catch (...)
             {
-                if (StillLocal(sequence, true))
-                {
-                    const std::lock_guard lock(Mutex);
-                    LastSentSequence = sequence;
-                }
+                if (StillLocal(sequence, true)) LastSentSequence = sequence;
                 return;
             }
             const auto manifest = EncodeManifest(*selection);
             if (manifest.size() > MaxManifest || selection->Entries.empty() || !StillLocal(sequence, true)) return;
-            {
-                const std::lock_guard lock(Mutex);
-                selection->Revision = NextId(Revision);
-                Selection = selection;
-                LastSentSequence = sequence;
-            }
+            selection->Revision = NextId(Revision);
             auto packet = Frame(FileMessage::Offer, selection->Revision, 0, ClipboardStamp::Size + manifest.size());
             const auto stamp = selection->Stamp.Encode();
             auto data = std::ranges::copy(std::as_bytes(std::span(stamp)), packet.begin() + HeaderSize).out;
             std::ranges::copy(std::as_bytes(std::span(manifest)), data);
-            if (!Send(packet)) Report(selection, true, AuxTransferState::Failed, 0);
-            else Report(selection, true, AuxTransferState::Started, 0);
+            {
+                const std::lock_guard lock(Mutex);
+                if (Stopped) return;
+                Selection = selection;
+                SelectionOpened = false;
+                LastSentSequence = sequence;
+            }
+            PendingPublication = Send(packet);
+            if (!PendingPublication) FailOffer(sequence, AuxTransferState::Failed);
         }
 
         bool OpenSource(std::uint32_t revision, std::uint32_t id)
@@ -983,6 +1011,7 @@ namespace Osmium::Core
             paste->Files = Selection;
             paste->Id = id;
             Sources.emplace(id, std::move(paste));
+            SelectionOpened = true;
             return true;
         }
 
@@ -1168,11 +1197,11 @@ namespace Osmium::Core
                 if (!self || self->Cancellation.stop_requested()) return false;
                 const auto aux = self->Channel.lock();
                 if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles()) return false;
-                if (ClipboardService::SequenceNumber() != expected || ClipboardService::IsSuperseded(files->Stamp)) return true;
+                if (ClipboardService::SequenceNumber() != expected || ClipboardService::IsSuperseded(files->Stamp)) return false;
                 {
                     const std::lock_guard lock(self->Mutex);
                     if (self->LatestRemoteRevision &&
-                        static_cast<std::int32_t>(files->Revision - self->LatestRemoteRevision) <= 0) return true;
+                        static_cast<std::int32_t>(files->Revision - self->LatestRemoteRevision) <= 0) return false;
                 }
                 auto lease = std::make_shared<Lease>();
                 lease->Owner = weak;
@@ -1230,6 +1259,8 @@ namespace Osmium::Core
                                 static_cast<std::int32_t>(revision - self->LatestRemoteRevision) <= 0) return true;
                             self->LatestRemoteRevision = revision;
                         }
+                        if (self->PublishedFiles && !self->PublishedLease->Target)
+                            self->Report(self->PublishedFiles, false, AuxTransferState::Cancelled, 0);
                         self->ClearPublished();
                     }
                     return true;
