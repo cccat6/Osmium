@@ -60,7 +60,7 @@
             CornerRadius="4"
             Visibility="Collapsed">
             <TextBlock
-                x:Uid="Nav_LocalDeviceBadge"
+                x:Uid="Xaml_Nav_LocalDeviceBadge"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 FontSize="10" />

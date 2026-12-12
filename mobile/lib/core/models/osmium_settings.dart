@@ -77,10 +77,12 @@ class OsmiumSettings {
   const OsmiumSettings({
     this.controlMode = ControlMode.directTouch,
     this.cursorSensitivity = 1.15,
+    this.precisionMouseAccelerationEnabled = false,
     this.gameLookSpeed = 2.2,
     this.gameLookSensitivity = 1.0,
     this.touchTapMode = false,
     this.capturedMouseSensitivity = 1.0,
+    this.externalScrollSensitivity = defaultExternalScrollSensitivity,
     this.cursorSizeMode = CursorSizeMode.controller,
     this.cursorScale = 1.0,
     this.precisionMagnifierEnabled = true,
@@ -111,8 +113,10 @@ class OsmiumSettings {
     this.osdPositionLocked = false,
     this.networkOsdSize = NetworkOsdSize.medium,
     this.themePreference = ThemePreference.system,
+    this.themeColorArgb = defaultThemeColorArgb,
     this.languagePreference = AppLanguage.system,
     this.sharedClipboardEnabled = true,
+    this.clipboardInlineMb = 5,
     this.fileTransferEnabled = true,
     this.keyboardOpacity = 0.78,
     this.displayMode = DisplayMode.fit,
@@ -120,6 +124,7 @@ class OsmiumSettings {
 
   final ControlMode controlMode;
   final double cursorSensitivity;
+  final bool precisionMouseAccelerationEnabled;
 
   /// Right-finger look pad: overall slide speed and fine sensitivity.
   final double gameLookSpeed;
@@ -129,6 +134,7 @@ class OsmiumSettings {
   final bool touchTapMode;
 
   final double capturedMouseSensitivity;
+  final double externalScrollSensitivity;
   final CursorSizeMode cursorSizeMode;
   final double cursorScale;
   final bool precisionMagnifierEnabled;
@@ -146,10 +152,14 @@ class OsmiumSettings {
   final bool unlockBitrate;
   final VideoCodecPref codecPref;
 
+  static const int defaultThemeColorArgb = 0xFF3FDEB8;
   static const int defaultMaxBitrateKbps = 150000;
   static const int unlockedMaxBitrateKbps = 500000;
   static const double minCursorScale = 0.5;
   static const double maxCursorScale = 1.5;
+  static const double minExternalScrollSensitivity = 0.1;
+  static const double maxExternalScrollSensitivity = 2.0;
+  static const double defaultExternalScrollSensitivity = 1.0;
 
   int get maxBitrateKbps =>
       unlockBitrate ? unlockedMaxBitrateKbps : defaultMaxBitrateKbps;
@@ -228,9 +238,13 @@ class OsmiumSettings {
       : signalingServerOverride.trim();
   final ThemePreference themePreference;
 
+  /// User-selected ARGB accent color (opaque `0xFFRRGGBB`).
+  final int themeColorArgb;
+
   /// Language used by the UI; [AppLanguage.system] follows the OS.
   final AppLanguage languagePreference;
   final bool sharedClipboardEnabled;
+  final int clipboardInlineMb;
   final bool fileTransferEnabled;
   final double keyboardOpacity;
 
@@ -240,10 +254,12 @@ class OsmiumSettings {
   OsmiumSettings copyWith({
     ControlMode? controlMode,
     double? cursorSensitivity,
+    bool? precisionMouseAccelerationEnabled,
     double? gameLookSpeed,
     double? gameLookSensitivity,
     bool? touchTapMode,
     double? capturedMouseSensitivity,
+    double? externalScrollSensitivity,
     CursorSizeMode? cursorSizeMode,
     double? cursorScale,
     bool? precisionMagnifierEnabled,
@@ -274,8 +290,10 @@ class OsmiumSettings {
     bool? osdPositionLocked,
     NetworkOsdSize? networkOsdSize,
     ThemePreference? themePreference,
+    int? themeColorArgb,
     AppLanguage? languagePreference,
     bool? sharedClipboardEnabled,
+    int? clipboardInlineMb,
     bool? fileTransferEnabled,
     double? keyboardOpacity,
     DisplayMode? displayMode,
@@ -283,11 +301,16 @@ class OsmiumSettings {
     return OsmiumSettings(
       controlMode: controlMode ?? this.controlMode,
       cursorSensitivity: cursorSensitivity ?? this.cursorSensitivity,
+      precisionMouseAccelerationEnabled:
+          precisionMouseAccelerationEnabled ??
+          this.precisionMouseAccelerationEnabled,
       gameLookSpeed: gameLookSpeed ?? this.gameLookSpeed,
       gameLookSensitivity: gameLookSensitivity ?? this.gameLookSensitivity,
       touchTapMode: touchTapMode ?? this.touchTapMode,
       capturedMouseSensitivity:
           capturedMouseSensitivity ?? this.capturedMouseSensitivity,
+      externalScrollSensitivity:
+          externalScrollSensitivity ?? this.externalScrollSensitivity,
       cursorSizeMode: cursorSizeMode ?? this.cursorSizeMode,
       cursorScale: cursorScale ?? this.cursorScale,
       precisionMagnifierEnabled:
@@ -320,9 +343,13 @@ class OsmiumSettings {
       osdPositionLocked: osdPositionLocked ?? this.osdPositionLocked,
       networkOsdSize: networkOsdSize ?? this.networkOsdSize,
       themePreference: themePreference ?? this.themePreference,
+      themeColorArgb: themeColorArgb != null
+          ? normalizeThemeColorArgb(themeColorArgb)
+          : this.themeColorArgb,
       languagePreference: languagePreference ?? this.languagePreference,
       sharedClipboardEnabled:
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
+      clipboardInlineMb: clipboardInlineMb ?? this.clipboardInlineMb,
       fileTransferEnabled: fileTransferEnabled ?? this.fileTransferEnabled,
       keyboardOpacity: keyboardOpacity ?? this.keyboardOpacity,
       displayMode: displayMode ?? this.displayMode,
@@ -332,10 +359,12 @@ class OsmiumSettings {
   Map<String, dynamic> toJson() => {
     'controlMode': controlMode.index,
     'cursorSensitivity': cursorSensitivity,
+    'precisionMouseAccelerationEnabled': precisionMouseAccelerationEnabled,
     'gameLookSpeed': gameLookSpeed,
     'gameLookSensitivity': gameLookSensitivity,
     'touchTapMode': touchTapMode,
     'capturedMouseSensitivity': capturedMouseSensitivity,
+    'externalScrollSensitivity': externalScrollSensitivity,
     'cursorSizeMode': cursorSizeMode.index,
     'cursorScale': cursorScale,
     'precisionMagnifierEnabled': precisionMagnifierEnabled,
@@ -367,8 +396,10 @@ class OsmiumSettings {
     'osdPositionLocked': osdPositionLocked,
     'networkOsdSize': networkOsdSize.index,
     'themePreference': themePreference.index,
+    'themeColorArgb': themeColorArgb,
     'languagePreference': languagePreference.name,
     'sharedClipboardEnabled': sharedClipboardEnabled,
+    'clipboardInlineMb': clipboardInlineMb,
     'fileTransferEnabled': fileTransferEnabled,
     'keyboardOpacity': keyboardOpacity,
     'displayMode': displayMode.index,
@@ -383,6 +414,22 @@ class OsmiumSettings {
     return json['relayOnly'] == true
         ? RemoteConnectionMode.relayOnly
         : RemoteConnectionMode.auto;
+  }
+
+  /// Ensures stored theme colors are always opaque `0xFFRRGGBB`.
+  static int normalizeThemeColorArgb(int argb) =>
+      0xFF000000 | (argb & 0x00FFFFFF);
+
+  static int _themeColorArgbFromJson(Map<String, dynamic> json) {
+    final raw = json['themeColorArgb'];
+    if (raw is int) return normalizeThemeColorArgb(raw);
+    if (raw is num) return normalizeThemeColorArgb(raw.toInt());
+    if (raw is String) {
+      final cleaned = raw.trim().replaceFirst('#', '');
+      final parsed = int.tryParse(cleaned, radix: 16);
+      if (parsed != null) return normalizeThemeColorArgb(parsed);
+    }
+    return defaultThemeColorArgb;
   }
 
   /// Reads the language choice, falling back to the system locale.
@@ -407,6 +454,7 @@ class OsmiumSettings {
           orElse: () => StreamDisplaySource.fixed,
         );
 
+    final scrollSensitivity = json['externalScrollSensitivity'];
     return OsmiumSettings(
       controlMode: enumAt(
         ControlMode.values,
@@ -415,6 +463,8 @@ class OsmiumSettings {
       ),
       cursorSensitivity:
           (json['cursorSensitivity'] as num?)?.toDouble() ?? 1.15,
+      precisionMouseAccelerationEnabled:
+          json['precisionMouseAccelerationEnabled'] == true,
       gameLookSpeed:
           ((json['gameLookSpeed'] as num?)?.toDouble() ?? 2.2).clamp(0.4, 3.0),
       gameLookSensitivity:
@@ -424,6 +474,13 @@ class OsmiumSettings {
       capturedMouseSensitivity:
           ((json['capturedMouseSensitivity'] as num?)?.toDouble() ?? 1.0)
               .clamp(0.4, 2.5),
+      externalScrollSensitivity:
+          scrollSensitivity is num && scrollSensitivity.isFinite
+          ? scrollSensitivity.toDouble().clamp(
+              minExternalScrollSensitivity,
+              maxExternalScrollSensitivity,
+            )
+          : defaultExternalScrollSensitivity,
       cursorSizeMode: enumAt(
         CursorSizeMode.values,
         json['cursorSizeMode'],
@@ -474,8 +531,11 @@ class OsmiumSettings {
         json['themePreference'],
         ThemePreference.system,
       ),
+      themeColorArgb: _themeColorArgbFromJson(json),
       languagePreference: _languagePreferenceFromJson(json),
       sharedClipboardEnabled: json['sharedClipboardEnabled'] != false,
+      clipboardInlineMb:
+          (json['clipboardInlineMb'] as num?)?.toInt().clamp(1, 64) ?? 5,
       fileTransferEnabled: json['fileTransferEnabled'] != false,
       keyboardOpacity: (json['keyboardOpacity'] as num?)?.toDouble() ?? 0.78,
       displayMode: enumAt(DisplayMode.values, json['displayMode'], DisplayMode.fit),

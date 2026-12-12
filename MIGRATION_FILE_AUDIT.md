@@ -1,5 +1,17 @@
 ﻿# Per-file Windows C# migration audit
 
+## Integration of Windows changes through ce4c5f9
+
+The master parent is the reference for changes since 865d739. Its native, installer and resource updates have been merged. The former Windows C# project and its loose controls are available from that parent for comparison. Merging those sources into history does not establish C++ parity.
+
+| Legacy path | Windows C++ path | Evidence and remaining checks |
+| --- | --- | --- |
+| P2PCoordinator.cs DeriveSessionAesKey, ComputeAccessAuthTag, BindSignalingAuthTag | Core/SessionCrypto.cpp, RemoteSessionCoordinator::HandleChallenge | Convert CNG's little-endian P-256 secret to the 32-byte big-endian agreement before HKDF. A local ephemeral CNG/.NET comparison matched only after reversal. The bound proof is sent only in connect_auth. |
+| P2PCoordinator.HostSession.cs RejectTunnelAuthAsync and host negotiation | RemoteSessionCoordinator::CompleteHostSession, HandleBridgeReady, Engine::WaitClientAuthHost | Wait for the session's bridge endpoints and punch hints after signaling verification. The tunnel checks the original temporary or fixed tag. Separate explicit rejection from missing response. Cross-device and relay runtime checks pending. |
+| SignalingClient.cs SendConnectRejectAsync and SendConnectAuthVerifiedAsync | Core/SignalingClient.cpp | Restore targetClientDeviceId and reason, advertise video capabilities on both sides. Separate audio transport and retry parity remain open. |
+
+Outstanding master changes include standalone file windows and grants, clipboard range transfers, message center, device annotations, account refresh invalidation, close confirmation and update recovery. Review each against the master parent before removing it from this list.
+
 ## Local updates — 2026-12-11
 
 | Legacy behavior / source | Current C++ implementation | Result |

@@ -4,6 +4,7 @@ import { C, TextStyles } from '../common/Theme';
 import { AppIcon } from '../common/Icons';
 import { Layout } from '../common/Layout';
 import { T } from '../common/I18n';
+import { deviceAnnotationTags, deviceNoteLimit, deviceTagLabel, deviceTagTint } from '../common/DeviceAnnotations';
 import {
   AccountSession,
   Device,
@@ -54,6 +55,10 @@ struct Index {
   @State renaming: boolean = false;
   @State requestingRemoteUpdate: boolean = false;
   @State renameText: string = '';
+  @State editingAnnotations: boolean = false;
+  @State savingAnnotations: boolean = false;
+  @State annotationNote: string = '';
+  @State annotationColor: string = '';
   @State showSplash: boolean = true;
   @State vpWidth: number = 360;
 
@@ -78,6 +83,11 @@ struct Index {
   }
 
   onPageShow(): void {
+    const saved = Store.loadSession();
+    if (this.session !== null) {
+      if (saved === null) this.showSignedOut();
+      else if (saved.ltoken !== this.session.ltoken) this.session = saved;
+    }
     this.history = Store.loadHistory();
     if (Store.getBool('devices_dirty', false)) {
       Store.setBool('devices_dirty', false);
@@ -165,9 +175,14 @@ struct Index {
 
     try {
       const deviceOutcome = await OsmiumApi.fetchDevices(current);
+      if (this.session !== current) return;
       this.loadingDevices = false;
       if (deviceOutcome.ok) {
         this.devices = deviceOutcome.devices;
+        if (this.showActions) {
+          const updated = DeviceIdentity.findDevice(this.devices, this.actionDevice.deviceId);
+          if (updated !== undefined) this.actionDevice = updated;
+        }
         this.deviceError = '';
         Store.saveDevices(this.devices);
         Store.setNumber('devices_synced_at', Date.now());
@@ -190,6 +205,7 @@ struct Index {
       }
 
       const appOutcome = await OsmiumApi.fetchQuickApps(current);
+      if (this.session !== current) return;
       this.loadingApps = false;
       if (appOutcome.ok) {
         this.apps = appOutcome.apps;
@@ -218,7 +234,10 @@ struct Index {
     });
   }
 
-  private openSession(deviceId: string, deviceName: string, accessCode: string, sameAccount: boolean): void {
+  private openSession(deviceId: string, deviceName: string, accessCode: string, sameAccount: boolean,
+    viewOnly: boolean = false): void {
+    const known = DeviceIdentity.findOnlineDevice(this.devices, deviceId);
+    if (known?.allowRemote === false) return;
     const entry = new HistoryEntry();
     entry.deviceId = deviceId;
     entry.deviceName = deviceName;
@@ -233,16 +252,19 @@ struct Index {
     params.deviceName = deviceName;
     params.accessCode = accessCode;
     params.sameAccount = sameAccount;
+    params.viewOnly = viewOnly || known?.allowInput === false;
     router.pushUrl({ url: 'pages/SessionPage', params: params });
   }
 
   private connectDevice(device: Device): void {
-    this.openSession(device.deviceId, device.displayName(), '', true);
+    if (!device.isOnline || !device.allowRemote) return;
+    this.openSession(device.deviceId, device.displayName(), '', true, !device.allowInput);
   }
 
   private openActions(device: Device): void {
     this.actionDevice = device;
     this.renaming = false;
+    this.editingAnnotations = false;
     this.renameText = device.displayName();
     this.showActions = true;
   }
@@ -281,6 +303,16 @@ struct Index {
     ThemeManager.apply(next, context);
   }
 
+  private showSignedOut(): void {
+    this.session = null;
+    this.loadingDevices = false;
+    this.loadingApps = false;
+    this.devices = [];
+    this.apps = [];
+    this.showActions = false;
+    this.showLogin = true;
+  }
+
   private logout(): void {
     AlertDialog.show({
       title: this.tr('退出登录'),
@@ -297,15 +329,49 @@ struct Index {
         action: () => {
           Store.saveSession(null);
           Store.clearDevices();
-          this.session = null;
-          this.devices = [];
-          this.apps = [];
-          this.showLogin = true;
+          this.showSignedOut();
           this.syncSystemBars();
           this.toast(this.tr('已退出登录'));
         }
       }
     });
+  }
+
+  private async saveDeviceAnnotations(): Promise<void> {
+    const session = this.session;
+    if (session === null || session.isDemo || this.savingAnnotations) return;
+    const deviceId = this.actionDevice.deviceId;
+    const note = this.annotationNote.replace(/\r\n?/g, '\n').trim();
+    if (Array.from(note).length > deviceNoteLimit) {
+      this.toast(this.trf('备注最多{0}个字符', deviceNoteLimit.toString()));
+      return;
+    }
+    const color = this.annotationColor;
+    this.savingAnnotations = true;
+    try {
+      const result = await OsmiumApi.updateDeviceAnnotations(session, deviceId, note, color);
+      if (this.session?.userId !== session.userId) return;
+      if (!result.ok) {
+        this.toast(this.tr(result.message));
+        return;
+      }
+      this.devices = this.devices.map((device: Device): Device => {
+        if (device.deviceId === deviceId) {
+          device.note = note;
+          device.tagColor = color;
+        }
+        return device;
+      });
+      if (this.actionDevice.deviceId === deviceId) {
+        this.actionDevice.note = note;
+        this.actionDevice.tagColor = color;
+        this.editingAnnotations = false;
+      }
+    } catch (_) {
+      if (this.session?.userId === session.userId) this.toast(this.tr('保存失败，请稍后重试'));
+    } finally {
+      this.savingAnnotations = false;
+    }
   }
 
   private async applyRename(): Promise<void> {
@@ -526,7 +592,55 @@ struct Index {
         .strokeWidth(0.7)
         .color(C.line(this.isDark))
 
-      if (this.renaming) {
+      if (this.editingAnnotations) {
+        Column({ space: 12 }) {
+          TextArea({ text: this.annotationNote, placeholder: this.tr('设备备注') })
+            .fontSize(TextStyles.body2)
+            .fontColor(C.text(this.isDark))
+            .backgroundColor(C.fill(this.isDark))
+            .borderRadius(C.radiusSmall)
+            .maxLength(deviceNoteLimit * 2)
+            .height(90)
+            .enabled(!this.savingAnnotations)
+            .onChange((value: string) => { this.annotationNote = value; })
+          Text(this.tr('标签颜色'))
+            .fontColor(C.text(this.isDark))
+            .fontSize(TextStyles.body2)
+            .width('100%')
+          Row({ space: 8 }) {
+            ForEach(deviceAnnotationTags, (tag: string) => {
+              Stack() {
+                Circle()
+                  .width(20)
+                  .height(20)
+                  .fill(deviceTagTint(tag, this.isDark, Color.Transparent))
+              }
+              .width(36)
+              .height(36)
+              .borderRadius(18)
+              .border({ width: tag === this.annotationColor ? 2 : 1,
+                color: tag === this.annotationColor ? C.brand : C.line(this.isDark) })
+              .accessibilityText(this.tr(deviceTagLabel(tag)))
+              .onClick(() => {
+                if (!this.savingAnnotations) this.annotationColor = tag;
+              })
+            }, (tag: string) => tag + (this.annotationColor === tag ? ':selected' : ''))
+          }
+          .width('100%')
+          Row({ space: 10 }) {
+            Button(this.tr('取消'))
+              .enabled(!this.savingAnnotations)
+              .onClick(() => { this.editingAnnotations = false; })
+            Button(this.tr('保存'))
+              .enabled(!this.savingAnnotations)
+              .onClick(() => { this.saveDeviceAnnotations(); })
+          }
+          .width('100%')
+          .justifyContent(FlexAlign.End)
+        }
+        .width('100%')
+        .padding({ top: 10, bottom: 6 })
+      } else if (this.renaming) {
         Column({ space: 12 }) {
           Row() {
             Text(this.tr('重命名设备'))
@@ -575,13 +689,23 @@ struct Index {
         .width('100%')
         .padding({ top: 10, bottom: 6 })
       } else {
-        this.sheetAction('play', '连接到设备', '开始远程桌面或游戏串流', C.brand, false, () => {
-          this.showActions = false;
-          this.connectDevice(this.actionDevice);
-        })
+        if (this.actionDevice.isOnline && this.actionDevice.allowRemote) {
+          this.sheetAction('play', this.actionDevice.allowInput ? '连接到设备' : '开始观看',
+            this.actionDevice.allowInput ? '开始远程桌面或游戏串流' : '仅观看', C.brand, false, () => {
+              this.showActions = false;
+              this.connectDevice(this.actionDevice);
+            })
+        }
         this.sheetAction('edit', '重命名设备', '仅修改本账号中的显示名称', C.brand, false, () => {
           this.renaming = true;
         })
+        if (this.session !== null && !this.session.isDemo) {
+          this.sheetAction('edit', '备注和颜色标签', '', C.brand, false, () => {
+            this.annotationNote = this.actionDevice.note;
+            this.annotationColor = this.actionDevice.tagColor;
+            this.editingAnnotations = true;
+          })
+        }
         if (this.actionDevice.allowRemotePower) {
           this.sheetAction('power', this.actionDevice.isOnline ? '远程关机' : '远程开机',
             '通过主机端执行电源操作', C.brand, false, () => {
@@ -654,6 +778,7 @@ struct Index {
                 isDark: this.isDark,
                 vpWidth: this.vpWidth,
                 apps: this.apps,
+                devices: this.devices,
                 loading: this.loadingApps,
                 error: this.appError,
                 onLaunch: (app: QuickApp) => {
@@ -668,6 +793,7 @@ struct Index {
                 isDark: this.isDark,
                 vpWidth: this.vpWidth,
                 history: this.history,
+                devices: this.devices,
                 onConnect: (deviceId: string, accessCode: string, sameAccount: boolean) => {
                   this.openSession(deviceId, this.tr('远程设备'), accessCode, sameAccount);
                 },

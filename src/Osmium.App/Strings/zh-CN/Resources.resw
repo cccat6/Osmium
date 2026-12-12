@@ -120,7 +120,7 @@
   <data name="Nav_SectionThisDevice" xml:space="preserve">
     <value>本机设备</value>
   </data>
-  <data name="Nav_LocalDeviceBadge.Text" xml:space="preserve">
+  <data name="Xaml_Nav_LocalDeviceBadge.Text" xml:space="preserve">
     <value>本机</value>
   </data>
   <data name="Nav_SectionMyDevices" xml:space="preserve">
@@ -159,9 +159,7 @@
   <data name="Home_MenuReconnect" xml:space="preserve">
     <value>重新连接设备</value>
   </data>
-  <data name="Home_DisconnectBtn" xml:space="preserve">
-    <value>立即断开</value>
-  </data>
+  <data name="Home_DisconnectBtn" xml:space="preserve"><value>断开远控</value></data>
   <data name="Dock_ViewOnlyOn" xml:space="preserve">
     <value>观看模式</value>
   </data>
@@ -2202,30 +2200,18 @@
   <data name="Host_AlertConnectedBodyFmt" xml:space="preserve">
     <value>{0}正在远程控制本计算机</value>
   </data>
-  <data name="Session_ClipboardTransferTitle" xml:space="preserve">
-    <value>剪切板与文件传输</value>
-  </data>
-  <data name="Session_SharedClipboardHeader" xml:space="preserve">
-    <value>共享剪切板</value>
-  </data>
-  <data name="Session_FileTransferHeader" xml:space="preserve">
-    <value>文件双向复制粘贴</value>
-  </data>
+  <data name="Session_ClipboardTransferTitle" xml:space="preserve"><value>剪贴板</value></data>
+  <data name="Session_SharedClipboardHeader" xml:space="preserve"><value>共享剪贴板</value></data>
+  <data name="Session_FileTransferHeader" xml:space="preserve"><value>剪贴板文件粘贴</value></data>
   <data name="Session_ToastSharedClipboardOn" xml:space="preserve">
     <value>已开启共享剪切板</value>
   </data>
   <data name="Session_ToastSharedClipboardOff" xml:space="preserve">
     <value>已关闭共享剪切板</value>
   </data>
-  <data name="Session_ToastFileTransferOn" xml:space="preserve">
-    <value>已开启文件传输，可直接复制粘贴文件</value>
-  </data>
-  <data name="Session_ToastFileTransferOff" xml:space="preserve">
-    <value>已关闭文件传输</value>
-  </data>
-  <data name="Session_ToastHostFileTransferDisabled" xml:space="preserve">
-    <value>被控端已在设置中关闭文件传输权限</value>
-  </data>
+  <data name="Session_ToastFileTransferOn" xml:space="preserve"><value>已开启剪贴板文件粘贴</value></data>
+  <data name="Session_ToastFileTransferOff" xml:space="preserve"><value>已关闭剪贴板文件粘贴</value></data>
+  <data name="Session_ToastHostFileTransferDisabled" xml:space="preserve"><value>被控端未允许剪贴板文件粘贴</value></data>
   <data name="Session_ToastClipboardTooLargeFmt" xml:space="preserve">
     <value>剪切板内容超出单次同步上限（{0} MB）</value>
   </data>
@@ -2253,36 +2239,16 @@
   <data name="Session_ToastFileTransferFailed" xml:space="preserve">
     <value>文件传输失败，请重新复制再试</value>
   </data>
-  <data name="Set_SecClipboardTransfer" xml:space="preserve">
-    <value>剪切板与文件传输</value>
-  </data>
-  <data name="Set_SharedClipboardDefault" xml:space="preserve">
-    <value>默认开启共享剪切板</value>
-  </data>
-  <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve">
-    <value>由主控端单向同步文本与图片到被控端，也可在远控窗口菜单中随时开关</value>
-  </data>
-  <data name="Set_SharedClipboardImages" xml:space="preserve">
-    <value>同步剪切板图片</value>
-  </data>
-  <data name="Set_SharedClipboardImagesDesc" xml:space="preserve">
-    <value>开启共享剪切板时，除纯文本外同时同步截图与图片</value>
-  </data>
-  <data name="Set_SharedClipboardMaxSize" xml:space="preserve">
-    <value>剪切板单次同步大小上限</value>
-  </data>
-  <data name="Set_FileTransferDefault" xml:space="preserve">
-    <value>默认开启文件传输</value>
-  </data>
-  <data name="Set_FileTransferDefaultDesc" xml:space="preserve">
-    <value>开启后支持主控端与被控端直接复制粘贴文件，也可在远控窗口菜单中随时开关</value>
-  </data>
-  <data name="Set_FileTransferDirection" xml:space="preserve">
-    <value>文件传输方向</value>
-  </data>
-  <data name="Set_FileDirBidirectional" xml:space="preserve">
-    <value>双向复制粘贴</value>
-  </data>
+  <data name="Set_SecClipboardTransfer" xml:space="preserve"><value>剪贴板</value></data>
+  <data name="Set_SharedClipboardDefault" xml:space="preserve"><value>默认开启共享剪贴板</value></data>
+  <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>在设备之间双向同步剪贴板内容，可在远控窗口菜单中调整本次会话设置。</value></data>
+  <data name="Set_SharedClipboardImages" xml:space="preserve"><value>同步剪贴板图片</value></data>
+  <data name="Set_SharedClipboardImagesDesc" xml:space="preserve"><value>共享剪贴板开启时同步截图和图片</value></data>
+  <data name="Set_SharedClipboardMaxSize" xml:space="preserve"><value>剪贴板同步上限（MiB）</value></data>
+  <data name="Set_FileTransferDefault" xml:space="preserve"><value>默认开启剪贴板文件粘贴</value></data>
+  <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>需开启共享剪贴板。可在远控窗口的剪贴板菜单中调整。独立文件传输单独设置。</value></data>
+  <data name="Set_FileTransferDirection" xml:space="preserve"><value>文件粘贴方向</value></data>
+  <data name="Set_FileDirBidirectional" xml:space="preserve"><value>双向传输</value></data>
   <data name="Set_FileDirCtrlToHost" xml:space="preserve">
     <value>仅主控端 → 被控端</value>
   </data>
@@ -2331,12 +2297,8 @@
   <data name="Set_LocalLogsEmpty" xml:space="preserve">
     <value>当前没有可清理的本机日志</value>
   </data>
-  <data name="Host_RowAllowFileTransfer" xml:space="preserve">
-    <value>允许主控端使用文件传输</value>
-  </data>
-  <data name="Host_RowAllowFileTransferDesc" xml:space="preserve">
-    <value>允许远控连接期间在主控端与本机之间通过复制粘贴传输文件</value>
-  </data>
+  <data name="Host_RowAllowFileTransfer" xml:space="preserve"><value>允许远控时粘贴文件</value></data>
+  <data name="Host_RowAllowFileTransferDesc" xml:space="preserve"><value>允许远控连接期间发送、接收和粘贴文件。</value></data>
   <data name="Host_SecAlerts" xml:space="preserve">
     <value>被控端连接提醒</value>
   </data>
@@ -2817,18 +2779,10 @@
   <data name="Acc_WaitSecsFmt" xml:space="preserve">
     <value>{0}秒</value>
   </data>
-  <data name="Acc_ErrUsernameCooldown" xml:space="preserve">
-    <value>名称每1小时最多修改一次，请稍后再试</value>
-  </data>
-  <data name="Acc_ErrUsernameCooldownFmt" xml:space="preserve">
-    <value>名称每1小时最多修改一次，请在{0}后重试</value>
-  </data>
-  <data name="Acc_ErrAvatarCooldown" xml:space="preserve">
-    <value>头像每1小时最多修改一次，请稍后再试</value>
-  </data>
-  <data name="Acc_ErrAvatarCooldownFmt" xml:space="preserve">
-    <value>头像每1小时最多修改一次，请在{0}后重试</value>
-  </data>
+  <data name="Acc_ErrUsernameCooldown" xml:space="preserve"><value>名称刚修改过，请稍后再试</value></data>
+  <data name="Acc_ErrUsernameCooldownFmt" xml:space="preserve"><value>请在{0}后再修改名称</value></data>
+  <data name="Acc_ErrAvatarCooldown" xml:space="preserve"><value>头像刚修改过，请稍后再试</value></data>
+  <data name="Acc_ErrAvatarCooldownFmt" xml:space="preserve"><value>请在{0}后再修改头像</value></data>
   <data name="Acc_ErrEmailCooldown" xml:space="preserve">
     <value>邮箱每24小时最多更换一次，请稍后再试</value>
   </data>
@@ -3162,9 +3116,7 @@
   <data name="QL_SelectDirLabel" xml:space="preserve">
     <value>选择计算机上的目录或程序文件</value>
   </data>
-  <data name="QL_PathPlaceholder" xml:space="preserve">
-    <value>输入或浏览程序所在目录及.exe路径</value>
-  </data>
+  <data name="QL_PathPlaceholder" xml:space="preserve"><value>输入文件夹或应用路径（.exe、.app）</value></data>
   <data name="QL_DrivesBtn" xml:space="preserve">
     <value>磁盘列表</value>
   </data>
@@ -6296,4 +6248,90 @@
   <data name="OperationProgressDialogFailed" xml:space="preserve">
     <value>操作失败。</value>
   </data>
+  <data name="Nav_LocalDeviceBadge" xml:space="preserve"><value>本机</value></data>
+  <data name="Nav_LocalControlledBadge" xml:space="preserve"><value>本机被控中</value></data>
+  <data name="Nav_ControlledDeviceBadge" xml:space="preserve"><value>被控中</value></data>
+  <data name="Set_ConfirmRemoteWindowClose" xml:space="preserve"><value>关闭远控窗口前确认</value></data>
+  <data name="Dialog_IncomingViewTitle" xml:space="preserve"><value>收到远程观看请求</value></data>
+  <data name="Dialog_IncomingViewBody" xml:space="preserve"><value>设备“{0}”（{1}）请求仅观看本机屏幕，无法操作本机。&#x0a;来源 IP：{2}&#x0a;&#x0a;是否允许观看？</value></data>
+  <data name="Lan_ViewPromptFmt" xml:space="preserve"><value>允许已配对的设备 {0}（{1}）通过局域网仅观看本机屏幕？</value></data>
+  <data name="Session_ViewOnlyUnavailable" xml:space="preserve"><value>无法启动仅观看会话，请检查客户端版本。</value></data>
+  <data name="Session_CancelVirtualMicRequest" xml:space="preserve"><value>取消虚拟麦克风请求</value></data>
+  <data name="Session_ConfirmWindowCloseTitle" xml:space="preserve"><value>关闭远控窗口？</value></data>
+  <data name="Session_ConfirmWindowCloseMessage" xml:space="preserve"><value>关闭窗口会断开这条远程连接。</value></data>
+  <data name="Session_EndedHostVideoStalled" xml:space="preserve"><value>被控端视频停止输出，串流自动恢复失败</value></data>
+  <data name="Session_ToastWindowsFpsLimitFmt" xml:space="preserve"><value>串流帧率设为{0}帧/秒，超过被控Windows端的{1}帧/秒上限。</value></data>
+  <data name="Session_NoticeHostVideoEncoderRecovered" xml:space="preserve"><value>被控端视频编码已恢复</value></data>
+  <data name="Session_NoticeVirtualMicOff" xml:space="preserve"><value>虚拟麦克风已关闭。请检查本机麦克风，并确认被控端在线且支持此功能。</value></data>
+  <data name="Peer_StartViewingAction" xml:space="preserve"><value>开始观看</value></data>
+  <data name="Peer_InputUnavailableHint" xml:space="preserve"><value>目标设备尚未授权键鼠控制</value></data>
+  <data name="Peer_BlockControllerMenu" xml:space="preserve"><value>拉黑控制方…</value></data>
+  <data name="Peer_BlockControllerTitle" xml:space="preserve"><value>拉黑当前控制方？</value></data>
+  <data name="Peer_BlockControllerExplanation" xml:space="preserve"><value>这会断开当前远控，并阻止对方账号控制你账号下的设备。</value></data>
+  <data name="Peer_ActionFailed" xml:space="preserve"><value>操作失败，请刷新设备列表后重试。</value></data>
+  <data name="Peer_ActionUnconfirmed" xml:space="preserve"><value>未收到操作结果，请确认当前会话状态。</value></data>
+  <data name="Peer_ControllerChanged" xml:space="preserve"><value>远控已结束或控制方已变化，请查看当前会话。</value></data>
+  <data name="Acc_AvatarCropTitle" xml:space="preserve"><value>裁切头像</value></data>
+  <data name="Acc_AvatarCropHint" xml:space="preserve"><value>拖动调整位置，滚轮或滑块缩放</value></data>
+  <data name="Acc_AvatarCropRotateBtn" xml:space="preserve"><value>旋转</value></data>
+  <data name="Acc_AvatarCropResetBtn" xml:space="preserve"><value>重置</value></data>
+  <data name="Acc_AvatarCropConfirmBtn" xml:space="preserve"><value>确认并上传</value></data>
+  <data name="Session_ShowClipboardStatus" xml:space="preserve"><value>显示剪贴板同步状态</value></data>
+  <data name="Session_ClipboardIndicator" xml:space="preserve"><value>剪贴板同步状态</value></data>
+  <data name="Session_ClipboardFileDone" xml:space="preserve"><value>文件传输完成</value></data>
+  <data name="Session_ClipboardTooLarge" xml:space="preserve"><value>剪贴板过大，无法粘贴</value></data>
+  <data name="Session_ClipboardController" xml:space="preserve"><value>控制端</value></data>
+  <data name="Session_ClipboardHost" xml:space="preserve"><value>被控端</value></data>
+  <data name="Session_ClipboardSyncedFrom" xml:space="preserve"><value>剪贴板已从{0}同步</value></data>
+  <data name="Session_ClipboardSyncedTo" xml:space="preserve"><value>剪贴板已同步至{0}</value></data>
+  <data name="Session_ClipboardStatusFmt" xml:space="preserve"><value>{0} · {1}</value></data>
+  <data name="Session_ClipboardSending" xml:space="preserve"><value>发送至{0}</value></data>
+  <data name="Session_ClipboardReceiving" xml:space="preserve"><value>从{0}接收</value></data>
+  <data name="Session_ClipboardSyncing" xml:space="preserve"><value>正在同步剪贴板</value></data>
+  <data name="Session_ClipboardProgressFmt" xml:space="preserve"><value>{0} {1} / {2}</value></data>
+  <data name="Session_ClipboardFileTransferred" xml:space="preserve"><value>剪贴板文件数据已传输</value></data>
+  <data name="Session_ClipboardSyncFailed" xml:space="preserve"><value>剪贴板未同步</value></data>
+  <data name="Session_ClipboardFileAwaitingPaste" xml:space="preserve"><value>剪贴板文件等待对方粘贴</value></data>
+  <data name="Session_ClipboardFileReady" xml:space="preserve"><value>剪贴板文件已就绪，可粘贴</value></data>
+  <data name="Session_ClipboardFileSyncing" xml:space="preserve"><value>正在传输剪贴板文件</value></data>
+  <data name="Session_ClipboardFileSynced" xml:space="preserve"><value>已粘贴剪贴板文件</value></data>
+  <data name="Session_ClipboardFileSyncFailed" xml:space="preserve"><value>剪贴板文件传输失败</value></data>
+  <data name="Set_SharedClipboardMaxSizeDesc" xml:space="preserve"><value>适用于文本、富文本和图片，超过上限的内容无法粘贴。</value></data>
+  <data name="FileTransfer_Connect" xml:space="preserve"><value>连接文件传输</value></data>
+  <data name="FileTransfer_ConnectedFmt" xml:space="preserve"><value>已连接到 {0}</value></data>
+  <data name="FileTransfer_StandaloneDenied" xml:space="preserve"><value>对端尚未允许独立文件传输。</value></data>
+  <data name="FileTransfer_ChannelUnavailable" xml:space="preserve"><value>无法连接文件通道。</value></data>
+  <data name="Host_StandaloneFileTransfer" xml:space="preserve"><value>允许独立文件传输</value></data>
+  <data name="Host_StandaloneFileTransferDescription" xml:space="preserve"><value>默认仅在远程协助和键鼠控制都开启时允许文件传输。手动开启后，即使切换到仅观看或关闭远程协助，同账号设备仍可浏览、上传和下载文件。起始位置为用户文件夹，系统权限允许的所有就绪驱动器均可访问，包括新接入的外置盘和已映射的网络驱动器。关闭文件传输将断开独立文件连接并阻止新连接。</value></data>
+  <data name="FileTransfer_InvalidName" xml:space="preserve"><value>名称过长或含不支持的字符，未上传。</value></data>
+  <data name="FileTransfer_UnsupportedItem" xml:space="preserve"><value>不支持上传链接或设备文件。</value></data>
+  <data name="FileTransfer_EmptyFolderSkipped" xml:space="preserve"><value>空文件夹未上传。</value></data>
+  <data name="FileTransfer_RemotePermissionRequired" xml:space="preserve"><value>当前服务要求目标设备允许远程控制，仅授权文件访问仍无法建立独立文件连接。</value></data>
+  <data name="FileTransfer_P2pRequired" xml:space="preserve"><value>无法建立 P2P 直连。文件传输仅支持 P2P。</value></data>
+  <data name="FileTransfer_DirectoryChanged" xml:space="preserve"><value>远程目录已改变或列表已过期，请刷新。</value></data>
+  <data name="FileTransfer_DirectoryLimited" xml:space="preserve"><value>目录较大，最多显示 24000 项。</value></data>
+  <data name="FileTransfer_UnsupportedVolume" xml:space="preserve"><value>目标磁盘不支持安全保存文件，请选择其它磁盘。</value></data>
+  <data name="FastUpdate_ServiceRestartFailed" xml:space="preserve"><value>系统辅助服务启动失败。请重试或使用完整安装包修复。</value></data>
+  <data name="FileTransfer_StandaloneDeniedWindows" xml:space="preserve"><value>请在目标 Windows 的「设置 → 常规 → 文件传输」中开启独立文件传输。</value></data>
+  <data name="FileTransfer_StandaloneDeniedMac" xml:space="preserve"><value>请在目标 Mac 的本机页授权文件访问，或在「设置 → 文件传输」中开启。</value></data>
+  <data name="FileTransfer_EditPath" xml:space="preserve"><value>输入路径，按回车访问</value></data>
+  <data name="DeviceAnnotation_Edit" xml:space="preserve"><value>备注和颜色标签</value></data>
+  <data name="DeviceAnnotation_Note" xml:space="preserve"><value>设备备注</value></data>
+  <data name="DeviceAnnotation_Color" xml:space="preserve"><value>标签颜色</value></data>
+  <data name="DeviceAnnotation_NoteLimit" xml:space="preserve"><value>备注最多{0}个字符</value></data>
+  <data name="DeviceAnnotation_NoColor" xml:space="preserve"><value>默认颜色</value></data>
+  <data name="DeviceAnnotation_Blue" xml:space="preserve"><value>蓝色</value></data>
+  <data name="DeviceAnnotation_Green" xml:space="preserve"><value>绿色</value></data>
+  <data name="DeviceAnnotation_Orange" xml:space="preserve"><value>橙色</value></data>
+  <data name="DeviceAnnotation_Red" xml:space="preserve"><value>红色</value></data>
+  <data name="DeviceAnnotation_Purple" xml:space="preserve"><value>紫色</value></data>
+  <data name="MessageCenter_Title" xml:space="preserve"><value>消息中心</value></data>
+  <data name="MessageCenter_New" xml:space="preserve"><value>消息中心，有新消息</value></data>
+  <data name="MessageCenter_Loading" xml:space="preserve"><value>正在加载消息…</value></data>
+  <data name="MessageCenter_Empty" xml:space="preserve"><value>暂无消息</value></data>
+  <data name="MessageCenter_Failed" xml:space="preserve"><value>消息加载失败，请重试。</value></data>
+  <data name="MessageCenter_ImageFailed" xml:space="preserve"><value>图片加载失败。</value></data>
+  <data name="MessageCenter_More" xml:space="preserve"><value>加载更多</value></data>
+  <data name="MessageCenter_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="MessageCenter_MarkAllRead" xml:space="preserve"><value>一键已读</value></data>
 </root>

@@ -3,6 +3,7 @@ module;
 #include <windows.h>
 #include <bcrypt.h>
 #include <wincrypt.h>
+#include <wil/resource.h>
 
 module Osmium.Core.SessionCrypto;
 import std;
@@ -197,12 +198,17 @@ namespace Osmium::Core
         Check(BCryptSecretAgreement(static_cast<BCRYPT_KEY_HANDLE>(key_), peer.get(), &rawSecret, 0));
         SecretHandle secret(rawSecret);
         ULONG size = 0;
-        Check(BCryptDeriveKey(secret.get(), BCRYPT_KDF_RAW_SECRET, nullptr, nullptr, 0, &size, 0));
-        std::vector<std::uint8_t> material(size);
-        Check(BCryptDeriveKey(secret.get(), BCRYPT_KDF_RAW_SECRET, nullptr, material.data(), size, &size, 0));
-        const auto result = Hkdf(material, sessionToken, "OSM1-SESSION-KEY-V1");
-        SecureZeroMemory(material.data(), material.size());
-        return result;
+        std::array<std::uint8_t, 32> material{};
+        const auto eraseSecret = wil::scope_exit([&] { SecureZeroMemory(material.data(), material.size()); });
+        Check(BCryptDeriveKey(secret.get(), BCRYPT_KDF_RAW_SECRET, nullptr, material.data(),
+            static_cast<ULONG>(material.size()), &size, 0));
+        if (size != material.size()) winrt::throw_hresult(E_FAIL);
+
+        // CNG's raw agreement is little-endian. DeriveRawSecretAgreement and the other
+        // clients feed HKDF the full big-endian P-256 x coordinate, including leading zeros.
+        // 仅在 CNG 原始共享秘密的边界转换字节序，公钥、会话令牌及认证标签保持线上顺序。
+        std::ranges::reverse(material);
+        return Hkdf(material, sessionToken, "OSM1-SESSION-KEY-V1");
     }
 
     std::array<std::uint8_t, 32> ComputeAccessAuthTag(std::wstring_view accessCode,

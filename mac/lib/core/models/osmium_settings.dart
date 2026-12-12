@@ -60,6 +60,9 @@ class ConnectionHistoryEntry {
 }
 
 class OsmiumSettings {
+  static const defaultClipboardInlineLimitMiB = 5;
+  static const maxClipboardInlineLimitMiB = 64;
+
   const OsmiumSettings({
     this.desiredWidth = 1920,
     this.desiredHeight = 1080,
@@ -82,10 +85,15 @@ class OsmiumSettings {
     this.requireApprovalDialog = false,
     this.useFixedAccessCode = false,
     this.allowRemoteControl = true,
+    this.hostViewOnlyApproved = false,
     this.hostCaptureAudio = true,
     this.hostCaptureCursor = true,
     this.hostAllowInputControl = true,
     this.hostAllowFileTransfer = true,
+    this.standaloneFileTransferEnabled = true,
+    this.standaloneFileTransferExplicit = false,
+    this.standaloneFileTransferRoot = '',
+    this.standaloneFileTransferExtraRoots = const [],
     this.hostAllowClipboard = false,
     this.hostAllowQuickLaunch = false,
     this.hostRememberAuthorization = false,
@@ -93,9 +101,11 @@ class OsmiumSettings {
     this.osdLevel = OsdLevel.compact,
     this.themePreference = ThemePreference.system,
     this.sharedClipboardEnabled = true,
+    this.clipboardInlineLimitMiB = defaultClipboardInlineLimitMiB,
     this.fileTransferEnabled = true,
     this.fileTransferDirection = FileTransferDirection.bidirectional,
     this.sessionWindowMode = SessionWindowMode.windowed,
+    this.confirmCloseSessionWindow = true,
     this.commandKeyMapping = CommandKeyMapping.ctrl,
     this.captureSystemKeys = false,
     this.absoluteMouse = true,
@@ -136,6 +146,12 @@ class OsmiumSettings {
   final int desiredBitrateKbps;
   final bool autoBitrate;
   final VideoCodecPref codecPref;
+
+  OsmiumSettings get forDecoder {
+    final size = OsmiumConstants.fitDecoderResolution(desiredWidth, desiredHeight);
+    if (size == (desiredWidth, desiredHeight)) return this;
+    return copyWith(desiredWidth: size.$1, desiredHeight: size.$2);
+  }
 
   /// Bitrate ceiling sent to the host. In auto mode it follows resolution and
   /// frame rate (same table as the desktop client); the host's congestion
@@ -209,10 +225,21 @@ class OsmiumSettings {
   /// Also accept the Keychain-stored fixed code (Windows UseFixedAccessCode).
   final bool useFixedAccessCode;
   final bool allowRemoteControl;
+  // The old default for allowRemoteControl was true even on Macs without input access.
+  final bool hostViewOnlyApproved;
   final bool hostCaptureAudio;
   final bool hostCaptureCursor;
   final bool hostAllowInputControl;
   final bool hostAllowFileTransfer;
+  final bool standaloneFileTransferEnabled;
+  // Older versions saved the enabled default even without a user choice.
+  final bool standaloneFileTransferExplicit;
+  final String standaloneFileTransferRoot;
+  final List<String> standaloneFileTransferExtraRoots;
+  List<String> get standaloneFileTransferRoots => [
+    if (standaloneFileTransferRoot.isNotEmpty) standaloneFileTransferRoot,
+    ...standaloneFileTransferExtraRoots,
+  ];
   final bool hostAllowClipboard;
   final bool hostAllowQuickLaunch;
   /// Reuse a portal grant when the user next enables hosting.
@@ -221,9 +248,12 @@ class OsmiumSettings {
   final OsdLevel osdLevel;
   final ThemePreference themePreference;
   final bool sharedClipboardEnabled;
+  final int clipboardInlineLimitMiB;
+  int get clipboardInlineLimitBytes => clipboardInlineLimitMiB * 1024 * 1024;
   final bool fileTransferEnabled;
   final FileTransferDirection fileTransferDirection;
   final SessionWindowMode sessionWindowMode;
+  final bool confirmCloseSessionWindow;
   final CommandKeyMapping commandKeyMapping;
 
   /// Swallow Cmd+Tab and other system shortcuts while streaming
@@ -304,10 +334,15 @@ class OsmiumSettings {
     bool? requireApprovalDialog,
     bool? useFixedAccessCode,
     bool? allowRemoteControl,
+    bool? hostViewOnlyApproved,
     bool? hostCaptureAudio,
     bool? hostCaptureCursor,
     bool? hostAllowInputControl,
     bool? hostAllowFileTransfer,
+    bool? standaloneFileTransferEnabled,
+    bool? standaloneFileTransferExplicit,
+    String? standaloneFileTransferRoot,
+    List<String>? standaloneFileTransferExtraRoots,
     bool? hostAllowClipboard,
     bool? hostAllowQuickLaunch,
     bool? hostRememberAuthorization,
@@ -315,9 +350,11 @@ class OsmiumSettings {
     OsdLevel? osdLevel,
     ThemePreference? themePreference,
     bool? sharedClipboardEnabled,
+    int? clipboardInlineLimitMiB,
     bool? fileTransferEnabled,
     FileTransferDirection? fileTransferDirection,
     SessionWindowMode? sessionWindowMode,
+    bool? confirmCloseSessionWindow,
     CommandKeyMapping? commandKeyMapping,
     bool? captureSystemKeys,
     bool? absoluteMouse,
@@ -375,12 +412,23 @@ class OsmiumSettings {
           requireApprovalDialog ?? this.requireApprovalDialog,
       useFixedAccessCode: useFixedAccessCode ?? this.useFixedAccessCode,
       allowRemoteControl: allowRemoteControl ?? this.allowRemoteControl,
+      hostViewOnlyApproved: allowRemoteControl == false
+          ? false
+          : hostViewOnlyApproved ?? this.hostViewOnlyApproved,
       hostCaptureAudio: hostCaptureAudio ?? this.hostCaptureAudio,
       hostCaptureCursor: hostCaptureCursor ?? this.hostCaptureCursor,
       hostAllowInputControl:
           hostAllowInputControl ?? this.hostAllowInputControl,
-      hostAllowFileTransfer:
-          hostAllowFileTransfer ?? this.hostAllowFileTransfer,
+      hostAllowFileTransfer: hostAllowFileTransfer ?? this.hostAllowFileTransfer,
+      standaloneFileTransferEnabled:
+          standaloneFileTransferEnabled ?? this.standaloneFileTransferEnabled,
+      standaloneFileTransferExplicit: standaloneFileTransferEnabled == false
+          ? false
+          : standaloneFileTransferExplicit ?? this.standaloneFileTransferExplicit,
+      standaloneFileTransferRoot:
+          standaloneFileTransferRoot ?? this.standaloneFileTransferRoot,
+      standaloneFileTransferExtraRoots:
+          standaloneFileTransferExtraRoots ?? this.standaloneFileTransferExtraRoots,
       hostAllowClipboard: hostAllowClipboard ?? this.hostAllowClipboard,
       hostAllowQuickLaunch: hostAllowQuickLaunch ?? this.hostAllowQuickLaunch,
       hostRememberAuthorization:
@@ -390,10 +438,13 @@ class OsmiumSettings {
       themePreference: themePreference ?? this.themePreference,
       sharedClipboardEnabled:
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
+      clipboardInlineLimitMiB:
+          clipboardInlineLimitMiB ?? this.clipboardInlineLimitMiB,
       fileTransferEnabled: fileTransferEnabled ?? this.fileTransferEnabled,
       fileTransferDirection:
           fileTransferDirection ?? this.fileTransferDirection,
       sessionWindowMode: sessionWindowMode ?? this.sessionWindowMode,
+      confirmCloseSessionWindow: confirmCloseSessionWindow ?? this.confirmCloseSessionWindow,
       commandKeyMapping: commandKeyMapping ?? this.commandKeyMapping,
       captureSystemKeys: captureSystemKeys ?? this.captureSystemKeys,
       absoluteMouse: absoluteMouse ?? this.absoluteMouse,
@@ -458,10 +509,15 @@ class OsmiumSettings {
     'requireApprovalDialog': requireApprovalDialog,
     'useFixedAccessCode': useFixedAccessCode,
     'allowRemoteControl': allowRemoteControl,
+    'hostViewOnlyApproved': hostViewOnlyApproved,
     'hostCaptureAudio': hostCaptureAudio,
     'hostCaptureCursor': hostCaptureCursor,
     'hostAllowInputControl': hostAllowInputControl,
     'hostAllowFileTransfer': hostAllowFileTransfer,
+    'standaloneFileTransferEnabled': standaloneFileTransferEnabled,
+    'standaloneFileTransferExplicit': standaloneFileTransferExplicit,
+    'standaloneFileTransferRoot': standaloneFileTransferRoot,
+    'standaloneFileTransferExtraRoots': standaloneFileTransferExtraRoots,
     'hostAllowClipboard': hostAllowClipboard,
     'hostAllowQuickLaunch': hostAllowQuickLaunch,
     'hostRememberAuthorization': hostRememberAuthorization,
@@ -469,9 +525,11 @@ class OsmiumSettings {
     'osdLevel': osdLevel.index,
     'themePreference': themePreference.index,
     'sharedClipboardEnabled': sharedClipboardEnabled,
+    'clipboardInlineLimitMiB': clipboardInlineLimitMiB,
     'fileTransferEnabled': fileTransferEnabled,
     'fileTransferDirection': fileTransferDirection.index,
     'sessionWindowMode': sessionWindowMode.index,
+    'confirmCloseSessionWindow': confirmCloseSessionWindow,
     'commandKeyMapping': commandKeyMapping.index,
     'captureSystemKeys': captureSystemKeys,
     'absoluteMouse': absoluteMouse,
@@ -545,10 +603,26 @@ class OsmiumSettings {
       requireApprovalDialog: json['requireApprovalDialog'] == true,
       useFixedAccessCode: json['useFixedAccessCode'] == true,
       allowRemoteControl: json['allowRemoteControl'] != false,
+      hostViewOnlyApproved: json['allowRemoteControl'] == true &&
+          json['hostViewOnlyApproved'] == true,
       hostCaptureAudio: json['hostCaptureAudio'] != false,
       hostCaptureCursor: json['hostCaptureCursor'] != false,
       hostAllowInputControl: json['hostAllowInputControl'] != false,
       hostAllowFileTransfer: json['hostAllowFileTransfer'] != false,
+      standaloneFileTransferEnabled: json['standaloneFileTransferEnabled'] != false,
+      standaloneFileTransferExplicit:
+          json['standaloneFileTransferEnabled'] == true &&
+          json['standaloneFileTransferExplicit'] == true,
+      standaloneFileTransferRoot: json['standaloneFileTransferRoot'] is String
+          ? json['standaloneFileTransferRoot'] as String : '',
+      standaloneFileTransferExtraRoots: (json['standaloneFileTransferExtraRoots'] is List
+              ? json['standaloneFileTransferExtraRoots'] as List
+              : const [])
+          .whereType<String>()
+          .where((path) => path.startsWith('/') &&
+              path != json['standaloneFileTransferRoot'])
+          .toSet()
+          .toList(growable: false),
       hostAllowClipboard: json['hostAllowClipboard'] == true,
       hostAllowQuickLaunch: json['hostAllowQuickLaunch'] == true,
       hostRememberAuthorization: json['hostRememberAuthorization'] == true,
@@ -560,6 +634,11 @@ class OsmiumSettings {
         ThemePreference.system,
       ),
       sharedClipboardEnabled: json['sharedClipboardEnabled'] != false,
+      clipboardInlineLimitMiB:
+          (json['clipboardInlineLimitMiB'] is int
+                  ? json['clipboardInlineLimitMiB'] as int
+                  : defaultClipboardInlineLimitMiB)
+              .clamp(1, maxClipboardInlineLimitMiB),
       fileTransferEnabled: json['fileTransferEnabled'] != false,
       fileTransferDirection: enumAt(
         FileTransferDirection.values,
@@ -571,6 +650,7 @@ class OsmiumSettings {
         json['sessionWindowMode'],
         SessionWindowMode.windowed,
       ),
+      confirmCloseSessionWindow: json['confirmCloseSessionWindow'] != false,
       commandKeyMapping: enumAt(
         CommandKeyMapping.values,
         json['commandKeyMapping'],

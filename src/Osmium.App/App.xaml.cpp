@@ -3283,7 +3283,7 @@ namespace winrt::Osmium::implementation
             {
                 const auto profile = service.ReadLocalProfile();
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(profile.allowRemoteControl, profile.hostAllowInputControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
         }
@@ -5097,7 +5097,7 @@ namespace winrt::Osmium::implementation
             if (m_signaling)
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(localProfile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(localProfile.allowRemoteControl, power.allowRemotePower, localProfile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(localProfile.allowRemoteControl, localProfile.hostAllowInputControl, power.allowRemotePower, localProfile.hostAllowQuickLaunch,
                                           localProfile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
             if (m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
@@ -5608,7 +5608,7 @@ namespace winrt::Osmium::implementation
             else if (m_signaling->IsConnected())
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
+                m_signaling->UpdateStatus(profile.allowRemoteControl, profile.hostAllowInputControl, power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
             m_settingsModel = settings.ReadSettings();
