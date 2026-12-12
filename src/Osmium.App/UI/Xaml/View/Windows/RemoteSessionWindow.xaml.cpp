@@ -98,7 +98,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     RemoteSessionWindow::RemoteSessionWindow()
     {
         InitializeComponent();
-        Title(Core::LocalizationService::GetString(L"Xaml_Osmium_Remote_Title.Title"));
+        Title(Core::LocalizationService::GetString(L"Xaml_Osmium_Remote_Title/Title"));
         TitleBarCenter().SizeChanged([weak = get_weak()](auto const&, SizeChangedEventArgs const& args)
                                      {
                                          if (auto self = weak.get()) self->BrowserTabsArea().MaxWidth(args.NewSize().Width * 0.62);
@@ -497,7 +497,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         SampleNetworkOsd(stats);
         UpdateMouseCapture();
         ApplyRemoteCursor();
-        m_session->Invoke<decltype(&Osmium_ClientPollInput)>("Osmium_ClientPollInput", CanInput() && HasInputFocus() ? 1 : 0);
+        // A close prompt also suppresses controllers configured for background input.
+        const int focus = m_closePromptPending ? -1 : (CanInput() && HasInputFocus() ? 1 : 0);
+        m_session->Invoke<decltype(&Osmium_ClientPollInput)>("Osmium_ClientPollInput", focus);
     }
 
     void RemoteSessionWindow::Video_SizeChanged(IInspectable const&, SizeChangedEventArgs const&)
@@ -1057,6 +1059,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         {
             ReleaseMouseCapture();
             ReleaseInput();
+            if (m_session && m_started && !m_session->StopRequested())
+                m_session->Invoke<decltype(&Osmium_ClientPollInput)>("Osmium_ClientPollInput", -1);
             SyncKeyboardCapture();
             if (const auto root = Root().XamlRoot())
             {

@@ -52,7 +52,7 @@ export namespace Osmium::Core
         void RequestReconnect() noexcept;
         void UpdateAuthToken(std::wstring_view ltoken);
         void UpdateDeviceIdentity(std::wstring_view deviceId, std::wstring_view deviceSecret);
-        void UpdateStatus(bool allowRemote, bool allowRemotePower, bool allowQuickLaunch,
+        void UpdateStatus(bool allowRemote, bool allowInput, bool allowRemotePower, bool allowQuickLaunch,
             std::wstring_view deviceName, std::vector<std::wstring> wolMacs = {},
             std::vector<std::wstring> wolBroadcasts = {}, bool wolReady = false);
         bool IsConnected() const noexcept;
@@ -84,7 +84,7 @@ export namespace Osmium::Core
             std::wstring_view code, std::wstring_view message);
         void SendConnectChallenge(std::wstring_view sessionId, std::wstring_view targetClientDeviceId,
             std::wstring_view hostPublicKey, std::wstring_view nonce, bool enableEncryption = true,
-            bool relayOnly = false);
+            bool relayOnly = false, bool viewOnly = false);
         void SendConnectAuthVerified(std::wstring_view sessionId, std::wstring_view targetClientDeviceId,
             std::wstring_view hostVersion, winrt::Windows::Data::Json::JsonArray const& candidates);
         bool SendAccountForceDisconnect(std::wstring_view targetHostDeviceId);
@@ -133,6 +133,7 @@ export namespace Osmium::Core
         std::wstring stunHost_;
         std::uint16_t stunPort_{3478};
         bool allowRemote_{true};
+        bool allowInput_{};
         bool allowRemotePower_{};
         bool allowQuickLaunch_{};
         bool wolReady_{};

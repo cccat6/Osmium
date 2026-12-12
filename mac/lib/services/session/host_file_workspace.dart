@@ -1,46 +1,49 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:io';
-import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:ffi/ffi.dart';
-import 'package:path_provider/path_provider.dart';
-
 import 'aux_channel.dart';
+import 'workspace_file_sink.dart';
+import 'workspace_mounts.dart';
 
-/// Exposes the application's receive directory to the authenticated controller.
+Future<bool> canAccessStandaloneFileDirectory(String path) async {
+  if (!path.startsWith('/')) return false;
+  final directory = Directory(path);
+  try {
+    if (await directory.resolveSymbolicLinks() != path) return false;
+    await directory.list(followLinks: false).take(1).drain<void>();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
+}
+
+/// Exposes the selected directory to the authenticated controller.
 class HostFileWorkspace {
   HostFileWorkspace(
     this.channel, {
     required this.direct,
     required this.fileAllowed,
-    Future<Directory> Function()? receiveDirectory,
-  }) : _receiveDirectory = receiveDirectory ?? _defaultReceiveDirectory {
+    required this.roots,
+  }) {
     channel.workspaceControlReceived = _receive;
     channel.openWorkspaceFile = _open;
   }
 
   static const int _parallelFiles = 8;
   static const int _pageSize = 24;
-  static final _random = Random.secure();
   final AuxTransferChannel channel;
   final bool Function() direct;
   final bool Function() fileAllowed;
-  final Future<Directory> Function() _receiveDirectory;
+  final List<String> roots;
   final _jobs = <int, _WorkspaceJob>{};
+  _DirectorySnapshot? _snapshot;
+  bool _listing = false;
   bool _closed = false;
 
-  static Future<Directory> _defaultReceiveDirectory() async {
-    final dir = await getApplicationDocumentsDirectory();
-    return Directory('${dir.path}/OsmiumReceived');
-  }
-
   bool get _ready => !_closed && direct();
-  bool get _canUpload =>
-      _ready && fileAllowed() && channel.canReceiveWorkspaceFile;
-  bool get _canDownload => _ready && fileAllowed() && channel.canSendFile;
+  bool get _canTransfer => _ready && fileAllowed() && channel.canSendFile;
 
   void _receive(Uint8List packet) {
     if (!_ready) return;
@@ -65,11 +68,9 @@ class HostFileWorkspace {
     RandomAccessFile? stream;
     var error = 'target';
     try {
-      if (!_canUpload && !_canDownload) throw const _WorkspaceError('denied');
+      if (!_canTransfer) throw const _WorkspaceError('denied');
       if (op == 'upload' || op == 'download') {
         final upload = op == 'upload';
-        if (upload ? !_canUpload : !_canDownload)
-          throw const _WorkspaceError('denied');
         final size = request['size'];
         if (size is! int || size < 0) throw const _WorkspaceError('size');
         final now = DateTime.now();
@@ -81,47 +82,48 @@ class HostFileWorkspace {
           throw const _WorkspaceError('busy');
         _jobs[id] = job = _WorkspaceJob(size, upload);
       }
-      final relative = request['path'];
-      if (relative is! String) throw const _WorkspaceError('target');
-      final root = await _receiveDirectory();
       if (!_ready || job?.cancelled == true) return;
-      _ensureDirectory(root.path, create: true);
+      if (op == 'roots') {
+        await _reply(id, {
+          'volumes': [
+            for (final path in roots)
+              if (await canAccessStandaloneFileDirectory(path))
+                {'label': workspaceVolumeLabel(path), 'path': path},
+          ],
+        });
+        return;
+      }
+      final path = request['path'];
+      if (path is! String || (path.isEmpty && op != 'list')) {
+        throw const _WorkspaceError('target');
+      }
+      final root = _rootForPath(path);
       switch (op) {
         case 'list':
-          final directory = _resolve(root.path, relative);
-          final entries = await _list(directory);
+          final directory = _resolve(root, path);
           final offset = request['offset'] ?? 0;
-          if (offset is! int || offset < 0 || offset > entries.length)
+          if (offset is! int || offset < 0) {
             throw const _WorkspaceError('target');
-          final page = entries.skip(offset).take(_pageSize).toList();
-          await _reply(id, {
-            'path': directory,
-            'entries': page,
-            'next': offset + page.length < entries.length
-                ? offset + page.length
-                : null,
-            'canUpload': _canUpload,
-            'canDownload': _canDownload,
-          });
+          }
+          await _reply(id, await _list(root, directory, offset));
           return;
         case 'mkdir':
-          if (!_canUpload) throw const _WorkspaceError('denied');
-          _resolve(root.path, relative, createDirectories: true);
+          _resolve(root, path, createDirectories: true);
           await _reply(id, {});
           return;
         case 'upload':
           final destination = _availableName(
-            _resolve(root.path, relative, file: true, createDirectories: true),
+            _resolve(root, path, file: true, createDirectories: true),
           );
+          if (!WorkspaceFileSink.canPublish(destination)) {
+            throw const _WorkspaceError('volume');
+          }
           job!.destination = destination;
-          job.verify = () {
-            final name = destination.substring(root.path.length + 1);
-            _resolve(root.path, name, file: true);
-          };
+          job.verify = () => _resolve(root, destination, file: true);
           if (await _reply(id, {'path': destination})) return;
           break;
         case 'download':
-          final source = _resolve(root.path, relative, file: true);
+          final source = _resolve(root, path, file: true);
           if (FileSystemEntity.typeSync(source, followLinks: false) !=
               FileSystemEntityType.file) {
             throw const _WorkspaceError('source');
@@ -130,7 +132,7 @@ class HostFileWorkspace {
           if (await stream.length() != job!.size)
             throw const _WorkspaceError('changed');
           if (await _reply(id, {'path': source}) &&
-              _canDownload &&
+              _canTransfer &&
               !job.cancelled) {
             job.waiting = false;
             final outgoing = stream;
@@ -139,7 +141,7 @@ class HostFileWorkspace {
               outgoing,
               job.size,
               id,
-              () => _canDownload && !job!.cancelled,
+              () => _canTransfer && !job!.cancelled,
             );
           }
           return;
@@ -177,7 +179,7 @@ class HostFileWorkspace {
 
   AuxWorkspaceFile? _open(int id, int size) {
     final job = _jobs[id];
-    if (!_canUpload ||
+    if (!_canTransfer ||
         job == null ||
         !job.upload ||
         !job.waiting ||
@@ -190,11 +192,11 @@ class HostFileWorkspace {
     job.waiting = false;
     try {
       job.verify!();
-      return _WorkspaceSink(
+      return WorkspaceFileSink(
         job.destination!,
         job.verify!,
-        () => _canUpload && !job.cancelled,
-        () => _removeJob(id, job),
+        () => _canTransfer && !job.cancelled,
+        (_) => _removeJob(id, job),
       );
     } on Exception {
       _removeJob(id, job);
@@ -202,13 +204,33 @@ class HostFileWorkspace {
     }
   }
 
+  String _rootForPath(String path) {
+    if (path.isEmpty && roots.isNotEmpty) return roots.first;
+    String? selected;
+    for (final root in roots) {
+      if ((path == root || path.startsWith(root == '/' ? root : '$root/')) &&
+          (selected == null || root.length > selected.length)) {
+        selected = root;
+      }
+    }
+    if (selected == null) throw const _WorkspaceError('target');
+    return selected;
+  }
+
   static String _resolve(
     String root,
-    String relative, {
+    String absolute, {
     bool file = false,
     bool createDirectories = false,
   }) {
-    if (relative.isEmpty && !file) return root;
+    if (Directory(root).resolveSymbolicLinksSync() != root ||
+        (Platform.isLinux && linuxVirtualWorkspacePath(absolute))) {
+      throw const _WorkspaceError('target');
+    }
+    if ((absolute.isEmpty || absolute == root) && !file) return root;
+    final prefix = root == '/' ? root : '$root/';
+    if (!absolute.startsWith(prefix)) throw const _WorkspaceError('target');
+    final relative = absolute.substring(prefix.length);
     final parts = relative.split('/');
     if (utf8.encode(relative).length > 2048 ||
         parts.any((part) => !_portableName(part))) {
@@ -217,7 +239,7 @@ class HostFileWorkspace {
     _ensureDirectory(root);
     var path = root;
     for (var index = 0; index < parts.length; index++) {
-      path = '$path/${parts[index]}';
+      path = path == '/' ? '/${parts[index]}' : '$path/${parts[index]}';
       if (file && index == parts.length - 1) {
         if (FileSystemEntity.typeSync(path, followLinks: false) ==
             FileSystemEntityType.link) {
@@ -242,29 +264,111 @@ class HostFileWorkspace {
     }
   }
 
-  static Future<List<Map<String, Object?>>> _list(String path) async {
-    final entries = <Map<String, Object?>>[];
+  Future<Map<String, Object?>> _list(
+    String root,
+    String path,
+    int offset,
+  ) async {
+    if (_listing) throw const _WorkspaceError('busy');
+    if (offset >= workspaceEntryLimit) throw const _WorkspaceError('limit');
+    _listing = true;
+    try {
+      final directory = Directory(path);
+      var snapshot = _snapshot;
+      if (offset == 0) {
+        _snapshot = null;
+        snapshot = await _scan(path, directory.statSync().modified);
+      }
+      if (snapshot == null ||
+          snapshot.path != path ||
+          snapshot.modified != directory.statSync().modified ||
+          snapshot.age.elapsed > const Duration(minutes: 5) ||
+          offset > snapshot.entries.length) {
+        throw const _WorkspaceError('directoryChanged');
+      }
+      final page = <Map<String, Object>>[];
+      final special = <String>{};
+      for (final entry in snapshot.entries.skip(offset)) {
+        if (!_canTransfer) throw const _WorkspaceError('denied');
+        final child = path == '/' ? '/${entry.name}' : '$path/${entry.name}';
+        // Directory.list reports Unix sockets and FIFOs as File. Look ahead
+        // past them so the next offset always points to a displayable row.
+        final actual = await FileSystemEntity.type(child, followLinks: false);
+        if (!entry.directory &&
+            (actual == FileSystemEntityType.unixDomainSock ||
+                actual == FileSystemEntityType.pipe)) {
+          special.add(entry.name);
+          continue;
+        }
+        if (page.length == _pageSize) break;
+        final type = entry.directory
+            ? FileSystemEntityType.directory
+            : FileSystemEntityType.file;
+        if (actual != type) {
+          throw const _WorkspaceError('directoryChanged');
+        }
+        final stat = await FileStat.stat(child);
+        if (stat.type != type) {
+          throw const _WorkspaceError('directoryChanged');
+        }
+        page.add({
+          'name': entry.name,
+          'directory': entry.directory,
+          'modified': stat.modified.millisecondsSinceEpoch,
+          'size': entry.directory ? 0 : stat.size,
+        });
+      }
+      if (!_canTransfer) throw const _WorkspaceError('denied');
+      _resolve(root, path);
+      if (directory.statSync().modified != snapshot.modified) {
+        throw const _WorkspaceError('directoryChanged');
+      }
+      if (special.isNotEmpty) {
+        snapshot.entries.removeWhere((entry) => special.contains(entry.name));
+      }
+      _snapshot = snapshot..age.reset();
+      final end = offset + page.length;
+      final hasMore = end < snapshot.entries.length ||
+          (snapshot.limited && end == workspaceEntryLimit);
+      final atRoot =
+          path == root &&
+          (!Platform.isLinux || root != roots.first || !roots.contains('/'));
+      return {
+        'path': path,
+        'parent': atRoot || path == '/' ? null : directory.parent.path,
+        'entries': page,
+        'next': hasMore ? end : null,
+        'limited': snapshot.limited,
+        'canUpload': _canTransfer,
+        'canDownload': _canTransfer,
+      };
+    } finally {
+      _listing = false;
+    }
+  }
+
+  Future<_DirectorySnapshot> _scan(String path, DateTime modified) async {
+    final snapshot = _DirectorySnapshot(path, modified);
+    final entries = snapshot.entries;
     await for (final item in Directory(path).list(followLinks: false)) {
-      if (item is Link) continue;
+      if (!_canTransfer) throw const _WorkspaceError('denied');
+      if ((item is! Directory && item is! File) ||
+          (Platform.isLinux && linuxVirtualWorkspacePath(item.path))) {
+        continue;
+      }
       final name = item.path.split('/').last;
       if (!_portableName(name)) continue;
-      final stat = await item.stat();
-      final isDir = stat.type == FileSystemEntityType.directory;
-      if (!isDir && stat.type != FileSystemEntityType.file) continue;
-      entries.add({
-        'name': name,
-        'directory': isDir,
-        'modified': stat.modified.millisecondsSinceEpoch,
-        'size': isDir ? 0 : stat.size,
-      });
+      if (entries.length == workspaceEntryLimit) {
+        snapshot.limited = true;
+        break;
+      }
+      entries.add((name: name, directory: item is Directory));
     }
     entries.sort((a, b) {
-      final dirA = a['directory'] == true;
-      final dirB = b['directory'] == true;
-      if (dirA != dirB) return dirA ? -1 : 1;
-      return (a['name'] as String).compareTo(b['name'] as String);
+      if (a.directory != b.directory) return a.directory ? -1 : 1;
+      return a.name.compareTo(b.name);
     });
-    return entries;
+    return snapshot;
   }
 
   static bool _portableName(String name) =>
@@ -291,17 +395,13 @@ class HostFileWorkspace {
     final parts = path.substring(slash + 1).split('.');
     final ext = parts.length > 1 ? '.${parts.removeLast()}' : '';
     final stem = String.fromCharCodes(parts.join('.').runes.take(32));
-    return '${path.substring(0, slash + 1)}$stem (${_uniqueSuffix()})'
+    return '${path.substring(0, slash + 1)}$stem (${workspaceFileSuffix()})'
         '${String.fromCharCodes(ext.runes.take(24))}';
   }
 
-  static String _uniqueSuffix() => List.generate(
-    12,
-    (_) => _random.nextInt(256),
-  ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
-
   void dispose() {
     _closed = true;
+    _snapshot = null;
     channel.workspaceControlReceived = null;
     channel.openWorkspaceFile = null;
     for (final job in _jobs.values) {
@@ -309,6 +409,16 @@ class HostFileWorkspace {
     }
     _jobs.clear();
   }
+}
+
+class _DirectorySnapshot {
+  _DirectorySnapshot(this.path, this.modified);
+
+  final String path;
+  final DateTime modified;
+  final age = Stopwatch()..start();
+  final entries = <({String name, bool directory})>[];
+  bool limited = false;
 }
 
 class _WorkspaceJob {
@@ -326,102 +436,4 @@ class _WorkspaceJob {
 class _WorkspaceError implements Exception {
   const _WorkspaceError(this.code);
   final String code;
-}
-
-class _WorkspaceSink implements AuxWorkspaceFile {
-  _WorkspaceSink(this.target, this.verify, this.permission, this.finished)
-    : temporary = File(
-        '${File(target).parent.path}/.osmium-incoming-${HostFileWorkspace._uniqueSuffix()}',
-      ) {
-    temporary.createSync(exclusive: true);
-    try {
-      _file = temporary.openSync(mode: FileMode.writeOnly);
-    } on FileSystemException {
-      temporary.deleteSync();
-      rethrow;
-    }
-  }
-
-  final String target;
-  final void Function() verify;
-  final bool Function() permission;
-  final void Function() finished;
-  final File temporary;
-  late final RandomAccessFile _file;
-  Future<void>? _writing;
-  bool _active = true;
-  bool _committing = false;
-
-  @override
-  bool get allowed => _active && permission();
-
-  @override
-  Future<void> write(Uint8List bytes) {
-    if (!allowed) throw const _WorkspaceError('denied');
-    return _writing = _file.writeFrom(bytes).then<void>((_) {});
-  }
-
-  @override
-  Future<void> commit() async {
-    if (!allowed) throw const _WorkspaceError('denied');
-    _committing = true;
-    try {
-      await _file.close();
-      if (!allowed) throw const _WorkspaceError('denied');
-      verify();
-      _linkFile(temporary.path, target);
-    } finally {
-      _active = false;
-      _committing = false;
-      _cleanup();
-    }
-  }
-
-  @override
-  Future<void> abort() async {
-    if (!_active) return;
-    _active = false;
-    if (_committing) return; // commit will observe cancellation and clean up
-    try {
-      await _writing;
-    } on Exception {
-      // A failed write still needs its temporary file removed.
-    }
-    try {
-      await _file.close();
-    } on FileSystemException {
-      // The stream may already be closed.
-    } finally {
-      _cleanup();
-    }
-  }
-
-  void _cleanup() {
-    try {
-      temporary.deleteSync();
-    } on FileSystemException {
-      // The committed file already has its own name.
-    }
-    finished();
-  }
-
-  // link(2) publishes atomically and fails if a file arrived under the same
-  // name since the grant was issued. File.rename would overwrite it on Linux.
-  static final _link = DynamicLibrary.process()
-      .lookupFunction<
-        Int32 Function(Pointer<Utf8>, Pointer<Utf8>),
-        int Function(Pointer<Utf8>, Pointer<Utf8>)
-      >('link');
-
-  static void _linkFile(String temporary, String target) {
-    final from = temporary.toNativeUtf8();
-    final to = target.toNativeUtf8();
-    try {
-      if (_link(from, to) != 0)
-        throw const FileSystemException('Cannot commit received file');
-    } finally {
-      calloc.free(from);
-      calloc.free(to);
-    }
-  }
 }

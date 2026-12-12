@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import '../../core/constants/osmium_constants.dart';
@@ -11,7 +12,11 @@ class MacUpdate {
   final String notes;
   final Uri? download;
 
-  static MacUpdate? fromManifest(Object? manifest, String installed) {
+  static MacUpdate? fromManifest(
+    Object? manifest,
+    String installed, {
+    bool linux = false,
+  }) {
     if (manifest is! Map || manifest['ok'] != true) {
       throw const FormatException('Invalid update response');
     }
@@ -35,19 +40,36 @@ class MacUpdate {
     }
 
     final latest = parts(version);
-    final current = parts(installed);
+    final local = linux ? [installed] : installed.split('+');
+    final current = parts(local.first);
+    final localBuild = local.length == 2 ? int.tryParse(local.last) : null;
+    if (local.length > 1 && (localBuild == null || localBuild < 1)) {
+      throw const FormatException('Invalid installed build number');
+    }
+    final build = linux ? null : data['versionCode'];
+    if (build != null && (build is! int || build < 1 || build > 2147483647)) {
+      throw const FormatException('Invalid update build number');
+    }
+    // A Mac build is relative to its short version. Legacy manifests and
+    // Linux still use the fourth dotted component for version ordering.
+    final count = build == null ? latest.length : 3;
     var comparison = 0;
-    for (var i = 0; i < latest.length && comparison == 0; i++) {
+    for (var i = 0; i < count && comparison == 0; i++) {
       comparison = latest[i].compareTo(current[i]);
+    }
+    if (comparison == 0 && build is int && localBuild != null) {
+      comparison = build.compareTo(localBuild);
     }
     if (comparison <= 0) return null;
     final downloads = data['downloads'];
     final raw = downloads is Map
-        ? downloads['dmg'] ?? downloads['installer']
+        ? (linux
+              ? downloads['deb']
+              : downloads['dmg'] ?? downloads['pkg'] ?? downloads['installer'])
         : null;
     final uri = raw is String ? Uri.tryParse(raw) : null;
     return MacUpdate(
-      version,
+      build == null ? version : '${latest.take(3).join('.')}+$build',
       data['notes'] is String ? data['notes'] as String : '',
       uri != null &&
               uri.scheme == 'https' &&
@@ -88,9 +110,22 @@ class MacUpdate {
     if (effectiveBase.isEmpty) {
       effectiveBase = OsmiumConstants.defaultApiBaseUrl;
     }
+    final linux = Platform.isLinux;
+    final architecture = switch (Abi.current()) {
+      Abi.linuxX64 => 'x64',
+      Abi.linuxArm64 => 'arm64',
+      _ => null,
+    };
+    if (linux && architecture == null) return null;
     final endpoint = Uri.parse(effectiveBase).replace(
       path: '/api/update',
-      queryParameters: const {'platform': 'macos', 'lang': 'zh-CN'},
+      queryParameters: {
+        'platform': linux ? 'linux' : 'macos',
+        'lang': Platform.localeName.toLowerCase().startsWith('en')
+            ? 'en-US'
+            : 'zh-CN',
+        if (architecture != null) 'arch': architecture,
+      },
     );
     final request = await client.getUrl(endpoint);
     request.followRedirects = false;
@@ -107,6 +142,6 @@ class MacUpdate {
       }
       bytes.addAll(chunk);
     }
-    return fromManifest(jsonDecode(utf8.decode(bytes)), installed);
+    return fromManifest(jsonDecode(utf8.decode(bytes)), installed, linux: linux);
   }
 }

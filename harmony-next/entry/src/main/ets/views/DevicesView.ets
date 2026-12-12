@@ -5,6 +5,7 @@ import { T } from '../common/I18n';
 import { Device } from '../models/Models';
 import { DeviceCard } from '../components/Cards';
 import { Avatar, EmptyState, IconButton, SectionHeader } from '../components/Basics';
+import { MessageCenterEntry } from '../components/MessageCenterEntry';
 
 @Component
 export struct DevicesView {
@@ -168,6 +169,7 @@ export struct DevicesView {
             .alignItems(HorizontalAlign.Start)
             .layoutWeight(1)
 
+            MessageCenterEntry({ isDark: this.isDark })
             IconButton({
               icon: 'plus',
               buttonSize: 40,
@@ -348,9 +350,12 @@ export struct DevicesView {
               ForEach(this.filtered(), (device: Device, index: number) => {
                 DeviceCard({
                   name: device.displayName(),
+                  tagColor: device.tagColor,
                   os: device.osVersion,
                   deviceId: device.deviceId,
                   online: device.isOnline,
+                  allowRemote: device.allowRemote,
+                  connectionHint: device.connectionHint(),
                   beingControlled: device.isBeingControlled,
                   isComputer: device.isComputer(),
                   lastActive: device.lastActiveText(this.lang),
@@ -361,6 +366,13 @@ export struct DevicesView {
                   onConnect: () => this.onConnect(device),
                   onMore: () => this.onMore(device)
                 })
+                if (device.note.length > 0) {
+                  Text(device.note)
+                    .fontSize(TextStyles.caption)
+                    .fontColor(C.text2(this.isDark))
+                    .width('100%')
+                    .padding({ left: 74, right: 16, bottom: 10 })
+                }
                 if (index < this.filtered().length - 1) {
                   Divider()
                     .strokeWidth(0.5)
@@ -368,7 +380,8 @@ export struct DevicesView {
                     .margin({ left: 74, right: 16 })
                 }
               }, (device: Device) => device.deviceId + '|' + device.displayName() + '|' + device.isOnline + '|' +
-                device.isBeingControlled)
+                device.allowRemote + '|' + device.allowInput + '|' + device.isBeingControlled + '|' +
+                device.tagColor + '|' + device.note)
             }
             .width('100%')
             .borderRadius(16)
@@ -381,9 +394,12 @@ export struct DevicesView {
                 Column() {
                   DeviceCard({
                     name: device.displayName(),
+                    tagColor: device.tagColor,
                     os: device.osVersion,
                     deviceId: device.deviceId,
                     online: device.isOnline,
+                    allowRemote: device.allowRemote,
+                    connectionHint: device.connectionHint(),
                     beingControlled: device.isBeingControlled,
                     isComputer: device.isComputer(),
                     lastActive: device.lastActiveText(this.lang),
@@ -393,11 +409,19 @@ export struct DevicesView {
                     onConnect: () => this.onConnect(device),
                     onMore: () => this.onMore(device)
                   })
+                  if (device.note.length > 0) {
+                    Text(device.note)
+                      .fontSize(TextStyles.caption)
+                      .fontColor(C.text2(this.isDark))
+                      .width('100%')
+                      .padding({ top: 4, left: 6, right: 6 })
+                  }
                 }
                 .width(Layout.deviceCardWidth(this.vpWidth))
                 .margin({ bottom: 10 })
               }, (device: Device) => device.deviceId + '|' + device.displayName() + '|' + device.isOnline + '|' +
-                device.isBeingControlled)
+                device.allowRemote + '|' + device.allowInput + '|' + device.isBeingControlled + '|' +
+                device.tagColor + '|' + device.note)
             }
             .width('100%')
           }

@@ -8,6 +8,7 @@ project(runner LANGUAGES CXX)
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "session_clipboard.cc"
   "osmium_plugin.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
@@ -25,5 +26,12 @@ target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
 pkg_check_modules(XLIB REQUIRED IMPORTED_TARGET x11)
 target_link_libraries(${BINARY_NAME} PRIVATE osmium_linux_engine PkgConfig::XLIB)
 target_compile_features(${BINARY_NAME} PRIVATE cxx_std_20)
+
+# Tray icon support is optional so the runner still builds where the library is
+# not installed.
+if(APPINDICATOR_FOUND)
+  target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::APPINDICATOR)
+  target_compile_definitions(${BINARY_NAME} PRIVATE HAVE_APPINDICATOR)
+endif()
 
 target_include_directories(${BINARY_NAME} PRIVATE "${CMAKE_SOURCE_DIR}")
