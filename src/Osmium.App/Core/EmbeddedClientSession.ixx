@@ -107,6 +107,13 @@ export namespace Osmium::Core
             return stopRequested_.load(std::memory_order_acquire);
         }
 
+        std::int32_t LocalMicState()
+        {
+            std::scoped_lock lock(handleMutex_);
+            if (viewOnly_ || !handle_ || phase_ != Phase::Running || StopRequested()) return 0;
+            return engine_.CallEmbedded<decltype(&Osmium_ClientGetMicState)>("Osmium_ClientGetMicState", handle_);
+        }
+
         bool DesktopPairDisplayed()
         {
             std::scoped_lock lock(handleMutex_);
@@ -200,12 +207,12 @@ export namespace Osmium::Core
                 callbacks.onStatsUpdated = &OnStats;
                 callbacks.onEnded = &OnEnded;
                 callbacks.onStatusJson = &OnStatus;
-                callbacks.onAuxData = &OnAuxData;
+                if (!viewOnly_) callbacks.onAuxData = &OnAuxData;
                 callbacks.onCursorShape = &OnCursor;
                 callbacks.onCursorImage = &OnCursorImage;
                 auto config = profile_;
                 config.showPerformanceOverlay = false;
-                handle_ = engine_.StartClientEmbedded(transport_, panel, width, height, scale, config, callbacks);
+                handle_ = engine_.StartClientEmbedded(transport_, panel, width, height, scale, config, callbacks, viewOnly_);
                 if (handle_)
                 {
                     phase_ = Phase::Running;
@@ -302,7 +309,7 @@ export namespace Osmium::Core
 
         bool SendAux(std::span<std::uint8_t const> data)
         {
-            if (data.empty() || data.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return false;
+            if (viewOnly_ || data.empty() || data.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return false;
             std::scoped_lock lock(handleMutex_);
             return handle_ && phase_ == Phase::Running && !StopRequested() &&
                 engine_.CallEmbedded<decltype(&Osmium_ClientSendAuxData)>("Osmium_ClientSendAuxData",
