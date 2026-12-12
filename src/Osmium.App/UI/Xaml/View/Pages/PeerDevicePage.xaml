@@ -1,4 +1,4 @@
-<Page
+﻿<Page
     x:Class="Osmium.UI.Xaml.View.Pages.PeerDevicePage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -42,7 +42,8 @@
                               FontSize="18"
                               Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
                     <Button.Flyout>
-                        <MenuFlyout x:Name="PeerHeaderFlyout">
+                        <MenuFlyout x:Name="PeerHeaderFlyout" Placement="Bottom" ShouldConstrainToRootBounds="True"
+                                    MenuFlyoutPresenterStyle="{StaticResource OsmiumDeviceHeaderMenuPresenterStyle}">
                             <MenuFlyoutItem x:Name="MenuConnectItem" Click="ConnectInteractive_Click" />
                             <MenuFlyoutItem x:Name="MenuViewOnlyItem" Click="ConnectViewOnly_Click" />
                             <MenuFlyoutSeparator />

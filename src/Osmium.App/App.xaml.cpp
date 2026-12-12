@@ -3272,7 +3272,8 @@ namespace winrt::Osmium::implementation
             {
                 const auto profile = service.ReadLocalProfile();
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl),
+                m_signaling->UpdateStatus(profile.allowRemoteControl, profile.hostAllowInputControl,
+                                          m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl, profile.hostAllowInputControl),
                                           power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
@@ -5095,7 +5096,8 @@ namespace winrt::Osmium::implementation
             if (m_signaling)
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(localProfile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(localProfile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(localProfile.allowRemoteControl),
+                m_signaling->UpdateStatus(localProfile.allowRemoteControl, localProfile.hostAllowInputControl,
+                                          m_settingsModel.AllowStandaloneFiles(localProfile.allowRemoteControl, localProfile.hostAllowInputControl),
                                           power.allowRemotePower, localProfile.hostAllowQuickLaunch,
                                           localProfile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
@@ -5614,7 +5616,8 @@ namespace winrt::Osmium::implementation
             else
             {
                 const auto power = ::Osmium::Core::CollectLocalPowerProfile(profile.hostAllowRemotePower);
-                m_signaling->UpdateStatus(profile.allowRemoteControl, m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl),
+                m_signaling->UpdateStatus(profile.allowRemoteControl, profile.hostAllowInputControl,
+                                          m_settingsModel.AllowStandaloneFiles(profile.allowRemoteControl, profile.hostAllowInputControl),
                                           power.allowRemotePower, profile.hostAllowQuickLaunch,
                                           profile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }

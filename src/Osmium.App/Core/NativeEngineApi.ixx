@@ -485,6 +485,10 @@ export
             OsmiumClientContextCallbacks const* callbacks,
             void** outClientHandle);
 
+        __declspec(dllimport) std::int32_t Osmium_StartViewerEmbeddedWithContext(
+            void* transport, void* swapChainPanelIUnknown, std::int32_t initialWidth, std::int32_t initialHeight,
+            float dpiScale, OsmiumClientConfig const* config, OsmiumClientContextCallbacks const* callbacks,
+            void** outClientHandle);
         __declspec(dllimport) void Osmium_StopClientEmbedded(void* clientHandle);
         __declspec(dllimport) std::int32_t Osmium_AttachClientAudioTransport(void* clientHandle, void* audioTransport);
         __declspec(dllimport) void Osmium_ClientResize(void* clientHandle, std::int32_t width, std::int32_t height, float dpiScale);
@@ -520,6 +524,7 @@ export
             std::int32_t virtualSpeaker,
             std::int32_t virtualMic,
             const char* localMicDeviceId);
+        __declspec(dllimport) std::int32_t Osmium_ClientGetMicState(void* clientHandle);
         __declspec(dllimport) void Osmium_ClientSendSystemAction(void* clientHandle, std::int32_t action);
         __declspec(dllimport) void Osmium_ClientSendKey(void* clientHandle, std::uint16_t vkCode, std::uint16_t scanCode, std::int32_t isDown,
                                                         std::int32_t isExtended);

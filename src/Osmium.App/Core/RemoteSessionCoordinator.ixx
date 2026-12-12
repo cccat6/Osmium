@@ -69,6 +69,7 @@ export namespace Osmium::Core
                                     bool viewOnly = false, bool relayOnly = false, bool sameAccountConnect = false,
                                     bool fileTransferOnly = false);
         void Cancel(std::wstring_view sessionId, std::wstring const& error = {});
+        void ExpireWorkspaceHandshake(std::wstring_view sessionId);
         void UpdateProfile(LocalProfile profile);
         void UpdateSessionVirtualDisplayAccount(std::wstring_view userId);
         void UpdateSettings(OsmiumSettings settings);
@@ -137,6 +138,7 @@ export namespace Osmium::Core
         void SetClientFinishedHandler(std::function<void(std::wstring const&, std::wstring const&)> handler);
 
     private:
+        void CancelClient(std::wstring_view sessionId, std::wstring const& error, bool expiredWorkspaceOnly);
         struct PendingSession;
         struct PendingHostSession;
         struct ExtendedDisplaySession;

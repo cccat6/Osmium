@@ -14,7 +14,7 @@ import {
   RegisteredInfo,
   SignalClient
 } from './proto/SignalClient';
-import { Candidate, VideoChunkInfo, Wire, WireCodec, WireFrame } from './proto/Wire';
+import { Candidate, HostFpsLimit, VideoChunkInfo, Wire, WireCodec, WireFrame } from './proto/Wire';
 import { UdpTransport } from './proto/UdpTransport';
 
 /** Live numbers surfaced to the session HUD. */
@@ -29,7 +29,6 @@ export class SessionSnapshot {
   width: number = 0;
   height: number = 0;
   codecId: number = 0;
-  framesDecoded: number = 0;
   droppedFrames: number = 0;
   keyFrames: number = 0;
   rttSamples: number = 0;
@@ -92,6 +91,7 @@ export class SessionController {
   onSnapshot: ((snapshot: SessionSnapshot) => void) | null = null;
   onVideoConfig: ((codecId: number, width: number, height: number) => void) | null = null;
   onVideoFrame: ((data: Uint8Array, isKeyFrame: boolean, captureTimeUs: number) => void) | null = null;
+  onWindowsFpsLimit: ((requested: number, max: number) => void) | null = null;
   onError: ((message: string) => void) | null = null;
   onEnded: ((reason: string) => void) | null = null;
 
@@ -126,7 +126,9 @@ export class SessionController {
 
   private snapshot: SessionSnapshot = new SessionSnapshot();
   private negotiated: boolean = false;
+  private viewOnly: boolean = false;
   private firstFrameSeen: boolean = false;
+  private windowsFpsLimit: HostFpsLimit | null = null;
   private frameCountWindow: number = 0;
   private byteCountWindow: number = 0;
   private lastStatsAt: number = 0;
@@ -264,7 +266,7 @@ export class SessionController {
 
   async start(deviceId: string, deviceName: string, accessCode: string, sameAccount: boolean,
     width: number, height: number, fps: number, codecPreference: number,
-    bitrateKbps: number = 0): Promise<void> {
+    bitrateKbps: number = 0, viewOnly: boolean = false): Promise<void> {
     /* A host accepts only one session; drop any previous controller first so a
        stale instance cannot keep the host busy. */
     const previous = SessionController.activeSession;
@@ -290,6 +292,19 @@ export class SessionController {
       return;
     }
 
+    // Scanned codes and manually entered IDs can bypass the device card.
+    const known = DeviceIdentity.findOnlineDevice(Store.loadDevices(), this.config.deviceId);
+    if (known?.allowRemote === false) {
+      this.fail('远程控制已关闭');
+      return;
+    }
+    this.viewOnly = viewOnly || known?.allowInput === false;
+
+    // Never bypass a saved relay-only preference with a direct connection.
+    if (Store.getBool('relayOnly', false)) {
+      this.fail('此版本仅支持直连，请在设置中关闭“仅使用中继”后重试');
+      return;
+    }
     this.phase('requesting', '正在确认账号状态');
     let session = Store.loadSession();
     if (session === null || session.isDemo || session.ltoken.length === 0) {
@@ -299,6 +314,7 @@ export class SessionController {
     if (!session.isLtokenValid()) {
       this.phase('requesting', '正在刷新登录状态');
       await OsmiumApi.refreshLtoken(session, true);
+      if (this.closing) return;
       session = Store.loadSession();
       if (session === null || session.ltoken.length === 0) {
         this.fail('登录状态已失效，请重新登录');
@@ -348,6 +364,15 @@ export class SessionController {
       if (sessionId !== this.sessionId || (peerOffline && this.negotiated)) return;
       this.end(reason.length > 0 ? reason : 'SESSION_ENDED', false);
     };
+    signal.onAccountRevoked = (userId: string) => {
+      const account = this.session;
+      if (account === null || (userId.length > 0 && account.userId !== userId)) return;
+      if (Store.loadSession()?.ltoken === account.ltoken) {
+        Store.saveSession(null);
+        Store.clearDevices();
+      }
+      this.end('ACCOUNT_REVOKED', false);
+    };
     signal.onFatal = (message: string) => {
       this.fail(message);
     };
@@ -372,7 +397,7 @@ export class SessionController {
 
     const publicKey = Bytes.base64(keyPair.pubSpki);
     this.requestSubmitted = signal.sendConnectRequest(this.sessionId, this.config.deviceId, publicKey,
-      true, this.config.sameAccount, false);
+      true, this.config.sameAccount, this.viewOnly);
     if (!this.requestSubmitted) {
       this.fail('信令连接已断开，请重试');
       return;
@@ -406,6 +431,12 @@ export class SessionController {
   }
 
   private async continueWithChallenge(challenge: ConnectChallengeInfo): Promise<void> {
+    // A challenge can tighten the requested mode, never grant input for this session.
+    this.viewOnly = this.viewOnly || challenge.viewOnly;
+    if (challenge.relayOnly) {
+      this.fail('此版本仅支持直连，无法使用中继');
+      return;
+    }
     if (!challenge.enableEncryption) {
       this.fail('主机未启用加密传输，暂不支持');
       return;
@@ -539,12 +570,14 @@ export class SessionController {
     this.snapshot.encrypted = true;
     const peerCandidates = WireCodec.parseCandidates(bridge.candidates);
     if (peerCandidates.length === 0) {
-      this.fail('未获得可用直连候选地址');
+      this.fail(bridge.relayToken.length > 0 ? '此版本仅支持直连，无法使用中继' : '未获得可用直连候选地址');
       return;
     }
     transport.setRemoteCandidates(peerCandidates);
 
     this.phase('connecting', '正在建立网络直连');
+    // A host punch can arrive before bridge_ready while the UDP socket is already bound.
+    if (transport.isEstablished()) return this.authenticateTransport();
     const establishedPromise = new Promise<boolean>((resolve) => {
       this.establishedResolver = resolve;
     });
@@ -599,7 +632,7 @@ export class SessionController {
 
     this.negotiated = true;
     this.setAudioEnabled(this.audioEnabled);
-    this.phase('streaming', '已连接');
+    this.phase('waiting', '正在等待首帧');
     this.startRuntime();
   }
 
@@ -680,7 +713,7 @@ export class SessionController {
       return;
     }
     if (type === Wire.APP_VIDEO_CHUNK) {
-      this.handleVideoChunk(payload);
+      if (this.negotiated) this.handleVideoChunk(payload);
       return;
     }
     if (type === Wire.APP_AUTH_RESPONSE) {
@@ -726,6 +759,11 @@ export class SessionController {
       return;
     }
     if (type === Wire.APP_HOST_STATUS_JSON) {
+      const limit = WireCodec.parseWindowsFpsLimit(payload);
+      if (limit?.requested !== this.windowsFpsLimit?.requested || limit?.max !== this.windowsFpsLimit?.max) {
+        this.windowsFpsLimit = limit;
+        if (this.firstFrameSeen) this.notifyWindowsFpsLimit();
+      }
       return;
     }
     if (type === Wire.APP_VIDEO_FEC) {
@@ -735,7 +773,8 @@ export class SessionController {
 
   private handleVideoChunk(payload: Uint8Array): void {
     const info: VideoChunkInfo | null = WireCodec.parseVideoChunk(payload);
-    if (info === null) {
+    if (info === null || info.payload.length === 0 || info.width === 0 || info.height === 0 ||
+      info.totalChunks === 0 || info.chunkIndex >= info.totalChunks || (info.codecId !== 1 && info.codecId !== 2)) {
       return;
     }
     if (info.frameId > this.newestFrameId) {
@@ -936,61 +975,77 @@ export class SessionController {
       }
     }
 
+    if (this.closing) return;
     this.frameCountWindow++;
     this.byteCountWindow += total;
-    this.snapshot.framesDecoded++;
     if (isKey) {
       this.snapshot.keyFrames++;
     }
-    if (!this.firstFrameSeen && (isKey || total > 0)) {
-      this.firstFrameSeen = true;
-      const signal = this.signal;
-      if (signal !== null) {
-        signal.sendSessionConfirm(this.sessionId);
-      }
-      if (this.idrRepeatTimer !== -1) {
-        clearInterval(this.idrRepeatTimer);
-        this.idrRepeatTimer = -1;
-      }
-    }
+    this.onVideoFrame?.(frameData, isKey, captureUs);
+  }
 
-    const frameCb = this.onVideoFrame;
-    if (frameCb !== null) {
-      frameCb(frameData, isKey, captureUs);
+  firstFrameRendered(): void {
+    if (this.closing || !this.negotiated || this.firstFrameSeen) return;
+    this.firstFrameSeen = true;
+    this.signal?.sendSessionConfirm(this.sessionId);
+    if (this.idrRepeatTimer !== -1) {
+      clearInterval(this.idrRepeatTimer);
+      this.idrRepeatTimer = -1;
+    }
+    this.phase('streaming', '已连接');
+    this.notifyWindowsFpsLimit();
+  }
+
+  videoFailed(message: string): void {
+    this.fail(message);
+  }
+
+  private notifyWindowsFpsLimit(): void {
+    const limit = this.windowsFpsLimit;
+    if (limit !== null && limit.requested === this.config.fps) {
+      this.onWindowsFpsLimit?.(limit.requested, limit.max);
     }
   }
 
+  isViewOnly(): boolean {
+    return this.viewOnly;
+  }
+
+  private inputTransport(): UdpTransport | null {
+    return this.negotiated && !this.viewOnly ? this.transport : null;
+  }
+
   mouseMove(x: number, y: number): void {
-    const transport = this.transport;
-    if (transport !== null && this.negotiated) {
+    const transport = this.inputTransport();
+    if (transport !== null) {
       transport.sendApp(WireCodec.buildMouseMove(true, x, y));
     }
   }
 
   mouseButton(button: number, down: boolean): void {
-    const transport = this.transport;
-    if (transport !== null && this.negotiated) {
+    const transport = this.inputTransport();
+    if (transport !== null) {
       transport.sendApp(WireCodec.buildMouseButton(button, down));
     }
   }
 
   mouseWheel(dx: number, dy: number): void {
-    const transport = this.transport;
-    if (transport !== null && this.negotiated) {
+    const transport = this.inputTransport();
+    if (transport !== null) {
       transport.sendApp(WireCodec.buildMouseWheel(dx, dy));
     }
   }
 
   sendText(text: string): void {
-    const transport = this.transport;
-    if (transport !== null && this.negotiated && text.length > 0) {
+    const transport = this.inputTransport();
+    if (transport !== null && text.length > 0) {
       transport.sendApp(WireCodec.buildUnicodeText(text));
     }
   }
 
   sendKey(vk: number, scan: number, down: boolean, extended: boolean): void {
-    const transport = this.transport;
-    if (transport !== null && this.negotiated) {
+    const transport = this.inputTransport();
+    if (transport !== null) {
       transport.sendApp(WireCodec.buildKey(vk, scan, down, extended));
     }
   }
@@ -1058,6 +1113,7 @@ export class SessionController {
     if (signal !== null) {
       signal.onStateChange = null;
       signal.onSessionEnd = null;
+      signal.onAccountRevoked = null;
       signal.onFatal = null;
       if (notifyServer && this.requestSubmitted) {
         signal.finishSession(this.sessionId, 'CLIENT_CLOSED', failed);
@@ -1077,6 +1133,7 @@ export class SessionController {
     this.authResolver = null;
     this.registeredResolver = null;
     this.firstFrameSeen = false;
+    this.windowsFpsLimit = null;
     this.chunks = [];
     this.keyChunks = [];
     this.keyFrameId = -1;

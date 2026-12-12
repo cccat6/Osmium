@@ -42,7 +42,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     void PeerDevicePage::ApplyLocalization()
     {
-        FileTransferButtonLabel().Text(LocalizationService::GetString(L"Peer_UploadFilesAction"));
+        FileTransferButtonLabel().Text(LocalizationService::GetString(L"FileTransfer_Title"));
         MenuConnectItem().Text(LocalizationService::GetString(L"Peer_ConnectAction"));
         MenuViewOnlyItem().Text(LocalizationService::GetString(L"Peer_ViewOnlyAction"));
         MenuCopyIdItem().Text(LocalizationService::GetString(L"Peer_CopyIdAction"));

@@ -52,7 +52,8 @@ export namespace Osmium::Core
         void RequestReconnect() noexcept;
         void UpdateAuthToken(std::wstring_view ltoken);
         void UpdateDeviceIdentity(std::wstring_view deviceId, std::wstring_view deviceSecret);
-        void UpdateStatus(bool allowRemote, bool allowStandaloneFiles, bool allowRemotePower, bool allowQuickLaunch,
+        void UpdateStatus(bool allowRemote, bool allowInput, bool allowStandaloneFiles,
+            bool allowRemotePower, bool allowQuickLaunch,
             std::wstring_view deviceName, std::vector<std::wstring> wolMacs = {},
             std::vector<std::wstring> wolBroadcasts = {}, bool wolReady = false);
         static constexpr std::wstring_view FileWorkspacePurpose = L"file-workspace-v1";
@@ -76,19 +77,19 @@ export namespace Osmium::Core
         void SendRelayRouteStatus(RelayFallbackRoute const& route, std::wstring_view status);
         bool VerifyRelayProof(RelayFallbackRoute const& route, std::wstring_view proof,
             std::stop_token cancellation = {}, std::chrono::milliseconds timeout = std::chrono::seconds(15));
-        void SendConnectRequest(std::wstring_view sessionId, std::wstring_view targetDeviceId,
+        bool SendConnectRequest(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view clientPublicKey, winrt::Windows::Data::Json::JsonArray const& candidates,
             bool enableEncryption, bool sameAccountConnect, bool viewOnly, bool relayOnly, bool fileTransferOnly = false);
-        void SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
+        bool SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view authTagBase64, winrt::Windows::Data::Json::JsonArray const& candidates,
             winrt::Windows::Data::Json::JsonArray const& audioCandidates, bool fileWorkspace = false);
         void SendConnectRejected(std::wstring_view sessionId, std::wstring_view targetDeviceId,
             std::wstring_view code, std::wstring_view message);
         void SendConnectChallenge(std::wstring_view sessionId, std::wstring_view targetClientDeviceId,
             std::wstring_view hostPublicKey, std::wstring_view nonce, bool enableEncryption = true,
-            bool relayOnly = false);
+            bool relayOnly = false, bool viewOnly = false);
         void SendConnectAuthVerified(std::wstring_view sessionId, std::wstring_view targetClientDeviceId,
-            std::wstring_view hostVersion, winrt::Windows::Data::Json::JsonArray const& candidates);
+            std::wstring_view hostVersion, winrt::Windows::Data::Json::JsonArray const& candidates, bool fileWorkspace = false);
         bool SendAccountForceDisconnect(std::wstring_view targetHostDeviceId);
         bool SendAccountBlacklistUser(std::wstring_view targetHostDeviceId);
         void SendSessionConfirm(std::wstring_view sessionId);
@@ -136,6 +137,7 @@ export namespace Osmium::Core
         std::wstring stunHost_;
         std::uint16_t stunPort_{3478};
         bool allowRemote_{true};
+        bool allowInput_{};
         bool interactiveUser_{};
         bool allowStandaloneFiles_{};
         bool advertisedStandaloneFiles_{};

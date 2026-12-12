@@ -39,6 +39,17 @@ namespace Osmium::Core
         constexpr std::uint8_t StandaloneFilePacketType = 0x40;
         constexpr std::array<std::byte, 1> StandaloneFileClose{ std::byte{} };
 
+        std::wstring_view WorkspaceConnectionErrorKey(std::wstring_view code)
+        {
+            if (code == L"FILE_TRANSFER_P2P_REQUIRED") return L"FileTransfer_P2pRequired";
+            if (code == L"AUTH_TIMEOUT") return L"Conn_AuthTimeout";
+            if (code == L"BRIDGE_TIMEOUT") return L"Conn_BridgeTimeout";
+            if (code == L"HOST_BUSY") return L"Peer_RemoteUpdateBusy";
+            if (code == L"FILE_TRANSFER_NOT_ALLOWED" || code == L"FILE_TRANSFER_DISABLED")
+                return L"FileTransfer_StandaloneDenied";
+            return L"FileTransfer_ChannelUnavailable";
+        }
+
         bool IsFileWorkspaceP2p(Engine const& engine, Engine::Transport const& transport)
         {
             const auto route = engine.TransportRoute(transport);
@@ -335,11 +346,12 @@ namespace Osmium::Core
         std::array<std::uint8_t, 32> authTag{};
         std::uint32_t lastRemoteClipboardSequence{}; // protected by coordinator mutex
         bool encryptionEnabled{ true };
-        bool boundAuth{};
         bool fileTransferOnly{};
         bool relayOnly{};
         bool viewOnly{};
         bool bridgeStarted{}; // protected by coordinator mutex
+        bool fileAuthSent{}; // protected by coordinator mutex
+        std::chrono::steady_clock::time_point fileHandshakeDeadline{};
         bool isLan{};
         std::atomic_bool cancelled{};
         std::stop_source cancellation;
@@ -373,6 +385,10 @@ namespace Osmium::Core
         Engine::Transport transport;
         bool established{}; // protected by coordinator mutex; set only after peer confirmation/ LAN Ready
         std::optional<std::uint32_t> hostDisplayBehaviorSlot; // protected by coordinator mutex
+        // Published by the signaling reader under mutex_. An empty candidate list is
+        // a valid relay-only bridge and must be distinguishable from no bridge yet.
+        std::optional<std::wstring> bridgeCandidates;
+        std::condition_variable_any bridgeReady;
         bool hasFixedCode{};
         bool encryptionEnabled{ true };
         bool relayOnly{};
@@ -380,8 +396,6 @@ namespace Osmium::Core
         bool webClient{};
         bool isLan{};
         bool setupInProgress{}; // protected by coordinator mutex
-        std::optional<std::wstring> fileBridgeCandidates; // protected by coordinator mutex
-        std::condition_variable_any fileBridgeReady;
         std::atomic_bool cancelled{};
         std::atomic_bool finished{};
         std::stop_source cancellation;
@@ -682,6 +696,8 @@ namespace Osmium::Core
                 if (!stopping) conflict = findConflict();
                 if (!stopping && conflict == Conflict::None)
                 {
+                    if (fileTransferOnly)
+                        session->fileHandshakeDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
                     inserted = sessions_.emplace(session->id, session).second;
                 }
             }
@@ -694,9 +710,14 @@ namespace Osmium::Core
             releaseUnpublished.release();
             try
             {
-                signaling_.SendConnectRequest(session->id, target, winrt::to_hstring(Base64Encode(session->publicKey)),
-                                              candidates, session->encryptionEnabled, sameAccountConnect, viewOnly, relayOnly,
-                                              fileTransferOnly);
+                const bool sent = signaling_.SendConnectRequest(session->id, target, winrt::to_hstring(Base64Encode(session->publicKey)),
+                                                               candidates, session->encryptionEnabled, sameAccountConnect, viewOnly,
+                                                               relayOnly, fileTransferOnly);
+                if (fileTransferOnly && !sent)
+                {
+                    Cancel(session->id);
+                    return { false,{}, LocalizationService::GetString(L"FileTransfer_ChannelUnavailable") };
+                }
                 if (!fileTransferOnly) SetState(L"Connection request sent");
             }
             catch (...)
@@ -720,6 +741,16 @@ namespace Osmium::Core
 
     void RemoteSessionCoordinator::Cancel(std::wstring_view sessionId, std::wstring const& error)
     {
+        CancelClient(sessionId, error, false);
+    }
+
+    void RemoteSessionCoordinator::ExpireWorkspaceHandshake(std::wstring_view sessionId)
+    {
+        CancelClient(sessionId, {}, true);
+    }
+
+    void RemoteSessionCoordinator::CancelClient(std::wstring_view sessionId, std::wstring const& error, bool expiredWorkspaceOnly)
+    {
         std::shared_ptr<PendingSession> session;
         std::shared_ptr<EmbeddedClientSession> embedded;
         bool workerOwnsTransport{};
@@ -728,6 +759,10 @@ namespace Osmium::Core
             const auto found = sessions_.find(sessionId);
             if (found == sessions_.end()) return;
             session = found->second;
+            // Race bridge_ready under the same lock. Once the direct worker takes over,
+            // only its transport deadlines and explicit cancellation apply.
+            if (expiredWorkspaceOnly && (!session->fileTransferOnly || session->bridgeStarted ||
+                std::chrono::steady_clock::now() < session->fileHandshakeDeadline)) return;
             if (session->cancelled.exchange(true)) return;
             workerOwnsTransport = session->bridgeStarted;
             session->cancellation.request_stop();
@@ -752,7 +787,9 @@ namespace Osmium::Core
             }
         }
         if (!session->fileTransferOnly) SetState(L"Connection cancelled");
-        if (!workerOwnsTransport) NotifyClientFinished(session->id, error);
+        if (!workerOwnsTransport)
+            NotifyClientFinished(session->id, expiredWorkspaceOnly
+                ? LocalizationService::GetString(session->fileAuthSent ? L"Conn_BridgeTimeout" : L"Conn_AuthTimeout") : error);
     }
 
     void RemoteSessionCoordinator::FinishLanClientSession(std::shared_ptr<PendingSession> const& session) noexcept
@@ -893,7 +930,7 @@ namespace Osmium::Core
                 if (!engine_.ConnectLanTransport(session->transport, LanIPv4Number(remoteEndpoint.Address),
                                                  offer.Port(), 1, offer.Key()))
                     throw LanRemoteException(L"Lan_ErrorMedia");
-                if (!engine_.AuthenticateClient(session->transport, offer.AuthTag(), profile, 4000))
+                if (engine_.AuthenticateClient(session->transport, offer.AuthTag(), profile, 4000) != Engine::AuthResult::Accepted)
                     throw LanRemoteException(L"Lan_ErrorMedia");
             }
             if (!identities.Find(fingerprint, false)) throw LanRemoteException(L"Lan_ErrorNotPaired");
@@ -1098,8 +1135,8 @@ namespace Osmium::Core
                 if (!engine_.ConnectLanTransport(session->transport, LanIPv4Number(remoteEndpoint.Address),
                                                  peerPort, 2, offer.Key()))
                     throw LanRemoteException(L"Lan_ErrorMedia");
-                if (!engine_.WaitClientAuthHost(session->transport, offer.AuthTag(), offer.AuthTag(), false,
-                                                4000, negotiated))
+                if (engine_.WaitClientAuthHost(session->transport, offer.AuthTag(), offer.AuthTag(), false,
+                                                4000, negotiated) != Engine::AuthResult::Accepted)
                     throw LanRemoteException(L"Lan_ErrorMedia");
             }
             if (!identities.Find(fingerprint, true)) throw LanRemoteException(L"Lan_ErrorNotPaired");
@@ -1149,7 +1186,7 @@ namespace Osmium::Core
                     host.cancellation.request_stop();
                 };
             void* nativeHost = engine_.StartLanHostSession(session->transport, hostProfile, preferences,
-                                                           negotiated, onEnded, session.get(),
+                                                           negotiated, !hostProfile.hostAllowInputControl, onEnded, session.get(),
                                                            displayBehavior ? &*displayBehavior : nullptr);
             if (!nativeHost) throw LanRemoteException(L"Lan_ErrorMedia");
             {
@@ -1350,7 +1387,7 @@ namespace Osmium::Core
             }
             channel->SendFeatureConfig(config);
         }
-        if (!settings.AllowStandaloneFiles(settings.AllowRemoteControl))
+        if (!settings.AllowStandaloneFiles(settings.AllowRemoteControl, settings.HostAllowInputControl))
         {
             std::vector<std::wstring> revoked;
             {
@@ -1553,9 +1590,24 @@ namespace Osmium::Core
         else if (type == L"bridge_ready") HandleBridgeReady(message);
         else if (type == L"connect_reject")
         {
-            const auto error = JsonString(message, L"code") == L"FILE_TRANSFER_P2P_REQUIRED"
-                ? LocalizationService::GetString(L"FileTransfer_P2pRequired") : std::wstring{};
-            Cancel(JsonString(message, L"sessionId"), error);
+            const auto id = JsonString(message, L"sessionId");
+            const auto code = JsonString(message, L"code");
+            bool fileRequest{};
+            {
+                std::lock_guard lock(mutex_);
+                const auto pending = sessions_.find(id);
+                if (pending == sessions_.end()) return;
+                fileRequest = pending->second->fileTransferOnly;
+            }
+            if (fileRequest)
+                Cancel(id, LocalizationService::GetString(WorkspaceConnectionErrorKey(code)));
+            else
+            {
+                Cancel(id);
+                if (code == L"INVALID_ACCESS_CODE") SetState(LocalizationService::GetString(L"Conn_InvalidCode"));
+                else if (code == L"AUTH_TIMEOUT") SetState(LocalizationService::GetString(L"Conn_AuthTimeout"));
+                else if (code == L"BRIDGE_TIMEOUT") SetState(LocalizationService::GetString(L"Conn_BridgeTimeout"));
+            }
         }
         else if (type == L"error")
         {
@@ -1566,7 +1618,8 @@ namespace Osmium::Core
                 const auto pending = sessions_.find(id);
                 fileRequest = pending != sessions_.end() && pending->second->fileTransferOnly && !pending->second->bridgeStarted;
             }
-            if (fileRequest) Cancel(id, LocalizationService::GetString(L"FileTransfer_TransferDenied"));
+            if (fileRequest)
+                Cancel(id, LocalizationService::GetString(WorkspaceConnectionErrorKey(JsonString(message, L"code"))));
         }
         else if (type == L"relay_quota")
         {
@@ -2143,8 +2196,13 @@ namespace Osmium::Core
                     reason = L"Extended display tunnel authentication failed";
                     OsmiumClientConfig negotiated{};
                     const std::array<std::uint8_t, 32> noFixedTag{};
-                    if (!engine_.WaitClientAuthHost(transport, tag, noFixedTag, false, 15000, negotiated) ||
-                        cancelled.stop_requested()) return;
+                    const auto authResult = engine_.WaitClientAuthHost(transport, tag, noFixedTag, false, 15000, negotiated);
+                    if (authResult == Engine::AuthResult::Timeout)
+                    {
+                        code = L"AUTH_TIMEOUT";
+                        reason = L"Extended display tunnel authentication timed out";
+                    }
+                    if (authResult != Engine::AuthResult::Accepted || cancelled.stop_requested()) return;
 
                     const auto dimension = [](int negotiatedValue, int fallback, int maximum)
                         {
@@ -2275,8 +2333,9 @@ namespace Osmium::Core
         if (controllerUserId.empty() || !signaling_.IsAccountAuthenticated()) return false;
         if (!settingsService_.IsInteractiveUserSession()) return false;
         std::scoped_lock lock(profileMutex_, mutex_);
-        return !stopping_ && appSettings_.AllowStandaloneFiles(profile_.allowRemoteControl && appSettings_.AllowRemoteControl) &&
-            m_virtualDisplayAccountId == controllerUserId;
+        return !stopping_ && m_virtualDisplayAccountId == controllerUserId &&
+            appSettings_.AllowStandaloneFiles(profile_.allowRemoteControl && appSettings_.AllowRemoteControl,
+                                              profile_.hostAllowInputControl && appSettings_.HostAllowInputControl);
     }
 
     void RemoteSessionCoordinator::RunStandaloneFileHost(std::shared_ptr<PendingHostSession> const& session)
@@ -2484,7 +2543,7 @@ namespace Osmium::Core
                 signaling_.SendConnectRejected(id, clientId, L"ENCRYPTION_REQUIRED", L"Host requires encryption");
                 return;
             }
-            session->viewOnly = JsonBool(message, L"viewOnlyRequested", false);
+            session->viewOnly = !fileOnly && (!profile.hostAllowInputControl || JsonBool(message, L"viewOnlyRequested", false));
             session->webClient = JsonBool(message, L"webrtcRequested", false) || session->clientName == L"Osmium Web";
             const bool sameAccount = JsonBool(message, L"sameAccountVerified", false);
             session->sameAccount = sameAccount;
@@ -2528,7 +2587,7 @@ namespace Osmium::Core
             std::wstring encodedNonce{winrt::to_hstring(Base64Encode(session->nonce))};
             if (fileOnly) encodedNonce.insert(0, SignalingClient::FileWorkspaceChallengePrefix);
             signaling_.SendConnectChallenge(id, clientId, winrt::to_hstring(Base64Encode(session->publicKey)),
-                                            encodedNonce, session->encryptionEnabled, session->relayOnly);
+                                            encodedNonce, session->encryptionEnabled, session->relayOnly, session->viewOnly);
             if (!fileOnly) SetState(L"Sent access-code challenge to " + clientId);
         }
         catch (std::exception const& error)
@@ -2595,6 +2654,7 @@ namespace Osmium::Core
             }
             if (!valid)
             {
+                logging_.Warn("Host signaling authentication rejected before transport negotiation");
                 signaling_.SendConnectRejected(session->id, session->clientDeviceId,
                                                L"INVALID_ACCESS_CODE", L"Invalid remote access code");
                 FinishHostSession(session);
@@ -2602,29 +2662,32 @@ namespace Osmium::Core
             }
             const auto hostCandidates = winrt::Windows::Data::Json::JsonArray::Parse(session->transport.candidatesJson);
             signaling_.SendConnectAuthVerified(session->id, session->clientDeviceId,
-                                               AppVersionInfo::Current(), hostCandidates);
+                                               AppVersionInfo::Current(), hostCandidates, session->fileTransferOnly);
+            // connect_auth carries the proof. Only bridge_ready supplies the peer's
+            // negotiated endpoints and punch timing. The reader must remain free to deliver it.
             std::wstring clientCandidates;
-            if (session->fileTransferOnly)
             {
-                // The hub forwards the proof in connect_auth, then sends the
-                // controller's direct candidates in bridge_ready after verification.
                 std::unique_lock lock(mutex_);
-                const auto stop = session->cancellation.get_token();
-                const bool ready = session->fileBridgeReady.wait_for(lock, stop, std::chrono::seconds(15),
-                    [&] { return session->fileBridgeCandidates.has_value(); });
-                if (ready) clientCandidates = std::move(*session->fileBridgeCandidates);
-                lock.unlock();
-                if (!ready || stop.stop_requested() || !CanHostStandaloneFiles(session->controllerUserId))
-                {
-                    if (!ready && !stop.stop_requested())
-                        signaling_.SendConnectRejected(session->id, session->clientDeviceId, L"FILE_TRANSFER_P2P_REQUIRED",
-                                                       L"File transfer requires P2P");
-                    FinishHostSession(session);
-                    return;
-                }
+                session->bridgeReady.wait_for(lock, session->cancellation.get_token(), std::chrono::seconds(15),
+                    [&] { return session->bridgeCandidates.has_value(); });
+                if (session->bridgeCandidates) clientCandidates = std::move(*session->bridgeCandidates);
             }
-            else clientCandidates = authMessage.HasKey(L"candidates")
-                ? std::wstring(authMessage.GetNamedValue(L"candidates").Stringify()) : L"[]";
+            if (session->fileTransferOnly &&
+                (session->cancelled || clientCandidates.empty() || !CanHostStandaloneFiles(session->controllerUserId)))
+            {
+                if (!session->cancelled && clientCandidates.empty())
+                    signaling_.SendConnectRejected(session->id, session->clientDeviceId, L"FILE_TRANSFER_P2P_REQUIRED",
+                                                   L"File transfer requires P2P");
+                FinishHostSession(session);
+                return;
+            }
+            if (session->cancelled || clientCandidates.empty())
+            {
+                if (!session->cancelled)
+                    signaling_.SendConnectRejected(session->id, session->clientDeviceId, L"BRIDGE_TIMEOUT", L"Bridge negotiation timed out");
+                FinishHostSession(session);
+                return;
+            }
             if (!engine_.SetTransportEncryption(session->transport, session->encryptionEnabled,
                                                 session->encryptionEnabled ? std::span<std::uint8_t const>(session->sessionKey) :
                                                 std::span<std::uint8_t const>{}))
@@ -2639,11 +2702,17 @@ namespace Osmium::Core
             if (!connected || session->cancelled)
                 throw std::runtime_error("Could not establish host transport");
             OsmiumClientConfig negotiated{};
-            if (!engine_.WaitClientAuthHost(session->transport, session->fileTransferOnly ? session->temporaryTag : expectedTemporary, expectedFixed,
-                                            session->hasFixedCode, 15000, negotiated))
+            // The V2 binding authenticates signaling only. The peer sends its original
+            // access tag inside the tunnel, for both temporary and fixed codes.
+            const auto authResult = engine_.WaitClientAuthHost(session->transport, session->temporaryTag, session->fixedTag,
+                                                               session->hasFixedCode, 15000, negotiated);
+            if (authResult != Engine::AuthResult::Accepted)
             {
-                signaling_.SendConnectRejected(session->id, session->clientDeviceId,
-                                               L"INVALID_ACCESS_CODE", L"Tunnel access code verification failed");
+                const bool rejected = authResult == Engine::AuthResult::Rejected;
+                logging_.Warn(rejected ? "Host tunnel authentication rejected" : "Host tunnel authentication timed out");
+                if (!session->cancelled) signaling_.SendConnectRejected(session->id, session->clientDeviceId,
+                    rejected ? L"INVALID_ACCESS_CODE" : L"AUTH_TIMEOUT",
+                    rejected ? L"Tunnel access code verification failed" : L"Tunnel authentication timed out");
                 FinishHostSession(session);
                 return;
             }
@@ -3436,6 +3505,7 @@ namespace Osmium::Core
             const auto found = sessions_.find(id);
             if (stopping_ || found == sessions_.end()) return;
             session = found->second;
+            if (session->fileTransferOnly && (session->fileAuthSent || session->bridgeStarted)) return;
         }
         try
         {
@@ -3452,7 +3522,8 @@ namespace Osmium::Core
             const auto nonce = Base64UrlDecode(winrt::to_string(encodedNonce));
             const auto hostKey = Base64UrlDecode(winrt::to_string(JsonString(message, L"hostPublicKey")));
             if (nonce.size() != 16 || hostKey.empty()) throw std::invalid_argument("Malformed connect challenge");
-            session->boundAuth = fileChallenge || JsonBool(message, L"boundAuth", false);
+            const bool boundAuth = fileChallenge || JsonBool(message, L"boundAuth", false);
+            session->viewOnly = session->viewOnly || JsonBool(message, L"viewOnly", false);
             session->relayOnly = session->relayOnly || JsonBool(message, L"relayOnly", false);
             if (session->encryptionEnabled && !JsonBool(message, L"enableEncryption", true))
                 throw std::runtime_error("Peer declined required encryption");
@@ -3472,14 +3543,22 @@ namespace Osmium::Core
             }
             session->sessionKey = session->keyPair->DeriveSessionKey(hostKey, session->token);
             session->authTag = ComputeAccessAuthTag(authCode, session->token, nonce, session->publicKey, hostKey);
-            const auto signalingTag = session->boundAuth ? BindSignalingAuthTag(session->sessionKey, session->authTag)
-                                                         : session->authTag;
-            if (!fileChallenge) session->authTag = signalingTag;
+            // Only connect_auth uses the key-bound proof. The encrypted media tunnel
+            // independently checks the original access tag, including on relay retries.
+            const auto signalingTag = boundAuth ? BindSignalingAuthTag(session->sessionKey, session->authTag) : session->authTag;
             const auto candidates = winrt::Windows::Data::Json::JsonArray::Parse(session->transport.candidatesJson);
             const winrt::Windows::Data::Json::JsonArray emptyCandidates;
-            signaling_.SendConnectAuth(session->id, session->targetDeviceId, winrt::to_hstring(Base64Encode(signalingTag)),
-                                       session->relayOnly ? emptyCandidates : candidates, emptyCandidates, fileChallenge);
-            if (!session->fileTransferOnly) SetState(L"Access code verified; waiting for the transport bridge");
+            const bool sent = signaling_.SendConnectAuth(session->id, session->targetDeviceId, winrt::to_hstring(Base64Encode(signalingTag)),
+                                                        session->relayOnly ? emptyCandidates : candidates, emptyCandidates, fileChallenge);
+            if (!fileChallenge) SetState(LocalizationService::GetString(L"Conn_VerifyingAuth"));
+            else if (!sent) Cancel(session->id, LocalizationService::GetString(L"FileTransfer_ChannelUnavailable"));
+            else
+            {
+                std::lock_guard lock(mutex_);
+                if (session->cancelled || session->bridgeStarted) return;
+                session->fileAuthSent = true;
+                session->fileHandshakeDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(18);
+            }
         }
         catch (std::exception const& error)
         {
@@ -3552,19 +3631,26 @@ namespace Osmium::Core
             std::lock_guard lock(mutex_);
             const auto found = sessions_.find(id);
             const auto delay = static_cast<int>(std::clamp(message.GetNamedNumber(L"punchDelayMs", 0), 0.0, 300.0));
-            if (auto host = hostSessions_.find(id); host != hostSessions_.end() && host->second->fileTransferOnly)
+            if (auto host = hostSessions_.find(id); host != hostSessions_.end())
             {
                 auto& pending = *host->second;
-                if (stopping_ || pending.cancelled || !pending.setupInProgress || pending.fileBridgeCandidates ||
-                    JsonString(message, L"peerDeviceId") != pending.clientDeviceId) return;
-                engine_.ConfigurePunchHint(pending.transport, delay, JsonBool(message, L"samePublicNetwork", false));
-                pending.fileBridgeCandidates = candidates;
-                pending.fileBridgeReady.notify_one();
+                if (pending.cancelled || pending.bridgeCandidates) return;
+                if (pending.fileTransferOnly)
+                {
+                    if (stopping_ || !pending.setupInProgress || JsonString(message, L"peerDeviceId") != pending.clientDeviceId) return;
+                    engine_.ConfigurePunchHint(pending.transport, delay, JsonBool(message, L"samePublicNetwork", false));
+                }
+                else
+                {
+                    if (!pending.relay) return;
+                    pending.relay->BridgeHints(delay, JsonBool(message, L"samePublicNetwork", false), JsonBool(message, L"kcpEnabled", false));
+                }
+                pending.bridgeCandidates = candidates;
+                pending.bridgeReady.notify_one();
                 return;
             }
-            if (auto host = hostSessions_.find(id); host != hostSessions_.end() && host->second->relay)
-                host->second->relay->BridgeHints(delay, JsonBool(message, L"samePublicNetwork", false), JsonBool(message, L"kcpEnabled", false));
             if (stopping_ || found == sessions_.end() || found->second->bridgeStarted || found->second->cancelled) return;
+            if (found->second->fileTransferOnly && !found->second->fileAuthSent) return;
             if (found->second->relay)
                 found->second->relay->BridgeHints(delay, JsonBool(message, L"samePublicNetwork", false), JsonBool(message, L"kcpEnabled", false));
             else
@@ -3598,7 +3684,7 @@ namespace Osmium::Core
         try
         {
             if (stop.stop_requested() || session->cancelled) throw std::runtime_error("Connection cancelled");
-            if (session->fileTransferOnly && (!session->boundAuth || session->sessionKey.empty()))
+            if (session->fileTransferOnly && (!session->encryptionEnabled || session->sessionKey.empty()))
                 throw std::runtime_error("File session challenge is missing");
             if (!engine_.SetTransportEncryption(session->transport, session->encryptionEnabled,
                                                 session->encryptionEnabled ? std::span<std::uint8_t const>(session->sessionKey) :
@@ -3632,13 +3718,20 @@ namespace Osmium::Core
                     profile.bitrateKbps = std::min(profile.bitrateKbps, relayBitrateLimit);
                 }
                 if (stop.stop_requested() || session->cancelled) throw std::runtime_error("Connection cancelled");
-                if (!engine_.AuthenticateClient(session->transport, session->authTag, profile, 15000))
+                const auto authResult = engine_.AuthenticateClient(session->transport, session->authTag, profile, 15000);
+                if (authResult != Engine::AuthResult::Accepted)
                 {
-                    if (!session->fileTransferOnly) SetState(L"The host rejected the access code");
+                    if (session->fileTransferOnly)
+                        fileError = LocalizationService::GetString(authResult == Engine::AuthResult::Timeout
+                            ? L"Conn_AuthTimeout" : L"FileTransfer_TransferDenied");
+                    else SetState(LocalizationService::GetString(authResult == Engine::AuthResult::Rejected
+                        ? L"Conn_InvalidCode" : L"Conn_AuthTimeout"));
                 }
                 else if (session->fileTransferOnly)
                 {
                     RunStandaloneFileClient(session);
+                    if (!session->cancelled && !session->fileWorkspace)
+                        fileError = LocalizationService::GetString(L"FileTransfer_RemoteTimeout");
                 }
                 else
                 {
@@ -3887,6 +3980,10 @@ namespace Osmium::Core
             engine_.DestroyTransport(session->transport);
             sessions_.erase(session->id);
         }
+        // session_end also marks a connected workspace as cancelled. The window clears
+        // its connection ID before a local close, so only a still-open workspace sees this.
+        if (session->fileTransferOnly && session->fileWorkspace && fileError.empty())
+            fileError = LocalizationService::GetString(L"FileTransfer_DirectDisconnected");
         NotifyClientFinished(session->id, fileError);
     }
 

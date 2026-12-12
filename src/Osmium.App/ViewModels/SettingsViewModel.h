@@ -123,7 +123,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void HostAllowFileTransfer(bool value);
         bool StandaloneFileTransferEnabled() const
         {
-            return m_standaloneFileTransferEnabled && (m_allowRemoteControl || m_standaloneFileTransferExplicitlyEnabled);
+            return m_standaloneFileTransferEnabled &&
+                ((m_allowRemoteControl && m_hostAllowInputControl) || m_standaloneFileTransferExplicitlyEnabled);
         }
         bool StandaloneFileTransferChanged() const { return m_standaloneFileTransferChanged; }
         void LoadStandaloneFileTransfer(bool enabled, bool explicitlyEnabled);

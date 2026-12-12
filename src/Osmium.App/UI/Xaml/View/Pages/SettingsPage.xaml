@@ -483,6 +483,10 @@
                             <controls:SettingsRowCard x:Uid="Xaml_Synchronize_clipboard_images_Title" IsGrouped="True" ShowIcon="False">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.SharedClipboardImages, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Allow_host_file_transfer_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostAllowFileTransfer, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
                     <TextBlock x:Uid="Xaml_Settings_FileTransfer_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />

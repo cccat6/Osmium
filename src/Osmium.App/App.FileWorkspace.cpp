@@ -65,7 +65,6 @@ namespace winrt::Osmium::implementation
         m_workspaceListingSession.clear();
         m_workspaceListedPath.clear();
         m_workspaceParent.reset();
-        m_fileTransferViewModel.RemoteVolumes().Clear();
         m_workspacePageOffsets.clear();
         m_workspaceNextOffset.reset();
         m_workspaceEntryTypes.clear();
@@ -125,7 +124,7 @@ namespace winrt::Osmium::implementation
         m_fileTransferViewModel.WorkspaceStatus(L"");
 
         m_workspaceWindow = winrt::Microsoft::UI::Xaml::Window();
-        const auto title = ::Osmium::Core::LocalizationService::GetString(L"Xaml_FileTransfer_Title_Text.Text");
+        const auto title = ::Osmium::Core::LocalizationService::GetString(L"Xaml_FileTransfer_Title_Text/Text");
         m_workspaceWindow.Title(title.empty() ? std::wstring(name) : title + L" · " + std::wstring(name));
         using Page = winrt::Osmium::UI::Xaml::View::Pages::implementation::FileTransferPage;
         m_workspaceWindow.Content(winrt::make<Page>(m_fileTransferViewModel));
@@ -139,6 +138,7 @@ namespace winrt::Osmium::implementation
                 app->m_workspaceTargetDeviceId.clear();
                 app->m_workspaceTargetName.clear();
                 app->m_workspaceObservedSession.clear();
+                app->m_fileTransferViewModel.RemoteVolumes().Clear();
                 app->m_workspaceAttempted = false;
                 app->m_workspaceConnectionFailed = false;
                 app->m_workspaceConnecting = false;
@@ -157,6 +157,7 @@ namespace winrt::Osmium::implementation
         if (!m_remoteSessions || !m_signaling || !m_signaling->IsConnected())
         {
             m_workspaceConnectionFailed = true;
+            m_workspaceConnectionError = ::Osmium::Core::LocalizationService::GetString(L"Conn_Offline");
             RefreshWorkspaceConnection();
             co_return;
         }
@@ -208,6 +209,7 @@ namespace winrt::Osmium::implementation
         if (sessionId != m_workspaceObservedSession)
         {
             m_workspaceObservedSession = sessionId;
+            m_fileTransferViewModel.RemoteVolumes().Clear();
             m_workspaceAttempted = false;
             ResetWorkspaceListing();
             m_fileTransferViewModel.WorkspaceRemotePath(L"");
@@ -224,7 +226,7 @@ namespace winrt::Osmium::implementation
         }
         const bool ready = CanBrowseWorkspace(sessionId);
         const bool canEnable = targeted && m_workspaceConnectionFailed;
-        const auto status = ready ? L"FileTransfer_Connected" : canEnable ? L"FileTransfer_TransferDenied" :
+        const auto status = ready ? L"FileTransfer_Connected" : canEnable ? L"FileTransfer_ChannelUnavailable" :
             targeted ? L"FileTransfer_Connecting" : L"FileTransfer_ConnectFirst";
 
         if (!ready)
@@ -768,6 +770,8 @@ namespace winrt::Osmium::implementation
 
     void App::RefreshFileWorkspaceQueue()
     {
+        if (m_remoteSessions && !m_workspaceConnectionId.empty())
+            m_remoteSessions->ExpireWorkspaceHandshake(m_workspaceConnectionId);
         RefreshWorkspaceConnection();
         if (!m_fileWorkspaceQueue) return;
         const auto jobs = m_fileWorkspaceQueue->Snapshot();

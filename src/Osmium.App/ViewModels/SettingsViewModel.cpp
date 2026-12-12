@@ -320,6 +320,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_hostAllowInputControl == value) return;
         m_hostAllowInputControl = value;
+        Notify(L"StandaloneFileTransferEnabled");
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostAllowInputControl"});
     }
 

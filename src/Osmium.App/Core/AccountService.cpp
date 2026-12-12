@@ -98,6 +98,8 @@ namespace Osmium::Core
                 entry.lastIp = ReadString(device, L"last_ip");
                 entry.online = ReadBool(device, L"is_online");
                 entry.allowRemote = ReadBool(device, L"allow_remote");
+                // Older servers omitted allow_input. An explicit denial must survive both push and HTTP refresh.
+                entry.allowInput = !device.HasKey(L"allow_input") || ReadBool(device, L"allow_input");
                 entry.allowRemotePower = ReadBool(device, L"allow_remote_power");
                 entry.wolMacs = ReadStringArray(device, L"wol_macs");
                 entry.wolBroadcasts = ReadStringArray(device, L"wol_broadcasts");
@@ -142,6 +144,7 @@ namespace Osmium::Core
                 device.HostDisplayName = ReadOptionalString(source, L"host_display_name");
                 device.IsOnline = ReadBool(source, L"is_online");
                 device.AllowRemote = ReadBool(source, L"allow_remote");
+                device.AllowInput = !source.HasKey(L"allow_input") || ReadBool(source, L"allow_input");
                 device.AllowRemotePower = ReadBool(source, L"allow_remote_power");
                 device.AllowQuickLaunch = ReadBool(source, L"allow_quick_launch");
                 device.WolReady = ReadBool(source, L"wol_ready");

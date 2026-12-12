@@ -1,5 +1,7 @@
 import { http } from '@kit.NetworkKit';
+import { url } from '@kit.ArkTS';
 import { BusinessError } from '@kit.BasicServicesKit';
+import { PROTOCOL_VERSION } from '../common/ProtocolVersion';
 import { Store } from './Store';
 import {
   AccountSession,
@@ -22,7 +24,6 @@ import {
 } from '../models/Models';
 
 const BASE_URL: string = 'https://api.osmiumremote.org';
-const CLIENT_VERSION: string = '1.3.0.0';
 
 export class ActionResult {
   ok: boolean = false;
@@ -49,6 +50,18 @@ class HttpOutcome {
   error: string = '';
 }
 
+interface UpdateDownloads {
+  hap?: string;
+  app?: string;
+}
+
+export interface ClientUpdate {
+  version: string;
+  versionCode: number;
+  notes: string;
+  downloads: UpdateDownloads;
+}
+
 export class OsmiumApi {
   // When the server rate-limits the token refresh endpoint, hammering it on
   // every reload only extends the ban. Keep a short local cooldown instead and
@@ -64,11 +77,49 @@ export class OsmiumApi {
     return BASE_URL;
   }
 
+  static async messageCenterData(id: number = 0, before: number = 0): Promise<Object> {
+    let path = '/api/message-center';
+    if (id > 0) path += '/' + id.toString();
+    else if (before > 0) path += '?before=' + before.toString();
+    const reply = await OsmiumApi.request(BASE_URL + path, http.RequestMethod.GET, '', OsmiumApi.baseHeaders(), 160 * 1024);
+    const envelope = OsmiumApi.envelope(reply.body);
+    if (reply.code !== 200 || envelope?.ok !== true || envelope.data === undefined || envelope.data === null) {
+      throw new Error('Invalid message response');
+    }
+    return envelope.data;
+  }
+
+  static async checkForUpdate(language: string): Promise<ClientUpdate | null> {
+    const lang = language === 'zh-Hans' || language === 'zh-Hant' ? 'zh-CN' : 'en-US';
+    const reply = await OsmiumApi.send('/api/update?platform=harmonyos&lang=' + lang, http.RequestMethod.GET, '', null);
+    const envelope = OsmiumApi.envelope(reply.body);
+    if (reply.code !== 200 || envelope?.ok !== true) throw new Error('Invalid update response');
+    if (envelope.data === null || envelope.data === undefined) return null;
+    const data = envelope.data as ClientUpdate;
+    if (typeof data.version !== 'string' || !/^(0|[1-9]\d{0,8})(\.(0|[1-9]\d{0,8})){2,3}$/.test(data.version) ||
+        !Number.isSafeInteger(data.versionCode) || data.versionCode < 1 || data.versionCode > 2147483647) {
+      throw new Error('Invalid update version');
+    }
+    return data;
+  }
+
+  static updateDownload(update: ClientUpdate): string {
+    const link = update.downloads?.hap ?? update.downloads?.app;
+    if (typeof link !== 'string' || link.length > 4096) return '';
+    try {
+      const parsed = url.URL.parseURL(link);
+      return parsed.protocol === 'https:' && parsed.hostname.length > 0 && !parsed.username && !parsed.password
+        ? parsed.toString() : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   private static baseHeaders(): Record<string, string> {
     return {
       'Content-Type': 'application/json',
       'Accept': 'application/json',
-      'X-Client-Version': CLIENT_VERSION
+      'X-Client-Version': PROTOCOL_VERSION
     };
   }
 
@@ -89,7 +140,7 @@ export class OsmiumApi {
   }
 
   private static async request(url: string, method: http.RequestMethod, body: string,
-    headers: Record<string, string>): Promise<HttpOutcome> {
+    headers: Record<string, string>, maxLimit?: number): Promise<HttpOutcome> {
     const outcome = new HttpOutcome();
     const request = http.createHttp();
     try {
@@ -103,6 +154,7 @@ export class OsmiumApi {
       if (body.length > 0) {
         options.extraData = body;
       }
+      if (maxLimit !== undefined) options.maxLimit = maxLimit;
       const response = await request.request(url, options);
       outcome.reachable = true;
       outcome.code = response.responseCode;
@@ -307,7 +359,7 @@ export class OsmiumApi {
       encodeURIComponent(challenge.challengeId) + '&wait=1';
     const headers: Record<string, string> = {
       'Accept': 'application/json',
-      'X-Client-Version': CLIENT_VERSION,
+      'X-Client-Version': PROTOCOL_VERSION,
       'X-Challenge-Secret': challenge.challengeSecret
     };
     const res = await OsmiumApi.request(url, http.RequestMethod.GET, '', headers);
@@ -361,6 +413,7 @@ export class OsmiumApi {
       OsmiumApi.lastRefreshError = '请求过于频繁，请稍后再试';
       return false;
     }
+    const previousToken = session.ltoken;
     const res = await OsmiumApi.request(
       BASE_URL + '/api/auth/ltoken',
       http.RequestMethod.POST,
@@ -382,6 +435,8 @@ export class OsmiumApi {
     if (envelope === null || envelope.ok !== true || OsmiumApi.serverCode(envelope) !== 0) {
       return false;
     }
+    // A late refresh must not restore a revoked or replaced login.
+    if (Store.loadSession()?.ltoken !== previousToken) return false;
     const data = envelope.data as LtokenData;
     const now = Math.floor(Date.now() / 1000);
     if (data.ltoken !== undefined && data.ltoken.length > 0) {
@@ -421,7 +476,8 @@ export class OsmiumApi {
     }
     // A 2xx proves the server still accepts this ltoken. Heal a stale local
     // expiry so the connect flow does not try to refresh on every launch.
-    if (res.reachable && res.code >= 200 && res.code < 300 && !session.isLtokenValid()) {
+    if (res.reachable && res.code >= 200 && res.code < 300 && !session.isLtokenValid() &&
+      Store.loadSession()?.ltoken === session.ltoken) {
       session.ltokenExpiresAt = Math.floor(Date.now() / 1000) + 86400;
       Store.saveSession(session);
     }
@@ -554,6 +610,17 @@ export class OsmiumApi {
     return OsmiumApi.action('/api/account/devices/rename', payload, session, '重命名失败');
   }
 
+  static async updateDeviceAnnotations(session: AccountSession, deviceId: string, note: string,
+    tagColor: string): Promise<ActionResult> {
+    if (session.isDemo) return ActionResult.failure('保存失败，请稍后重试');
+    const payload: Record<string, string | null> = {
+      'device_id': deviceId,
+      'note': note,
+      'tag_color': tagColor.length > 0 ? tagColor : null
+    };
+    return OsmiumApi.action('/api/account/devices/annotations', payload, session, '保存失败，请稍后重试');
+  }
+
   static async removeDevice(session: AccountSession, deviceId: string): Promise<ActionResult> {
     if (session.isDemo) {
       return ActionResult.success();
@@ -586,7 +653,7 @@ export class OsmiumApi {
     return OsmiumApi.action('/api/account/devices/power', payload, session, '电源操作失败');
   }
 
-  private static async action(path: string, payload: Record<string, string>,
+  private static async action(path: string, payload: Record<string, string | null>,
     session: AccountSession, fallback: string): Promise<ActionResult> {
     const res = await OsmiumApi.authedSend(path, http.RequestMethod.POST, JSON.stringify(payload), session);
     if (!res.reachable) {

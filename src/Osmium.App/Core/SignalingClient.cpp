@@ -135,7 +135,7 @@ namespace Osmium::Core
         const auto profile = settings.ReadLocalProfile();
         const auto powerProfile = CollectLocalPowerProfile(profile.hostAllowRemotePower);
         const bool interactive = settings.IsInteractiveUserSession();
-        const bool files = interactive && settings.ReadSettings().AllowStandaloneFiles(profile.allowRemoteControl);
+        const bool files = interactive && settings.ReadSettings().AllowStandaloneFiles(profile.allowRemoteControl, profile.hostAllowInputControl);
         {
             std::lock_guard lock(mutex_);
             serverUrl_ = profile.signalingServerOverride.empty() ? L"wss://api.osmiumremote.org" :
@@ -146,6 +146,7 @@ namespace Osmium::Core
             ltoken_ = ltoken;
             m_bypassProxy = profile.bypassLocalProxy;
             allowRemote_ = profile.allowRemoteControl;
+            allowInput_ = profile.hostAllowInputControl;
             interactiveUser_ = interactive;
             allowStandaloneFiles_ = files;
             allowRemotePower_ = powerProfile.allowRemotePower;
@@ -399,7 +400,7 @@ namespace Osmium::Core
         }
     }
 
-    void SignalingClient::SendConnectRequest(std::wstring_view sessionId, std::wstring_view targetDeviceId,
+    bool SignalingClient::SendConnectRequest(std::wstring_view sessionId, std::wstring_view targetDeviceId,
         std::wstring_view clientPublicKey, winrt::Windows::Data::Json::JsonArray const& candidates,
         bool enableEncryption, bool sameAccountConnect, bool viewOnly, bool relayOnly, bool fileTransferOnly)
     {
@@ -432,10 +433,23 @@ namespace Osmium::Core
             request.Insert(L"requestedProfile", profile);
         }
         request.Insert(L"relayOnly", JsonValue::CreateBooleanValue(relayOnly));
-        SendJson(request.Stringify().c_str());
+        return SendJson(request.Stringify().c_str());
     }
 
-    void SignalingClient::SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
+    // Both sides announce the capabilities of the transport actually created.
+    // Advertising a separate audio route with no audio socket can strand audio on the peer.
+    static winrt::Windows::Data::Json::JsonArray VideoTransportCapabilities()
+    {
+        using namespace winrt::Windows::Data::Json;
+        auto caps = winrt::Windows::Data::Json::JsonArray{};
+        for (auto const capability : {L"kcp-v1", L"community-relay-v2",
+             L"community-relay-queue", L"community-relay-recovery", L"community-relay-quality-v1",
+             L"community-relay-path-v1", L"community-relay-overlap-v1"})
+            caps.Append(JsonValue::CreateStringValue(capability));
+        return caps;
+    }
+
+    bool SignalingClient::SendConnectAuth(std::wstring_view sessionId, std::wstring_view targetDeviceId,
         std::wstring_view authTagBase64, winrt::Windows::Data::Json::JsonArray const& candidates,
         winrt::Windows::Data::Json::JsonArray const& audioCandidates, bool fileWorkspace)
     {
@@ -447,16 +461,8 @@ namespace Osmium::Core
         request.Insert(L"authTag", JsonValue::CreateStringValue(authTagBase64));
         request.Insert(L"candidates", candidates);
         request.Insert(L"audioCandidates", audioCandidates);
-        auto caps = winrt::Windows::Data::Json::JsonArray{};
-        if (!fileWorkspace)
-        {
-            for (auto const capability : {L"kcp-v1", L"audio-sep-v2", L"community-relay-v2",
-                 L"community-relay-queue", L"community-relay-recovery", L"community-relay-quality-v1",
-                 L"community-relay-path-v1", L"community-relay-overlap-v1"})
-                caps.Append(JsonValue::CreateStringValue(capability));
-        }
-        request.Insert(L"transportCaps", caps);
-        SendJson(request.Stringify().c_str());
+        request.Insert(L"transportCaps", fileWorkspace ? JsonArray{} : VideoTransportCapabilities());
+        return SendJson(request.Stringify().c_str());
     }
 
     void SignalingClient::SendConnectRejected(std::wstring_view sessionId, std::wstring_view targetDeviceId,
@@ -466,15 +472,15 @@ namespace Osmium::Core
         JsonObject request;
         request.Insert(L"type", JsonValue::CreateStringValue(L"connect_reject"));
         request.Insert(L"sessionId", JsonValue::CreateStringValue(sessionId));
-        request.Insert(L"targetDeviceId", JsonValue::CreateStringValue(targetDeviceId));
+        request.Insert(L"targetClientDeviceId", JsonValue::CreateStringValue(targetDeviceId));
         request.Insert(L"code", JsonValue::CreateStringValue(code));
-        request.Insert(L"message", JsonValue::CreateStringValue(messageText));
+        request.Insert(L"reason", JsonValue::CreateStringValue(messageText));
         SendJson(request.Stringify().c_str());
     }
 
     void SignalingClient::SendConnectChallenge(std::wstring_view sessionId,
         std::wstring_view targetClientDeviceId, std::wstring_view hostPublicKey,
-        std::wstring_view nonce, bool enableEncryption, bool relayOnly)
+        std::wstring_view nonce, bool enableEncryption, bool relayOnly, bool viewOnly)
     {
         using namespace winrt::Windows::Data::Json;
         JsonObject request;
@@ -486,13 +492,14 @@ namespace Osmium::Core
         request.Insert(L"boundAuth", JsonValue::CreateBooleanValue(true));
         request.Insert(L"enableEncryption", JsonValue::CreateBooleanValue(enableEncryption));
         request.Insert(L"webrtcSupported", JsonValue::CreateBooleanValue(false));
+        request.Insert(L"viewOnly", JsonValue::CreateBooleanValue(viewOnly));
         request.Insert(L"relayOnly", JsonValue::CreateBooleanValue(relayOnly));
         SendJson(request.Stringify().c_str());
     }
 
     void SignalingClient::SendConnectAuthVerified(std::wstring_view sessionId,
         std::wstring_view targetClientDeviceId, std::wstring_view hostVersion,
-        winrt::Windows::Data::Json::JsonArray const& candidates)
+        winrt::Windows::Data::Json::JsonArray const& candidates, bool fileWorkspace)
     {
         using namespace winrt::Windows::Data::Json;
         JsonObject request;
@@ -502,6 +509,7 @@ namespace Osmium::Core
         request.Insert(L"hostVersion", JsonValue::CreateStringValue(hostVersion));
         request.Insert(L"candidates", candidates);
         request.Insert(L"audioCandidates", JsonArray{});
+        request.Insert(L"transportCaps", fileWorkspace ? JsonArray{} : VideoTransportCapabilities());
         SendJson(request.Stringify().c_str());
     }
 
@@ -740,13 +748,15 @@ namespace Osmium::Core
         SendJson(message.Stringify().c_str());
     }
 
-    void SignalingClient::UpdateStatus(bool allowRemote, bool allowStandaloneFiles, bool allowRemotePower, bool allowQuickLaunch,
+    void SignalingClient::UpdateStatus(bool allowRemote, bool allowInput, bool allowStandaloneFiles,
+        bool allowRemotePower, bool allowQuickLaunch,
         std::wstring_view deviceName, std::vector<std::wstring> wolMacs,
         std::vector<std::wstring> wolBroadcasts, bool wolReady)
     {
         {
             std::lock_guard lock(mutex_);
             allowRemote_ = allowRemote;
+            allowInput_ = allowInput;
             allowStandaloneFiles_ = interactiveUser_ && allowStandaloneFiles;
             allowRemotePower_ = allowRemotePower;
             allowQuickLaunch_ = allowQuickLaunch;
@@ -777,6 +787,7 @@ namespace Osmium::Core
             message.emplace();
             message->Insert(L"type", JsonValue::CreateStringValue(L"update_status"));
             message->Insert(L"allowRemote", JsonValue::CreateBooleanValue(allowRemote_));
+            message->Insert(L"allowInput", JsonValue::CreateBooleanValue(allowRemote_ && allowInput_));
             message->Insert(L"allowStandaloneFiles", JsonValue::CreateBooleanValue(files));
             message->Insert(L"allowQuickLaunch", JsonValue::CreateBooleanValue(allowQuickLaunch_));
             message->Insert(L"deviceName", JsonValue::CreateStringValue(deviceName_));
@@ -816,6 +827,7 @@ namespace Osmium::Core
         message.Insert(L"supportsDeviceIdReassign", JsonValue::CreateBooleanValue(true));
         message.Insert(L"deviceName", JsonValue::CreateStringValue(deviceName_));
         message.Insert(L"allowRemote", JsonValue::CreateBooleanValue(allowRemote_));
+        message.Insert(L"allowInput", JsonValue::CreateBooleanValue(allowRemote_ && allowInput_));
         advertisedStandaloneFiles_ = allowStandaloneFiles_ && !ltoken_.empty();
         statusPending_ = false;
         message.Insert(L"allowStandaloneFiles", JsonValue::CreateBooleanValue(advertisedStandaloneFiles_));
