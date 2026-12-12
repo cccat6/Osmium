@@ -753,6 +753,7 @@ namespace Osmium::Core
         winrt::com_ptr<IDataObject> Published;
         std::shared_ptr<FileSelection const> PublishedFiles;
         std::shared_ptr<Lease> PublishedLease;
+        std::optional<std::pair<std::uint32_t, std::uint64_t>> SuspendedCopy;
 
         void Start()
         {
@@ -904,8 +905,16 @@ namespace Osmium::Core
         void Sync()
         {
             const auto aux = Channel.lock();
-            if (!aux || !OutgoingAllowed) return;
+            if (!aux) return;
             const auto features = aux->ReadFeatures();
+            // Withdraw cannot travel over a disabled channel. Retire our own offer locally.
+            if (HasVirtualOffer.load() && !features.CanExchangeClipboardFiles())
+                OleClipboardThread::Instance().Post([self = shared_from_this()]
+                {
+                    const auto channel = self->Channel.lock();
+                    if (channel && !channel->ReadFeatures().CanExchangeClipboardFiles()) self->ClearPublished(true);
+                });
+            if (!OutgoingAllowed) return;
             if (!features.CanExchangeRawClipboard())
             {
                 Withdraw();
@@ -1199,9 +1208,16 @@ namespace Osmium::Core
                 AuxTransferState::Completed : AuxTransferState::Cancelled, bytes);
         }
 
-        void ClearPublished()
+        void ClearPublished(bool suspended = false)
         {
-            if (Published && OleIsCurrentClipboard(Published.get()) == S_OK) OleSetClipboard(nullptr);
+            if (Published && OleIsCurrentClipboard(Published.get()) == S_OK)
+            {
+                if (FAILED(OleSetClipboard(nullptr)) && suspended) return;
+                const auto sequence = ClipboardService::SequenceNumber();
+                RememberWrite(sequence);
+                if (suspended) SuspendedCopy = std::pair{sequence, PublishedFiles->Stamp.CopyId};
+            }
+            if (suspended && PublishedLease) PublishedLease->Close(false);
             Published = nullptr;
             HasVirtualOffer.store(false);
             PublishedFiles.reset();
@@ -1217,7 +1233,13 @@ namespace Osmium::Core
                 if (!self || self->Cancellation.stop_requested()) return false;
                 const auto aux = self->Channel.lock();
                 if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles()) return false;
-                if (ClipboardService::SequenceNumber() != expected || ClipboardService::IsSuperseded(files->Stamp)) return false;
+                if (ClipboardService::SequenceNumber() != expected) return false;
+                // A renewed grant for the same copy may replace only our own offer
+                // or the unchanged clipboard left by suspending that offer.
+                if (ClipboardService::IsSuperseded(files->Stamp) &&
+                    self->SuspendedCopy != std::pair{expected, files->Stamp.CopyId} &&
+                    !(self->Published && self->PublishedFiles->Stamp.CopyId == files->Stamp.CopyId &&
+                      OleIsCurrentClipboard(self->Published.get()) == S_OK)) return false;
                 {
                     const std::lock_guard lock(self->Mutex);
                     if (self->LatestRemoteRevision &&
@@ -1243,6 +1265,7 @@ namespace Osmium::Core
                     const std::lock_guard lock(self->Mutex);
                     self->LatestRemoteRevision = files->Revision;
                 }
+                self->SuspendedCopy.reset();
                 self->Published = std::move(object);
                 self->HasVirtualOffer.store(true);
                 self->PublishedFiles = files;
