@@ -684,6 +684,10 @@ namespace Osmium::Core
             std::uint32_t Id{};
             Clock::time_point LastUse{Clock::now()};
             Coverage Progress;
+            // One range per active paste, shared by all streams and their clones.
+            std::uint32_t CachedEntry{};
+            std::uint64_t CachedOffset{};
+            std::vector<std::byte> Cache;
             unsigned PendingRanges{};
             bool Closed{};
         };
@@ -1100,18 +1104,32 @@ namespace Osmium::Core
             return true;
         }
 
-        bool Fetch(Paste const& paste, std::uint32_t index, std::uint64_t offset, std::span<std::byte> data)
+        bool Fetch(Paste& paste, std::uint32_t index, std::uint64_t offset, std::span<std::byte> data)
         {
-            if (data.empty() || data.size() > MaxRange) return false;
-            auto result = std::make_shared<Range>();
-            if (!result->Ready) return false;
-            result->Revision = paste.Files->Revision;
-            result->PasteId = paste.Id;
-            result->Length = static_cast<std::uint32_t>(data.size());
+            const auto aux = Channel.lock();
+            if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles()) return false;
+            const auto size = paste.Files->Entries[index].Size;
+            if (data.empty() || data.size() > MaxRange || offset > size || data.size() > size - offset) return false;
+            std::shared_ptr<Range> result;
             std::uint32_t request;
             {
                 const std::lock_guard lock(Mutex);
-                if (Stopped || paste.Closed || Ranges.size() >= 8 || !Targets.contains(paste.Id)) return false;
+                if (Stopped || paste.Closed || !Targets.contains(paste.Id)) return false;
+                const auto end = paste.CachedOffset + paste.Cache.size();
+                const bool sequential = index == paste.CachedEntry && offset >= paste.CachedOffset && offset <= end;
+                if (sequential && data.size() <= end - offset)
+                {
+                    std::memcpy(data.data(), paste.Cache.data() + (offset - paste.CachedOffset), data.size());
+                    paste.Progress.Add(index, offset, data.size());
+                    return true;
+                }
+                if (Ranges.size() >= 8) return false;
+                result = std::make_shared<Range>();
+                if (!result->Ready) return false;
+                result->Revision = paste.Files->Revision;
+                result->PasteId = paste.Id;
+                result->Length = static_cast<std::uint32_t>(offset == 0 || sequential ?
+                    std::min<std::uint64_t>(MaxRange, size - offset) : data.size());
                 request = UniqueId(NextRequest, Ranges);
                 Ranges.emplace(request, result);
             }
@@ -1129,12 +1147,14 @@ namespace Osmium::Core
             std::uint64_t uniqueBytes{};
             {
                 const std::lock_guard lock(Mutex);
-                const auto target = Targets.find(paste.Id);
-                if (Stopped || target == Targets.end() || result->Data.size() != data.size()) return false;
-                std::ranges::copy(result->Data, data.begin());
-                target->second->LastUse = Clock::now();
-                target->second->Progress.Add(index, offset, data.size());
-                uniqueBytes = target->second->Progress.Bytes;
+                if (Stopped || paste.Closed || result->Data.size() != result->Length) return false;
+                paste.CachedEntry = index;
+                paste.CachedOffset = offset;
+                paste.Cache = std::move(result->Data);
+                std::memcpy(data.data(), paste.Cache.data(), data.size());
+                paste.LastUse = Clock::now();
+                paste.Progress.Add(index, offset, data.size());
+                uniqueBytes = paste.Progress.Bytes;
             }
             Report(paste.Files, false, AuxTransferState::Progress, uniqueBytes);
             return true;
