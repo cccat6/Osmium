@@ -698,22 +698,18 @@ namespace Osmium::Core
                 progressBytes = completed ? transfer.TotalBytes : static_cast<std::int64_t>(transfer.AcknowledgedBytes);
                 if (ack->Complete)
                 {
+                    const bool superseded = ack->Superseded && (transfer.Type == AuxTransferType::FileClipboard ||
+                        transfer.Type == AuxTransferType::ClipboardRaw);
                     progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
-                        transfer.TotalBytes, transfer.TotalBytes, AuxTransferState::Completed };
-                    completedOutgoing_[ack->TransferId] = { ack->Superseded && transfer.Type == AuxTransferType::FileClipboard ?
-                        AuxTransferState::Cancelled : AuxTransferState::Completed, std::chrono::steady_clock::now() };
+                        transfer.TotalBytes, transfer.TotalBytes, superseded ? AuxTransferState::Cancelled : AuxTransferState::Completed };
                     outgoing_.erase(found);
+                    completedOutgoing_[ack->TransferId] = { progress->State, std::chrono::steady_clock::now() };
                     changed_.notify_all();
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                     static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Progress };
             }
-            if (progress)
-            {
-                if (completed && ack->Superseded && progress->TransferType == AuxTransferType::ClipboardRaw)
-                    progress->State = AuxTransferState::Cancelled;
-                RaiseProgress(std::move(*progress));
-            }
+            if (progress) RaiseProgress(std::move(*progress));
             if (fileProgress) fileProgress(progressBytes);
             if (!completed) changed_.notify_all();
         }
