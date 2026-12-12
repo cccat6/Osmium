@@ -716,7 +716,24 @@ namespace Osmium::Core
             void Close(std::optional<bool> success)
             {
                 if (const auto owner = Owner.lock(); owner && Target)
+                {
+                    if (owner->PublishedLease.get() == this)
+                    {
+                        // Synchronous consumers can release one complete file before
+                        // requesting the next. Keep the batch briefly across that gap.
+                        const auto& progress = Target->Progress;
+                        const auto index = Target->CachedEntry;
+                        const auto range = progress.Intervals.find({index, 0});
+                        if (!success && progress.Bytes < Files->Bytes && range != progress.Intervals.end() &&
+                            range->second == Files->Entries[index].Size)
+                        {
+                            owner->ReleaseAt = Clock::now() + std::chrono::seconds(5);
+                            return;
+                        }
+                        owner->ReleaseAt = Clock::time_point::max();
+                    }
                     owner->FinishTarget(Target, success);
+                }
                 Target.reset();
             }
         };
@@ -731,6 +748,7 @@ namespace Osmium::Core
         const bool IsController, OutgoingAllowed;
         std::atomic_bool Images;
         std::atomic_bool HasVirtualOffer{};
+        std::atomic<Clock::time_point> ReleaseAt{Clock::time_point::max()};
         std::mutex Mutex;
         std::condition_variable_any Changed;
         const std::uint32_t InitialSequence;
@@ -908,17 +926,22 @@ namespace Osmium::Core
             if (!aux) return;
             const auto features = aux->ReadFeatures();
             // Withdraw cannot travel over a disabled channel. Retire our own offer locally.
-            if (HasVirtualOffer.load() && !features.CanExchangeClipboardFiles())
+            if (HasVirtualOffer.load() && (!features.CanExchangeClipboardFiles() || Clock::now() >= ReleaseAt.load()))
                 OleClipboardThread::Instance().Post([self = shared_from_this()]
                 {
                     const auto channel = self->Channel.lock();
                     if (channel && !channel->ReadFeatures().CanExchangeClipboardFiles()) self->ClearPublished(true);
+                    else if (self->PublishedLease && Clock::now() >= self->ReleaseAt.load()) self->PublishedLease->Close(false);
                 });
             if (!OutgoingAllowed) return;
             if (!features.CanExchangeRawClipboard())
             {
                 Withdraw();
                 LastSentSequence = 0;
+                // The peer can no longer send Close for interrupted pastes.
+                const std::lock_guard lock(Mutex);
+                Sources.clear();
+                Jobs.clear();
                 return;
             }
             const auto sequence = ClipboardService::SequenceNumber();
@@ -1171,7 +1194,16 @@ namespace Osmium::Core
 
         bool OpenTarget(Lease& lease)
         {
-            if (lease.Target) return true;
+            if (lease.Target)
+            {
+                if (PublishedLease.get() == &lease && ReleaseAt.exchange(Clock::time_point::max()) != Clock::time_point::max() &&
+                    OleIsCurrentClipboard(Published.get()) != S_OK)
+                {
+                    lease.Close(false);
+                    return false;
+                }
+                return true;
+            }
             const auto aux = Channel.lock();
             if (!aux || !aux->ReadFeatures().CanExchangeClipboardFiles() ||
                 !Published || PublishedFiles != lease.Files || OleIsCurrentClipboard(Published.get()) != S_OK) return false;
@@ -1217,7 +1249,7 @@ namespace Osmium::Core
                 RememberWrite(sequence);
                 if (suspended) SuspendedCopy = std::pair{sequence, PublishedFiles->Stamp.CopyId};
             }
-            if (suspended && PublishedLease) PublishedLease->Close(false);
+            if (PublishedLease && (suspended || ReleaseAt.load() != Clock::time_point::max())) PublishedLease->Close(false);
             Published = nullptr;
             HasVirtualOffer.store(false);
             PublishedFiles.reset();
@@ -1265,6 +1297,7 @@ namespace Osmium::Core
                     const std::lock_guard lock(self->Mutex);
                     self->LatestRemoteRevision = files->Revision;
                 }
+                if (self->PublishedLease && self->ReleaseAt.load() != Clock::time_point::max()) self->PublishedLease->Close(false);
                 self->SuspendedCopy.reset();
                 self->Published = std::move(object);
                 self->HasVirtualOffer.store(true);
