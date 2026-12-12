@@ -636,7 +636,7 @@ namespace Osmium::Core
         {
             if (auto completed = completedOutgoing_.find(transferId); completed != completedOutgoing_.end())
             {
-                const bool succeeded = completed->second.first;
+                const bool succeeded = completed->second.first == AuxTransferState::Completed;
                 completedOutgoing_.erase(completed);
                 return succeeded;
             }
@@ -685,7 +685,7 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, found->second->Type, FromUtf8(found->second->Summary),
                         found->second->ItemCount, 0, found->second->TotalBytes, AuxTransferState::Rejected, startAck->Reason };
-                    completedOutgoing_[startAck->TransferId] = { false, std::chrono::steady_clock::now() };
+                    completedOutgoing_[startAck->TransferId] = { AuxTransferState::Rejected, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
                 }
                 else
@@ -729,8 +729,8 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
                         transfer.TotalBytes, transfer.TotalBytes, AuxTransferState::Completed };
-                    completedOutgoing_[ack->TransferId] = { true, std::chrono::steady_clock::now() };
                     outgoing_.erase(found);
+                    completedOutgoing_[ack->TransferId] = { progress->State, std::chrono::steady_clock::now() };
                     changed_.notify_all();
                 }
                 else progress = AuxTransferProgress{ true, transfer.Type, FromUtf8(transfer.Summary), transfer.ItemCount,
@@ -749,7 +749,7 @@ namespace Osmium::Core
                 {
                     progress = AuxTransferProgress{ true, outgoing->second->Type, FromUtf8(outgoing->second->Summary),
                         outgoing->second->ItemCount, 0, outgoing->second->TotalBytes, AuxTransferState::Cancelled, cancelPacket->Reason };
-                    completedOutgoing_[cancelPacket->TransferId] = { false, std::chrono::steady_clock::now() };
+                    completedOutgoing_[cancelPacket->TransferId] = { AuxTransferState::Cancelled, std::chrono::steady_clock::now() };
                     outgoing_.erase(outgoing);
                 }
                 if (auto incoming = incoming_.find(cancelPacket->TransferId); incoming != incoming_.end())
@@ -1147,7 +1147,7 @@ namespace Osmium::Core
                             static_cast<std::int64_t>(transfer.AcknowledgedBytes), transfer.TotalBytes, AuxTransferState::Failed,
                             AuxTransferRejectReason::IoError, L"transfer timeout" });
                         packets.push_back(EncodeAuxTransferCancelPacket(transfer.Id, AuxTransferRejectReason::IoError));
-                        completedOutgoing_[transfer.Id] = { false, now };
+                        completedOutgoing_[transfer.Id] = { AuxTransferState::Failed, now };
                         it = outgoing_.erase(it);
                         continue;
                     }
@@ -1226,7 +1226,7 @@ namespace Osmium::Core
                 progress = AuxTransferProgress{ true, out->second->Type, FromUtf8(out->second->Summary), out->second->ItemCount,
                     static_cast<std::int64_t>(out->second->AcknowledgedBytes), out->second->TotalBytes,
                     AuxTransferState::Cancelled, reason };
-                completedOutgoing_[id] = { false, std::chrono::steady_clock::now() };
+                completedOutgoing_[id] = { AuxTransferState::Cancelled, std::chrono::steady_clock::now() };
                 outgoing_.erase(out);
             }
             if (auto in = incoming_.find(id); in != incoming_.end())
@@ -1249,7 +1249,7 @@ namespace Osmium::Core
             if (stopped_) return;
             stopped_ = true;
             for (auto const& [id, transfer] : outgoing_)
-                completedOutgoing_[id] = { false, std::chrono::steady_clock::now() };
+                completedOutgoing_[id] = { AuxTransferState::Cancelled, std::chrono::steady_clock::now() };
             for (auto const& [id, transfer] : incoming_)
             {
                 std::error_code ignored;

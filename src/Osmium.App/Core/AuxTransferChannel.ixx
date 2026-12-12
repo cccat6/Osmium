@@ -75,7 +75,7 @@ export namespace Osmium::Core
         mutable std::mutex mutex_;
         std::condition_variable_any changed_;
         std::unordered_map<std::uint32_t, std::unique_ptr<OutgoingTransfer>> outgoing_;
-        std::unordered_map<std::uint32_t, std::pair<bool, std::chrono::steady_clock::time_point>> completedOutgoing_;
+        std::unordered_map<std::uint32_t, std::pair<AuxTransferState, std::chrono::steady_clock::time_point>> completedOutgoing_;
         std::unordered_map<std::uint32_t, std::unique_ptr<IncomingTransfer>> incoming_;
         std::unordered_map<std::uint32_t, std::pair<std::uint64_t, std::chrono::steady_clock::time_point>> completedIncoming_;
         AuxFeatureConfig localConfig_;
