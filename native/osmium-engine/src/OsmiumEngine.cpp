@@ -58,7 +58,7 @@ using namespace osmium;
 namespace
 {
     constexpr uint8_t kWindowsPeerCaps = proto::kLocalPeerCaps | proto::kPeerCapDirectRecovery |
-        proto::kPeerCapSystemDisplaySettings;
+                                        proto::kPeerCapSystemDisplaySettings;
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
 #define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
 #endif
@@ -191,8 +191,8 @@ namespace
     };
 
     bool g_Initialized = false;
-    std::atomic<bool> g_ClientStopRequested{ false };
-    std::atomic<bool> g_ClientOverlayToggleRequested{ false };
+    std::atomic<bool> g_ClientStopRequested{false};
+    std::atomic<bool> g_ClientOverlayToggleRequested{false};
     std::mutex g_StandaloneClientTransportMutex;
     OsmiumTransport* g_StandaloneClientTransport{};
 
@@ -269,6 +269,7 @@ namespace
             if (diff > 0)
             {
                 const uint32_t shift = static_cast<uint32_t>(diff);
+                m_Position += shift;
                 if (shift >= 256U)
                 {
                     m_Window[0] = 1ULL;
@@ -309,6 +310,13 @@ namespace
         }
 
 
+        // Only for accepted actions. The shared sequence can wrap many times
+        // between audio requests, so compare positions within the receive stream.
+        uint64_t PositionOf(uint16_t seq) const
+        {
+            return m_Position - static_cast<uint16_t>(m_MaxSeq - seq);
+        }
+
         bool IsNotNewerThan(uint16_t seq) const
         {
             return !m_HasSeq || static_cast<int16_t>(seq - m_MaxSeq) >= 0;
@@ -317,6 +325,7 @@ namespace
     private:
         bool m_HasSeq = false;
         uint16_t m_MaxSeq = 0;
+        uint64_t m_Position = 256; // Leave room for packets preceding the first arrival.
         uint64_t m_Window[4]{};
     };
 
@@ -332,16 +341,28 @@ namespace
         bool operator==(const HostVideoSettings&) const = default;
     };
 
+    int32_t GetConfiguredHostFpsLimit(const OsmiumHostConfig& config)
+    {
+        return std::clamp(config.maxFps > 0 ? config.maxFps : video::kMaxStreamFps, 10, video::kMaxStreamFps);
+    }
+
+    std::optional<int32_t> GetCaptureRefreshLimit(const HostCapture& capture)
+    {
+        const int32_t refreshRate = capture.GetRefreshRate();
+        if (capture.HasDesktopDuplication() && refreshRate >= 24) return refreshRate;
+        return std::nullopt;
+    }
+
     HostVideoSettings ApplyHostVideoLimits(const OsmiumHostConfig& config, HostVideoSettings settings,
                                            int32_t route)
     {
         constexpr int32_t supportedRelayMaxBitrateKbps = 16000;
         const int32_t supportedMaxBitrateKbps =
             route == static_cast<int32_t>(TransportRoute::CloudRelay)
-            ? std::clamp(config.relayMaxBitrateKbps > 0 ? config.relayMaxBitrateKbps : supportedRelayMaxBitrateKbps,
-                         500, supportedRelayMaxBitrateKbps)
-            : 500000;
-        const int32_t maxFps = std::clamp(config.maxFps > 0 ? config.maxFps : video::kMaxStreamFps, 10, video::kMaxStreamFps);
+                ? std::clamp(config.relayMaxBitrateKbps > 0 ? config.relayMaxBitrateKbps : supportedRelayMaxBitrateKbps,
+                             500, supportedRelayMaxBitrateKbps)
+                : 500000;
+        const int32_t maxFps = GetConfiguredHostFpsLimit(config);
         const int32_t maxBitrateKbps = std::clamp(
             config.maxBitrateKbps > 0 ? config.maxBitrateKbps : supportedMaxBitrateKbps, 500, supportedMaxBitrateKbps);
 
@@ -357,7 +378,7 @@ namespace
     struct HostSessionContext
     {
         OsmiumTransport* transport = nullptr;
-        std::atomic<OsmiumTransport*> audioTransport{ nullptr };
+        std::atomic<OsmiumTransport*> audioTransport{nullptr};
         std::mutex audioAttachMutex;
         OsmiumHostConfig config{};
         std::string preferredEncoderGpuId;
@@ -389,12 +410,13 @@ namespace
 
         std::mutex cfgMutex;
         int32_t activeDisplayIndex = 0;
-        std::atomic<int32_t> captureDisplayIndex{ -1 };
+        std::atomic<int32_t> captureDisplayIndex{-1};
         uint32_t desktopPairRequestId = 0;
         bool desktopPairRequested = false;
-        std::atomic<bool> desktopPairActive{ false };
+        std::atomic<bool> desktopPairActive{false};
         HostVideoSettings requestedVideoSettings;
         HostVideoSettings videoSettings;
+        int32_t captureFpsLimit = 0;
         struct SessionVirtualDisplay
         {
             OsmiumVirtualDisplayInfo info;
@@ -411,7 +433,7 @@ namespace
         bool lastHostHdr = false;
         int32_t mouseMode = 0;
         bool hideHostCursorInHostMode = true;
-        std::atomic<uint64_t> cursorImageReceived{ UINT64_MAX };
+        std::atomic<uint64_t> cursorImageReceived{UINT64_MAX};
         SmartMouseStatus smartMouse;
         SmartMouseInput smartMouseInput;
         int32_t smartMouseDisplayIndex = -1;
@@ -419,10 +441,11 @@ namespace
         uint64_t smartMouseGeneration = 0;
         bool sessionLocked = false;
         bool secureDesktopActive = false;
-        std::atomic<bool> desktopInputResetPending{ false };
+        std::atomic<bool> desktopInputResetPending{false};
         bool virtualMouseRequested = false;
         bool virtualSpeakerRequested = false;
-        bool virtualMicRequested = false;
+        uint16_t virtualAudioSeq = 0;
+        bool virtualMicAccepted = false;
         std::string lastActionMsg;
         uint32_t lastActionSeq = 0;
         std::optional<proto::ControlDisplaySettingsPayload> pendingDisplaySetting;
@@ -432,17 +455,17 @@ namespace
         std::string fatalEndReason;
         std::wstring privacyWallpaperPath;
 
-        std::atomic<bool> allowPrivacyScreen{ false };
-        std::atomic<bool> allowVirtualKeyboard{ false };
-        std::atomic<bool> virtualKeyboardWanted{ false };
-        std::atomic<int32_t> virtualKeyboardStatus{ 0 };
-        std::atomic<bool> captureUsesDuplication{ false };
-        std::atomic<bool> fixedFrameRate{ false };
-        std::atomic<bool> reconfigNeeded{ false };
-        std::atomic<bool> statusDirty{ true };
-        std::atomic<bool> displayCacheDirty{ true };
-        std::atomic<bool> driverCacheDirty{ true };
-        std::atomic<bool> idrRecoveryPending{ true };
+        std::atomic<bool> allowPrivacyScreen{false};
+        std::atomic<bool> allowVirtualKeyboard{false};
+        std::atomic<bool> virtualKeyboardWanted{false};
+        std::atomic<int32_t> virtualKeyboardStatus{0};
+        std::atomic<bool> captureUsesDuplication{false};
+        std::atomic<bool> fixedFrameRate{false};
+        std::atomic<bool> reconfigNeeded{false};
+        std::atomic<bool> statusDirty{true};
+        std::atomic<bool> displayCacheDirty{true};
+        std::atomic<bool> driverCacheDirty{true};
+        std::atomic<bool> idrRecoveryPending{true};
         struct StreamSize
         {
             uint16_t width = 0;
@@ -451,16 +474,16 @@ namespace
         };
         std::atomic<StreamSize> h264DecoderRecoverySize{};
         std::atomic<StreamSize> hdrDecoderRecoverySize{};
-        std::atomic<uint64_t> lastKeyFrameEmitMs{ 0 };
-        std::atomic<bool> emergencyIdrShrinkPending{ false };
-        std::atomic<bool> clientSupportsFec{ false };
-        std::atomic<uint32_t> clientFeedbackRttMs{ 0 };
-        std::atomic<uint32_t> clientFeedbackLossPermille{ 0 };
-        std::atomic<uint64_t> clientFeedbackSeq{ 0 };
-        std::atomic<bool> bitrateLimitChanged{ false };
-        std::atomic<int32_t> encoderBitrateKbps{ 0 };
-        std::atomic<int32_t> congestionLevel{ 0 };
-        std::atomic<bool> stopFlag{ false };
+        std::atomic<uint64_t> lastKeyFrameEmitMs{0};
+        std::atomic<bool> emergencyIdrShrinkPending{false};
+        std::atomic<bool> clientSupportsFec{false};
+        std::atomic<uint32_t> clientFeedbackRttMs{0};
+        std::atomic<uint32_t> clientFeedbackLossPermille{0};
+        std::atomic<uint64_t> clientFeedbackSeq{0};
+        std::atomic<bool> bitrateLimitChanged{false};
+        std::atomic<int32_t> encoderBitrateKbps{0};
+        std::atomic<int32_t> congestionLevel{0};
+        std::atomic<bool> stopFlag{false};
 
         struct CachedKeyFrame
         {
@@ -486,20 +509,20 @@ namespace
         CachedKeyFrame lastKeyCache;
         std::deque<PendingKeyNackRequest> pendingKeyNacks;
 
-        std::atomic<uint32_t> frameIdCounter{ 1 };
-        std::atomic<uint32_t> audioSeqCounter{ 1 };
-        std::atomic<uint64_t> bytesSentWindow{ 0 };
-        std::atomic<uint32_t> framesEncodedWindow{ 0 };
-        std::atomic<uint32_t> totalEncodedFrames{ 0 };
-        std::atomic<uint32_t> droppedFrames{ 0 };
+        std::atomic<uint32_t> frameIdCounter{1};
+        std::atomic<uint32_t> audioSeqCounter{1};
+        std::atomic<uint64_t> bytesSentWindow{0};
+        std::atomic<uint32_t> framesEncodedWindow{0};
+        std::atomic<uint32_t> totalEncodedFrames{0};
+        std::atomic<uint32_t> droppedFrames{0};
 
-        std::atomic<int32_t> cachedNativeW{ 1920 };
-        std::atomic<int32_t> cachedNativeH{ 1080 };
-        std::atomic<int32_t> cachedStreamW{ 1920 };
-        std::atomic<int32_t> cachedStreamH{ 1080 };
-        std::atomic<bool> cachedHostHdr{ false };
-        std::atomic<bool> cachedPqHdr{ false };
-        std::atomic<bool> cachedYuv444{ false };
+        std::atomic<int32_t> cachedNativeW{1920};
+        std::atomic<int32_t> cachedNativeH{1080};
+        std::atomic<int32_t> cachedStreamW{1920};
+        std::atomic<int32_t> cachedStreamH{1080};
+        std::atomic<bool> cachedHostHdr{false};
+        std::atomic<bool> cachedPqHdr{false};
+        std::atomic<bool> cachedYuv444{false};
 
         std::vector<OsmiumDisplayInfo> cachedDisplays;
         bool cachedHasUsb = false;
@@ -550,7 +573,7 @@ namespace
             ctx->transport->IsEncryptionEnabled() && !ctx->sessionLocked && !ctx->secureDesktopActive;
     }
 
-    HostVideoSettings GetSessionVideoSettings(HostSessionContext* ctx, int32_t route)
+    HostVideoSettings GetRequestedSessionVideoSettings(const HostSessionContext* ctx)
     {
         auto settings = ctx->requestedVideoSettings;
         if (IsSessionVirtualDisplaySelected(ctx))
@@ -560,13 +583,19 @@ namespace
             settings.height = display.height;
             settings.fps = display.refreshRate;
         }
-        return ApplyHostVideoLimits(ctx->config, settings, route);
+        return settings;
+    }
+
+    HostVideoSettings GetSessionVideoSettings(const HostSessionContext* ctx, int32_t route)
+    {
+        return ApplyHostVideoLimits(ctx->config, GetRequestedSessionVideoSettings(ctx), route);
     }
 
     void SelectSessionDisplay(HostSessionContext* ctx, int32_t index, const std::wstring& name)
     {
         ctx->activeDisplayIndex = index;
         ctx->sessionDisplayName = name;
+        ctx->captureFpsLimit = 0;
         ctx->videoSettings = GetSessionVideoSettings(ctx, ctx->transport->GetTransportRoute());
         ctx->smartMouse = {};
         ctx->smartMouseDisplayIndex = -1;
@@ -587,10 +616,7 @@ namespace
         const int preferred = FindSessionDisplay(names, display.restoreName);
         if (preferred >= 0 && names[preferred] != display.name) return preferred;
         const auto alternate = std::find_if(names.begin(), names.end(),
-                                            [&](const auto& name)
-                                            {
-                                                return !name.empty() && name != display.name;
-                                            });
+            [&](const auto& name) { return !name.empty() && name != display.name; });
         return alternate == names.end() ? -1 : static_cast<int>(alternate - names.begin());
     }
 
@@ -633,7 +659,7 @@ namespace
     }
 
     SessionVirtualDisplayResult CreateSessionVirtualDisplay(HostSessionContext* ctx,
-                                                            const proto::ControlSessionVirtualDisplayPayload& command)
+        const proto::ControlSessionVirtualDisplayPayload& command)
     {
         if (!IsSessionVirtualDisplayMode(command.width, command.height, command.refreshRate))
             return SessionVirtualDisplayResult::InvalidMode;
@@ -710,7 +736,7 @@ namespace
         {
             const bool remove = command->width == 0 && command->height == 0 && command->refreshRate == 0;
             const auto result = remove ? RemoveSessionVirtualDisplay(ctx, false)
-                : CreateSessionVirtualDisplay(ctx, *command);
+                                       : CreateSessionVirtualDisplay(ctx, *command);
             std::lock_guard<std::mutex> lock(ctx->cfgMutex);
             ctx->sessionVirtualDisplayRequestId = command->requestId;
             ctx->sessionVirtualDisplayResult = static_cast<int32_t>(result);
@@ -736,20 +762,20 @@ namespace
             settings = displaysettings::Read(ctx->displayGdiNames[index]);
         std::ostringstream response;
         auto writeList = [&response](const char* key, const std::vector<int>& values)
+        {
+            response << ",\"" << key << "\":[";
+            for (size_t i = 0; i < values.size(); ++i)
             {
-                response << ",\"" << key << "\":[";
-                for (size_t i = 0; i < values.size(); ++i)
-                {
-                    if (i != 0) response << ',';
-                    response << values[i];
-                }
-                response << ']';
-            };
+                if (i != 0) response << ',';
+                response << values[i];
+            }
+            response << ']';
+        };
         response << "{\"systemDisplay\":{\"index\":" << index << ",\"token\":" << settings.token
-            << ",\"scale\":" << settings.scale << ",\"refreshRate\":" << settings.refreshRate
-            << ",\"orientation\":" << settings.orientation
-            << ",\"hdrSupported\":" << (settings.hdr.supported ? "true" : "false")
-            << ",\"hdrEnabled\":" << (settings.hdr.enabled ? "true" : "false");
+                 << ",\"scale\":" << settings.scale << ",\"refreshRate\":" << settings.refreshRate
+                 << ",\"orientation\":" << settings.orientation
+                 << ",\"hdrSupported\":" << (settings.hdr.supported ? "true" : "false")
+                 << ",\"hdrEnabled\":" << (settings.hdr.enabled ? "true" : "false");
         writeList("scales", settings.scales);
         writeList("refreshRates", settings.refreshRates);
         writeList("orientations", settings.orientations);
@@ -779,9 +805,9 @@ namespace
             {
                 std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                 permitted = ctx->config.allowInputControl && !ctx->isExtendedDisplay &&
-                    !ctx->sessionLocked && !ctx->secureDesktopActive &&
-                    ctx->activeDisplayIndex == command->displayIndex &&
-                    !IsSessionVirtualDisplaySelected(ctx);
+                            !ctx->sessionLocked && !ctx->secureDesktopActive &&
+                            ctx->activeDisplayIndex == command->displayIndex &&
+                            !IsSessionVirtualDisplaySelected(ctx);
             }
             if (permitted && settings.token != 0 && settings.token == command->displayToken)
             {
@@ -871,6 +897,8 @@ namespace
         int32_t streamW = ctx->cachedStreamW.load(std::memory_order_relaxed);
         int32_t streamH = ctx->cachedStreamH.load(std::memory_order_relaxed);
         HostVideoSettings video;
+        int32_t requestedFps = 0;
+        int32_t maxFps = 0;
         bool hostHdrEnabled = ctx->cachedHostHdr.load(std::memory_order_relaxed);
         bool hdr = ctx->cachedPqHdr.load(std::memory_order_relaxed);
         bool yuv444 = ctx->cachedYuv444.load(std::memory_order_relaxed);
@@ -880,7 +908,8 @@ namespace
         uint64_t smartMouseSequence = 0;
         bool vMouse = ctx->virtualUsb.IsVirtualMouseActive();
         bool vSpk = ctx->virtualUsb.IsVirtualSpeakerActive();
-        bool vMic = ctx->virtualUsb.IsVirtualMicActive();
+        bool vMic = false;
+        uint16_t virtualAudioSeq = 0;
         bool locked = false;
         bool secureDesktop = false;
         bool hasUsb = ctx->cachedHasUsb;
@@ -896,8 +925,12 @@ namespace
 
         {
             std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-            activeIdx = ctx->activeDisplayIndex;
+            // A requested display is not active until its capture has produced a video packet.
+            activeIdx = ctx->desktopPairActive.load() ? ctx->activeDisplayIndex : ctx->captureDisplayIndex.load();
             video = ctx->videoSettings;
+            requestedFps = GetRequestedSessionVideoSettings(ctx).fps;
+            if (ctx->desktopPairRequested == ctx->desktopPairActive.load(std::memory_order_relaxed))
+                maxFps = ctx->captureFpsLimit;
             mMode = ctx->mouseMode;
             smartMouse = ctx->smartMouse;
             smartMouseDisplayIndex = ctx->smartMouseDisplayIndex;
@@ -909,6 +942,8 @@ namespace
                 !IsSessionVirtualDisplaySelected(ctx) && !ctx->privacyScreen.IsActive();
             lastAct = ctx->lastActionMsg;
             lastActSeq = ctx->lastActionSeq;
+            virtualAudioSeq = ctx->virtualAudioSeq;
+            vMic = ctx->virtualMicAccepted && ctx->virtualUsb.IsVirtualMicActive();
             allowSessionVirtual = ctx->allowSessionVirtualDisplay;
             sessionVirtualRequest = ctx->sessionVirtualDisplayRequestId;
             sessionVirtualResult = ctx->sessionVirtualDisplayResult;
@@ -918,7 +953,7 @@ namespace
                 display.info.displayIndex = FindSessionDisplay(ctx->displayGdiNames, display.name);
                 sessionVirtual = display.info;
                 sessionVirtualStreamFailed = display.streamFailed;
-                if (IsSessionVirtualDisplaySelected(ctx) && display.info.displayIndex >= 0)
+                if (activeIdx >= 0 && activeIdx == ctx->activeDisplayIndex && IsSessionVirtualDisplaySelected(ctx))
                     activeIdx = display.info.displayIndex;
             }
         }
@@ -965,6 +1000,11 @@ namespace
             << ",\"lastAction\":\"" << EscapeJson(lastAct.c_str()) << "\""
             << ",\"lastActionSeq\":" << lastActSeq;
 
+        if (maxFps > 0 && requestedFps > maxFps)
+        {
+            oss << ",\"windowsFpsLimit\":{\"requested\":" << requestedFps << ",\"max\":" << maxFps << '}';
+        }
+
         RECT pairBounds{};
         const bool desktopPairActive = ctx->desktopPairActive.load(std::memory_order_relaxed);
         const bool desktopPairAvailable = desktopPairAllowed && HostCapture::GetDesktopPairBounds(displays, pairBounds);
@@ -983,8 +1023,8 @@ namespace
                 << ",\"result\":" << sessionVirtualResult;
             if (sessionVirtual)
                 oss << ",\"index\":" << sessionVirtual->displayIndex << ",\"width\":" << sessionVirtual->width
-                << ",\"height\":" << sessionVirtual->height << ",\"refreshRate\":" << sessionVirtual->refreshRate
-                << ",\"streamFailed\":" << (sessionVirtualStreamFailed ? "true" : "false");
+                    << ",\"height\":" << sessionVirtual->height << ",\"refreshRate\":" << sessionVirtual->refreshRate
+                    << ",\"streamFailed\":" << (sessionVirtualStreamFailed ? "true" : "false");
             oss << '}';
         }
 
@@ -1021,22 +1061,22 @@ namespace
         }
 
         const auto displayStatus = [&](size_t i, bool includeNames)
-            {
-                const auto& d = reportedDisplays[i];
-                std::ostringstream item;
-                if (i > 0) item << ",";
-                item << "{\"index\":" << d.index
-                    << ",\"width\":" << d.width
-                    << ",\"height\":" << d.height
-                    << ",\"refreshRate\":" << d.refreshRate
-                    << ",\"isPrimary\":" << (d.isPrimary ? "true" : "false");
-                if (includeNames)
-                    item << ",\"name\":\"" << EscapeJson(d.name) << "\",\"deviceName\":\"" << EscapeJson(d.deviceName) << '"';
-                if (desktopPairAvailable || desktopPairActive)
-                    item << ",\"left\":" << d.left << ",\"top\":" << d.top;
-                item << '}';
-                return item.str();
-            };
+        {
+            const auto& d = reportedDisplays[i];
+            std::ostringstream item;
+            if (i > 0) item << ",";
+            item << "{\"index\":" << d.index
+                << ",\"width\":" << d.width
+                << ",\"height\":" << d.height
+                << ",\"refreshRate\":" << d.refreshRate
+                << ",\"isPrimary\":" << (d.isPrimary ? "true" : "false");
+            if (includeNames)
+                item << ",\"name\":\"" << EscapeJson(d.name) << "\",\"deviceName\":\"" << EscapeJson(d.deviceName) << '"';
+            if (desktopPairAvailable || desktopPairActive)
+                item << ",\"left\":" << d.left << ",\"top\":" << d.top;
+            item << '}';
+            return item.str();
+        };
         const size_t maxDisp = std::min<size_t>(reportedDisplays.size(), 8);
         for (size_t i = 0; i < maxDisp; ++i)
         {
@@ -1054,6 +1094,13 @@ namespace
         std::vector<uint8_t> pkt(sizeof(proto::AppPacketHeader) + json.size());
         memset(pkt.data(), 0, sizeof(proto::AppPacketHeader));
         memcpy(pkt.data() + sizeof(proto::AppPacketHeader), json.data(), json.size());
+        // Echo only completed audio actions, including in periodic status updates.
+        auto* header = reinterpret_cast<proto::AppPacketHeader*>(pkt.data());
+        if (virtualAudioSeq)
+        {
+            header->reserved = virtualAudioSeq;
+            header->flags = proto::kAppFlagHasActionSeq | (vMic ? proto::kHostStatusFlagMicActive : 0);
+        }
         ctx->transport->SendEncrypted(proto::AppPacketType::HostStatusJson, pkt.data(), pkt.size());
         if (ctx->lastDisplaySettingsPushMs == 0 || activeIdx != ctx->lastSystemDisplayIndex ||
             (nowMs - ctx->lastDisplaySettingsPushMs) >= 2000)
@@ -1081,10 +1128,10 @@ namespace
             {
                 std::unique_lock<std::mutex> lock(ctx->statusMutex);
                 ctx->statusCv.wait_for(lock, std::chrono::milliseconds(trackSmartMouse ? HostSmartMouse::SampleIntervalMs : 500), [ctx]
-                                       {
-                                           return ctx->stopFlag.load(std::memory_order_acquire) ||
-                                               ctx->statusDirty.load(std::memory_order_acquire);
-                                       });
+                {
+                    return ctx->stopFlag.load(std::memory_order_acquire) ||
+                        ctx->statusDirty.load(std::memory_order_acquire);
+                });
             }
             if (ctx->stopFlag.load(std::memory_order_acquire)) break;
 
@@ -1363,7 +1410,7 @@ namespace
 
     HCURSOR QueryCurrentCursor()
     {
-        CURSORINFO ci{ sizeof(CURSORINFO) };
+        CURSORINFO ci{sizeof(CURSORINFO)};
         return GetCursorInfo(&ci) && (ci.flags & CURSOR_SHOWING) && !(ci.flags & CURSOR_SUPPRESSED) ? ci.hCursor : nullptr;
     }
 
@@ -1440,7 +1487,7 @@ namespace
         {
             // Lazily refresh standard cursor silhouettes whenever handles change or cache ages out.
             const bool stdStale = (s_StdSilhouettesRefreshedAtMs == 0) ||
-                ((nowMs - s_StdSilhouettesRefreshedAtMs) >= 10000ULL);
+                                  ((nowMs - s_StdSilhouettesRefreshedAtMs) >= 10000ULL);
             for (size_t i = 0; i < std::size(kStdCursorIds); ++i)
             {
                 HCURSOR hStd = LoadCursorW(nullptr, MAKEINTRESOURCEW(kStdCursorIds[i]));
@@ -1490,7 +1537,7 @@ namespace
             }
         }
 
-        s_CustomCache[s_CustomCacheNext] = { cursor, hStdArrow, nowMs, classified };
+        s_CustomCache[s_CustomCacheNext] = {cursor, hStdArrow, nowMs, classified};
         s_CustomCacheNext = (s_CustomCacheNext + 1) % std::size(s_CustomCache);
         return classified;
     }
@@ -1499,9 +1546,10 @@ namespace
     {
         if (ctx->isExtendedDisplay) return ctx->config.captureCursor != 0;
         if (ctx->desktopPairActive.load(std::memory_order_relaxed)) return false;
+        if (!ctx->config.allowInputControl) return ctx->config.captureCursor != 0;
         return ctx->sessionLocked || ctx->secureDesktopActive || ctx->mouseMode == 1 ||
             !ctx->hideHostCursorInHostMode || (ctx->mouseMode == 2 &&
-                                               ctx->smartMouseDisplayIndex == ctx->activeDisplayIndex && ctx->smartMouse.mode == SmartMouseMode::Confined);
+                ctx->smartMouseDisplayIndex == ctx->activeDisplayIndex && ctx->smartMouse.mode == SmartMouseMode::Confined);
     }
 
     void ApplyHostMouseModeLocked(HostSessionContext* ctx)
@@ -1517,10 +1565,7 @@ namespace
 
     void HostSysActionLoop(HostSessionContext* ctx)
     {
-        enum KeyboardStatus
-        {
-            Off, Preparing, Active, Unavailable
-        };
+        enum KeyboardStatus { Off, Preparing, Active, Unavailable };
         uint64_t keyboardReadyDeadline = 0;
         bool keyboardAttachAttempted = false;
         while (!ctx->stopFlag.load())
@@ -1529,9 +1574,9 @@ namespace
             {
                 std::unique_lock<std::mutex> lock(ctx->sysActionMutex);
                 ctx->sysActionCv.wait_for(lock, std::chrono::milliseconds(150), [&]()
-                                          {
-                                              return ctx->stopFlag.load() || !ctx->sysActionQueue.empty();
-                                          });
+                {
+                    return ctx->stopFlag.load() || !ctx->sysActionQueue.empty();
+                });
                 if (ctx->stopFlag.load()) break;
                 if (!ctx->sysActionQueue.empty())
                 {
@@ -1585,7 +1630,7 @@ namespace
                         path = ctx->privacyWallpaperPath;
                     }
                     if (!ctx->captureUsesDuplication.load() || !ctx->privacyScreen.
-                        Show(std::move(path), &ctx->stopFlag))
+                                                                     Show(std::move(path), &ctx->stopFlag))
                     {
                         result = "PRIVACY_SCREEN_UNAVAILABLE";
                     }
@@ -1609,7 +1654,7 @@ namespace
                 ctx->statusDirty.store(true);
             }
             else if (action == static_cast<int32_t>(proto::SystemActionId::InstallVirtualDrivers) ||
-                     action == static_cast<int32_t>(proto::SystemActionId::UninstallVirtualDrivers))
+                action == static_cast<int32_t>(proto::SystemActionId::UninstallVirtualDrivers))
             {
                 const bool isInstall = (action == static_cast<int32_t>(proto::SystemActionId::InstallVirtualDrivers));
 
@@ -1634,7 +1679,7 @@ namespace
                                 : 0;
                     }
                     catch (...)
-                    {
+                {
                         allowed = 0;
                     }
                     if (allowed == 0)
@@ -1655,7 +1700,7 @@ namespace
                         std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                         ctx->virtualMouseRequested = false;
                         ctx->virtualSpeakerRequested = false;
-                        ctx->virtualMicRequested = false;
+                        ctx->virtualMicAccepted = false;
                     }
                 }
 
@@ -1663,8 +1708,8 @@ namespace
                 if (DriverSetupHelper::IsProcessElevated())
                 {
                     ok = isInstall
-                        ? (Osmium_InstallVirtualDrivers() != 0)
-                        : (Osmium_UninstallVirtualDrivers() != 0);
+                             ? (Osmium_InstallVirtualDrivers() != 0)
+                             : (Osmium_UninstallVirtualDrivers() != 0);
                 }
                 else
                 {
@@ -1741,7 +1786,7 @@ namespace
         {
             const int k = static_cast<int>(base + (b < rem ? 1 : 0));
             const int m = std::min(std::max(minParity, (k * percent + 99) / 100), fec::kMaxBlockShards - k);
-            plan.blocks.push_back({ static_cast<uint16_t>(start), static_cast<uint8_t>(k), static_cast<uint8_t>(m) });
+            plan.blocks.push_back({static_cast<uint16_t>(start), static_cast<uint8_t>(k), static_cast<uint8_t>(m)});
             plan.parityTotal += static_cast<size_t>(m);
             start += static_cast<size_t>(k);
         }
@@ -1794,6 +1839,7 @@ namespace
         uint32_t previousMigration = ctx->transport->GetPathMigrationCount();
         bool pipelineInitialized = false;
         bool waitingForPipelineKeyframe = true;
+        bool qsvRecoveryPending = false;
         uint64_t lastFeedbackSeq = 0;
         uint64_t lastFeedbackMs = 0;
         uint32_t currentLossPermille = 0;
@@ -1830,316 +1876,346 @@ namespace
         std::string pipelineFailReason;
 
         const auto endForPipelineFailure = [&]
+        {
+            const std::string failReason = pipelineFailReason.empty()
+                ? "HOST_ENCODER_INIT_FAILED" : pipelineFailReason;
             {
-                const std::string failReason = pipelineFailReason.empty()
-                    ? "HOST_ENCODER_INIT_FAILED" : pipelineFailReason;
-                {
-                    std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-                    ctx->fatalEndReason = failReason;
-                }
+                std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                ctx->fatalEndReason = failReason;
+            }
                 ctx->NotifyEnded(-1, failReason.c_str());
-            };
+        };
 
         std::wstring captureTargetName;
+        const int32_t configuredFpsLimit = GetConfiguredHostFpsLimit(ctx->config);
+        const auto updateCaptureFpsLimit = [&](std::optional<int32_t> refreshLimit)
+        {
+            const int32_t limit = std::min(configuredFpsLimit, refreshLimit.value_or(configuredFpsLimit));
+            std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+            if (ctx->activeDisplayIndex != ctx->capture.GetDisplayIndex() ||
+                (!ctx->isExtendedDisplay && ctx->sessionDisplayName != captureTargetName) ||
+                ctx->desktopPairRequested != ctx->capture.IsDesktopPair() || ctx->captureFpsLimit == limit)
+                return false;
+            ctx->captureFpsLimit = limit;
+            return true;
+        };
+
         std::wstring attemptedVirtualName;
         bool attemptedDesktopPair = false;
         auto reconfigurePipeline = [&](bool forceInitCapture, int32_t bitrateOverrideKbps = 0,
                                        bool allowProfileIncrease = false) -> bool
+        {
+            pipelineFailReason.clear();
+            int dispIdx = 0;
+            bool capCursor = false;
+            bool sessionVirtualSelected = false;
+            bool desktopPairRequested = false;
+            uint32_t desktopPairRequestId = 0;
+            std::wstring targetDeviceName;
+            HostVideoSettings settings;
             {
-                pipelineFailReason.clear();
-                int dispIdx = 0;
-                bool capCursor = false;
-                bool sessionVirtualSelected = false;
-                bool desktopPairRequested = false;
-                uint32_t desktopPairRequestId = 0;
-                std::wstring targetDeviceName;
-                HostVideoSettings settings;
-                {
-                    std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-                    dispIdx = ctx->activeDisplayIndex;
-                    settings = ctx->videoSettings;
-                    sessionVirtualSelected = IsSessionVirtualDisplaySelected(ctx);
-                    desktopPairRequested = ctx->desktopPairRequested && !sessionVirtualSelected;
-                    desktopPairRequestId = ctx->desktopPairRequestId;
-                    targetDeviceName = ctx->isExtendedDisplay ? ctx->targetDisplayDeviceName : ctx->sessionDisplayName;
-                    ApplyHostMouseModeLocked(ctx);
-                    capCursor = ShouldCaptureHostCursor(ctx);
-                }
-                attemptedVirtualName = sessionVirtualSelected ? targetDeviceName : std::wstring{};
-                attemptedDesktopPair = false;
+                std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                dispIdx = ctx->activeDisplayIndex;
+                settings = ctx->videoSettings;
+                sessionVirtualSelected = IsSessionVirtualDisplaySelected(ctx);
+                desktopPairRequested = ctx->desktopPairRequested && !sessionVirtualSelected;
+                desktopPairRequestId = ctx->desktopPairRequestId;
+                targetDeviceName = ctx->isExtendedDisplay ? ctx->targetDisplayDeviceName : ctx->sessionDisplayName;
+                ApplyHostMouseModeLocked(ctx);
+                capCursor = ShouldCaptureHostCursor(ctx);
+            }
+            attemptedVirtualName = sessionVirtualSelected ? targetDeviceName : std::wstring{};
+            attemptedDesktopPair = false;
 
-                if (forceInitCapture || dispIdx != ctx->capture.GetDisplayIndex() || targetDeviceName != captureTargetName ||
-                    desktopPairRequested != ctx->capture.IsDesktopPair())
+            const bool displayChanged =
+                dispIdx != ctx->capture.GetDisplayIndex() || targetDeviceName != captureTargetName;
+            if (forceInitCapture || displayChanged || desktopPairRequested != ctx->capture.IsDesktopPair())
+            {
+                LUID previousAdapter{};
+                uint32_t previousVendor = 0;
+                const bool hadPreviousAdapter = pipelineInitialized && displayChanged && !settings.hdr &&
+                    GetD3D11DeviceAdapterInfo(ctx->capture.GetDevice(), previousAdapter, previousVendor);
+                const auto requestedDeviceName = targetDeviceName;
+                ctx->captureDisplayIndex.store(-1);
+                const bool paired = desktopPairRequested && ctx->capture.InitializeDesktopPair(dispIdx);
+                if (!paired && !ctx->capture.Initialize(dispIdx, capCursor, targetDeviceName))
                 {
-                    const auto requestedDeviceName = targetDeviceName;
-                    ctx->captureDisplayIndex.store(-1);
-                    const bool paired = desktopPairRequested && ctx->capture.InitializeDesktopPair(dispIdx);
-                    if (!paired && !ctx->capture.Initialize(dispIdx, capCursor, targetDeviceName))
+                    if (!sessionVirtualSelected && !ctx->isExtendedDisplay &&
+                        (ctx->targetDisplayDeviceName.empty() || targetDeviceName != ctx->targetDisplayDeviceName) &&
+                        (dispIdx != 0 || !targetDeviceName.empty()) && ctx->capture.Initialize(0, capCursor))
                     {
-                        if (!sessionVirtualSelected && !ctx->isExtendedDisplay &&
-                            (ctx->targetDisplayDeviceName.empty() || targetDeviceName != ctx->targetDisplayDeviceName) &&
-                            (dispIdx != 0 || !targetDeviceName.empty()) && ctx->capture.Initialize(0, capCursor))
-                        {
-                            targetDeviceName.clear();
-                        }
-                        else
-                        {
-                            pipelineFailReason = "HOST_CAPTURE_INIT_FAILED";
-                            return false;
-                        }
+                        targetDeviceName.clear();
                     }
-                    captureTargetName = std::move(targetDeviceName);
+                    else
                     {
-                        std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-                        if (!paired && ctx->desktopPairRequestId == desktopPairRequestId)
-                            ctx->desktopPairRequested = false;
-                        ctx->desktopPairActive.store(paired, std::memory_order_relaxed);
-                        ApplyHostMouseModeLocked(ctx);
-                        if (ctx->activeDisplayIndex == dispIdx &&
-                            (ctx->isExtendedDisplay || ctx->sessionDisplayName == requestedDeviceName))
-                        {
-                            ctx->activeDisplayIndex = ctx->capture.GetDisplayIndex();
-                            if (!ctx->isExtendedDisplay) ctx->sessionDisplayName = captureTargetName;
-                        }
-                    }
-                    ctx->injector.SetTargetDisplayRect(ctx->capture.GetDesktopRect());
-                    ctx->textFocus.SetDisplayRect(ctx->capture.GetDesktopRect());
-                    if (!paired) ctx->captureDisplayIndex.store(ctx->capture.GetDisplayIndex());
-                }
-                attemptedDesktopPair = ctx->capture.IsDesktopPair();
-
-                ctx->injector.SetEnabled(ctx->config.allowInputControl != 0);
-                ctx->capture.RefreshOutputHdrState();
-                const bool hostHdr = ctx->capture.IsOutputHdr();
-                const int hdrDisplay = ctx->capture.GetDisplayIndex();
-                const video::VideoMode hdrRequestMode{ settings.width, settings.height, settings.fps };
-                if (settings.hdr != lastRequestedHdr || hostHdr != ctx->lastHostHdr || hdrDisplay != lastHdrDisplay ||
-                    hdrRequestMode.width != lastHdrRequestMode.width || hdrRequestMode.height != lastHdrRequestMode.height ||
-                    hdrRequestMode.fps != lastHdrRequestMode.fps)
-                {
-                    hdrFallback = false;
-                    hdrFpsLimit = 0;
-                    hdrUnavailableSinceMs = 0;
-                    hdrSlowSinceUs = 0;
-                    slowHdrFrames = 0;
-                }
-                lastRequestedHdr = settings.hdr;
-                lastHdrDisplay = hdrDisplay;
-                lastHdrRequestMode = hdrRequestMode;
-                ctx->lastHostHdr = hostHdr;
-
-                int capW = ctx->capture.GetWidth();
-                int capH = ctx->capture.GetHeight();
-
-                int codecPref = ctx->clientProfile.codecPreference != 0
-                    ? ctx->clientProfile.codecPreference
-                    : ctx->config.codecPreference;
-
-
-                const int32_t routeAtOpen = ctx->transport->GetTransportRoute();
-                const bool isWanOrRelay =
-                    (routeAtOpen != static_cast<int32_t>(TransportRoute::LanIPv4));
-                const bool isRelay = routeAtOpen == static_cast<int32_t>(TransportRoute::CloudRelay);
-                const bool isWanP2p =
-                    (routeAtOpen == static_cast<int32_t>(TransportRoute::P2pIPv4) ||
-                     routeAtOpen == static_cast<int32_t>(TransportRoute::PublicIPv6));
-                int32_t openBitrateKbps = settings.bitrateKbps;
-                bool preserveCongestion = false;
-                if (bitrateOverrideKbps > 0)
-                {
-                    openBitrateKbps = bitrateOverrideKbps;
-                    preserveCongestion = true;
-                }
-                else if (!pipelineInitialized || routeAtOpen != previousRoute)
-                {
-                    if (isWanP2p || isRelay) openBitrateKbps = video::StartWanBitrateKbps(settings.bitrateKbps);
-                }
-                else
-                {
-                    openBitrateKbps = std::min(settings.bitrateKbps, effectiveBitrateKbps);
-                    preserveCongestion = true;
-                }
-                openBitrateKbps = std::min(openBitrateKbps, settings.bitrateKbps);
-                const int nextWanProfile = isWanP2p
-                    ? video::SelectWanVideoProfile(activeWanProfile, openBitrateKbps, allowProfileIncrease,
-                                                   settings.bitrateKbps)
-                    : video::kWanFullProfile;
-                int maxW = settings.width;
-                int maxH = settings.height;
-                const auto orientBox = [&](int& width, int& height)
-                    {
-                        if (width > 0 && height > 0 && capW != capH && (width < height) != (capW < capH))
-                            std::swap(width, height);
-                    };
-                const auto limitAxis = [](int current, int limit)
-                    {
-                        if (limit <= 0) return current;
-                        return current > 0 ? std::min(current, limit) : limit;
-                    };
-                orientBox(maxW, maxH);
-                if (attemptedDesktopPair)
-                {
-                    int referenceW = 0, referenceH = 0;
-                    ctx->capture.GetDesktopPairReferenceSize(referenceW, referenceH);
-                    const double perDisplayScale = std::min({ 1.0,
-                        maxW > 0 ? static_cast<double>(maxW) / referenceW : 1.0,
-                        maxH > 0 ? static_cast<double>(maxH) / referenceH : 1.0 });
-                    maxW = std::max(2, static_cast<int>(capW * perDisplayScale));
-                    maxH = std::max(2, static_cast<int>(capH * perDisplayScale));
-                }
-                int hostMaxW = ctx->config.maxWidth;
-                int hostMaxH = ctx->config.maxHeight;
-                orientBox(hostMaxW, hostMaxH);
-                maxW = limitAxis(maxW, hostMaxW);
-                maxH = limitAxis(maxH, hostMaxH);
-                int streamMaxW = video::kMaxStreamWidth;
-                int streamMaxH = video::kMaxStreamHeight;
-                orientBox(streamMaxW, streamMaxH);
-                maxW = limitAxis(maxW, streamMaxW);
-                maxH = limitAxis(maxH, streamMaxH);
-                int outFps = settings.fps;
-                const int hostRefreshHz = ctx->capture.GetRefreshRate();
-                if (ctx->capture.HasDesktopDuplication() && hostRefreshHz >= 24 && outFps > hostRefreshHz)
-                {
-                    OSM_LOG_INFO("Clamping host encode fps %d -> %d to match display refresh rate",
-                                 outFps, hostRefreshHz);
-                    outFps = hostRefreshHz;
-                }
-                if (nextWanProfile < video::kWanFullProfile)
-                {
-                    const auto& profile = video::kWanVideoProfiles[nextWanProfile];
-                    int profileW = profile.width;
-                    int profileH = profile.height;
-                    orientBox(profileW, profileH);
-                    maxW = limitAxis(maxW, profileW);
-                    maxH = limitAxis(maxH, profileH);
-                    outFps = std::min(outFps, profile.fps);
-                }
-                const double scale = std::min({
-                    1.0, maxW > 0 ? static_cast<double>(maxW) / capW : 1.0,
-                    maxH > 0 ? static_cast<double>(maxH) / capH : 1.0 });
-                const int outW = std::max(2, static_cast<int>(capW * scale) & ~1);
-                const int outH = std::max(2, static_cast<int>(capH * scale) & ~1);
-                video::VideoMode mode{ outW, outH, outFps };
-                if ((codecPref == 0 || codecPref == 1) && h264RecoveryLimit.width > 0)
-                {
-                    mode = video::FitVideoMode(mode, h264RecoveryLimit.width, h264RecoveryLimit.height);
-                    mode.fps = std::min(mode.fps, h264RecoveryLimit.fps);
-                }
-                const auto attemptedMode = mode;
-                {
-                    std::lock_guard<std::mutex> lock(ctx->keyNackMutex);
-                    ctx->pendingKeyNacks.clear();
-                    ctx->lastKeyCache = {};
-                }
-                const auto openEncoder = [&](bool hdr)
-                    {
-                        const auto open = [&](const video::VideoMode& candidate)
-                            {
-                                return ctx->encoder.Initialize(capW, capH, candidate.width, candidate.height, candidate.fps,
-                                                               openBitrateKbps, codecPref, ctx->config.encoderPreference,
-                                                               hdr, settings.yuv444, ctx->capture.GetDevice(), ctx->preferredEncoderGpuId,
-                                                               hdr ? allowHdrGpuEncoderInput : allowGpuEncoderInput, isWanOrRelay);
-                            };
-                        if (codecPref == 1 ? video::OpenH264VideoMode(mode, open) : video::OpenVideoMode(mode, open))
-                            return true;
-                        if (!sessionVirtualSelected) return false;
-                        for (const int fallbackFps : {120, 60, 30})
-                        {
-                            if (fallbackFps >= mode.fps) continue;
-                            const video::VideoMode candidate{ mode.width, mode.height, fallbackFps };
-                            if (open(candidate))
-                            {
-                                mode = candidate;
-                                return true;
-                            }
-                        }
-                        auto reduced = video::FitVideoMode(mode, 1920, 1080);
-                        reduced.fps = std::min(60, mode.fps);
-                        if ((reduced.width != mode.width || reduced.height != mode.height) && open(reduced))
-                        {
-                            mode = reduced;
-                            return true;
-                        }
+                        pipelineFailReason = "HOST_CAPTURE_INIT_FAILED";
                         return false;
-                    };
-                const bool tryHdr = settings.hdr && hostHdr && codecPref != 1 && !hdrFallback;
-                if (tryHdr && hdrFpsLimit > 0) mode.fps = std::min(mode.fps, hdrFpsLimit);
-                bool opened = openEncoder(tryHdr);
-                if (tryHdr && !opened)
-                {
-                    hdrFallback = true;
-                    mode = attemptedMode;
-                    opened = openEncoder(false);
+                    }
                 }
-                if (!opened)
+                captureTargetName = std::move(targetDeviceName);
+                if (hadPreviousAdapter)
                 {
-                    pipelineFailReason = ctx->encoder.GetLastErrorCode();
-                    if (pipelineFailReason.empty()) pipelineFailReason = "HOST_ENCODER_INIT_FAILED";
-                    return false;
+                    LUID adapter{};
+                    uint32_t vendor = 0;
+                    if (GetD3D11DeviceAdapterInfo(ctx->capture.GetDevice(), adapter, vendor) &&
+                        vendor == 0x8086 && !LuidsEqual(adapter, previousAdapter) &&
+                        ctx->encoder.EnableQsvCompatibility())
+                    {
+                        OSM_LOG_INFO("Capture moved to an Intel GPU, enabled QSV compatibility for this session");
+                    }
                 }
-                if (ctx->encoder.GetCodecId() == proto::VideoCodecId::H264 &&
-                    (mode.width != attemptedMode.width || mode.height != attemptedMode.height ||
-                     mode.fps != attemptedMode.fps))
-                {
-                    h264RecoveryLimit = mode;
-                    OSM_LOG_WARN("H.264 encoder opened at %dx%d @ %d fps after %dx%d @ %d fps failed",
-                                 mode.width, mode.height, mode.fps,
-                                 attemptedMode.width, attemptedMode.height, attemptedMode.fps);
-                }
-                const auto inputFormat = ctx->encoder.GetYuv420InputFormat();
-                const DXGI_FORMAT captureFormat = inputFormat == AV_PIX_FMT_P010LE ? DXGI_FORMAT_P010 :
-                    (inputFormat == AV_PIX_FMT_NV12 ? DXGI_FORMAT_NV12 : DXGI_FORMAT_UNKNOWN);
-                ctx->capture.SetYuv420OutputSize(ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(),
-                                                 captureFormat, ctx->encoder.GetD3dInputDevice());
-                if (isWanP2p && (!pipelineInitialized || nextWanProfile != activeWanProfile))
-                {
-                    OSM_LOG_INFO("WAN stream profile: %dx%d @ %d fps, target %d kbps",
-                                 ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(), mode.fps, openBitrateKbps);
-                }
-                activeWanProfile = nextWanProfile;
-                lastRequestedEncoderFps = outFps;
-                activeFps = mode.fps;
-                configuredBitrateKbps = settings.bitrateKbps;
-                effectiveBitrateKbps = openBitrateKbps;
-                ctx->encoderBitrateKbps.store(ctx->encoder.GetActiveBitrateKbps(), std::memory_order_relaxed);
-                pipelineInitialized = true;
-                waitingForPipelineKeyframe = true;
-                if (!preserveCongestion)
-                {
-                    ctx->congestionLevel.store(0, std::memory_order_relaxed);
-                    cleanSinceMs = 0;
-                    bitrateProbe.Reset(NowMillis());
-                }
-                drainSkipFrames = 0;
-                ctx->cachedNativeW.store(capW, std::memory_order_relaxed);
-                ctx->cachedNativeH.store(capH, std::memory_order_relaxed);
-                ctx->cachedStreamW.store(ctx->encoder.GetOutWidth(), std::memory_order_relaxed);
-                ctx->cachedStreamH.store(ctx->encoder.GetOutHeight(), std::memory_order_relaxed);
-                ctx->cachedHostHdr.store(hostHdr, std::memory_order_relaxed);
-                ctx->cachedPqHdr.store(ctx->encoder.IsPqHdrActive(), std::memory_order_relaxed);
-                ctx->cachedYuv444.store(ctx->encoder.IsYuv444Active(), std::memory_order_relaxed);
-                if (sessionVirtualSelected)
                 {
                     std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-                    if (ctx->sessionVirtualDisplay && ctx->sessionVirtualDisplay->name == attemptedVirtualName)
-                        ctx->sessionVirtualDisplay->streamFailed = false;
+                    if (!paired && ctx->desktopPairRequestId == desktopPairRequestId)
+                        ctx->desktopPairRequested = false;
+                    if (ctx->desktopPairActive.exchange(paired, std::memory_order_relaxed) != paired)
+                        ctx->captureFpsLimit = 0;
+                    ApplyHostMouseModeLocked(ctx);
+                    if (ctx->activeDisplayIndex == dispIdx &&
+                        (ctx->isExtendedDisplay || ctx->sessionDisplayName == requestedDeviceName))
+                    {
+                        ctx->activeDisplayIndex = ctx->capture.GetDisplayIndex();
+                        if (!ctx->isExtendedDisplay) ctx->sessionDisplayName = captureTargetName;
+                    }
                 }
-                NotifyHostStatusDirty(ctx, true, false);
-                return true;
+                ctx->injector.SetTargetDisplayRect(ctx->capture.GetDesktopRect());
+                ctx->textFocus.SetDisplayRect(ctx->capture.GetDesktopRect());
+            }
+            attemptedDesktopPair = ctx->capture.IsDesktopPair();
+
+            ctx->injector.SetEnabled(ctx->config.allowInputControl != 0);
+            ctx->capture.RefreshOutputHdrState();
+            const bool hostHdr = ctx->capture.IsOutputHdr();
+            const int hdrDisplay = ctx->capture.GetDisplayIndex();
+            const video::VideoMode hdrRequestMode{settings.width, settings.height, settings.fps};
+            if (settings.hdr != lastRequestedHdr || hostHdr != ctx->lastHostHdr || hdrDisplay != lastHdrDisplay ||
+                hdrRequestMode.width != lastHdrRequestMode.width || hdrRequestMode.height != lastHdrRequestMode.height ||
+                hdrRequestMode.fps != lastHdrRequestMode.fps)
+            {
+                hdrFallback = false;
+                hdrFpsLimit = 0;
+                hdrUnavailableSinceMs = 0;
+                hdrSlowSinceUs = 0;
+                slowHdrFrames = 0;
+            }
+            lastRequestedHdr = settings.hdr;
+            lastHdrDisplay = hdrDisplay;
+            lastHdrRequestMode = hdrRequestMode;
+            ctx->lastHostHdr = hostHdr;
+
+            int capW = ctx->capture.GetWidth();
+            int capH = ctx->capture.GetHeight();
+
+            int codecPref = ctx->clientProfile.codecPreference != 0
+                                ? ctx->clientProfile.codecPreference
+                                : ctx->config.codecPreference;
+
+
+            const int32_t routeAtOpen = ctx->transport->GetTransportRoute();
+            const bool isWanOrRelay =
+                (routeAtOpen != static_cast<int32_t>(TransportRoute::LanIPv4));
+            const bool isRelay = routeAtOpen == static_cast<int32_t>(TransportRoute::CloudRelay);
+            const bool isWanP2p =
+                (routeAtOpen == static_cast<int32_t>(TransportRoute::P2pIPv4) ||
+                 routeAtOpen == static_cast<int32_t>(TransportRoute::PublicIPv6));
+            int32_t openBitrateKbps = settings.bitrateKbps;
+            bool preserveCongestion = false;
+            if (bitrateOverrideKbps > 0)
+            {
+                openBitrateKbps = bitrateOverrideKbps;
+                preserveCongestion = true;
+            }
+            else if (!pipelineInitialized || routeAtOpen != previousRoute)
+            {
+                if (isWanP2p || isRelay) openBitrateKbps = video::StartWanBitrateKbps(settings.bitrateKbps);
+            }
+            else
+            {
+                openBitrateKbps = std::min(settings.bitrateKbps, effectiveBitrateKbps);
+                preserveCongestion = true;
+            }
+            openBitrateKbps = std::min(openBitrateKbps, settings.bitrateKbps);
+            const int nextWanProfile = isWanP2p
+                ? video::SelectWanVideoProfile(activeWanProfile, openBitrateKbps, allowProfileIncrease,
+                                               settings.bitrateKbps)
+                : video::kWanFullProfile;
+            int maxW = settings.width;
+            int maxH = settings.height;
+            const auto orientBox = [&](int& width, int& height)
+            {
+                if (width > 0 && height > 0 && capW != capH && (width < height) != (capW < capH))
+                    std::swap(width, height);
             };
+            const auto limitAxis = [](int current, int limit)
+            {
+                if (limit <= 0) return current;
+                return current > 0 ? std::min(current, limit) : limit;
+            };
+            orientBox(maxW, maxH);
+            if (attemptedDesktopPair)
+            {
+                int referenceW = 0, referenceH = 0;
+                ctx->capture.GetDesktopPairReferenceSize(referenceW, referenceH);
+                const double perDisplayScale = std::min({1.0,
+                    maxW > 0 ? static_cast<double>(maxW) / referenceW : 1.0,
+                    maxH > 0 ? static_cast<double>(maxH) / referenceH : 1.0});
+                maxW = std::max(2, static_cast<int>(capW * perDisplayScale));
+                maxH = std::max(2, static_cast<int>(capH * perDisplayScale));
+            }
+            int hostMaxW = ctx->config.maxWidth;
+            int hostMaxH = ctx->config.maxHeight;
+            orientBox(hostMaxW, hostMaxH);
+            maxW = limitAxis(maxW, hostMaxW);
+            maxH = limitAxis(maxH, hostMaxH);
+            int streamMaxW = video::kMaxStreamWidth;
+            int streamMaxH = video::kMaxStreamHeight;
+            orientBox(streamMaxW, streamMaxH);
+            maxW = limitAxis(maxW, streamMaxW);
+            maxH = limitAxis(maxH, streamMaxH);
+            int outFps = settings.fps;
+            const auto refreshLimit = GetCaptureRefreshLimit(ctx->capture);
+            if (refreshLimit && outFps > *refreshLimit)
+            {
+                OSM_LOG_INFO("Clamping host encode fps %d -> %d to match display refresh rate",
+                             outFps, *refreshLimit);
+                outFps = *refreshLimit;
+            }
+            if (nextWanProfile < video::kWanFullProfile)
+            {
+                const auto& profile = video::kWanVideoProfiles[nextWanProfile];
+                int profileW = profile.width;
+                int profileH = profile.height;
+                orientBox(profileW, profileH);
+                maxW = limitAxis(maxW, profileW);
+                maxH = limitAxis(maxH, profileH);
+                outFps = std::min(outFps, profile.fps);
+            }
+            const double scale = std::min({
+                1.0, maxW > 0 ? static_cast<double>(maxW) / capW : 1.0,
+                maxH > 0 ? static_cast<double>(maxH) / capH : 1.0});
+            const int outW = std::max(2, static_cast<int>(capW * scale) & ~1);
+            const int outH = std::max(2, static_cast<int>(capH * scale) & ~1);
+            video::VideoMode mode{outW, outH, outFps};
+            if ((codecPref == 0 || codecPref == 1) && h264RecoveryLimit.width > 0)
+            {
+                mode = video::FitVideoMode(mode, h264RecoveryLimit.width, h264RecoveryLimit.height);
+                mode.fps = std::min(mode.fps, h264RecoveryLimit.fps);
+            }
+            const auto attemptedMode = mode;
+            {
+                std::lock_guard<std::mutex> lock(ctx->keyNackMutex);
+                ctx->pendingKeyNacks.clear();
+                ctx->lastKeyCache = {};
+            }
+            const auto openEncoder = [&](bool hdr)
+            {
+                const auto open = [&](const video::VideoMode& candidate)
+                {
+                    return ctx->encoder.Initialize(capW, capH, candidate.width, candidate.height, candidate.fps,
+                                                   openBitrateKbps, codecPref, ctx->config.encoderPreference,
+                                                   hdr, settings.yuv444, ctx->capture.GetDevice(), ctx->preferredEncoderGpuId,
+                                                   hdr ? allowHdrGpuEncoderInput : allowGpuEncoderInput, isWanOrRelay);
+                };
+                if (codecPref == 1 ? video::OpenH264VideoMode(mode, open) : video::OpenVideoMode(mode, open))
+                    return true;
+                if (!sessionVirtualSelected) return false;
+                for (const int fallbackFps : {120, 60, 30})
+                {
+                    if (fallbackFps >= mode.fps) continue;
+                    const video::VideoMode candidate{mode.width, mode.height, fallbackFps};
+                    if (open(candidate))
+                    {
+                        mode = candidate;
+                        return true;
+                    }
+                }
+                auto reduced = video::FitVideoMode(mode, 1920, 1080);
+                reduced.fps = std::min(60, mode.fps);
+                if ((reduced.width != mode.width || reduced.height != mode.height) && open(reduced))
+                {
+                    mode = reduced;
+                    return true;
+                }
+                return false;
+            };
+            const bool tryHdr = settings.hdr && hostHdr && codecPref != 1 && !hdrFallback;
+            if (tryHdr && hdrFpsLimit > 0) mode.fps = std::min(mode.fps, hdrFpsLimit);
+            bool opened = openEncoder(tryHdr);
+            if (tryHdr && !opened)
+            {
+                hdrFallback = true;
+                mode = attemptedMode;
+                opened = openEncoder(false);
+            }
+            if (!opened)
+            {
+                pipelineFailReason = ctx->encoder.GetLastErrorCode();
+                if (pipelineFailReason.empty()) pipelineFailReason = "HOST_ENCODER_INIT_FAILED";
+                return false;
+            }
+            if (ctx->encoder.GetCodecId() == proto::VideoCodecId::H264 &&
+                (mode.width != attemptedMode.width || mode.height != attemptedMode.height ||
+                 mode.fps != attemptedMode.fps))
+            {
+                h264RecoveryLimit = mode;
+                OSM_LOG_WARN("H.264 encoder opened at %dx%d @ %d fps after %dx%d @ %d fps failed",
+                             mode.width, mode.height, mode.fps,
+                             attemptedMode.width, attemptedMode.height, attemptedMode.fps);
+            }
+            const auto inputFormat = ctx->encoder.GetYuv420InputFormat();
+            const DXGI_FORMAT captureFormat = inputFormat == AV_PIX_FMT_P010LE ? DXGI_FORMAT_P010 :
+                (inputFormat == AV_PIX_FMT_NV12 ? DXGI_FORMAT_NV12 : DXGI_FORMAT_UNKNOWN);
+            ctx->capture.SetYuv420OutputSize(ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(),
+                                             captureFormat, ctx->encoder.GetD3dInputDevice());
+            if (isWanP2p && (!pipelineInitialized || nextWanProfile != activeWanProfile))
+            {
+                OSM_LOG_INFO("WAN stream profile: %dx%d @ %d fps, target %d kbps",
+                             ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(), mode.fps, openBitrateKbps);
+            }
+            activeWanProfile = nextWanProfile;
+            lastRequestedEncoderFps = outFps;
+            activeFps = mode.fps;
+            configuredBitrateKbps = settings.bitrateKbps;
+            effectiveBitrateKbps = openBitrateKbps;
+            ctx->encoderBitrateKbps.store(ctx->encoder.GetActiveBitrateKbps(), std::memory_order_relaxed);
+            pipelineInitialized = true;
+            waitingForPipelineKeyframe = true;
+            if (!preserveCongestion)
+            {
+                ctx->congestionLevel.store(0, std::memory_order_relaxed);
+                cleanSinceMs = 0;
+                bitrateProbe.Reset(NowMillis());
+            }
+            drainSkipFrames = 0;
+            ctx->cachedNativeW.store(capW, std::memory_order_relaxed);
+            ctx->cachedNativeH.store(capH, std::memory_order_relaxed);
+            ctx->cachedStreamW.store(ctx->encoder.GetOutWidth(), std::memory_order_relaxed);
+            ctx->cachedStreamH.store(ctx->encoder.GetOutHeight(), std::memory_order_relaxed);
+            ctx->cachedHostHdr.store(hostHdr, std::memory_order_relaxed);
+            ctx->cachedPqHdr.store(ctx->encoder.IsPqHdrActive(), std::memory_order_relaxed);
+            ctx->cachedYuv444.store(ctx->encoder.IsYuv444Active(), std::memory_order_relaxed);
+            updateCaptureFpsLimit(refreshLimit);
+            if (sessionVirtualSelected)
+            {
+                std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                if (ctx->sessionVirtualDisplay && ctx->sessionVirtualDisplay->name == attemptedVirtualName)
+                    ctx->sessionVirtualDisplay->streamFailed = false;
+            }
+            NotifyHostStatusDirty(ctx, true, false);
+            return true;
+        };
 
         const auto reduceH264Resolution = [&](const char* reason)
-            {
-                if (ctx->encoder.GetCodecId() != proto::VideoCodecId::H264) return false;
-                const video::VideoMode current{ ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(), activeFps };
-                const auto reduced = video::LowerH264Resolution(current);
-                if (reduced.width == current.width && reduced.height == current.height) return false;
-                h264RecoveryLimit = reduced;
-                OSM_LOG_WARN("H.264 video recovery (%s): %dx%d @ %d fps -> %dx%d @ %d fps",
-                             reason, current.width, current.height, current.fps, reduced.width, reduced.height, reduced.fps);
-                return true;
-            };
+        {
+            if (ctx->encoder.GetCodecId() != proto::VideoCodecId::H264) return false;
+            const video::VideoMode current{ctx->encoder.GetOutWidth(), ctx->encoder.GetOutHeight(), activeFps};
+            const auto reduced = video::LowerH264Resolution(current);
+            if (reduced.width == current.width && reduced.height == current.height) return false;
+            h264RecoveryLimit = reduced;
+            OSM_LOG_WARN("H.264 video recovery (%s): %dx%d @ %d fps -> %dx%d @ %d fps",
+                         reason, current.width, current.height, current.fps, reduced.width, reduced.height, reduced.fps);
+            return true;
+        };
 
         const bool lockedAtStartup = physicalDisplay &&
             (HostSystemAgent::IsSessionLocked() || HostSystemAgent::IsInputDesktopSecure());
@@ -2177,53 +2253,53 @@ namespace
                                    uint64_t captureTimeUs, uint8_t audioFlags,
                                    const uint8_t* prevOpusData, int prevBytes,
                                    const uint8_t* earlierOpusData, int earlierBytes)
-                             {
-                                 if (ctx->stopFlag.load(std::memory_order_acquire) || bytes <= 0 || bytes > 1350) return;
-                                 OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
-                                 if (!audioTx || !audioTx->IsConnected())
-                                 {
-                                     audioTx = ctx->transport;
-                                 }
-                                 if (!audioTx || !audioTx->IsConnected()) return;
+            {
+                if (ctx->stopFlag.load(std::memory_order_acquire) || bytes <= 0 || bytes > 1350) return;
+                OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
+                if (!audioTx || !audioTx->IsConnected())
+                {
+                    audioTx = ctx->transport;
+                }
+                if (!audioTx || !audioTx->IsConnected()) return;
 
-                                 const int safeRedBytes = (prevOpusData && prevBytes > 0 && bytes + prevBytes <= proto::kMaxAudioOpusBytes)
-                                     ? prevBytes
-                                     : 0;
-                                 const int safeEarlierBytes = safeRedBytes > 0 && earlierOpusData && earlierBytes > 0 &&
-                                     bytes + safeRedBytes + earlierBytes <= proto::kMaxAudioOpusBytes ? earlierBytes : 0;
-                                 uint8_t pkt[sizeof(proto::AudioFrameHeader) + proto::kMaxAudioOpusBytes];
-                                 auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(pkt);
-                                 memset(hdr, 0, sizeof(*hdr));
-                                 hdr->hdr.flags = safeRedBytes > 0
+                const int safeRedBytes = (prevOpusData && prevBytes > 0 && bytes + prevBytes <= proto::kMaxAudioOpusBytes)
+                                             ? prevBytes
+                                             : 0;
+                const int safeEarlierBytes = safeRedBytes > 0 && earlierOpusData && earlierBytes > 0 &&
+                    bytes + safeRedBytes + earlierBytes <= proto::kMaxAudioOpusBytes ? earlierBytes : 0;
+                uint8_t pkt[sizeof(proto::AudioFrameHeader) + proto::kMaxAudioOpusBytes];
+                auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(pkt);
+                memset(hdr, 0, sizeof(*hdr));
+                hdr->hdr.flags = safeRedBytes > 0
                                      ? audioFlags
                                      : static_cast<uint8_t>(audioFlags & ~proto::kAudioFlagHasPrevRedundant);
-                                 hdr->sequence = ctx->audioSeqCounter.fetch_add(1, std::memory_order_relaxed);
-                                 hdr->captureTimeUs = captureTimeUs;
-                                 hdr->sampleRate = 48000;
-                                 hdr->channels = 2;
-                                 hdr->codecFlags = proto::kAudioCodecFlagOpusAudioMode;
-                                 hdr->sampleCount = static_cast<uint16_t>(sampleCount);
-                                 hdr->payloadBytes = static_cast<uint16_t>(bytes);
-                                 hdr->redundantBytes = static_cast<uint16_t>(safeRedBytes);
-                                 if (safeEarlierBytes > 0)
-                                 {
-                                     hdr->hdr.flags |= proto::kAudioFlagHasEarlierRedundant;
-                                     hdr->earlierBytes = static_cast<uint16_t>(safeEarlierBytes);
-                                     memcpy(pkt + sizeof(*hdr) + bytes + safeRedBytes,
-                                            earlierOpusData, static_cast<size_t>(safeEarlierBytes));
-                                 }
-                                 memcpy(pkt + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
-                                 if (safeRedBytes > 0)
-                                 {
-                                     memcpy(pkt + sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes),
-                                            prevOpusData,
-                                            static_cast<size_t>(safeRedBytes));
-                                 }
-                                 audioTx->SendEncrypted(
-                                     proto::AppPacketType::AudioFrame,
-                                     pkt,
-                                     sizeof(*hdr) + static_cast<size_t>(bytes + safeRedBytes + safeEarlierBytes));
-                             }, musicProfile);
+                hdr->sequence = ctx->audioSeqCounter.fetch_add(1, std::memory_order_relaxed);
+                hdr->captureTimeUs = captureTimeUs;
+                hdr->sampleRate = 48000;
+                hdr->channels = 2;
+                hdr->codecFlags = proto::kAudioCodecFlagOpusAudioMode;
+                hdr->sampleCount = static_cast<uint16_t>(sampleCount);
+                hdr->payloadBytes = static_cast<uint16_t>(bytes);
+                hdr->redundantBytes = static_cast<uint16_t>(safeRedBytes);
+                if (safeEarlierBytes > 0)
+                {
+                    hdr->hdr.flags |= proto::kAudioFlagHasEarlierRedundant;
+                    hdr->earlierBytes = static_cast<uint16_t>(safeEarlierBytes);
+                    memcpy(pkt + sizeof(*hdr) + bytes + safeRedBytes,
+                           earlierOpusData, static_cast<size_t>(safeEarlierBytes));
+                }
+                memcpy(pkt + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
+                if (safeRedBytes > 0)
+                {
+                    memcpy(pkt + sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes),
+                           prevOpusData,
+                           static_cast<size_t>(safeRedBytes));
+                }
+                audioTx->SendEncrypted(
+                    proto::AppPacketType::AudioFrame,
+                    pkt,
+                    sizeof(*hdr) + static_cast<size_t>(bytes + safeRedBytes + safeEarlierBytes));
+            }, musicProfile);
         }
 
         if (ctx->virtualMouseRequested)
@@ -2254,14 +2330,8 @@ namespace
                 ++samples;
             }
 
-            double MeanMs() const
-            {
-                return samples ? sumUs / (1000.0 * samples) : 0.0;
-            }
-            double MaxMs() const
-            {
-                return maxUs / 1000.0;
-            }
+            double MeanMs() const { return samples ? sumUs / (1000.0 * samples) : 0.0; }
+            double MaxMs() const { return maxUs / 1000.0; }
         } captureTiming, encodeTiming, sendTiming;
         uint32_t freshCaptureCount = 0;
         uint64_t lastTimingMs = lastStatsMs;
@@ -2290,25 +2360,25 @@ namespace
         uint64_t nextFrameDeadlineUs = NowMicros();
 
         auto paceWanPacket = [&](size_t appPayloadBytes, uint64_t paceRateKbps, bool ipv6)
-            {
-                hiResTimer.WaitUntilUs(wanPacer.nextSendUs);
-                const uint64_t ipUdpBytes = ipv6 ? 48ULL : 28ULL;
-                const uint64_t wireBytes = appPayloadBytes + sizeof(proto::EncryptedFrameHeader) + ipUdpBytes;
-                wanPacer.ScheduleNext(NowMicros(), wireBytes, paceRateKbps);
-            };
+        {
+            hiResTimer.WaitUntilUs(wanPacer.nextSendUs);
+            const uint64_t ipUdpBytes = ipv6 ? 48ULL : 28ULL;
+            const uint64_t wireBytes = appPayloadBytes + sizeof(proto::EncryptedFrameHeader) + ipUdpBytes;
+            wanPacer.ScheduleNext(NowMicros(), wireBytes, paceRateKbps);
+        };
 
         auto sendVideoPacket = [&](proto::AppPacketType type) -> bool
+        {
+            if (ctx->transport->SendEncrypted(type, chunkBuf.data(), chunkBuf.size()))
             {
-                if (ctx->transport->SendEncrypted(type, chunkBuf.data(), chunkBuf.size()))
-                {
-                    ctx->bytesSentWindow.fetch_add(chunkBuf.size());
-                    probeTrafficBytes += chunkBuf.size();
-                    return true;
-                }
-                ++timingVideoSendFailures;
-                lastVideoSendFailureMs = NowMillis();
-                return false;
-            };
+                ctx->bytesSentWindow.fetch_add(chunkBuf.size());
+                probeTrafficBytes += chunkBuf.size();
+                return true;
+            }
+            ++timingVideoSendFailures;
+            lastVideoSendFailureMs = NowMillis();
+            return false;
+        };
 
         while (!ctx->stopFlag.load())
         {
@@ -2380,7 +2450,7 @@ namespace
                 if (relayRoute)
                 {
                     effectiveBitrateKbps = std::min(effectiveBitrateKbps,
-                                                    video::StartWanBitrateKbps(configuredBitrateKbps));
+                                                   video::StartWanBitrateKbps(configuredBitrateKbps));
                 }
                 else if (lanRoute && lanChanged)
                 {
@@ -2411,11 +2481,6 @@ namespace
                         ctx->desktopPairRequested = false;
                     }
                     configured = reconfigurePipeline(true);
-                    if (!configured)
-                    {
-                        endForPipelineFailure();
-                        return;
-                    }
                 }
                 if (!configured && !attemptedVirtualName.empty())
                 {
@@ -2430,14 +2495,16 @@ namespace
                             ctx->sessionVirtualDisplay->streamFailed = true;
                             const int fallback = FindSessionRestoreDisplay(names, *ctx->sessionVirtualDisplay);
                             SelectSessionDisplay(ctx, fallback < 0 ? 0 : fallback,
-                                                 fallback < 0 ? std::wstring{} : names[fallback]);
+                                fallback < 0 ? std::wstring{} : names[fallback]);
                         }
                     }
-                    if (restore && !reconfigurePipeline(true))
-                    {
-                        endForPipelineFailure();
-                        return;
-                    }
+                    if (restore) configured = reconfigurePipeline(true);
+                }
+                if (!configured)
+                {
+                    if (ctx->reconfigNeeded.load()) continue;
+                    endForPipelineFailure();
+                    return;
                 }
                 consecutiveEncodeErrors = 0;
                 consecutiveEncodesWithoutOutput = 0;
@@ -2587,9 +2654,9 @@ namespace
             const bool wanP2pRoute = !lanRoute && !relayRoute;
             const bool feedbackWarming = nowMs < feedbackReadyMs;
             const int32_t floorKbps = std::min(configuredBitrateKbps, relayRoute
-                                               ? 500
-                                               : (lanRoute ? std::clamp(configuredBitrateKbps / 8, 2000, 6000)
-                                                  : video::kWanMinBitrateKbps));
+                                          ? 500
+                                          : (lanRoute ? std::clamp(configuredBitrateKbps / 8, 2000, 6000)
+                                                      : video::kWanMinBitrateKbps));
 
 
             const bool sendPressure = lastVideoSendFailureMs != 0 && nowMs >= lastVideoSendFailureMs &&
@@ -2627,7 +2694,7 @@ namespace
                 const uint32_t lossPermille = ctx->clientFeedbackLossPermille.load(std::memory_order_relaxed);
                 currentLossPermille = lossPermille;
                 const int offeredVideoKbps = rttMs ? static_cast<int>(probeTrafficBytes * 8 /
-                                                                      std::max<uint64_t>(1, nowMs - lastProbeTrafficMs)) : 0;
+                    std::max<uint64_t>(1, nowMs - lastProbeTrafficMs)) : 0;
                 if (rttMs)
                 {
                     lastProbeTrafficMs = nowMs;
@@ -2707,7 +2774,7 @@ namespace
                 }
                 const bool wanDelaySevere = highRttSevereStreak >= 3U;
                 const bool wanDelayMild = highRttMildStreak >= 3U ||
-                    (highRttMildStreak >= 2U && wanLossPermille >= 20U);
+                                          (highRttMildStreak >= 2U && wanLossPermille >= 20U);
 
 
                 const bool fecOn = !relayRoute &&
@@ -2716,21 +2783,21 @@ namespace
                 const bool severeCongestion = wanP2pRoute
                     ? (wanDelaySevere || wanLossPermille > 100U)
                     : (fecOn
-                       ? ((lossPermille >= 100U) ||
-                          (lossPermille >= 30U && highRttMildStreak >= 2U) ||
-                          (highRttSevereStreak >= 3U))
-                       : ((lossPermille >= 25U) ||
-                          (highRttSevereStreak >= 3U)));
+                           ? ((lossPermille >= 100U) ||
+                               (lossPermille >= 30U && highRttMildStreak >= 2U) ||
+                               (highRttSevereStreak >= 3U))
+                           : ((lossPermille >= 25U) ||
+                               (highRttSevereStreak >= 3U)));
                 const bool mildCongestion =
                     !severeCongestion &&
                     (wanP2pRoute
-                     ? (wanDelayMild || wanLossPermille >= 20U)
-                     : (fecOn
-                        ? ((lossPermille >= 50U) ||
-                           (lossPermille >= 15U && highRttMildStreak >= 1U) ||
-                           (highRttMildStreak >= 3U))
-                        : ((lossPermille >= 6U) ||
-                           (highRttMildStreak >= 3U))));
+                         ? (wanDelayMild || wanLossPermille >= 20U)
+                         : (fecOn
+                                ? ((lossPermille >= 50U) ||
+                                    (lossPermille >= 15U && highRttMildStreak >= 1U) ||
+                                    (highRttMildStreak >= 3U))
+                                : ((lossPermille >= 6U) ||
+                                    (highRttMildStreak >= 3U))));
 
                 if (severeCongestion)
                 {
@@ -2750,9 +2817,9 @@ namespace
                         const int32_t cutKbps = !wanP2pRoute
                             ? std::max(floorKbps, (effectiveBitrateKbps * 65) / 100)
                             : (wanLossCut
-                               ? std::max(video::kWanMinBitrateKbps,
-                                          effectiveBitrateKbps * (1000 - lossCutPermille) / 1000)
-                               : video::DecreaseWanBitrateKbps(effectiveBitrateKbps, 70));
+                                   ? std::max(video::kWanMinBitrateKbps,
+                                              effectiveBitrateKbps * (1000 - lossCutPermille) / 1000)
+                                   : video::DecreaseWanBitrateKbps(effectiveBitrateKbps, 70));
                         const int32_t nextKbps = std::min(rollback, cutKbps);
                         if (nextKbps < effectiveBitrateKbps)
                         {
@@ -2832,8 +2899,8 @@ namespace
                         const auto probePath = relayRoute ? video::BitrateProbePath::Relay :
                             (lanRoute ? video::BitrateProbePath::Lan : video::BitrateProbePath::Wan);
                         const int32_t nextKbps = bitrateProbe.Observe(nowMs, rttMs, probeLoss, offeredVideoKbps,
-                                                                      effectiveBitrateKbps, ctx->encoder.GetActiveBitrateKbps(), configuredBitrateKbps,
-                                                                      bitrateChangeForcesIdr, sendPressure, probePath);
+                            effectiveBitrateKbps, ctx->encoder.GetActiveBitrateKbps(), configuredBitrateKbps,
+                            bitrateChangeForcesIdr, sendPressure, probePath);
                         if (nextKbps != effectiveBitrateKbps)
                         {
                             effectiveBitrateKbps = nextKbps;
@@ -2899,17 +2966,17 @@ namespace
                 }
 
                 const bool refreshChanged = ctx->capture.RefreshOutputRefreshRate();
-                const int curHz = ctx->capture.GetRefreshRate();
-                if (refreshChanged || (ctx->capture.HasDesktopDuplication() && curHz >= 24))
+                const auto refreshLimit = GetCaptureRefreshLimit(ctx->capture);
+                if (updateCaptureFpsLimit(refreshLimit) || refreshChanged)
+                    NotifyHostStatusDirty(ctx, refreshChanged);
+                if (refreshChanged || refreshLimit)
                 {
                     int reqFps = activeFps;
                     {
                         std::lock_guard<std::mutex> lock(ctx->cfgMutex);
                         reqFps = ctx->videoSettings.fps;
                     }
-                    int nextEffectiveFps = (ctx->capture.HasDesktopDuplication() && curHz >= 24)
-                        ? std::min(reqFps, curHz)
-                        : reqFps;
+                    int nextEffectiveFps = std::min(reqFps, refreshLimit.value_or(reqFps));
                     if (activeWanProfile < video::kWanFullProfile)
                     {
                         nextEffectiveFps = std::min(nextEffectiveFps, video::kWanVideoProfiles[activeWanProfile].fps);
@@ -3000,6 +3067,7 @@ namespace
             const bool fixedFrameRate = ctx->fixedFrameRate.load(std::memory_order_relaxed);
             const int cachedFrameWaitMs = fixedFrameRate ? std::clamp(initialCaptureWaitMs / 4, 1, 6) : -1;
 
+            const int previousDisplay = ctx->capture.GetDisplayIndex();
             const uint64_t captureStartUs = NowMicros();
             const bool captured = ctx->capture.CaptureNextFrame(capFrame, initialCaptureWaitMs, wantPqCapture,
                                                                 &ctx->privacyScreen.ActiveFlag(), cachedFrameWaitMs);
@@ -3009,6 +3077,17 @@ namespace
                 ctx->desktopPairRequested = false;
                 ctx->reconfigNeeded.store(true);
                 continue;
+            }
+            const int frameDisplay = ctx->capture.GetDisplayIndex();
+            if (frameDisplay != previousDisplay)
+            {
+                // A display can disappear during capture. Do not overwrite a newer switch request.
+                std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                if (ctx->activeDisplayIndex == previousDisplay &&
+                    (ctx->isExtendedDisplay || ctx->sessionDisplayName == captureTargetName))
+                    ctx->activeDisplayIndex = frameDisplay;
+                ctx->captureDisplayIndex.store(-1);
+                waitingForPipelineKeyframe = true;
             }
             captureTiming.Record(NowMicros() - captureStartUs);
             if (captured && capFrame.updated) ++freshCaptureCount;
@@ -3052,7 +3131,7 @@ namespace
                 const int planeRows = capFrame.height + (capFrame.isYuv420 ? capFrame.height / 2 : 0);
                 if (capFrame.width <= 0 || capFrame.height <= 0 || capFrame.stride <= 0 ||
                     (!capFrame.yuv420Texture && capFrame.pixels.size() < static_cast<size_t>(capFrame.stride) *
-                     planeRows))
+                        planeRows))
                 {
                     continue;
                 }
@@ -3073,7 +3152,8 @@ namespace
                 const auto inputFormat = capFrame.isHdr10Pq
                     ? (capFrame.isYuv420 ? AV_PIX_FMT_P010LE : AV_PIX_FMT_X2BGR10LE)
                     : (capFrame.isYuv420 ? AV_PIX_FMT_NV12 : AV_PIX_FMT_BGRA);
-                if (capFrame.width != expectedWidth || capFrame.height != expectedHeight ||
+                if (ctx->capture.GetDisplayIndex() != frameDisplay ||
+                    capFrame.width != expectedWidth || capFrame.height != expectedHeight ||
                     (ctx->encoder.IsPqHdrActive() != capFrame.isHdr10Pq) ||
                     (capFrame.isYuv420 && inputFormat != ctx->encoder.GetYuv420InputFormat()) ||
                     (capFrame.yuv420Texture && !ctx->encoder.GetD3dInputDevice()))
@@ -3103,8 +3183,8 @@ namespace
                     const int32_t congForIdle = ctx->congestionLevel.load(std::memory_order_relaxed);
                     const uint64_t idleKeepaliveMs =
                         (lanRoute || relayRoute)
-                        ? 250ULL
-                        : ((congForIdle >= 2) ? 250ULL : (congForIdle == 1 ? 125ULL : 80ULL));
+                            ? 250ULL
+                            : ((congForIdle >= 2) ? 250ULL : (congForIdle == 1 ? 125ULL : 80ULL));
                     const uint64_t idleNowMs = NowMillis();
                     if (lastIdleEncodeMs != 0 && idleNowMs >= lastIdleEncodeMs &&
                         (idleNowMs - lastIdleEncodeMs) < idleKeepaliveMs)
@@ -3147,11 +3227,11 @@ namespace
                         if (ctx->capture.IsDesktopPair()) cFlags |= proto::kVideoFlagDesktopPair;
 
                         const auto canSendOnPath = [&]()
-                            {
-                                return !ctx->stopFlag.load(std::memory_order_relaxed) &&
-                                    ctx->transport->GetTransportRoute() == route &&
-                                    ctx->transport->GetPathMigrationCount() == migration;
-                            };
+                        {
+                            return !ctx->stopFlag.load(std::memory_order_relaxed) &&
+                                ctx->transport->GetTransportRoute() == route &&
+                                ctx->transport->GetPathMigrationCount() == migration;
+                        };
                         if (!canSendOnPath()) continue;
                         const bool isRelayRoute = relayRoute;
                         const bool isLanRoute = lanRoute;
@@ -3159,13 +3239,13 @@ namespace
                         const int32_t congLevelNow = ctx->congestionLevel.load(std::memory_order_relaxed);
                         const size_t wanChunkPayload =
                             (congLevelNow >= 2 && currentLossPermille >= 80U)
-                            ? proto::kMaxWanCongestedVideoChunkPayload
-                            : proto::kMaxWanVideoChunkPayload;
+                                ? proto::kMaxWanCongestedVideoChunkPayload
+                                : proto::kMaxWanVideoChunkPayload;
                         const size_t maxChunkPayload = isRelayRoute
-                            ? proto::kMaxRelayVideoChunkPayload
-                            : (isLanRoute
-                               ? proto::kMaxLanVideoChunkPayload
-                               : wanChunkPayload);
+                                                           ? proto::kMaxRelayVideoChunkPayload
+                                                           : (isLanRoute
+                                                                  ? proto::kMaxLanVideoChunkPayload
+                                                                  : wanChunkPayload);
 
                         bool sentAnyPacket = false;
                         for (const auto& ep : encodedPackets)
@@ -3180,7 +3260,6 @@ namespace
                             uint32_t frameId = ctx->frameIdCounter.fetch_add(1);
                             size_t totalChunks = (ep.data.size() + maxChunkPayload - 1) / maxChunkPayload;
                             if (totalChunks > 65535) continue;
-                            waitingForPipelineKeyframe = false;
 
                             const int32_t congLevel = ctx->congestionLevel.load(std::memory_order_relaxed);
 
@@ -3197,8 +3276,8 @@ namespace
                                     isLanRoute, currentLossPermille, ep.isKeyFrame, congLevel);
                                 const int minParity =
                                     (!isLanRoute && ep.isKeyFrame)
-                                    ? 2
-                                    : ((!isLanRoute && congLevel == 0 && currentLossPermille >= 15U) ? 2 : 1);
+                                        ? 2
+                                        : ((!isLanRoute && congLevel == 0 && currentLossPermille >= 15U) ? 2 : 1);
                                 const size_t shardBytes = (totalChunks == 1) ? ep.data.size() : maxChunkPayload;
                                 BuildFecParity(ep.data, totalChunks, shardBytes, fecPercent, minParity, fecPlan,
                                                fecPadScratch);
@@ -3214,11 +3293,11 @@ namespace
 
                             const bool paceWan = (!isRelayRoute && !isLanRoute);
                             const uint64_t wanRateKbps = paceWan
-                                ? video::WanPacingRateKbps(effectiveBitrateKbps, congLevel)
-                                : 0ULL;
+                                                             ? video::WanPacingRateKbps(effectiveBitrateKbps, congLevel)
+                                                             : 0ULL;
                             const bool sendKeyRedundantPass = (!useFec && !isRelayRoute && ep.isKeyFrame &&
-                                                               totalChunks <= 36 && congLevel <= 1 &&
-                                                               ctx->idrRecoveryPending.exchange(false, std::memory_order_acq_rel));
+                                totalChunks <= 36 && congLevel <= 1 &&
+                                ctx->idrRecoveryPending.exchange(false, std::memory_order_acq_rel));
                             if (ep.isKeyFrame && !sendKeyRedundantPass)
                             {
                                 ctx->idrRecoveryPending.store(false, std::memory_order_relaxed);
@@ -3247,6 +3326,7 @@ namespace
 
                             for (int pass = 0; pass < passCount && canSendOnPath(); ++pass)
                             {
+                                const auto failuresBeforePass = timingVideoSendFailures;
                                 for (size_t ci = 0; ci < totalChunks; ++ci)
                                 {
                                     if (!canSendOnPath()) break;
@@ -3276,6 +3356,10 @@ namespace
 
                                     sendVideoPacket(proto::AppPacketType::VideoChunk);
                                 }
+                                // A complete pass is sufficient, even if redundant packets fail.
+                                if (waitingForPipelineKeyframe && timingVideoSendFailures == failuresBeforePass &&
+                                    canSendOnPath())
+                                    waitingForPipelineKeyframe = false;
 
                                 size_t pi = 0;
                                 for (const auto& blk : fecPlan.blocks)
@@ -3325,6 +3409,7 @@ namespace
                             }
 
                             if (!canSendOnPath()) break;
+                            if (waitingForPipelineKeyframe) ctx->encoder.ForceKeyFrame();
                             ctx->framesEncodedWindow.fetch_add(1);
                             ctx->totalEncodedFrames.fetch_add(1);
                             timingMaxFrameBytes = std::max(timingMaxFrameBytes, ep.data.size());
@@ -3333,12 +3418,30 @@ namespace
                                 ++timingIdrCount;
                                 timingMaxKeyBytes = std::max(timingMaxKeyBytes, ep.data.size());
                                 ctx->lastKeyFrameEmitMs.store(NowMillis(), std::memory_order_relaxed);
+                                if (qsvRecoveryPending)
+                                {
+                                    qsvRecoveryPending = false;
+                                    {
+                                        std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                                        ctx->lastActionMsg = "VIDEO_ENCODER_RECOVERED";
+                                        ++ctx->lastActionSeq;
+                                    }
+                                    NotifyHostStatusDirty(ctx);
+                                    OSM_LOG_INFO("Host video encoding recovered on %s",
+                                                 ctx->encoder.GetEncoderName().c_str());
+                                }
                             }
                             sentAnyPacket = true;
                         }
 
                         if (sentAnyPacket)
                         {
+                            if (!waitingForPipelineKeyframe && !ctx->capture.IsDesktopPair() &&
+                                ctx->captureDisplayIndex.load() != frameDisplay)
+                            {
+                                ctx->captureDisplayIndex.store(frameDisplay);
+                                NotifyHostStatusDirty(ctx, true);
+                            }
                             sendTiming.Record(NowMicros() - sendStartUs);
                             consecutiveEncodesWithoutOutput = 0;
                             lastEncodedPacketMs = NowMillis();
@@ -3365,17 +3468,28 @@ namespace
                         if (recoverEncoder)
                             OSM_LOG_WARN("Host video encoder %s stalled/failed (errors=%u, no output=%u); recovering pipeline",
                                          stalledEnc.c_str(), consecutiveEncodeErrors, consecutiveEncodesWithoutOutput);
-                        const bool qsvFailed = codecFailed && stalledEnc.ends_with("_qsv");
+                        const bool qsvFailed = recoverEncoder && stalledEnc.ends_with("_qsv");
+                        const bool restartCapture = qsvFailed && ctx->encoder.GetD3dInputDevice() != nullptr;
                         if (!recoverEncoder && activeFps > 30)
                         {
                             hdrFpsLimit = activeFps > 60 ? 60 : 30;
                             OSM_LOG_WARN("HDR encoder %s overloaded at %d fps; retrying at %d fps",
                                          stalledEnc.c_str(), activeFps, hdrFpsLimit);
                         }
-                        else if (qsvFailed && ctx->encoder.EnableQsvCompatibility())
+                        else if (qsvFailed)
                         {
-                            OSM_LOG_WARN("Reopening %s with system-memory input and driver-managed rate buffer",
-                                         stalledEnc.c_str());
+                            qsvRecoveryPending = true;
+                            if (ctx->encoder.EnableQsvCompatibility())
+                            {
+                                OSM_LOG_WARN("Reopening %s with system-memory input and driver-managed rate buffer",
+                                             stalledEnc.c_str());
+                            }
+                            else if (!reduceH264Resolution("QSV encoder errors"))
+                            {
+                                OSM_LOG_WARN("%s failed in compatibility mode; trying another encoder",
+                                             stalledEnc.c_str());
+                                ctx->encoder.ExcludeEncoderForSession(stalledEnc);
+                            }
                         }
                         else if (recoverEncoder && ctx->encoder.IsPqHdrActive() && ctx->encoder.GetD3dInputDevice())
                         {
@@ -3396,7 +3510,7 @@ namespace
                             ctx->encoder.ExcludeEncoderForSession(stalledEnc);
                         }
                         ctx->idrRecoveryPending.store(true, std::memory_order_release);
-                        if (!reconfigurePipeline(false, effectiveBitrateKbps))
+                        if (!reconfigurePipeline(restartCapture, effectiveBitrateKbps))
                         {
                             endForPipelineFailure();
                             return;
@@ -3510,9 +3624,9 @@ namespace
 
 
         const uint64_t clientKeepaliveTimeoutMs = ctx->transport->GetTransportRoute() ==
-            static_cast<int32_t>(osmium::TransportRoute::CloudRelay)
-            ? 35000
-            : 15000;
+                                                  static_cast<int32_t>(osmium::TransportRoute::CloudRelay)
+                                                      ? 35000
+                                                      : 15000;
 
 
         const bool inputSyncPeer = (ctx->transport->GetPeerCaps() & proto::kPeerCapInputStateSync) != 0;
@@ -3527,45 +3641,47 @@ namespace
         constexpr uint64_t kInputSyncSilenceReleaseMs = 3000;
         uint64_t lastInputSyncMs = lastPeerRxMs;
         uint16_t lastMouseMotionEpoch = 0;
+        uint64_t lastAudioPosition = 0;
+        uint64_t lastDisplayPosition = 0;
         uint64_t lastKeyboardInputMs = 0;
         uint32_t lastKeyboardRequest = 0;
         keyboard::ReceiveOrder keyboardOrder;
         auto drainKeyboard = [&](uint64_t ms)
-            {
-                keyboardOrder.Drain(ms,
-                                    [&](const proto::InputKeyboardKeyPayload& key)
-                                    {
-                                        ctx->injector.InjectPacket(reinterpret_cast<const uint8_t*>(&key), sizeof(key));
-                                    },
-                                    [&](const proto::InputKeyboardStatePayload& state)
-                                    {
-                                        ctx->injector.ReconcileKeyboard(state.held);
-                                    });
-            };
+        {
+            keyboardOrder.Drain(ms,
+                [&](const proto::InputKeyboardKeyPayload& key)
+                {
+                    ctx->injector.InjectPacket(reinterpret_cast<const uint8_t*>(&key), sizeof(key));
+                },
+                [&](const proto::InputKeyboardStatePayload& state)
+                {
+                    ctx->injector.ReconcileKeyboard(state.held);
+                });
+        };
         bool hasAppliedSync = false;
         proto::InputStateSyncPayload appliedSync{};
         auto isPressAlreadyReleased = [&](proto::AppPacketType type, const std::vector<uint8_t>& pkt) -> bool
+        {
+            if (!hasAppliedSync) return false;
+            const auto* h = reinterpret_cast<const proto::AppPacketHeader*>(pkt.data());
+            if ((h->flags & proto::kAppFlagHasActionSeq) == 0 || h->reserved == 0) return false;
+            if (static_cast<int16_t>(h->reserved - appliedSync.lastActionSeq) > 0) return false;
+
+
+            if (type == proto::AppPacketType::InputMouseButton && pkt.size() >= sizeof(proto::InputMouseButtonPayload))
             {
-                if (!hasAppliedSync) return false;
-                const auto* h = reinterpret_cast<const proto::AppPacketHeader*>(pkt.data());
-                if ((h->flags & proto::kAppFlagHasActionSeq) == 0 || h->reserved == 0) return false;
-                if (static_cast<int16_t>(h->reserved - appliedSync.lastActionSeq) > 0) return false;
-
-
-                if (type == proto::AppPacketType::InputMouseButton && pkt.size() >= sizeof(proto::InputMouseButtonPayload))
-                {
-                    const auto* b = reinterpret_cast<const proto::InputMouseButtonPayload*>(pkt.data());
-                    return b->isDown && b->button >= 1 && b->button <= proto::kMouseButtonCount &&
-                        (appliedSync.mouseButtons & (1U << (b->button - 1))) == 0;
-                }
-                if (type == proto::AppPacketType::InputKey && pkt.size() >= sizeof(proto::InputKeyPayload))
-                {
-                    const auto* k = reinterpret_cast<const proto::InputKeyPayload*>(pkt.data());
-                    return k->isDown && k->vkCode < 256 &&
-                        (appliedSync.heldKeys[k->vkCode >> 3] & (1U << (k->vkCode & 7))) == 0;
-                }
-                return false;
-            };
+                const auto* b = reinterpret_cast<const proto::InputMouseButtonPayload*>(pkt.data());
+                return b->isDown && b->button >= 1 && b->button <= proto::kMouseButtonCount &&
+                    (appliedSync.mouseButtons & (1U << (b->button - 1))) == 0;
+            }
+            if (type == proto::AppPacketType::InputKey && pkt.size() >= sizeof(proto::InputKeyPayload))
+            {
+                const auto* k = reinterpret_cast<const proto::InputKeyPayload*>(pkt.data());
+                return k->isDown && k->vkCode < 256 &&
+                    (appliedSync.heldKeys[k->vkCode >> 3] & (1U << (k->vkCode & 7))) == 0;
+            }
+            return false;
+        };
 
         while (!ctx->stopFlag.load())
         {
@@ -3654,7 +3770,9 @@ namespace
                 lastPeerRxMs = nowMs;
                 const auto* appHdr = reinterpret_cast<const proto::AppPacketHeader*>(plain.data());
                 auto type = static_cast<proto::AppPacketType>(plain[0]);
+                // AudioPing uses the same flag bit for telemetry and reserved for jitter.
                 if (type != proto::AppPacketType::Ping && type != proto::AppPacketType::Pong &&
+                    type != proto::AppPacketType::AudioPing &&
                     type != proto::AppPacketType::InputKeyboardKey && type != proto::AppPacketType::InputKeyboardState &&
                     (appHdr->flags & proto::kAppFlagHasActionSeq) != 0 && appHdr->reserved != 0)
                 {
@@ -3664,10 +3782,20 @@ namespace
                     }
                 }
 
+                // These controls bypass the input injector. Keep stream and display selection available to viewers.
+                if (!ctx->config.allowInputControl &&
+                    (type == proto::AppPacketType::ControlSystemAction ||
+                     type == proto::AppPacketType::ControlMouseMode ||
+                     type == proto::AppPacketType::ControlTextFocus ||
+                     type == proto::AppPacketType::ControlKeyboard ||
+                     type == proto::AppPacketType::ControlVirtualAudio ||
+                     type == proto::AppPacketType::ClientMicAudioFrame))
+                    continue;
+
                 if (type == proto::AppPacketType::VideoIdrRequest)
                 {
                     const auto route = static_cast<TransportRoute>(ctx->transport->GetTransportRoute());
-                    const auto path = std::pair{ route, ctx->transport->GetPathMigrationCount() };
+                    const auto path = std::pair{route, ctx->transport->GetPathMigrationCount()};
                     if (path != idrRequestPath)
                     {
                         idrRequestPath = path;
@@ -3676,12 +3804,12 @@ namespace
                     }
                     const bool hdrPlaybackFailure = (appHdr->flags & proto::kVideoIdrFlagHdrPlaybackFailure) != 0;
                     const bool decoderFailure = (hdrPlaybackFailure ||
-                                                 (appHdr->flags & proto::kVideoIdrFlagDecoderFailure) != 0) &&
+                        (appHdr->flags & proto::kVideoIdrFlagDecoderFailure) != 0) &&
                         plain.size() == sizeof(proto::VideoDecoderFailurePayload);
                     if (decoderFailure)
                     {
                         const auto& report = *reinterpret_cast<const proto::VideoDecoderFailurePayload*>(plain.data());
-                        const HostSessionContext::StreamSize size{ report.width, report.height };
+                        const HostSessionContext::StreamSize size{report.width, report.height};
                         const bool currentSize = size.width > 0 && size.height > 0 &&
                             (!hdrPlaybackFailure || ctx->cachedPqHdr.load(std::memory_order_relaxed)) &&
                             size.width == ctx->cachedStreamW.load(std::memory_order_relaxed) &&
@@ -3730,8 +3858,8 @@ namespace
                         }
                         if (!decoderFailure) ++idrBurstCount;
                         if (!decoderFailure && ((route == TransportRoute::CloudRelay && idrBurstCount >= 2) ||
-                                                ((route == TransportRoute::P2pIPv4 || route == TransportRoute::PublicIPv6) &&
-                                                 idrBurstCount == 2)))
+                            ((route == TransportRoute::P2pIPv4 || route == TransportRoute::PublicIPv6) &&
+                             idrBurstCount == 2)))
                         {
                             ctx->emergencyIdrShrinkPending.store(true, std::memory_order_release);
                         }
@@ -3740,7 +3868,7 @@ namespace
                     }
                 }
                 else if (type == proto::AppPacketType::VideoKeyChunkNack &&
-                         plain.size() >= proto::kVideoKeyChunkNackHeaderSize)
+                    plain.size() >= proto::kVideoKeyChunkNackHeaderSize)
                 {
                     const auto* nack = reinterpret_cast<const proto::VideoKeyChunkNackPayload*>(plain.data());
                     const uint16_t count = std::min<uint16_t>(nack->missingCount, proto::kMaxNackChunksPerPacket);
@@ -3770,7 +3898,7 @@ namespace
                     {
                         const uint32_t rttMs = pong.hdr.reserved;
                         const uint32_t lossPermille = ((pong.hdr.flags >> 1) & proto::kPingMaxLossSteps) *
-                            proto::kPingLossStepPermille;
+                                                     proto::kPingLossStepPermille;
                         if (rttMs > 0) ctx->transport->RecordRttMs(rttMs);
                         ctx->clientFeedbackRttMs.store(rttMs, std::memory_order_relaxed);
                         ctx->clientFeedbackLossPermille.store(lossPermille, std::memory_order_relaxed);
@@ -3814,6 +3942,12 @@ namespace
                         continue;
                     }
                     const auto* p = reinterpret_cast<const proto::ControlSwitchDisplayPayload*>(plain.data());
+                    if ((p->hdr.flags & proto::kAppFlagHasActionSeq) && p->hdr.reserved)
+                    {
+                        const auto position = ctx->actionDedup.PositionOf(p->hdr.reserved);
+                        if (position <= lastDisplayPosition) continue;
+                        lastDisplayPosition = position;
+                    }
                     bool changed = false;
                     {
                         std::lock_guard<std::mutex> lock(ctx->cfgMutex);
@@ -3890,6 +4024,7 @@ namespace
                     if (p->bitrateKbps > 0) settings.bitrateKbps = p->bitrateKbps;
                     settings.hdr = (p->enableHdr != 0);
                     settings.yuv444 = (p->enableYuv444 != 0);
+                    const bool requestedFpsChanged = ctx->requestedVideoSettings.fps != settings.fps;
                     ctx->requestedVideoSettings = settings;
                     settings = GetSessionVideoSettings(ctx, ctx->transport->GetTransportRoute());
 
@@ -3901,6 +4036,7 @@ namespace
                         if (settings == previous) ctx->bitrateLimitChanged.store(true);
                         else ctx->reconfigNeeded.store(true);
                     }
+                    if (requestedFpsChanged) NotifyHostStatusDirty(ctx);
                 }
                 else if (type == proto::AppPacketType::ClientCursorImageState &&
                          plain.size() == sizeof(proto::ClientCursorImageStatePayload))
@@ -3933,6 +4069,12 @@ namespace
                 {
                     if (ctx->isExtendedDisplay) continue;
                     const auto* p = reinterpret_cast<const proto::ControlVirtualAudioPayload*>(plain.data());
+                    if ((p->hdr.flags & proto::kAppFlagHasActionSeq) && p->hdr.reserved)
+                    {
+                        const auto position = ctx->actionDedup.PositionOf(p->hdr.reserved);
+                        if (position <= lastAudioPosition) continue;
+                        lastAudioPosition = position;
+                    }
                     bool spkOk = ctx->virtualUsb.SetVirtualSpeakerEnabled(p->virtualSpeakerEnabled != 0);
                     bool micOk = ctx->virtualUsb.SetVirtualMicEnabled(p->virtualMicEnabled != 0);
                     const bool speakerFailed = p->virtualSpeakerEnabled && !spkOk;
@@ -3945,11 +4087,13 @@ namespace
                     else if (speakerFailed || micFailed)
                     {
                         action = UsbIpVirtualDevices::IsDriverAvailable()
-                            ? "VIRTUAL_AUDIO_ATTACH_FAILED"
-                            : "AUDIO_DRIVER_UNAVAILABLE";
+                                     ? "VIRTUAL_AUDIO_ATTACH_FAILED"
+                                     : "AUDIO_DRIVER_UNAVAILABLE";
                     }
                     {
                         std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                        ctx->virtualMicAccepted = p->virtualMicEnabled && micOk;
+                        ctx->virtualAudioSeq = (p->hdr.flags & proto::kAppFlagHasActionSeq) ? p->hdr.reserved : 0;
                         ctx->lastActionMsg = action;
                         ++ctx->lastActionSeq;
                     }
@@ -3973,18 +4117,18 @@ namespace
                     if (p->enabled != 0)
                     {
                         ctx->textFocus.Start([ctx](const HostTextFocus::State& s)
-                                             {
-                                                 if (ctx->stopFlag.load() || !ctx->transport) return;
-                                                 proto::HostTextFocusPayload pkt{};
-                                                 pkt.active = s.active ? 1 : 0;
-                                                 pkt.hasRect = s.hasRect ? 1 : 0;
-                                                 pkt.serial = s.serial;
-                                                 pkt.x = s.x;
-                                                 pkt.y = s.y;
-                                                 pkt.w = s.w;
-                                                 pkt.h = s.h;
-                                                 ctx->transport->SendEncrypted(proto::AppPacketType::HostTextFocus, &pkt, sizeof(pkt));
-                                             });
+                        {
+                            if (ctx->stopFlag.load() || !ctx->transport) return;
+                            proto::HostTextFocusPayload pkt{};
+                            pkt.active = s.active ? 1 : 0;
+                            pkt.hasRect = s.hasRect ? 1 : 0;
+                            pkt.serial = s.serial;
+                            pkt.x = s.x;
+                            pkt.y = s.y;
+                            pkt.w = s.w;
+                            pkt.h = s.h;
+                            ctx->transport->SendEncrypted(proto::AppPacketType::HostTextFocus, &pkt, sizeof(pkt));
+                        });
                     }
                     else
                     {
@@ -3992,7 +4136,7 @@ namespace
                     }
                 }
                 else if (type == proto::AppPacketType::ClientMicAudioFrame &&
-                         plain.size() >= sizeof(proto::AudioFrameHeader))
+                    plain.size() >= sizeof(proto::AudioFrameHeader))
                 {
                     const auto* hdr = reinterpret_cast<const proto::AudioFrameHeader*>(plain.data());
                     if (plain.size() >= sizeof(proto::AudioFrameHeader) + hdr->payloadBytes)
@@ -4006,7 +4150,7 @@ namespace
                     }
                 }
                 else if (type == proto::AppPacketType::AudioControl &&
-                         plain.size() >= sizeof(proto::AudioControlPayload))
+                    plain.size() >= sizeof(proto::AudioControlPayload))
                 {
                     const auto* ctrl = reinterpret_cast<const proto::AudioControlPayload*>(plain.data());
                     ctx->audio.SetPaused(ctrl->muted != 0);
@@ -4028,7 +4172,7 @@ namespace
                     break;
                 }
                 else if (type == proto::AppPacketType::InputStateSync &&
-                         plain.size() >= sizeof(proto::InputStateSyncPayload))
+                    plain.size() >= sizeof(proto::InputStateSyncPayload))
                 {
                     const auto* sync = reinterpret_cast<const proto::InputStateSyncPayload*>(plain.data());
                     lastInputSyncMs = nowMs;
@@ -4134,7 +4278,8 @@ namespace
             if (r == 0 || plain.size() < sizeof(proto::AppPacketHeader)) continue;
 
             auto type = static_cast<proto::AppPacketType>(plain[0]);
-            if (type == proto::AppPacketType::ClientMicAudioFrame && plain.size() >= sizeof(proto::AudioFrameHeader))
+            if (ctx->config.allowInputControl && type == proto::AppPacketType::ClientMicAudioFrame &&
+                plain.size() >= sizeof(proto::AudioFrameHeader))
             {
                 const auto* hdr = reinterpret_cast<const proto::AudioFrameHeader*>(plain.data());
                 if (plain.size() >= sizeof(proto::AudioFrameHeader) + hdr->payloadBytes)
@@ -4218,15 +4363,15 @@ namespace
 
     struct ReassemblyDiag
     {
-        std::atomic<uint32_t> assembledKey{ 0 };
-        std::atomic<uint32_t> assembledP{ 0 };
-        std::atomic<uint32_t> invalidChunk{ 0 };
-        std::atomic<uint32_t> dupChunk{ 0 };
-        std::atomic<uint32_t> evictedKey{ 0 };
-        std::atomic<uint32_t> evictedP{ 0 };
-        std::atomic<uint32_t> fecParityRecv{ 0 };
-        std::atomic<uint32_t> fecRecoveredChunks{ 0 };
-        std::atomic<uint32_t> fecRecoveredFrames{ 0 };
+        std::atomic<uint32_t> assembledKey{0};
+        std::atomic<uint32_t> assembledP{0};
+        std::atomic<uint32_t> invalidChunk{0};
+        std::atomic<uint32_t> dupChunk{0};
+        std::atomic<uint32_t> evictedKey{0};
+        std::atomic<uint32_t> evictedP{0};
+        std::atomic<uint32_t> fecParityRecv{0};
+        std::atomic<uint32_t> fecRecoveredChunks{0};
+        std::atomic<uint32_t> fecRecoveredFrames{0};
         uint64_t lastEvictKeyLogMs = 0;
     };
 
@@ -4235,14 +4380,8 @@ namespace
     {
         uint32_t ids[512] = {};
 
-        bool Contains(uint32_t id) const
-        {
-            return id != 0 && ids[id & 511U] == id;
-        }
-        void Add(uint32_t id)
-        {
-            ids[id & 511U] = id;
-        }
+        bool Contains(uint32_t id) const { return id != 0 && ids[id & 511U] == id; }
+        void Add(uint32_t id) { ids[id & 511U] = id; }
     };
 
     PendingFrameChunks* AcquirePendingFrame(
@@ -4651,10 +4790,7 @@ namespace
         int copiesSent = 0;
     };
 
-    enum class KeyboardCommandKind : uint8_t
-    {
-        Key, LegacyKey, Reset, Preference, Text
-    };
+    enum class KeyboardCommandKind : uint8_t { Key, LegacyKey, Reset, Preference, Text };
 
     struct KeyboardCommand
     {
@@ -4666,14 +4802,16 @@ namespace
     };
 
 
-    constexpr uint64_t kUdpActionRetxOffsetsUs[] = { 4000ULL, 15000ULL, 45000ULL, 120000ULL };
+    constexpr uint64_t kUdpActionRetxOffsetsUs[] = {4000ULL, 15000ULL, 45000ULL, 120000ULL};
 
     struct EmbeddedClientContext
     {
+        explicit EmbeddedClientContext(bool viewer) : viewOnly(viewer) {}
+        const bool viewOnly;
         OsmiumTransport* transport = nullptr;
-        std::atomic<OsmiumTransport*> audioTransport{ nullptr };
+        std::atomic<OsmiumTransport*> audioTransport{nullptr};
         std::mutex audioAttachMutex;
-        std::atomic<bool> audioMuted{ false };
+        std::atomic<bool> audioMuted{false};
         OsmiumClientConfig config{};
         std::string preferredDecoderGpuId;
         OsmiumClientCallbacks callbacks{};
@@ -4683,9 +4821,15 @@ namespace
         ClientVideoDecoder decoder;
         ClientAudioPlayer audioPlayer;
         ClientMicCapture micCapture;
+        std::mutex micMutex;
+        uint16_t micRequestSeq = 0;
+        uint16_t lastAudioSeq = 0;
+        std::string micDeviceId;
+        std::atomic<uint16_t> activeMicSeq{0};
+        std::atomic<uint64_t> micDeadlineMs{0};
 
-        std::atomic<bool> stopFlag{ false };
-        std::atomic<bool> remoteEnded{ false };
+        std::atomic<bool> stopFlag{false};
+        std::atomic<bool> remoteEnded{false};
         std::mutex endReasonMutex;
         std::string remoteEndReason;
 
@@ -4694,7 +4838,7 @@ namespace
         std::deque<AssembledVideoFrame> frameQueue;
         SessionVideoDecodeGate decodeGate;
 
-        std::atomic<uint32_t> actionSeqCounter{ 1 };
+        std::atomic<uint32_t> actionSeqCounter{1};
         std::mutex retxMutex;
         std::deque<PendingUdpAction> udpRetxQueue;
         std::mutex keyboardMutex;
@@ -4726,44 +4870,45 @@ namespace
             return true;
         }
 
-        std::atomic<uint32_t> receivedFrames{ 0 };
-        std::atomic<uint32_t> droppedFrames{ 0 };
-        std::atomic<uint64_t> bytesRecvWindow{ 0 };
-        std::atomic<uint32_t> micSeqCounter{ 1 };
+        std::atomic<uint32_t> receivedFrames{0};
+        std::atomic<uint32_t> droppedFrames{0};
+        std::atomic<uint64_t> bytesRecvWindow{0};
+        std::atomic<uint32_t> micSeqCounter{1};
 
         ReassemblyDiag reasmDiag;
-        std::atomic<uint64_t> videoChunksRecv{ 0 };
-        std::atomic<uint64_t> videoKeyChunksRecv{ 0 };
-        std::atomic<uint32_t> lastVideoChunkFrameId{ 0 };
-        std::atomic<uint16_t> lastVideoChunkTotal{ 0 };
-        std::atomic<uint32_t> lastKeyChunkFrameId{ 0 };
-        std::atomic<uint16_t> lastKeyChunkTotal{ 0 };
-        std::atomic<uint32_t> reasmStalePurgedP{ 0 };
-        std::atomic<uint32_t> reasmStalePurgedKey{ 0 };
-        std::atomic<uint32_t> pendingSizeNow{ 0 };
-        std::atomic<uint32_t> gateQueueDropped{ 0 };
-        std::atomic<uint32_t> gateSelectDropped{ 0 };
-        std::atomic<uint32_t> idrReqSent{ 0 };
-        std::atomic<uint32_t> keyNackSent{ 0 };
-        std::atomic<uint64_t> activeKeyNackUntilMs{ 0 };
-        std::atomic<uint32_t> decodeOkCount{ 0 };
-        std::atomic<uint32_t> decodeFailCount{ 0 };
-        std::atomic<uint64_t> lastRecvAnyPktMs{ 0 };
-        std::atomic<uint64_t> lastRecvVideoChunkMs{ 0 };
-        std::atomic<uint64_t> lastRenderOkMs{ 0 };
-        std::atomic<uint64_t> pongRecvCount{ 0 };
-        std::atomic<uint64_t> statusJsonRecvCount{ 0 };
+        std::atomic<uint64_t> videoChunksRecv{0};
+        std::atomic<uint64_t> videoKeyChunksRecv{0};
+        std::atomic<uint32_t> lastVideoChunkFrameId{0};
+        std::atomic<uint16_t> lastVideoChunkTotal{0};
+        std::atomic<uint32_t> lastKeyChunkFrameId{0};
+        std::atomic<uint16_t> lastKeyChunkTotal{0};
+        std::atomic<uint32_t> reasmStalePurgedP{0};
+        std::atomic<uint32_t> reasmStalePurgedKey{0};
+        std::atomic<uint32_t> pendingSizeNow{0};
+        std::atomic<uint32_t> gateQueueDropped{0};
+        std::atomic<uint32_t> gateSelectDropped{0};
+        std::atomic<uint32_t> idrReqSent{0};
+        std::atomic<uint32_t> keyNackSent{0};
+        std::atomic<uint64_t> activeKeyNackUntilMs{0};
+        std::atomic<uint32_t> decodeOkCount{0};
+        std::atomic<uint32_t> decodeFailCount{0};
+        std::atomic<uint64_t> lastRecvAnyPktMs{0};
+        std::atomic<uint64_t> lastRecvVideoChunkMs{0};
+        std::atomic<uint64_t> lastRenderOkMs{0};
+        std::atomic<uint64_t> pongRecvCount{0};
+        std::atomic<uint64_t> statusJsonRecvCount{0};
 
-        std::atomic<int32_t> nativeWidth{ 0 };
-        std::atomic<int32_t> nativeHeight{ 0 };
-        std::atomic<int32_t> activeDisplayIndex{ 0 };
-        std::atomic<int32_t> mouseMode{ 0 };
-        std::atomic<int32_t> virtualMouseEngaged{ 0 };
-        std::atomic<int32_t> enableHdr{ 0 };
-        std::atomic<int32_t> enableYuv444{ 0 };
+        std::atomic<int32_t> nativeWidth{0};
+        std::atomic<int32_t> nativeHeight{0};
+        std::atomic<int32_t> activeDisplayIndex{0};
+        std::atomic<int32_t> mouseMode{0};
+        std::atomic<int32_t> virtualMouseEngaged{0};
+        std::atomic<int32_t> enableHdr{0};
+        std::atomic<int32_t> enableYuv444{0};
 
         SDL_Gamepad* gamepads[4]{};
         SDL_JoystickID gamepadIds[4]{};
+        bool gamepadsActive = false;
 
         std::mutex callbackMutex;
         std::condition_variable callbackCv;
@@ -4773,7 +4918,7 @@ namespace
         bool hasPendingCursorShape = false;
         int32_t pendingCursorShape = 32512;
         OsmiumClientCursorShapeCallback cursorShapeCallback = nullptr;
-        std::atomic<bool> acceptsCursorImages{ false };
+        std::atomic<bool> acceptsCursorImages{false};
         std::optional<cursor::Image> pendingCursorImage;
         OsmiumClientCursorImageCallback cursorImageCallback = nullptr;
         std::deque<std::vector<uint8_t>> pendingAuxData;
@@ -4784,24 +4929,85 @@ namespace
         std::thread callbackThread;
     };
 
+    // Hosts refresh status every two seconds. Expire both unconfirmed and lost routes.
+    constexpr uint64_t kMicStatusTimeoutMs = 10000;
+
+    void StopClientMicLocked(EmbeddedClientContext* ctx)
+    {
+        ctx->micDeadlineMs.store(0);
+        ctx->micRequestSeq = 0;
+        ctx->micDeviceId.clear();
+        ctx->activeMicSeq.store(0);
+        ctx->micCapture.Stop();
+    }
+
+    void UpdateClientMic(EmbeddedClientContext* ctx, const proto::AppPacketHeader* status = nullptr)
+    {
+        std::lock_guard<std::mutex> lock(ctx->micMutex);
+        if (!ctx->micRequestSeq) return;
+
+        const auto now = NowMillis();
+        if (ctx->stopFlag.load() || ctx->remoteEnded.load() || now >= ctx->micDeadlineMs.load() ||
+            (ctx->activeMicSeq.load() && ctx->micCapture.IsStopped()))
+        {
+            StopClientMicLocked(ctx);
+            return;
+        }
+        if (!status || !(status->flags & proto::kAppFlagHasActionSeq) || status->reserved != ctx->micRequestSeq)
+            return;
+        if (!(status->flags & proto::kHostStatusFlagMicActive))
+        {
+            StopClientMicLocked(ctx);
+            return;
+        }
+
+        ctx->micDeadlineMs.store(now + kMicStatusTimeoutMs);
+        if (ctx->activeMicSeq.load()) return;
+        ctx->activeMicSeq.store(ctx->micRequestSeq);
+        const bool started = ctx->micCapture.Start(ctx->micDeviceId,
+            [ctx, seq = ctx->micRequestSeq](const uint8_t* opusData, int bytes, int sampleCount)
+        {
+            if (bytes <= 0 || bytes > 1350 || ctx->stopFlag.load() || ctx->remoteEnded.load() ||
+                ctx->activeMicSeq.load() != seq || NowMillis() >= ctx->micDeadlineMs.load()) return;
+            OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
+            if (!audioTx || !audioTx->IsConnected())
+            {
+                audioTx = ctx->transport;
+            }
+            if (!audioTx || !audioTx->IsConnected()) return;
+            std::vector<uint8_t> mpkt(sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes));
+            auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(mpkt.data());
+            memset(hdr, 0, sizeof(*hdr));
+            hdr->sequence = ctx->micSeqCounter.fetch_add(1, std::memory_order_relaxed);
+            hdr->captureTimeUs = NowMicros();
+            hdr->sampleRate = 48000;
+            hdr->channels = 2;
+            hdr->sampleCount = static_cast<uint16_t>(sampleCount);
+            hdr->payloadBytes = static_cast<uint16_t>(bytes);
+            memcpy(mpkt.data() + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
+            audioTx->SendEncrypted(proto::AppPacketType::ClientMicAudioFrame, mpkt.data(), mpkt.size());
+        });
+        if (!started) StopClientMicLocked(ctx);
+    }
+
     void ParseStatusHintFields(EmbeddedClientContext* c, const std::string& json)
     {
         auto extractInt = [&](const char* key, int32_t& outVal)
-            {
-                std::string pat = std::string("\"") + key + "\":";
-                size_t p = json.find(pat);
-                if (p == std::string::npos) return;
-                p += pat.size();
-                outVal = atoi(json.c_str() + p);
-            };
+        {
+            std::string pat = std::string("\"") + key + "\":";
+            size_t p = json.find(pat);
+            if (p == std::string::npos) return;
+            p += pat.size();
+            outVal = atoi(json.c_str() + p);
+        };
         auto extractBool = [&](const char* key, int32_t& outVal)
-            {
-                std::string pat = std::string("\"") + key + "\":";
-                size_t p = json.find(pat);
-                if (p == std::string::npos) return;
-                p += pat.size();
-                outVal = (json.compare(p, 4, "true") == 0) ? 1 : 0;
-            };
+        {
+            std::string pat = std::string("\"") + key + "\":";
+            size_t p = json.find(pat);
+            if (p == std::string::npos) return;
+            p += pat.size();
+            outVal = (json.compare(p, 4, "true") == 0) ? 1 : 0;
+        };
 
         int32_t nw = 0, nh = 0, ad = 0, mm = 0, vm = 0, hdr = 0, y444 = 0;
         extractInt("nativeWidth", nw);
@@ -4936,14 +5142,14 @@ namespace
             {
                 std::unique_lock<std::mutex> lock(ctx->callbackMutex);
                 ctx->callbackCv.wait(lock, [ctx]
-                                     {
-                                         return ctx->stopFlag.load(std::memory_order_acquire) ||
-                                             ctx->hasPendingStatusJson ||
-                                             !ctx->pendingDisplaySettingsJson.empty() ||
-                                             ctx->hasPendingCursorShape ||
-                                             ctx->pendingCursorImage.has_value() ||
-                                             !ctx->pendingAuxData.empty();
-                                     });
+                {
+                    return ctx->stopFlag.load(std::memory_order_acquire) ||
+                        ctx->hasPendingStatusJson ||
+                        !ctx->pendingDisplaySettingsJson.empty() ||
+                        ctx->hasPendingCursorShape ||
+                        ctx->pendingCursorImage.has_value() ||
+                        !ctx->pendingAuxData.empty();
+                });
                 if (ctx->stopFlag.load(std::memory_order_acquire)) break;
 
                 if (ctx->pendingCursorImage)
@@ -4983,7 +5189,7 @@ namespace
                 if (ctx->hasContextCallbacks && ctx->contextCallbacks.onCursorShape)
                     ctx->contextCallbacks.onCursorShape(ctx->contextCallbacks.context, cursorShape);
                 else if (cursorCb)
-                    cursorCb(cursorShape);
+                cursorCb(cursorShape);
             }
             if (cursorImage)
             {
@@ -4993,16 +5199,16 @@ namespace
                                                         cursorImage->hasColor ? 1 : 0, cursorImage->pixels.data(),
                                                         static_cast<int32_t>(cursorImage->pixels.size()));
                 else if (cursorImageCb)
-                    cursorImageCb(cursorImage->shapeId, cursorImage->width, cursorImage->height,
-                                  cursorImage->hotX, cursorImage->hotY, cursorImage->hasColor ? 1 : 0,
-                                  cursorImage->pixels.data(), static_cast<int32_t>(cursorImage->pixels.size()));
+                cursorImageCb(cursorImage->shapeId, cursorImage->width, cursorImage->height,
+                              cursorImage->hotX, cursorImage->hotY, cursorImage->hasColor ? 1 : 0,
+                              cursorImage->pixels.data(), static_cast<int32_t>(cursorImage->pixels.size()));
             }
             if (hasStatus)
             {
                 if (ctx->hasContextCallbacks && ctx->contextCallbacks.onStatusJson)
                     ctx->contextCallbacks.onStatusJson(ctx->contextCallbacks.context, statusJson.c_str());
                 else if (ctx->callbacks.onStatusJson)
-                    ctx->callbacks.onStatusJson(statusJson.c_str());
+                ctx->callbacks.onStatusJson(statusJson.c_str());
             }
             if (hasAux && !auxPkt.empty())
             {
@@ -5010,7 +5216,7 @@ namespace
                     ctx->contextCallbacks.onAuxData(ctx->contextCallbacks.context, auxPkt.data(),
                                                     static_cast<int32_t>(auxPkt.size()));
                 else if (ctx->callbacks.onAuxData)
-                    ctx->callbacks.onAuxData(auxPkt.data(), static_cast<int32_t>(auxPkt.size()));
+                ctx->callbacks.onAuxData(auxPkt.data(), static_cast<int32_t>(auxPkt.size()));
             }
         }
     }
@@ -5047,6 +5253,7 @@ namespace
             uint64_t preNowMs = NowMillis();
             if (preNowMs - lastPingMs >= 250ULL)
             {
+                if (ctx->micDeadlineMs.load()) UpdateClientMic(ctx);
                 lastPingMs = preNowMs;
                 const uint32_t lossX100 = (std::max)(0, ctx->transport->GetCongestionFeedbackLossX100());
                 const uint8_t lossSteps = static_cast<uint8_t>(std::min<uint32_t>(63U, (lossX100 + 19U) / 20U));
@@ -5059,8 +5266,8 @@ namespace
                 {
                     ping.hdr.flags = proto::kPingFlagHasTelemetry | static_cast<uint8_t>(lossSteps << 1);
                     ping.hdr.reserved = freshRtt
-                        ? static_cast<uint16_t>(std::min(rttMs, 65535U))
-                        : 0U;
+                                            ? static_cast<uint16_t>(std::min(rttMs, 65535U))
+                                            : 0U;
                 }
                 ping.timestampUs = NowMicros();
                 ctx->transport->SendEncrypted(proto::AppPacketType::Ping, &ping, sizeof(ping));
@@ -5246,13 +5453,13 @@ namespace
                     }
                     ctx->pendingSizeNow.store(static_cast<uint32_t>(pending.size()), std::memory_order_relaxed);
                 }
-                else if (type == proto::AppPacketType::HostStatusJson && plain.size() > sizeof(proto::AppPacketHeader) &&
-                         (ctx->callbacks.onStatusJson || ctx->contextCallbacks.onStatusJson))
+                else if (type == proto::AppPacketType::HostStatusJson && plain.size() > sizeof(proto::AppPacketHeader))
                 {
                     ctx->statusJsonRecvCount.fetch_add(1, std::memory_order_relaxed);
                     std::string json(
                         reinterpret_cast<const char*>(plain.data() + sizeof(proto::AppPacketHeader)),
                         plain.size() - sizeof(proto::AppPacketHeader));
+                    UpdateClientMic(ctx, reinterpret_cast<const proto::AppPacketHeader*>(plain.data()));
                     ParseStatusHintFields(ctx, json);
                     if (ctx->callbacks.onStatusJson || ctx->contextCallbacks.onStatusJson)
                     {
@@ -5291,7 +5498,7 @@ namespace
                     }
                 }
                 else if (type == proto::AppPacketType::HostCursorShape &&
-                         plain.size() >= sizeof(proto::HostCursorShapePayload))
+                    plain.size() >= sizeof(proto::HostCursorShapePayload))
                 {
                     const auto* cp = reinterpret_cast<const proto::HostCursorShapePayload*>(plain.data());
                     bool shouldNotify = false;
@@ -5355,7 +5562,7 @@ namespace
                             redLen = hdr->redundantBytes;
                         }
                         const auto earlierBytes = redLen > 0
-                            ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{ 0 };
+                            ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{0};
                         ctx->audioPlayer.PushOpusFrame(
                             plain.data() + sizeof(proto::AudioFrameHeader),
                             hdr->payloadBytes,
@@ -5411,6 +5618,7 @@ namespace
             }
             if (ended) break;
         }
+        UpdateClientMic(ctx);
     }
 
     void EmbeddedClientAudioRecvLoop(EmbeddedClientContext* ctx, OsmiumTransport* audioTransport)
@@ -5474,7 +5682,7 @@ namespace
                             redLen = hdr->redundantBytes;
                         }
                         const auto earlierBytes = redLen > 0
-                            ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{ 0 };
+                            ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{0};
                         ctx->audioPlayer.PushOpusFrame(
                             plain.data() + sizeof(proto::AudioFrameHeader),
                             hdr->payloadBytes,
@@ -5531,10 +5739,19 @@ namespace
     void SendMustExecuteAction(EmbeddedClientContext* ctx, proto::AppPacketType type, void* payload, size_t payloadLen)
     {
         if (!ctx || !ctx->transport || !payload || payloadLen < sizeof(proto::AppPacketHeader)) return;
+        if (ctx->viewOnly && type != proto::AppPacketType::ControlVideoParams &&
+            type != proto::AppPacketType::ControlSwitchDisplay &&
+            type != proto::AppPacketType::ControlDesktopPair) return;
 
         auto* hdr = reinterpret_cast<proto::AppPacketHeader*>(payload);
         hdr->flags |= proto::kAppFlagHasActionSeq;
         hdr->reserved = AllocateActionSeq(ctx);
+        if (type == proto::AppPacketType::ControlVirtualAudio)
+        {
+            // Never reuse the sequence the host is still echoing after a full wrap.
+            if (hdr->reserved == ctx->lastAudioSeq) hdr->reserved = AllocateActionSeq(ctx);
+            ctx->lastAudioSeq = hdr->reserved;
+        }
 
         ctx->transport->SendEncrypted(type, payload, payloadLen);
 
@@ -5603,7 +5820,8 @@ namespace
 
     void MaybeSendInputStateSync(EmbeddedClientContext* ctx, uint64_t nowMs)
     {
-        if (!ctx || !ctx->transport || (ctx->transport->GetPeerCaps() & proto::kPeerCapInputStateSync) == 0) return;
+        if (!ctx || ctx->viewOnly || !ctx->transport ||
+            (ctx->transport->GetPeerCaps() & proto::kPeerCapInputStateSync) == 0) return;
         proto::InputStateSyncPayload sync{};
         {
             std::lock_guard<std::mutex> il(ctx->inputStateMutex);
@@ -5616,7 +5834,7 @@ namespace
 
 
             sync.lastActionSeq = static_cast<uint16_t>((ctx->actionSeqCounter.load(std::memory_order_relaxed) - 1U) &
-                                                       0xFFFFU);
+                0xFFFFU);
             sync.mouseButtons = ctx->heldMouseButtons;
             memcpy(sync.heldKeys, ctx->heldKeys, sizeof(sync.heldKeys));
         }
@@ -5625,23 +5843,17 @@ namespace
 
     void QueueKeyboardCommand(EmbeddedClientContext* ctx, KeyboardCommand command)
     {
-        if (ctx->stopFlag.load() || ctx->remoteEnded.load()) return;
+        if (ctx->viewOnly || ctx->stopFlag.load() || ctx->remoteEnded.load()) return;
         {
             std::lock_guard<std::mutex> lock(ctx->keyboardMutex);
             if (command.kind == KeyboardCommandKind::Preference)
             {
-                std::erase_if(ctx->keyboardQueue, [](const auto& item)
-                              {
-                                  return item.kind == KeyboardCommandKind::Preference;
-                              });
+                std::erase_if(ctx->keyboardQueue, [](const auto& item) { return item.kind == KeyboardCommandKind::Preference; });
             }
             if (command.kind == KeyboardCommandKind::Reset || ctx->keyboardQueue.size() >= 512)
             {
-                std::erase_if(ctx->keyboardQueue, [](const auto& item)
-                              {
-                                  return item.kind != KeyboardCommandKind::Preference;
-                              });
-                ctx->keyboardQueue.push_back({ KeyboardCommandKind::Reset });
+                std::erase_if(ctx->keyboardQueue, [](const auto& item) { return item.kind != KeyboardCommandKind::Preference; });
+                ctx->keyboardQueue.push_back({KeyboardCommandKind::Reset});
             }
             if (command.kind != KeyboardCommandKind::Reset) ctx->keyboardQueue.push_back(std::move(command));
         }
@@ -5700,9 +5912,9 @@ namespace
             {
                 std::unique_lock<std::mutex> lock(ctx->keyboardMutex);
                 ctx->keyboardCv.wait_for(lock, std::chrono::milliseconds(200), [&]
-                                         {
-                                             return !ctx->keyboardQueue.empty() || ctx->stopFlag.load() || ctx->remoteEnded.load();
-                                         });
+                {
+                    return !ctx->keyboardQueue.empty() || ctx->stopFlag.load() || ctx->remoteEnded.load();
+                });
                 commands.swap(ctx->keyboardQueue);
             }
             for (auto& command : commands)
@@ -5710,44 +5922,44 @@ namespace
                 if (ctx->stopFlag.load() || ctx->remoteEnded.load()) break;
                 switch (command.kind)
                 {
-                    case KeyboardCommandKind::Reset:
-                        ReleaseLegacyKeyboard(ctx);
-                        if (active)
-                        {
-                            ++state.generation;
-                            state.ordinal = 0;
-                            memset(state.held, 0, sizeof(state.held));
-                            SendMustExecuteAction(ctx, proto::AppPacketType::InputKeyboardState, &state, sizeof(state));
-                            lastStateSent = NowMillis();
-                        }
-                        break;
-                    case KeyboardCommandKind::LegacyKey:
-                        SendLegacyKeyboardEdge(ctx, command.legacy);
-                        break;
-                    case KeyboardCommandKind::Text:
-                        SendMustExecuteAction(ctx, proto::AppPacketType::InputUnicodeText, command.text.data(), command.text.size());
-                        break;
-                    case KeyboardCommandKind::Preference:
+                case KeyboardCommandKind::Reset:
+                    ReleaseLegacyKeyboard(ctx);
+                    if (active)
                     {
-                        proto::ControlKeyboardPayload packet{};
-                        packet.request = ++request;
-                        packet.preferVirtualKeyboard = command.preferVirtual;
-                        SendMustExecuteAction(ctx, proto::AppPacketType::ControlKeyboard, &packet, sizeof(packet));
-                        break;
+                        ++state.generation;
+                        state.ordinal = 0;
+                        memset(state.held, 0, sizeof(state.held));
+                        SendMustExecuteAction(ctx, proto::AppPacketType::InputKeyboardState, &state, sizeof(state));
+                        lastStateSent = NowMillis();
                     }
-                    case KeyboardCommandKind::Key:
-                    {
-                        auto& packet = command.key;
-                        const auto id = keyboard::KeyIndex(packet.scanCode, packet.virtualKey);
-                        const bool held = keyboard::IsHeld(state.held, id);
-                        if ((packet.edge == proto::KeyboardEdge::Down) == held) break;
-                        keyboard::SetHeld(state.held, id, packet.edge != proto::KeyboardEdge::Up);
-                        packet.generation = state.generation;
-                        packet.ordinal = ++state.ordinal;
-                        SendMustExecuteAction(ctx, proto::AppPacketType::InputKeyboardKey, &packet, sizeof(packet));
-                        active = true;
-                        break;
-                    }
+                    break;
+                case KeyboardCommandKind::LegacyKey:
+                    SendLegacyKeyboardEdge(ctx, command.legacy);
+                    break;
+                case KeyboardCommandKind::Text:
+                    SendMustExecuteAction(ctx, proto::AppPacketType::InputUnicodeText, command.text.data(), command.text.size());
+                    break;
+                case KeyboardCommandKind::Preference:
+                {
+                    proto::ControlKeyboardPayload packet{};
+                    packet.request = ++request;
+                    packet.preferVirtualKeyboard = command.preferVirtual;
+                    SendMustExecuteAction(ctx, proto::AppPacketType::ControlKeyboard, &packet, sizeof(packet));
+                    break;
+                }
+                case KeyboardCommandKind::Key:
+                {
+                    auto& packet = command.key;
+                    const auto id = keyboard::KeyIndex(packet.scanCode, packet.virtualKey);
+                    const bool held = keyboard::IsHeld(state.held, id);
+                    if ((packet.edge == proto::KeyboardEdge::Down) == held) break;
+                    keyboard::SetHeld(state.held, id, packet.edge != proto::KeyboardEdge::Up);
+                    packet.generation = state.generation;
+                    packet.ordinal = ++state.ordinal;
+                    SendMustExecuteAction(ctx, proto::AppPacketType::InputKeyboardKey, &packet, sizeof(packet));
+                    active = true;
+                    break;
+                }
                 }
             }
             const uint64_t now = NowMillis();
@@ -5771,9 +5983,9 @@ namespace
         CopyStringSafe(stats.localEndpoint, sizeof(stats.localEndpoint), ctx->transport->GetLocalEndpointString());
 
         uint32_t decodedTotal = 0;
+        uint32_t renderedTotal = 0;
         uint32_t renderedWindow = 0;
         double avgDecodeMs = 0.0;
-        bool firedStarted = false;
         bool hasAcceptedFrame = false;
         bool hasRenderedFirstFrame = false;
         uint64_t lastIdrReqMs = 0;
@@ -5784,48 +5996,63 @@ namespace
         uint64_t lastStatsMs = NowMillis();
         uint64_t lastDiagMs = lastStatsMs;
         uint64_t lastWaitKeyLogMs = 0;
-        uint32_t diagPrevDecoded = 0;
+        uint32_t diagPrevRendered = 0;
         bool prevGateWaiting = true;
         bool needsVideoAfterLinkGap = false;
 
+        auto recordPresentation = [&](uint32_t count)
+        {
+            ctx->lastRenderOkMs.store(NowMillis(), std::memory_order_relaxed);
+            needsVideoAfterLinkGap = false;
+            renderedTotal += count;
+            renderedWindow += count;
+            if (!hasRenderedFirstFrame && ctx->contextCallbacks.onStarted)
+                ctx->contextCallbacks.onStarted(ctx->contextCallbacks.context, stats.videoWidth, stats.videoHeight,
+                    ctx->decoder.GetCodecName().c_str(), ctx->decoder.GetDecoderName().c_str());
+            else if (!hasRenderedFirstFrame && ctx->callbacks.onStarted)
+                ctx->callbacks.onStarted(stats.videoWidth, stats.videoHeight, ctx->decoder.GetCodecName().c_str(),
+                                         ctx->decoder.GetDecoderName().c_str());
+            hasRenderedFirstFrame = true;
+        };
+
         auto requestIdrBackoff = [&](uint64_t curMs, uint64_t curRttMs,
                                      const AssembledVideoFrame* rejectedFrame = nullptr)
+        {
+            if (rejectedFrame &&
+                ReportVideoDecodeFailure(ctx->transport, *rejectedFrame, curMs, lastDecodeFailureReportMs))
             {
-                if (rejectedFrame &&
-                    ReportVideoDecodeFailure(ctx->transport, *rejectedFrame, curMs, lastDecodeFailureReportMs))
-                {
-                    lastIdrReqMs = curMs;
-                    ++idrRetryCount;
-                    ctx->idrReqSent.fetch_add(1, std::memory_order_relaxed);
-                    return;
-                }
-                if (curMs < ctx->activeKeyNackUntilMs.load(std::memory_order_relaxed))
-                {
-                    return;
-                }
-                uint64_t gapMs = 0;
-                if (!hasRenderedFirstFrame)
-                {
-                    const uint64_t initGap = std::clamp<uint64_t>(curRttMs + 90ULL, 140ULL, 600ULL);
-                    gapMs = (idrRetryCount == 0) ? initGap : std::min<uint64_t>(initGap * 2ULL, 900ULL);
-                }
-                else
-                {
-                    const uint64_t minRttGap = std::clamp<uint64_t>(curRttMs + 140ULL, 220ULL, 900ULL);
-                    gapMs = (idrRetryCount == 0)
-                        ? minRttGap
-                        : (idrRetryCount == 1
-                           ? std::max<uint64_t>(450ULL, minRttGap + 200ULL)
-                           : std::max<uint64_t>(850ULL, minRttGap * 2ULL));
-                }
-                if (lastIdrReqMs == 0 || (curMs - lastIdrReqMs) >= gapMs)
-                {
-                    lastIdrReqMs = curMs;
-                    idrRetryCount++;
-                    ctx->idrReqSent.fetch_add(1, std::memory_order_relaxed);
-                    SendReliableIdrRequest(ctx->transport);
-                }
-            };
+                lastIdrReqMs = curMs;
+                ++idrRetryCount;
+                ctx->idrReqSent.fetch_add(1, std::memory_order_relaxed);
+                return;
+            }
+            if (curMs < ctx->activeKeyNackUntilMs.load(std::memory_order_relaxed))
+            {
+                return;
+            }
+            uint64_t gapMs = 0;
+            if (!hasRenderedFirstFrame)
+            {
+                const uint64_t initGap = std::clamp<uint64_t>(curRttMs + 90ULL, 140ULL, 600ULL);
+                gapMs = (idrRetryCount == 0) ? initGap : std::min<uint64_t>(initGap * 2ULL, 900ULL);
+            }
+            else
+            {
+                const uint64_t minRttGap = std::clamp<uint64_t>(curRttMs + 140ULL, 220ULL, 900ULL);
+                gapMs = (idrRetryCount == 0)
+                            ? minRttGap
+                            : (idrRetryCount == 1
+                                   ? std::max<uint64_t>(450ULL, minRttGap + 200ULL)
+                                   : std::max<uint64_t>(850ULL, minRttGap * 2ULL));
+            }
+            if (lastIdrReqMs == 0 || (curMs - lastIdrReqMs) >= gapMs)
+            {
+                lastIdrReqMs = curMs;
+                idrRetryCount++;
+                ctx->idrReqSent.fetch_add(1, std::memory_order_relaxed);
+                SendReliableIdrRequest(ctx->transport);
+            }
+        };
 
         lastIdrReqMs = NowMillis();
         ctx->idrReqSent.fetch_add(1, std::memory_order_relaxed);
@@ -5898,7 +6125,7 @@ namespace
             const bool severeBacklog =
                 !gateWaiting &&
                 ((queueSpanMs >= 250ULL && queuedAfterPop >= 12) ||
-                 queuedAfterPop >= (osmium::kVideoMaxQueuedFrames * 3) / 4);
+                    queuedAfterPop >= (osmium::kVideoMaxQueuedFrames * 3) / 4);
 
 
             if (!severeBacklog) backlogSinceMs = 0;
@@ -5915,9 +6142,11 @@ namespace
                 nowMs, ctx->lastRenderOkMs.load(std::memory_order_relaxed),
                 ctx->lastRecvVideoChunkMs.load(std::memory_order_relaxed), rttMs);
             ctx->transport->SetVideoReassemblyStalled(reassemblyStalled);
+            const auto previousWidth = stats.videoWidth;
+            const auto previousHeight = stats.videoHeight;
             if (!hasFrame)
             {
-                ctx->decoder.RepaintIfResized();
+                if (ctx->decoder.RepaintIfResized(stats.videoWidth, stats.videoHeight)) recordPresentation(1);
                 const bool linkIsBack = lastRx != 0 && lastRx <= nowMs && nowMs - lastRx < 1000ULL;
                 if (!hasRenderedFirstFrame || gateWaiting || (needsVideoAfterLinkGap && linkIsBack) ||
                     reassemblyStalled)
@@ -5937,16 +6166,12 @@ namespace
                 else
                 {
                     double decMs = 0.0;
-                    stats.videoWidth = nextFrame.width;
-                    stats.videoHeight = nextFrame.height;
-                    stats.nativeWidth = ctx->nativeWidth.load() > 0 ? ctx->nativeWidth.load() : nextFrame.width;
-                    stats.nativeHeight = ctx->nativeHeight.load() > 0 ? ctx->nativeHeight.load() : nextFrame.height;
                     stats.receivedFrames = ctx->receivedFrames.load();
                     stats.droppedFrames = ctx->droppedFrames.load();
                     stats.rttMs = ctx->transport->GetLastRttMs();
 
                     bool videoFailure = false;
-                    bool presented = false;
+                    ClientVideoDecoder::FrameOutput output;
                     bool ok = ctx->decoder.DecodeAndRenderFrame(
                         nextFrame.codecId,
                         nextFrame.isKeyFrame,
@@ -5958,44 +6183,28 @@ namespace
                         stats,
                         decMs,
                         videoFailure,
-                        presented,
+                        output,
                         queuedAfterPop > 0);
 
                     hasAcceptedFrame = hasAcceptedFrame || ok;
-                    if (presented)
+                    decodedTotal += output.decoded;
+                    if (output.presented != 0)
                     {
+                        stats.videoWidth = nextFrame.width;
+                        stats.videoHeight = nextFrame.height;
                         ctx->decodeOkCount.fetch_add(1, std::memory_order_relaxed);
-                        ctx->lastRenderOkMs.store(NowMillis(), std::memory_order_relaxed);
-                        needsVideoAfterLinkGap = false;
                         if (nextFrame.captureTimeUs > 0)
                         {
                             ctx->audioPlayer.NotifyVideoFrameRendered(nextFrame.captureTimeUs, NowMicros());
                         }
-                        hasRenderedFirstFrame = true;
                         if (nextFrame.isKeyFrame || (!gateWaiting && queuedAfterPop <= osmium::kVideoMaxOrderedBacklog))
                         {
                             idrRetryCount = 0;
                         }
                         ctx->enableHdr.store((nextFrame.colorFlags & proto::kVideoFlagHdr) != 0 ? 1 : 0);
                         ctx->enableYuv444.store((nextFrame.colorFlags & proto::kVideoFlagYuv444) != 0 ? 1 : 0);
-                        decodedTotal++;
-                        renderedWindow++;
                         avgDecodeMs = avgDecodeMs * 0.85 + decMs * 0.15;
-
-                        if (!firedStarted)
-                        {
-                            firedStarted = true;
-                            if (ctx->callbacks.onStarted || ctx->contextCallbacks.onStarted)
-                            {
-                                if (ctx->contextCallbacks.onStarted)
-                                    ctx->contextCallbacks.onStarted(ctx->contextCallbacks.context, nextFrame.width,
-                                                                    nextFrame.height, ctx->decoder.GetCodecName().c_str(),
-                                                                    ctx->decoder.GetDecoderName().c_str());
-                                else
-                                    ctx->callbacks.onStarted(nextFrame.width, nextFrame.height,
-                                                             ctx->decoder.GetCodecName().c_str(), ctx->decoder.GetDecoderName().c_str());
-                            }
-                        }
+                        recordPresentation(output.presented);
                     }
                     if (!ok || videoFailure)
                     {
@@ -6011,7 +6220,10 @@ namespace
             }
 
             nowMs = NowMillis();
-            if (nowMs - lastStatsMs >= 500)
+            // Input mapping follows the displayed frame, including a successful repaint.
+            const bool resized = previousWidth > 0 &&
+                (stats.videoWidth != previousWidth || stats.videoHeight != previousHeight);
+            if (nowMs - lastStatsMs >= 500 || (resized && nowMs > lastStatsMs))
             {
                 double sec = static_cast<double>(nowMs - lastStatsMs) / 1000.0;
                 lastStatsMs = nowMs;
@@ -6023,7 +6235,7 @@ namespace
 
                 stats.receivedFrames = ctx->receivedFrames.load();
                 stats.decodedFrames = decodedTotal;
-                stats.renderedFrames = decodedTotal;
+                stats.renderedFrames = renderedTotal;
                 stats.droppedFrames = ctx->droppedFrames.load();
                 stats.fps = static_cast<double>(renderedWindow) / sec;
                 stats.bitrateMbps = (static_cast<double>(bytesWin) * 8.0) / (sec * 1000000.0);
@@ -6041,8 +6253,8 @@ namespace
                 stats.enableYuv444 = ctx->enableYuv444.load();
                 const uint64_t lastRxMs = ctx->lastRecvAnyPktMs.load(std::memory_order_relaxed);
                 stats.linkSilentMs = (lastRxMs != 0 && nowMs > lastRxMs)
-                    ? static_cast<int32_t>(std::min<uint64_t>(nowMs - lastRxMs, 0x7FFFFFFFULL))
-                    : 0;
+                                         ? static_cast<int32_t>(std::min<uint64_t>(nowMs - lastRxMs, 0x7FFFFFFFULL))
+                                         : 0;
                 stats.localPort = static_cast<int32_t>(ctx->transport->GetLocalPort());
                 stats.transportRoute = ctx->transport->GetTransportRoute();
                 ctx->transport->UpdateVideoRecovery(nowMs);
@@ -6059,7 +6271,7 @@ namespace
                     if (ctx->contextCallbacks.onStatsUpdated)
                         ctx->contextCallbacks.onStatsUpdated(ctx->contextCallbacks.context, &stats);
                     else
-                        ctx->callbacks.onStatsUpdated(&stats);
+                    ctx->callbacks.onStatsUpdated(&stats);
                 }
             }
 
@@ -6067,8 +6279,8 @@ namespace
             {
                 const double diagSec = static_cast<double>(nowMs - lastDiagMs) / 1000.0;
                 lastDiagMs = nowMs;
-                const uint32_t diagRendered = decodedTotal - diagPrevDecoded;
-                diagPrevDecoded = decodedTotal;
+                const uint32_t diagRendered = renderedTotal - diagPrevRendered;
+                diagPrevRendered = renderedTotal;
                 const double diagFps = static_cast<double>(diagRendered) / std::max(0.1, diagSec);
 
                 uint64_t rxPkts = 0, lostPkts = 0;
@@ -6180,7 +6392,7 @@ namespace
                 ctx->contextCallbacks.onEnded(ctx->contextCallbacks.context, 0,
                                               reason.empty() ? "Host ended the session" : reason.c_str());
             else
-                ctx->callbacks.onEnded(0, reason.empty() ? "Host ended the session" : reason.c_str());
+            ctx->callbacks.onEnded(0, reason.empty() ? "Host ended the session" : reason.c_str());
         }
     }
 }
@@ -6235,8 +6447,8 @@ static bool SafeProbeHardwareEncoder(const char* name)
 
     ctx->width = 1280;
     ctx->height = 720;
-    ctx->time_base = { 1, 60 };
-    ctx->framerate = { 60, 1 };
+    ctx->time_base = {1, 60};
+    ctx->framerate = {60, 1};
     ctx->pix_fmt = AV_PIX_FMT_NV12;
 
     bool ok = false;
@@ -6261,8 +6473,8 @@ static bool SafeProbeD3D11VideoDevice()
         ID3D11Device* d3dRaw = nullptr;
         D3D_FEATURE_LEVEL fl{};
         if (SUCCEEDED(D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr,
-                                        D3D11_CREATE_DEVICE_VIDEO_SUPPORT, nullptr, 0,
-                                        D3D11_SDK_VERSION, &d3dRaw, &fl, nullptr)) && d3dRaw)
+            D3D11_CREATE_DEVICE_VIDEO_SUPPORT, nullptr, 0,
+            D3D11_SDK_VERSION, &d3dRaw, &fl, nullptr)) && d3dRaw)
         {
             ID3D11VideoDevice* vdevRaw = nullptr;
             if (SUCCEEDED(d3dRaw->QueryInterface(__uuidof(ID3D11VideoDevice), reinterpret_cast<void**>(&vdevRaw))) &&
@@ -6291,73 +6503,73 @@ OSMIUM_API int32_t Osmium_ProbeCapabilities(OsmiumCapabilities* outCaps)
     std::string chosenEnc;
     std::string chosenDec;
     std::thread probeThread([&]()
-                            {
-                                HRESULT hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    {
+        HRESULT hrCom = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
-                                if (SafeProbeD3D11VideoDevice())
-                                {
-                                    outCaps->hasHardwareDecoder = 1;
-                                    chosenDec = "D3D11VA Hardware Decoder";
-                                }
-                                else
-                                {
-                                    chosenDec = "FFmpeg Software Decoder";
-                                }
+        if (SafeProbeD3D11VideoDevice())
+        {
+            outCaps->hasHardwareDecoder = 1;
+            chosenDec = "D3D11VA Hardware Decoder";
+        }
+        else
+        {
+            chosenDec = "FFmpeg Software Decoder";
+        }
 
-                                outCaps->decoderSupportsH264 = avcodec_find_decoder(AV_CODEC_ID_H264) ? 1 : 0;
-                                outCaps->decoderSupportsHevc = avcodec_find_decoder(AV_CODEC_ID_HEVC) ? 1 : 0;
-                                outCaps->decoderSupportsAv1 = avcodec_find_decoder(AV_CODEC_ID_AV1) ? 1 : 0;
+        outCaps->decoderSupportsH264 = avcodec_find_decoder(AV_CODEC_ID_H264) ? 1 : 0;
+        outCaps->decoderSupportsHevc = avcodec_find_decoder(AV_CODEC_ID_HEVC) ? 1 : 0;
+        outCaps->decoderSupportsAv1 = avcodec_find_decoder(AV_CODEC_ID_AV1) ? 1 : 0;
 
-                                const char* hwH264[] = { "h264_nvenc", "h264_amf", "h264_qsv", "h264_mf" };
-                                const char* hwHevc[] = { "hevc_nvenc", "hevc_amf", "hevc_qsv", "hevc_mf" };
-                                const char* hwAv1[] = { "av1_nvenc", "av1_amf", "av1_qsv", "av1_mf" };
+        const char* hwH264[] = {"h264_nvenc", "h264_amf", "h264_qsv", "h264_mf"};
+        const char* hwHevc[] = {"hevc_nvenc", "hevc_amf", "hevc_qsv", "hevc_mf"};
+        const char* hwAv1[] = {"av1_nvenc", "av1_amf", "av1_qsv", "av1_mf"};
 
-                                for (const char* n : hwHevc)
-                                {
-                                    if (SafeProbeHardwareEncoder(n))
-                                    {
-                                        outCaps->encoderSupportsHevc = 1;
-                                        outCaps->hasHardwareEncoder = 1;
-                                        if (chosenEnc.empty()) chosenEnc = n;
-                                        break;
-                                    }
-                                }
-                                for (const char* n : hwH264)
-                                {
-                                    if (SafeProbeHardwareEncoder(n))
-                                    {
-                                        outCaps->encoderSupportsH264 = 1;
-                                        outCaps->hasHardwareEncoder = 1;
-                                        if (chosenEnc.empty()) chosenEnc = n;
-                                        break;
-                                    }
-                                }
-                                for (const char* n : hwAv1)
-                                {
-                                    if (SafeProbeHardwareEncoder(n))
-                                    {
-                                        outCaps->encoderSupportsAv1 = 1;
-                                        outCaps->hasHardwareEncoder = 1;
-                                        break;
-                                    }
-                                }
+        for (const char* n : hwHevc)
+        {
+            if (SafeProbeHardwareEncoder(n))
+            {
+                outCaps->encoderSupportsHevc = 1;
+                outCaps->hasHardwareEncoder = 1;
+                if (chosenEnc.empty()) chosenEnc = n;
+                break;
+            }
+        }
+        for (const char* n : hwH264)
+        {
+            if (SafeProbeHardwareEncoder(n))
+            {
+                outCaps->encoderSupportsH264 = 1;
+                outCaps->hasHardwareEncoder = 1;
+                if (chosenEnc.empty()) chosenEnc = n;
+                break;
+            }
+        }
+        for (const char* n : hwAv1)
+        {
+            if (SafeProbeHardwareEncoder(n))
+            {
+                outCaps->encoderSupportsAv1 = 1;
+                outCaps->hasHardwareEncoder = 1;
+                break;
+            }
+        }
 
-                                if (!outCaps->encoderSupportsH264 && avcodec_find_encoder_by_name("libopenh264"))
-                                {
-                                    outCaps->encoderSupportsH264 = 1;
-                                    if (chosenEnc.empty()) chosenEnc = "libopenh264";
-                                }
-                                if (!outCaps->encoderSupportsAv1 && avcodec_find_encoder_by_name("libsvtav1"))
-                                {
-                                    outCaps->encoderSupportsAv1 = 1;
-                                }
-                                outCaps->supportsHdr = (outCaps->encoderSupportsHevc || outCaps->encoderSupportsAv1) ? 1 : 0;
+        if (!outCaps->encoderSupportsH264 && avcodec_find_encoder_by_name("libopenh264"))
+        {
+            outCaps->encoderSupportsH264 = 1;
+            if (chosenEnc.empty()) chosenEnc = "libopenh264";
+        }
+        if (!outCaps->encoderSupportsAv1 && avcodec_find_encoder_by_name("libsvtav1"))
+        {
+            outCaps->encoderSupportsAv1 = 1;
+        }
+        outCaps->supportsHdr = (outCaps->encoderSupportsHevc || outCaps->encoderSupportsAv1) ? 1 : 0;
 
-                                if (SUCCEEDED(hrCom))
-                                {
-                                    CoUninitialize();
-                                }
-                            });
+        if (SUCCEEDED(hrCom))
+        {
+            CoUninitialize();
+        }
+    });
     probeThread.join();
 
     CopyStringSafe(outCaps->preferredDecoderName, sizeof(outCaps->preferredDecoderName), chosenDec);
@@ -6832,7 +7044,7 @@ OSMIUM_API int32_t Osmium_EnableTransportRelayWithContext(
     OsmiumRelaySendContextCallback onSendRelay,
     void* context,
     const char* relayEndpointLabel)
-{
+               {
     if (!transport || !sessionToken16 || !onSendRelay || !context) return 0;
     auto* t = static_cast<OsmiumTransport*>(transport);
     auto role = (localRole == 2) ? proto::PeerRole::Host : proto::PeerRole::Client;
@@ -6860,8 +7072,8 @@ OSMIUM_API int32_t Osmium_PushTransportRelayBatch(
 {
     if (!transport || !batchData || batchLength <= 0) return 0;
     return static_cast<OsmiumTransport*>(transport)->PushRelayBatch(batchData, static_cast<size_t>(batchLength))
-        ? 1
-        : 0;
+               ? 1
+               : 0;
 }
 
 OSMIUM_API int32_t Osmium_SetTransportKey(void* transport, const uint8_t* aesKey32)
@@ -7007,11 +7219,11 @@ OSMIUM_API int32_t Osmium_WaitClientAuthHost(
     std::vector<uint8_t> plain;
 
     auto constantTimeEq = [](const uint8_t* a, const uint8_t* b)
-        {
-            uint8_t diff = 0;
-            for (int i = 0; i < 32; ++i) diff |= (a[i] ^ b[i]);
-            return diff == 0;
-        };
+    {
+        uint8_t diff = 0;
+        for (int i = 0; i < 32; ++i) diff |= (a[i] ^ b[i]);
+        return diff == 0;
+    };
 
     while (NowMillis() < deadline)
     {
@@ -7137,60 +7349,60 @@ static int32_t StartHostSessionCore(
         ctx->endedContext = endedContext;
         ctx->onConfirmDriverActionWithContext = onConfirmDriverAction;
         ctx->driverConfirmContext = driverConfirmContext;
-        ctx->transport = static_cast<OsmiumTransport*>(transport);
-        ctx->clientSupportsFec.store((ctx->transport->GetPeerCaps() & proto::kPeerCapVideoFec) != 0);
-        ctx->config = *config;
-        if (config->preferredEncoderGpuId)
+    ctx->transport = static_cast<OsmiumTransport*>(transport);
+    ctx->clientSupportsFec.store((ctx->transport->GetPeerCaps() & proto::kPeerCapVideoFec) != 0);
+    ctx->config = *config;
+    if (config->preferredEncoderGpuId)
+    {
+        ctx->preferredEncoderGpuId = config->preferredEncoderGpuId;
+    }
+    ctx->config.preferredEncoderGpuId = nullptr;
+    ctx->injector.SetEnabled(ctx->config.allowInputControl != 0);
+    ctx->isExtendedDisplay = (config->isExtendedDisplay != 0);
+    if (config->targetDisplayDeviceName && config->targetDisplayDeviceName[0] != '\0')
+    {
+        int wlen = MultiByteToWideChar(CP_UTF8, 0, config->targetDisplayDeviceName, -1, nullptr, 0);
+        if (wlen > 1)
         {
-            ctx->preferredEncoderGpuId = config->preferredEncoderGpuId;
+            ctx->targetDisplayDeviceName.resize(static_cast<size_t>(wlen - 1));
+            MultiByteToWideChar(CP_UTF8, 0, config->targetDisplayDeviceName, -1, ctx->targetDisplayDeviceName.data(), wlen);
         }
-        ctx->config.preferredEncoderGpuId = nullptr;
-        ctx->injector.SetEnabled(ctx->config.allowInputControl != 0);
-        ctx->isExtendedDisplay = (config->isExtendedDisplay != 0);
-        if (config->targetDisplayDeviceName && config->targetDisplayDeviceName[0] != '\0')
-        {
-            int wlen = MultiByteToWideChar(CP_UTF8, 0, config->targetDisplayDeviceName, -1, nullptr, 0);
-            if (wlen > 1)
-            {
-                ctx->targetDisplayDeviceName.resize(static_cast<size_t>(wlen - 1));
-                MultiByteToWideChar(CP_UTF8, 0, config->targetDisplayDeviceName, -1, ctx->targetDisplayDeviceName.data(), wlen);
-            }
-        }
-        ctx->config.targetDisplayDeviceName = nullptr;
-        if (!ctx->isExtendedDisplay) ctx->sessionDisplayName = ctx->targetDisplayDeviceName;
-        if (ctx->isExtendedDisplay)
-        {
-            ctx->config.allowRemoteDriverMgmt = 0;
-            ctx->config.captureAudio = OSMIUM_HOST_AUDIO_DISABLED;
-        }
-        if (negotiatedClientProfile)
-        {
-            ctx->clientProfile = *negotiatedClientProfile;
-            ctx->clientProfile.windowTitle = nullptr;
-            ctx->clientProfile.localMicDeviceId = nullptr;
-            ctx->clientProfile.preferredDecoderGpuId = nullptr;
-        }
-        if (callbacks) ctx->callbacks = *callbacks;
+    }
+    ctx->config.targetDisplayDeviceName = nullptr;
+    if (!ctx->isExtendedDisplay) ctx->sessionDisplayName = ctx->targetDisplayDeviceName;
+    if (ctx->isExtendedDisplay)
+    {
+        ctx->config.allowRemoteDriverMgmt = 0;
+        ctx->config.captureAudio = OSMIUM_HOST_AUDIO_DISABLED;
+    }
+    if (negotiatedClientProfile)
+    {
+        ctx->clientProfile = *negotiatedClientProfile;
+        ctx->clientProfile.windowTitle = nullptr;
+        ctx->clientProfile.localMicDeviceId = nullptr;
+        ctx->clientProfile.preferredDecoderGpuId = nullptr;
+    }
+    if (callbacks) ctx->callbacks = *callbacks;
 
-        const auto& profile = ctx->clientProfile;
-        ctx->activeDisplayIndex = ctx->config.displayIndex;
-        ctx->requestedVideoSettings = {
-            profile.targetWidth, profile.targetHeight, profile.fps, profile.bitrateKbps,
-            profile.enableHdr != 0, profile.enableYuv444 != 0
-        };
-        ctx->videoSettings = ApplyHostVideoLimits(ctx->config, ctx->requestedVideoSettings,
-                                                  ctx->transport->GetTransportRoute());
-        ctx->mouseMode = profile.mouseMode;
-        ctx->hideHostCursorInHostMode = (ctx->mouseMode != 1);
-        ctx->sessionLocked = HostSystemAgent::IsSessionLocked();
-        ctx->secureDesktopActive = HostSystemAgent::IsInputDesktopSecure();
+    const auto& profile = ctx->clientProfile;
+    ctx->activeDisplayIndex = ctx->config.displayIndex;
+    ctx->requestedVideoSettings = {
+        profile.targetWidth, profile.targetHeight, profile.fps, profile.bitrateKbps,
+        profile.enableHdr != 0, profile.enableYuv444 != 0
+    };
+    ctx->videoSettings = ApplyHostVideoLimits(ctx->config, ctx->requestedVideoSettings,
+                                             ctx->transport->GetTransportRoute());
+    ctx->mouseMode = profile.mouseMode;
+    ctx->hideHostCursorInHostMode = (ctx->mouseMode != 1);
+    ctx->sessionLocked = HostSystemAgent::IsSessionLocked();
+    ctx->secureDesktopActive = HostSystemAgent::IsInputDesktopSecure();
 
         try
         {
-            ctx->sysActionThread = std::thread(HostSysActionLoop, ctx);
-            ctx->statusThread = std::thread(HostStatusLoop, ctx);
-            ctx->videoThread = std::thread(HostVideoLoop, ctx);
-            ctx->recvThread = std::thread(HostRecvLoop, ctx);
+    ctx->sysActionThread = std::thread(HostSysActionLoop, ctx);
+    ctx->statusThread = std::thread(HostStatusLoop, ctx);
+    ctx->videoThread = std::thread(HostVideoLoop, ctx);
+    ctx->recvThread = std::thread(HostRecvLoop, ctx);
         }
         catch (...)
         {
@@ -7199,359 +7411,52 @@ static int32_t StartHostSessionCore(
         }
 
         *outHostHandle = session.release();
-        return 1;
-    }
+    return 1;
+}
     catch (...)
     {
         return 0;
     }
 
-    OSMIUM_API int32_t Osmium_AttachHostAudioTransport(void* hostHandle, void* audioTransport)
+OSMIUM_API int32_t Osmium_AttachHostAudioTransport(void* hostHandle, void* audioTransport)
+{
+    if (!hostHandle || !audioTransport) return 0;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    auto* at = static_cast<OsmiumTransport*>(audioTransport);
+    std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
+    if (ctx->stopFlag.load(std::memory_order_acquire)) return 0;
+
+    OsmiumTransport* prev = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
+    if (prev && prev != at)
     {
-        if (!hostHandle || !audioTransport) return 0;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        auto* at = static_cast<OsmiumTransport*>(audioTransport);
-        std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
-        if (ctx->stopFlag.load(std::memory_order_acquire)) return 0;
-
-        OsmiumTransport* prev = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
-        if (prev && prev != at)
-        {
-            prev->Close();
-        }
-        if (ctx->audioRecvThread.joinable())
-        {
-            if (ctx->audioRecvThread.get_id() == std::this_thread::get_id()) ctx->audioRecvThread.detach();
-            else ctx->audioRecvThread.join();
-        }
-
-        at->SetKcpEnabled(false);
-        ctx->audioTransport.store(at, std::memory_order_release);
-        ctx->audioRecvThread = std::thread(HostAudioRecvLoop, ctx, at);
-        OSM_LOG_INFO("Host independent audio transport attached (route=%d)", at->GetTransportRoute());
-        return 1;
+        prev->Close();
+    }
+    if (ctx->audioRecvThread.joinable())
+    {
+        if (ctx->audioRecvThread.get_id() == std::this_thread::get_id()) ctx->audioRecvThread.detach();
+        else ctx->audioRecvThread.join();
     }
 
-    OSMIUM_API void Osmium_StopHostSession(void* hostHandle)
+    at->SetKcpEnabled(false);
+    ctx->audioTransport.store(at, std::memory_order_release);
+    ctx->audioRecvThread = std::thread(HostAudioRecvLoop, ctx, at);
+    OSM_LOG_INFO("Host independent audio transport attached (route=%d)", at->GetTransportRoute());
+    return 1;
+}
+
+OSMIUM_API void Osmium_StopHostSession(void* hostHandle)
+{
+    if (!hostHandle) return;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    try
     {
-        if (!hostHandle) return;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        try
-        {
-            ctx->stopFlag.store(true, std::memory_order_release);
-            ctx->sysActionCv.notify_all();
-            ctx->statusCv.notify_all();
-
-
-            ctx->textFocus.RequestStop();
-            ctx->audio.RequestStop();
-
-            {
-                std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
-                OsmiumTransport* at = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
-                if (at)
-                {
-                    proto::AppPacketHeader bye{};
-                    at->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
-                    at->Close();
-                }
-            }
-
-            if (ctx->transport)
-            {
-                std::string fatalReason;
-                {
-                    std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-                    fatalReason = ctx->fatalEndReason;
-                }
-                const size_t reasonLen = std::min<size_t>(fatalReason.size(), 256);
-                std::vector<uint8_t> byePkt(sizeof(proto::AppPacketHeader) + reasonLen, 0);
-                if (reasonLen > 0)
-                {
-                    memcpy(byePkt.data() + sizeof(proto::AppPacketHeader), fatalReason.data(), reasonLen);
-                }
-                for (int i = 0; i < 4; ++i)
-                {
-                    ctx->transport->SendEncrypted(proto::AppPacketType::Disconnect, byePkt.data(), byePkt.size());
-                    if (i < 3) Sleep(3);
-                }
-                ctx->transport->Close();
-            }
-
-            auto safeJoin = [](std::thread& t)
-                {
-                    if (!t.joinable()) return;
-                    try
-                    {
-                        if (t.get_id() == std::this_thread::get_id()) t.detach();
-                        else t.join();
-                    }
-                    catch (const std::exception& ex)
-                    {
-                        OSM_LOG_WARN("Osmium_StopHostSession thread join warning: %s", ex.what());
-                    }
-                    catch (...)
-                    {
-                    }
-                };
-
-            safeJoin(ctx->videoThread);
-            safeJoin(ctx->recvThread);
-            {
-                std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
-                safeJoin(ctx->audioRecvThread);
-            }
-            safeJoin(ctx->statusThread);
-            safeJoin(ctx->sysActionThread);
-
-            if (ctx->sessionVirtualDisplay)
-                VirtualDisplayManager::Instance().UnplugDisplay(ctx->sessionVirtualDisplay->info.slotId);
-
-            ctx->textFocus.Stop();
-            ctx->audio.Stop();
-            delete ctx;
-        }
-        catch (const std::exception& ex)
-        {
-            OSM_LOG_ERROR("Osmium_StopHostSession caught exception: %s", ex.what());
-        }
-        catch (...)
-        {
-            OSM_LOG_ERROR("Osmium_StopHostSession caught unknown exception");
-        }
-    }
-
-    OSMIUM_API void Osmium_HostSetFixedFrameRate(void* hostHandle, int32_t enabled)
-    {
-        if (!hostHandle) return;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        ctx->fixedFrameRate.store(enabled != 0, std::memory_order_relaxed);
-    }
-
-    OSMIUM_API void Osmium_HostSetVirtualKeyboardPermission(void* hostHandle, int32_t allowed)
-    {
-        if (!hostHandle) return;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        const bool permitted = allowed && ctx->config.allowInputControl && !ctx->isExtendedDisplay;
-        ctx->allowVirtualKeyboard.store(permitted);
-        if (!permitted)
-        {
-            ctx->virtualKeyboardWanted.store(false);
-            ctx->injector.SetVirtualKeyboardPreferred(false);
-        }
-        NotifyHostStatusDirty(ctx);
-    }
-
-    OSMIUM_API void Osmium_HostAllowPrivacyScreen(void* hostHandle, const wchar_t* wallpaperPath)
-    {
-        if (!hostHandle || !HostPrivacyScreen::IsSupported()) return;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        if (!ctx->config.allowInputControl) return;
-        {
-            std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-            ctx->privacyWallpaperPath = wallpaperPath ? wallpaperPath : L"";
-        }
-        ctx->allowPrivacyScreen.store(true);
-        NotifyHostStatusDirty(ctx);
-    }
-
-    OSMIUM_API void Osmium_HostSetSessionVirtualDisplayPermission(void* hostHandle, int32_t allowed)
-    {
-        if (!hostHandle) return;
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        {
-            std::lock_guard<std::mutex> lock(ctx->cfgMutex);
-            ctx->allowSessionVirtualDisplay = allowed != 0 && ctx->config.allowInputControl &&
-                !ctx->isExtendedDisplay && ctx->transport->IsEncryptionEnabled() &&
-                (ctx->transport->GetPeerCaps() & proto::kPeerCapSystemDisplaySettings) != 0;
-        }
-        NotifyHostStatusDirty(ctx);
-    }
-
-    OSMIUM_API int32_t Osmium_HostSendAuxData(void* hostHandle, const uint8_t* data, int32_t length)
-    {
-        if (!hostHandle || !data || length <= 0 ||
-            static_cast<size_t>(length) > proto::kMaxAuxDataPayload)
-        {
-            return 0;
-        }
-
-        auto* ctx = static_cast<HostSessionContext*>(hostHandle);
-        if (!ctx->transport || ctx->stopFlag.load(std::memory_order_acquire))
-        {
-            return 0;
-        }
-
-        uint8_t pkt[sizeof(proto::AppPacketHeader) + proto::kMaxAuxDataPayload];
-        memset(pkt, 0, sizeof(proto::AppPacketHeader));
-        memcpy(pkt + sizeof(proto::AppPacketHeader), data, static_cast<size_t>(length));
-        return ctx->transport->SendEncrypted(
-            proto::AppPacketType::AuxData,
-            pkt,
-            sizeof(proto::AppPacketHeader) + static_cast<size_t>(length))
-            ? 1
-            : 0;
-    }
-
-    static int32_t StartClientEmbeddedInternal(
-        void* transport,
-        void* swapChainPanelIUnknown,
-        int32_t initialWidth,
-        int32_t initialHeight,
-        float dpiScale,
-        const OsmiumClientConfig* config,
-        const OsmiumClientCallbacks* callbacks,
-        const OsmiumClientContextCallbacks* contextCallbacks,
-        void** outClientHandle)
-    {
-        if (!transport || !swapChainPanelIUnknown || !config || !outClientHandle) return 0;
-
-        auto* ctx = new EmbeddedClientContext();
-        ctx->transport = static_cast<OsmiumTransport*>(transport);
-        ctx->config = *config;
-        if (config->preferredDecoderGpuId)
-        {
-            ctx->preferredDecoderGpuId = config->preferredDecoderGpuId;
-        }
-        ctx->config.windowTitle = nullptr;
-        ctx->config.localMicDeviceId = nullptr;
-        ctx->config.preferredDecoderGpuId = nullptr;
-        if (callbacks) ctx->callbacks = *callbacks;
-        if (contextCallbacks)
-        {
-            if (!contextCallbacks->context)
-            {
-                delete ctx; return 0;
-            }
-            ctx->contextCallbacks = *contextCallbacks;
-            ctx->hasContextCallbacks = true;
-            ctx->acceptsCursorImages.store(contextCallbacks->onCursorImage != nullptr, std::memory_order_relaxed);
-            ctx->hasPendingCursorShape = contextCallbacks->onCursorShape != nullptr;
-        }
-        ctx->mouseMode.store(config->mouseMode);
-        ctx->enableHdr.store(0);
-        ctx->enableYuv444.store(config->enableYuv444);
-
-        if (!ctx->decoder.InitializeCompositionRenderer(
-            static_cast<IUnknown*>(swapChainPanelIUnknown),
-            initialWidth, initialHeight, dpiScale,
-            config->enableVsync != 0,
-            config->decoderPreference,
-            config->enableHdr != 0,
-            ctx->preferredDecoderGpuId))
-        {
-            delete ctx;
-            return 0;
-        }
-
-        ctx->decoder.SetOverlayVisible(config->showPerformanceOverlay != 0);
-
-
-        ctx->callbackThread = std::thread(EmbeddedClientCallbackLoop, ctx);
-        ctx->recvThread = std::thread(EmbeddedClientRecvLoop, ctx);
-        ctx->renderThread = std::thread(EmbeddedClientRenderLoop, ctx);
-        ctx->keyboardThread = std::thread(EmbeddedClientKeyboardLoop, ctx);
-
-        {
-            proto::ControlVideoParamsPayload vp{};
-            vp.targetWidth = config->targetWidth;
-            vp.targetHeight = config->targetHeight;
-            vp.fps = config->fps;
-            vp.bitrateKbps = config->bitrateKbps;
-            vp.enableHdr = config->enableHdr;
-            vp.enableYuv444 = config->enableYuv444;
-            SendMustExecuteAction(ctx, proto::AppPacketType::ControlVideoParams, &vp, sizeof(vp));
-
-            proto::ControlMouseModePayload mp{};
-            mp.mouseMode = config->mouseMode;
-            mp.hideHostCursor = (config->mouseMode != 1) ? 1 : 0;
-            SendMustExecuteAction(ctx, proto::AppPacketType::ControlMouseMode, &mp, sizeof(mp));
-        }
-
-        ctx->audioPlayer.Initialize();
-
-        int count = 0;
-        SDL_JoystickID* ids = SDL_GetJoysticks(&count);
-        if (ids)
-        {
-            int slot = 0;
-            for (int i = 0; i < count && slot < 4; ++i)
-            {
-                if (SDL_IsGamepad(ids[i]))
-                {
-                    ctx->gamepads[slot] = SDL_OpenGamepad(ids[i]);
-                    ctx->gamepadIds[slot] = ids[i];
-                    if (ctx->gamepads[slot]) slot++;
-                    if (!config->multiController) break;
-                }
-            }
-            SDL_free(ids);
-        }
-
-        *outClientHandle = ctx;
-        return 1;
-    }
-
-    OSMIUM_API int32_t Osmium_StartClientEmbedded(
-        void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight,
-        float dpiScale, const OsmiumClientConfig* config, const OsmiumClientCallbacks* callbacks,
-        void** outClientHandle)
-    {
-        return StartClientEmbeddedInternal(transport, swapChainPanelIUnknown, initialWidth, initialHeight,
-                                           dpiScale, config, callbacks, nullptr, outClientHandle);
-    }
-
-    OSMIUM_API int32_t Osmium_StartClientEmbeddedWithContext(
-        void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight,
-        float dpiScale, const OsmiumClientConfig* config, const OsmiumClientContextCallbacks* callbacks,
-        void** outClientHandle)
-    {
-        return StartClientEmbeddedInternal(transport, swapChainPanelIUnknown, initialWidth, initialHeight,
-                                           dpiScale, config, nullptr, callbacks, outClientHandle);
-    }
-
-    OSMIUM_API int32_t Osmium_AttachClientAudioTransport(void* clientHandle, void* audioTransport)
-    {
-        if (!clientHandle || !audioTransport) return 0;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        auto* at = static_cast<OsmiumTransport*>(audioTransport);
-        std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
-        if (ctx->stopFlag.load(std::memory_order_acquire)) return 0;
-
-        OsmiumTransport* prev = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
-        if (prev && prev != at)
-        {
-            prev->Close();
-        }
-        if (ctx->audioRecvThread.joinable())
-        {
-            if (ctx->audioRecvThread.get_id() == std::this_thread::get_id()) ctx->audioRecvThread.detach();
-            else ctx->audioRecvThread.join();
-        }
-
-        at->SetKcpEnabled(false);
-        ctx->audioTransport.store(at, std::memory_order_release);
-
-
-        proto::AudioControlPayload ctrl{};
-        ctrl.muted = ctx->audioMuted.load(std::memory_order_acquire) ? 1 : 0;
-        at->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
-
-        ctx->audioRecvThread = std::thread(EmbeddedClientAudioRecvLoop, ctx, at);
-        OSM_LOG_INFO("Client independent audio transport attached (route=%d)", at->GetTransportRoute());
-        return 1;
-    }
-
-    OSMIUM_API void Osmium_StopClientEmbedded(void* clientHandle)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
         ctx->stopFlag.store(true, std::memory_order_release);
-        ctx->queueCv.notify_all();
-        ctx->callbackCv.notify_all();
-        ctx->keyboardCv.notify_all();
+        ctx->sysActionCv.notify_all();
+        ctx->statusCv.notify_all();
 
-        ctx->micCapture.Stop();
+
+        ctx->textFocus.RequestStop();
+        ctx->audio.RequestStop();
 
         {
             std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
@@ -7566,1024 +7471,1333 @@ static int32_t StartHostSessionCore(
 
         if (ctx->transport)
         {
-            proto::AppPacketHeader bye{};
+            std::string fatalReason;
+            {
+                std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+                fatalReason = ctx->fatalEndReason;
+            }
+            const size_t reasonLen = std::min<size_t>(fatalReason.size(), 256);
+            std::vector<uint8_t> byePkt(sizeof(proto::AppPacketHeader) + reasonLen, 0);
+            if (reasonLen > 0)
+            {
+                memcpy(byePkt.data() + sizeof(proto::AppPacketHeader), fatalReason.data(), reasonLen);
+            }
             for (int i = 0; i < 4; ++i)
             {
-                ctx->transport->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
+                ctx->transport->SendEncrypted(proto::AppPacketType::Disconnect, byePkt.data(), byePkt.size());
                 if (i < 3) Sleep(3);
             }
             ctx->transport->Close();
         }
 
-        auto curTid = std::this_thread::get_id();
-        if (ctx->keyboardThread.joinable()) ctx->keyboardThread.join();
-        if (ctx->recvThread.joinable())
+        auto safeJoin = [](std::thread& t)
         {
-            if (ctx->recvThread.get_id() == curTid) ctx->recvThread.detach();
-            else ctx->recvThread.join();
-        }
-        if (ctx->audioRecvThread.joinable())
-        {
-            if (ctx->audioRecvThread.get_id() == curTid) ctx->audioRecvThread.detach();
-            else ctx->audioRecvThread.join();
-        }
-        if (ctx->renderThread.joinable())
-        {
-            if (ctx->renderThread.get_id() == curTid) ctx->renderThread.detach();
-            else ctx->renderThread.join();
-        }
-        if (ctx->callbackThread.joinable())
-        {
-            if (ctx->callbackThread.get_id() == curTid) ctx->callbackThread.detach();
-            else ctx->callbackThread.join();
-        }
-
-        for (int i = 0; i < 4; ++i)
-        {
-            if (ctx->gamepads[i])
+            if (!t.joinable()) return;
+            try
             {
-                SDL_CloseGamepad(ctx->gamepads[i]);
-                ctx->gamepads[i] = nullptr;
-                ctx->gamepadIds[i] = 0;
+                if (t.get_id() == std::this_thread::get_id()) t.detach();
+                else t.join();
             }
-        }
+            catch (const std::exception& ex)
+            {
+                OSM_LOG_WARN("Osmium_StopHostSession thread join warning: %s", ex.what());
+            }
+            catch (...)
+            {
+            }
+        };
 
-        ctx->audioPlayer.Shutdown();
-        ctx->decoder.Shutdown();
+        safeJoin(ctx->videoThread);
+        safeJoin(ctx->recvThread);
+        {
+            std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
+            safeJoin(ctx->audioRecvThread);
+        }
+        safeJoin(ctx->statusThread);
+        safeJoin(ctx->sysActionThread);
+
+        if (ctx->sessionVirtualDisplay)
+            VirtualDisplayManager::Instance().UnplugDisplay(ctx->sessionVirtualDisplay->info.slotId);
+
+        ctx->textFocus.Stop();
+        ctx->audio.Stop();
         delete ctx;
     }
-
-    OSMIUM_API void Osmium_ClientResize(void* clientHandle, int32_t width, int32_t height, float dpiScale)
+    catch (const std::exception& ex)
     {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->decoder.OnWindowResized(width, height, dpiScale);
-        ctx->queueCv.notify_all();
+        OSM_LOG_ERROR("Osmium_StopHostSession caught exception: %s", ex.what());
+    }
+    catch (...)
+    {
+        OSM_LOG_ERROR("Osmium_StopHostSession caught unknown exception");
+    }
+}
+
+OSMIUM_API void Osmium_HostSetFixedFrameRate(void* hostHandle, int32_t enabled)
+{
+    if (!hostHandle) return;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    ctx->fixedFrameRate.store(enabled != 0, std::memory_order_relaxed);
+}
+
+OSMIUM_API void Osmium_HostSetVirtualKeyboardPermission(void* hostHandle, int32_t allowed)
+{
+    if (!hostHandle) return;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    const bool permitted = allowed && ctx->config.allowInputControl && !ctx->isExtendedDisplay;
+    ctx->allowVirtualKeyboard.store(permitted);
+    if (!permitted)
+    {
+        ctx->virtualKeyboardWanted.store(false);
+        ctx->injector.SetVirtualKeyboardPreferred(false);
+    }
+    NotifyHostStatusDirty(ctx);
+}
+
+OSMIUM_API void Osmium_HostAllowPrivacyScreen(void* hostHandle, const wchar_t* wallpaperPath)
+{
+    if (!hostHandle || !HostPrivacyScreen::IsSupported()) return;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    if (!ctx->config.allowInputControl) return;
+    {
+        std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+        ctx->privacyWallpaperPath = wallpaperPath ? wallpaperPath : L"";
+    }
+    ctx->allowPrivacyScreen.store(true);
+    NotifyHostStatusDirty(ctx);
+}
+
+OSMIUM_API void Osmium_HostSetSessionVirtualDisplayPermission(void* hostHandle, int32_t allowed)
+{
+    if (!hostHandle) return;
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    {
+        std::lock_guard<std::mutex> lock(ctx->cfgMutex);
+        ctx->allowSessionVirtualDisplay = allowed != 0 && ctx->config.allowInputControl &&
+            !ctx->isExtendedDisplay && ctx->transport->IsEncryptionEnabled() &&
+            (ctx->transport->GetPeerCaps() & proto::kPeerCapSystemDisplaySettings) != 0;
+    }
+    NotifyHostStatusDirty(ctx);
+}
+
+OSMIUM_API int32_t Osmium_HostSendAuxData(void* hostHandle, const uint8_t* data, int32_t length)
+{
+    if (!hostHandle || !data || length <= 0 ||
+        static_cast<size_t>(length) > proto::kMaxAuxDataPayload)
+    {
+        return 0;
     }
 
-    OSMIUM_API void Osmium_ClientSetDisplayMode(void* clientHandle, int32_t mode)
+    auto* ctx = static_cast<HostSessionContext*>(hostHandle);
+    if (!ctx->transport || ctx->stopFlag.load(std::memory_order_acquire))
     {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->decoder.SetDisplayMode(mode);
-        ctx->queueCv.notify_all();
+        return 0;
     }
 
-    OSMIUM_API void Osmium_ClientSetViewPan(void* clientHandle, float panX, float panY)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->decoder.SetViewPan(panX, panY);
-        ctx->queueCv.notify_all();
-    }
+    uint8_t pkt[sizeof(proto::AppPacketHeader) + proto::kMaxAuxDataPayload];
+    memset(pkt, 0, sizeof(proto::AppPacketHeader));
+    memcpy(pkt + sizeof(proto::AppPacketHeader), data, static_cast<size_t>(length));
+    return ctx->transport->SendEncrypted(
+               proto::AppPacketType::AuxData,
+               pkt,
+               sizeof(proto::AppPacketHeader) + static_cast<size_t>(length))
+               ? 1
+               : 0;
+}
 
-    OSMIUM_API void Osmium_ClientSetViewRotation(void* clientHandle, int32_t quarterTurns)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->decoder.SetViewRotation(quarterTurns);
-        ctx->queueCv.notify_all();
-    }
+static int32_t StartEmbeddedClient(
+    bool viewOnly,
+    void* transport,
+    void* swapChainPanelIUnknown,
+    int32_t initialWidth,
+    int32_t initialHeight,
+    float dpiScale,
+    const OsmiumClientConfig* config,
+    const OsmiumClientCallbacks* callbacks,
+        const OsmiumClientContextCallbacks* contextCallbacks,
+    void** outClientHandle)
+{
+    if (!transport || !swapChainPanelIUnknown || !config || !outClientHandle) return 0;
 
-    OSMIUM_API void Osmium_ClientSwitchDisplay(void* clientHandle, int32_t displayIndex)
+    auto* ctx = new EmbeddedClientContext(viewOnly);
+    ctx->transport = static_cast<OsmiumTransport*>(transport);
+    ctx->config = *config;
+    if (config->preferredDecoderGpuId)
     {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        proto::ControlSwitchDisplayPayload pkt{};
-        pkt.displayIndex = displayIndex;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlSwitchDisplay, &pkt, sizeof(pkt));
+        ctx->preferredDecoderGpuId = config->preferredDecoderGpuId;
     }
-
-    OSMIUM_API void Osmium_ClientRequestDesktopPair(void* clientHandle, uint32_t requestId, int32_t enabled)
-    {
-        if (!clientHandle || requestId == 0) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        proto::ControlDesktopPairPayload packet{};
-        packet.requestId = requestId;
-        packet.enabled = enabled != 0 ? 1 : 0;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlDesktopPair, &packet, sizeof(packet));
-    }
-
-    OSMIUM_API void Osmium_ClientSetDesktopPairViews(void* clientHandle, int32_t enabled,
-                                                     const OsmiumDesktopPairView* first, const OsmiumDesktopPairView* second)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->decoder.SetDesktopPairViews(enabled ? first : nullptr, enabled ? second : nullptr);
-        ctx->queueCv.notify_all();
-    }
-
-    OSMIUM_API int32_t Osmium_ClientIsDesktopPairDisplayed(void* clientHandle)
-    {
-        return clientHandle && static_cast<EmbeddedClientContext*>(clientHandle)->decoder.IsDesktopPairDisplayed() ? 1 : 0;
-    }
-
-    OSMIUM_API void Osmium_ClientSetSessionVirtualDisplay(
-        void* clientHandle, uint32_t requestId, int32_t width, int32_t height, int32_t refreshRate)
-    {
-        if (!clientHandle || requestId == 0) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport || !ctx->transport->IsEncryptionEnabled()) return;
-        proto::ControlSessionVirtualDisplayPayload packet{};
-        packet.requestId = requestId;
-        packet.width = width;
-        packet.height = height;
-        packet.refreshRate = refreshRate;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlSessionVirtualDisplay, &packet, sizeof(packet));
-    }
-
-    OSMIUM_API void Osmium_ClientSetHostDisplaySetting(void* clientHandle, uint32_t displayToken,
-                                                       int32_t displayIndex, int32_t setting, int32_t value)
-    {
-        if (!clientHandle || displayToken == 0) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport || (ctx->transport->GetPeerCaps() & proto::kPeerCapSystemDisplaySettings) == 0) return;
-        proto::ControlDisplaySettingsPayload packet{};
-        packet.displayToken = displayToken;
-        packet.displayIndex = displayIndex;
-        packet.setting = setting;
-        packet.value = value;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlDisplaySettings, &packet, sizeof(packet));
-    }
-    OSMIUM_API void Osmium_ClientUpdateVideoParams(
-        void* clientHandle,
-        int32_t targetWidth,
-        int32_t targetHeight,
-        int32_t fps,
-        int32_t bitrateKbps,
-        int32_t enableHdr,
-        int32_t enableYuv444)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->enableYuv444.store(enableYuv444);
-        ctx->decoder.SetHdrRequested(enableHdr != 0);
-        if (!ctx->transport) return;
-
-        proto::ControlVideoParamsPayload pkt{};
-        pkt.targetWidth = targetWidth;
-        pkt.targetHeight = targetHeight;
-        pkt.fps = fps;
-        pkt.bitrateKbps = bitrateKbps;
-        pkt.enableHdr = enableHdr;
-        pkt.enableYuv444 = enableYuv444;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlVideoParams, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientSetMouseMode(void* clientHandle, int32_t mouseMode, int32_t hideHostCursor)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        ctx->mouseMode.store(mouseMode);
-        if (!ctx->transport) return;
-        proto::ControlMouseModePayload pkt{};
-        pkt.mouseMode = mouseMode;
-        pkt.hideHostCursor = hideHostCursor;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlMouseMode, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientSetCursorShapeCallback(void* clientHandle, OsmiumClientCursorShapeCallback cb)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        bool shouldNotify = false;
+    ctx->config.windowTitle = nullptr;
+    ctx->config.localMicDeviceId = nullptr;
+    ctx->config.preferredDecoderGpuId = nullptr;
+    if (callbacks) ctx->callbacks = *callbacks;
+        if (contextCallbacks)
         {
-            std::lock_guard<std::mutex> lock(ctx->callbackMutex);
-            ctx->cursorShapeCallback = cb;
-            if (cb)
+            if (!contextCallbacks->context)
             {
-                ctx->hasPendingCursorShape = true;
-                shouldNotify = true;
+                delete ctx; return 0;
+            }
+            ctx->contextCallbacks = *contextCallbacks;
+            ctx->hasContextCallbacks = true;
+            ctx->acceptsCursorImages.store(contextCallbacks->onCursorImage != nullptr, std::memory_order_relaxed);
+            ctx->hasPendingCursorShape = contextCallbacks->onCursorShape != nullptr;
+        }
+    ctx->mouseMode.store(config->mouseMode);
+    ctx->enableHdr.store(0);
+    ctx->enableYuv444.store(config->enableYuv444);
+
+    if (!ctx->decoder.InitializeCompositionRenderer(
+        static_cast<IUnknown*>(swapChainPanelIUnknown),
+        initialWidth, initialHeight, dpiScale,
+        config->enableVsync != 0,
+        config->decoderPreference,
+        config->enableHdr != 0,
+        ctx->preferredDecoderGpuId))
+    {
+        delete ctx;
+        return 0;
+    }
+
+    ctx->decoder.SetOverlayVisible(config->showPerformanceOverlay != 0);
+
+
+    ctx->callbackThread = std::thread(EmbeddedClientCallbackLoop, ctx);
+    ctx->recvThread = std::thread(EmbeddedClientRecvLoop, ctx);
+    ctx->renderThread = std::thread(EmbeddedClientRenderLoop, ctx);
+    if (!viewOnly) ctx->keyboardThread = std::thread(EmbeddedClientKeyboardLoop, ctx);
+
+    {
+        proto::ControlVideoParamsPayload vp{};
+        vp.targetWidth = config->targetWidth;
+        vp.targetHeight = config->targetHeight;
+        vp.fps = config->fps;
+        vp.bitrateKbps = config->bitrateKbps;
+        vp.enableHdr = config->enableHdr;
+        vp.enableYuv444 = config->enableYuv444;
+        SendMustExecuteAction(ctx, proto::AppPacketType::ControlVideoParams, &vp, sizeof(vp));
+
+        proto::ControlMouseModePayload mp{};
+        mp.mouseMode = config->mouseMode;
+        mp.hideHostCursor = (config->mouseMode != 1) ? 1 : 0;
+        SendMustExecuteAction(ctx, proto::AppPacketType::ControlMouseMode, &mp, sizeof(mp));
+    }
+
+    ctx->audioPlayer.Initialize();
+
+    int count = 0;
+    SDL_JoystickID* ids = viewOnly ? nullptr : SDL_GetJoysticks(&count);
+    if (ids)
+    {
+        int slot = 0;
+        for (int i = 0; i < count && slot < 4; ++i)
+        {
+            if (SDL_IsGamepad(ids[i]))
+            {
+                ctx->gamepads[slot] = SDL_OpenGamepad(ids[i]);
+                ctx->gamepadIds[slot] = ids[i];
+                if (ctx->gamepads[slot]) slot++;
+                if (!config->multiController) break;
             }
         }
-        if (shouldNotify)
+        SDL_free(ids);
+    }
+
+    *outClientHandle = ctx;
+    return 1;
+}
+
+OSMIUM_API int32_t Osmium_StartClientEmbedded(
+    void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight, float dpiScale,
+    const OsmiumClientConfig* config, const OsmiumClientCallbacks* callbacks, void** outClientHandle)
+{
+    return StartEmbeddedClient(false, transport, swapChainPanelIUnknown, initialWidth, initialHeight, dpiScale,
+                               config, callbacks, nullptr, outClientHandle);
+}
+
+OSMIUM_API int32_t Osmium_StartViewerEmbedded(
+    void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight, float dpiScale,
+    const OsmiumClientConfig* config, const OsmiumClientCallbacks* callbacks, void** outClientHandle)
+{
+    return StartEmbeddedClient(true, transport, swapChainPanelIUnknown, initialWidth, initialHeight, dpiScale,
+                               config, callbacks, nullptr, outClientHandle);
+}
+
+OSMIUM_API int32_t Osmium_StartClientEmbeddedWithContext(
+    void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight, float dpiScale,
+    const OsmiumClientConfig* config, const OsmiumClientContextCallbacks* callbacks, void** outClientHandle)
+{
+    return StartEmbeddedClient(false, transport, swapChainPanelIUnknown, initialWidth, initialHeight, dpiScale,
+                               config, nullptr, callbacks, outClientHandle);
+}
+
+OSMIUM_API int32_t Osmium_StartViewerEmbeddedWithContext(
+    void* transport, void* swapChainPanelIUnknown, int32_t initialWidth, int32_t initialHeight, float dpiScale,
+    const OsmiumClientConfig* config, const OsmiumClientContextCallbacks* callbacks, void** outClientHandle)
+{
+    return StartEmbeddedClient(true, transport, swapChainPanelIUnknown, initialWidth, initialHeight, dpiScale,
+                               config, nullptr, callbacks, outClientHandle);
+}
+
+OSMIUM_API int32_t Osmium_AttachClientAudioTransport(void* clientHandle, void* audioTransport)
+{
+    if (!clientHandle || !audioTransport) return 0;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    auto* at = static_cast<OsmiumTransport*>(audioTransport);
+    std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
+    if (ctx->stopFlag.load(std::memory_order_acquire)) return 0;
+
+    OsmiumTransport* prev = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
+    if (prev && prev != at)
+    {
+        prev->Close();
+    }
+    if (ctx->audioRecvThread.joinable())
+    {
+        if (ctx->audioRecvThread.get_id() == std::this_thread::get_id()) ctx->audioRecvThread.detach();
+        else ctx->audioRecvThread.join();
+    }
+
+    at->SetKcpEnabled(false);
+    ctx->audioTransport.store(at, std::memory_order_release);
+
+
+    proto::AudioControlPayload ctrl{};
+    ctrl.muted = ctx->audioMuted.load(std::memory_order_acquire) ? 1 : 0;
+    at->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
+
+    ctx->audioRecvThread = std::thread(EmbeddedClientAudioRecvLoop, ctx, at);
+    OSM_LOG_INFO("Client independent audio transport attached (route=%d)", at->GetTransportRoute());
+    return 1;
+}
+
+OSMIUM_API void Osmium_StopClientEmbedded(void* clientHandle)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->stopFlag.store(true, std::memory_order_release);
+    ctx->queueCv.notify_all();
+    ctx->callbackCv.notify_all();
+    ctx->keyboardCv.notify_all();
+
+    UpdateClientMic(ctx);
+
+    {
+        std::lock_guard<std::mutex> lock(ctx->audioAttachMutex);
+        OsmiumTransport* at = ctx->audioTransport.exchange(nullptr, std::memory_order_acq_rel);
+        if (at)
         {
-            ctx->callbackCv.notify_one();
+            proto::AppPacketHeader bye{};
+            at->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
+            at->Close();
         }
     }
 
-    OSMIUM_API void Osmium_ClientSetCursorImageCallback(void* clientHandle, OsmiumClientCursorImageCallback cb)
+    if (ctx->transport)
     {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        std::lock_guard<std::mutex> lock(ctx->callbackMutex);
-        ctx->cursorImageCallback = cb;
-        if (!cb) ctx->pendingCursorImage.reset();
-        ctx->acceptsCursorImages.store(cb != nullptr, std::memory_order_release);
-    }
-
-    OSMIUM_API void Osmium_ClientSetVirtualAudio(
-        void* clientHandle,
-        int32_t virtualSpeaker,
-        int32_t virtualMic,
-        const char* localMicDeviceId)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-
-        proto::ControlVirtualAudioPayload pkt{};
-        pkt.virtualSpeakerEnabled = virtualSpeaker ? 1 : 0;
-        pkt.virtualMicEnabled = virtualMic ? 1 : 0;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlVirtualAudio, &pkt, sizeof(pkt));
-
-        if (virtualMic)
-        {
-            std::string micId = localMicDeviceId ? localMicDeviceId : "";
-            ctx->micCapture.Start(micId, [ctx](const uint8_t* opusData, int bytes, int sampleCount)
-                                  {
-                                      if (ctx->stopFlag.load(std::memory_order_acquire) || bytes <= 0 || bytes > 1350) return;
-                                      OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
-                                      if (!audioTx || !audioTx->IsConnected())
-                                      {
-                                          audioTx = ctx->transport;
-                                      }
-                                      if (!audioTx || !audioTx->IsConnected()) return;
-                                      std::vector<uint8_t> mpkt(sizeof(proto::AudioFrameHeader) + static_cast<size_t>(bytes));
-                                      auto* hdr = reinterpret_cast<proto::AudioFrameHeader*>(mpkt.data());
-                                      memset(hdr, 0, sizeof(*hdr));
-                                      hdr->sequence = ctx->micSeqCounter.fetch_add(1, std::memory_order_relaxed);
-                                      hdr->captureTimeUs = NowMicros();
-                                      hdr->sampleRate = 48000;
-                                      hdr->channels = 2;
-                                      hdr->sampleCount = static_cast<uint16_t>(sampleCount);
-                                      hdr->payloadBytes = static_cast<uint16_t>(bytes);
-                                      memcpy(mpkt.data() + sizeof(proto::AudioFrameHeader), opusData, static_cast<size_t>(bytes));
-                                      audioTx->SendEncrypted(proto::AppPacketType::ClientMicAudioFrame, mpkt.data(), mpkt.size());
-                                  });
-        }
-        else
-        {
-            ctx->micCapture.Stop();
-        }
-    }
-
-    OSMIUM_API void Osmium_ClientSendSystemAction(void* clientHandle, int32_t action)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        proto::ControlSystemActionPayload pkt{};
-        pkt.action = action;
-        SendMustExecuteAction(ctx, proto::AppPacketType::ControlSystemAction, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientSendKey(void* clientHandle, uint16_t vkCode, uint16_t scanCode, int32_t isDown,
-                                         int32_t isExtended)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        KeyboardCommand command{ KeyboardCommandKind::LegacyKey };
-        command.legacy.vkCode = vkCode;
-        command.legacy.scanCode = scanCode;
-        command.legacy.isDown = isDown != 0;
-        command.legacy.isExtended = isExtended != 0;
-        QueueKeyboardCommand(ctx, command);
-    }
-
-    OSMIUM_API void Osmium_ClientSendKeyboardKey(void* clientHandle, uint16_t scanCode, uint16_t vkCode, int32_t edge, int32_t mapping)
-    {
-        if (!clientHandle || keyboard::KeyIndex(scanCode, vkCode) == keyboard::kInvalidKey ||
-            edge < 1 || edge > 3 || mapping < 0 || mapping > 1) return;
-        KeyboardCommand command{ KeyboardCommandKind::Key };
-        command.key.scanCode = scanCode;
-        command.key.virtualKey = vkCode;
-        command.key.edge = static_cast<proto::KeyboardEdge>(edge);
-        command.key.mapping = static_cast<proto::KeyboardMapping>(mapping);
-        QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), command);
-    }
-
-    OSMIUM_API void Osmium_ClientResetKeyboard(void* clientHandle)
-    {
-        if (clientHandle) QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), { KeyboardCommandKind::Reset });
-    }
-
-    OSMIUM_API void Osmium_ClientPreferVirtualKeyboard(void* clientHandle, int32_t preferred)
-    {
-        if (!clientHandle) return;
-        KeyboardCommand command{ KeyboardCommandKind::Preference };
-        command.preferVirtual = preferred != 0;
-        QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), command);
-    }
-
-    OSMIUM_API void Osmium_ClientSendUnicodeText(void* clientHandle, const uint8_t* text, int32_t length)
-    {
-        if (!clientHandle || !text || length <= 0 || static_cast<size_t>(length) > proto::kMaxKeyboardTextBytes) return;
-        KeyboardCommand command{ KeyboardCommandKind::Text };
-        command.text.resize(sizeof(proto::AppPacketHeader) + static_cast<size_t>(length));
-        memcpy(command.text.data() + sizeof(proto::AppPacketHeader), text, static_cast<size_t>(length));
-        QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), std::move(command));
-    }
-
-    OSMIUM_API void Osmium_ClientSendMouseMove(void* clientHandle, int32_t isAbsolute, float xOrDeltaX, float yOrDeltaY)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        std::lock_guard<std::mutex> lock(ctx->inputStateMutex);
-        ctx->SetMouseMotionMode(isAbsolute != 0);
-        if (isAbsolute)
-        {
-            ctx->lastAbsMouseX = xOrDeltaX;
-            ctx->lastAbsMouseY = yOrDeltaY;
-            ctx->hasLastAbsMouse = true;
-        }
-        else if (xOrDeltaX == 0 && yOrDeltaY == 0)
-        {
-            return;
-        }
-        proto::InputMouseMovePayload pkt{};
-        pkt.isAbsolute = isAbsolute ? 1 : 0;
-        pkt.motionEpoch = ctx->mouseMotionEpoch;
-        pkt.xOrDeltaX = xOrDeltaX;
-        pkt.yOrDeltaY = yOrDeltaY;
-        ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientSetMouseMotionMode(void* clientHandle, int32_t isAbsolute)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        std::lock_guard<std::mutex> lock(ctx->inputStateMutex);
-        if (!ctx->SetMouseMotionMode(isAbsolute != 0)) return;
-
-        proto::InputMouseMovePayload pkt{};
-        pkt.isAbsolute = isAbsolute ? 1 : 0;
-        pkt.motionEpoch = ctx->mouseMotionEpoch;
-        pkt.motionFlags = proto::kMouseMotionFlagModeChange;
-        ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientSendMouseButton(void* clientHandle, uint8_t button, int32_t isDown)
-    {
-        if (!clientHandle || button == 0 || button > proto::kMouseButtonCount) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        std::lock_guard<std::mutex> il(ctx->inputStateMutex);
-        const bool down = isDown != 0;
-        const auto bit = static_cast<uint8_t>(1U << (button - 1));
-        if (down == ((ctx->heldMouseButtons & bit) != 0)) return;
-
-        auto& pressId = ctx->mousePressIds[button - 1];
-        if (down)
-        {
-            ctx->heldMouseButtons |= bit;
-            if (++pressId == 0) ++pressId;
-        }
-        else
-        {
-            ctx->heldMouseButtons &= static_cast<uint8_t>(~bit);
-            ScheduleInputSyncBurstLocked(ctx);
-        }
-        if (ctx->transport->GetTransportRoute() != static_cast<int32_t>(TransportRoute::CloudRelay) &&
-            ctx->hasLastAbsMouse)
-        {
-            proto::InputMouseMovePayload mv{};
-            mv.isAbsolute = 1;
-            mv.motionEpoch = ctx->mouseMotionEpoch;
-            mv.xOrDeltaX = ctx->lastAbsMouseX;
-            mv.yOrDeltaY = ctx->lastAbsMouseY;
-            ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &mv, sizeof(mv));
-        }
-        proto::InputMouseButtonPayload pkt{};
-        pkt.button = button;
-        pkt.isDown = down ? 1 : 0;
-        pkt.pressId = pressId;
-        SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseButton, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientReleaseHeldInput(void* clientHandle, int32_t includeKeys)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        if (includeKeys) QueueKeyboardCommand(ctx, { KeyboardCommandKind::Reset });
-        std::lock_guard<std::mutex> il(ctx->inputStateMutex);
-        bool released = false;
-        for (uint8_t button = 1; button <= proto::kMouseButtonCount; ++button)
-        {
-            const uint8_t bit = static_cast<uint8_t>(1U << (button - 1));
-            if ((ctx->heldMouseButtons & bit) == 0) continue;
-            ctx->heldMouseButtons &= static_cast<uint8_t>(~bit);
-            proto::InputMouseButtonPayload pkt{};
-            pkt.button = button;
-            pkt.pressId = ctx->mousePressIds[button - 1];
-            SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseButton, &pkt, sizeof(pkt));
-            released = true;
-        }
-        if (released) ScheduleInputSyncBurstLocked(ctx);
-    }
-
-    OSMIUM_API void Osmium_ClientSendMouseWheel(void* clientHandle, int16_t deltaX, int16_t deltaY)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-        proto::InputMouseWheelPayload pkt{};
-        pkt.deltaX = deltaX;
-        pkt.deltaY = deltaY;
-        SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseWheel, &pkt, sizeof(pkt));
-    }
-
-    OSMIUM_API void Osmium_ClientPollInput(void* clientHandle, int32_t windowFocused)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport) return;
-
-        SDL_PumpEvents();
-        if (!windowFocused && !ctx->config.backgroundGamepad) return;
-
+        proto::AppPacketHeader bye{};
         for (int i = 0; i < 4; ++i)
         {
-            SDL_Gamepad* gp = ctx->gamepads[i];
-            if (!gp) continue;
+            ctx->transport->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
+            if (i < 3) Sleep(3);
+        }
+        ctx->transport->Close();
+    }
 
-            uint16_t mask = 0;
-            bool swapFace = ctx->config.swapFaceButtons != 0;
-            if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH)) mask |= 0x1000;
-            if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST)) mask |= 0x2000;
-            if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_NORTH : SDL_GAMEPAD_BUTTON_WEST)) mask |= 0x4000;
-            if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_NORTH)) mask |= 0x8000;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_UP)) mask |= 0x0001;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) mask |= 0x0002;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) mask |= 0x0004;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) mask |= 0x0008;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_START)) mask |= 0x0010;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_BACK)) mask |= 0x0020;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_LEFT_STICK)) mask |= 0x0040;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_RIGHT_STICK))mask |= 0x0080;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) mask |= 0x0100;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) mask |= 0x0200;
-            if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_GUIDE)) mask |= 0x0400;
+    auto curTid = std::this_thread::get_id();
+    if (ctx->keyboardThread.joinable()) ctx->keyboardThread.join();
+    if (ctx->recvThread.joinable())
+    {
+        if (ctx->recvThread.get_id() == curTid) ctx->recvThread.detach();
+        else ctx->recvThread.join();
+    }
+    if (ctx->audioRecvThread.joinable())
+    {
+        if (ctx->audioRecvThread.get_id() == curTid) ctx->audioRecvThread.detach();
+        else ctx->audioRecvThread.join();
+    }
+    if (ctx->renderThread.joinable())
+    {
+        if (ctx->renderThread.get_id() == curTid) ctx->renderThread.detach();
+        else ctx->renderThread.join();
+    }
+    if (ctx->callbackThread.joinable())
+    {
+        if (ctx->callbackThread.get_id() == curTid) ctx->callbackThread.detach();
+        else ctx->callbackThread.join();
+    }
 
-            proto::InputGamepadPayload pkt{};
-            pkt.controllerIndex = static_cast<uint8_t>(i);
-            pkt.connected = 1;
-            pkt.buttonsMask = mask;
-            pkt.leftTrigger = static_cast<uint8_t>(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >> 7);
-            pkt.rightTrigger = static_cast<uint8_t>(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >> 7);
-            pkt.leftThumbX = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX);
-            pkt.leftThumbY = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY);
-            pkt.rightThumbX = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTX);
-            pkt.rightThumbY = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTY);
+    for (int i = 0; i < 4; ++i)
+    {
+        if (ctx->gamepads[i])
+        {
+            SDL_CloseGamepad(ctx->gamepads[i]);
+            ctx->gamepads[i] = nullptr;
+            ctx->gamepadIds[i] = 0;
+        }
+    }
+
+    ctx->audioPlayer.Shutdown();
+    ctx->decoder.Shutdown();
+    delete ctx;
+}
+
+OSMIUM_API void Osmium_ClientResize(void* clientHandle, int32_t width, int32_t height, float dpiScale)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->decoder.OnWindowResized(width, height, dpiScale);
+    ctx->queueCv.notify_all();
+}
+
+OSMIUM_API void Osmium_ClientSetDisplayMode(void* clientHandle, int32_t mode)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->decoder.SetDisplayMode(mode);
+    ctx->queueCv.notify_all();
+}
+
+OSMIUM_API void Osmium_ClientSetViewPan(void* clientHandle, float panX, float panY)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->decoder.SetViewPan(panX, panY);
+    ctx->queueCv.notify_all();
+}
+
+OSMIUM_API void Osmium_ClientSetViewRotation(void* clientHandle, int32_t quarterTurns)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->decoder.SetViewRotation(quarterTurns);
+    ctx->queueCv.notify_all();
+}
+
+OSMIUM_API void Osmium_ClientSwitchDisplay(void* clientHandle, int32_t displayIndex)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx->transport) return;
+    proto::ControlSwitchDisplayPayload pkt{};
+    pkt.displayIndex = displayIndex;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlSwitchDisplay, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientRequestDesktopPair(void* clientHandle, uint32_t requestId, int32_t enabled)
+{
+    if (!clientHandle || requestId == 0) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx->transport) return;
+    proto::ControlDesktopPairPayload packet{};
+    packet.requestId = requestId;
+    packet.enabled = enabled != 0 ? 1 : 0;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlDesktopPair, &packet, sizeof(packet));
+}
+
+OSMIUM_API void Osmium_ClientSetDesktopPairViews(void* clientHandle, int32_t enabled,
+                                               const OsmiumDesktopPairView* first, const OsmiumDesktopPairView* second)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->decoder.SetDesktopPairViews(enabled ? first : nullptr, enabled ? second : nullptr);
+    ctx->queueCv.notify_all();
+}
+
+OSMIUM_API int32_t Osmium_ClientIsDesktopPairDisplayed(void* clientHandle)
+{
+    return clientHandle && static_cast<EmbeddedClientContext*>(clientHandle)->decoder.IsDesktopPairDisplayed() ? 1 : 0;
+}
+
+OSMIUM_API void Osmium_ClientSetSessionVirtualDisplay(
+    void* clientHandle, uint32_t requestId, int32_t width, int32_t height, int32_t refreshRate)
+{
+    if (!clientHandle || requestId == 0) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx->transport || !ctx->transport->IsEncryptionEnabled()) return;
+    proto::ControlSessionVirtualDisplayPayload packet{};
+    packet.requestId = requestId;
+    packet.width = width;
+    packet.height = height;
+    packet.refreshRate = refreshRate;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlSessionVirtualDisplay, &packet, sizeof(packet));
+}
+
+OSMIUM_API void Osmium_ClientSetHostDisplaySetting(void* clientHandle, uint32_t displayToken,
+                                                  int32_t displayIndex, int32_t setting, int32_t value)
+{
+    if (!clientHandle || displayToken == 0) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx->transport || (ctx->transport->GetPeerCaps() & proto::kPeerCapSystemDisplaySettings) == 0) return;
+    proto::ControlDisplaySettingsPayload packet{};
+    packet.displayToken = displayToken;
+    packet.displayIndex = displayIndex;
+    packet.setting = setting;
+    packet.value = value;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlDisplaySettings, &packet, sizeof(packet));
+}
+OSMIUM_API void Osmium_ClientUpdateVideoParams(
+    void* clientHandle,
+    int32_t targetWidth,
+    int32_t targetHeight,
+    int32_t fps,
+    int32_t bitrateKbps,
+    int32_t enableHdr,
+    int32_t enableYuv444)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->enableYuv444.store(enableYuv444);
+    ctx->decoder.SetHdrRequested(enableHdr != 0);
+    if (!ctx->transport) return;
+
+    proto::ControlVideoParamsPayload pkt{};
+    pkt.targetWidth = targetWidth;
+    pkt.targetHeight = targetHeight;
+    pkt.fps = fps;
+    pkt.bitrateKbps = bitrateKbps;
+    pkt.enableHdr = enableHdr;
+    pkt.enableYuv444 = enableYuv444;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlVideoParams, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientSetMouseMode(void* clientHandle, int32_t mouseMode, int32_t hideHostCursor)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    ctx->mouseMode.store(mouseMode);
+    if (!ctx->transport) return;
+    proto::ControlMouseModePayload pkt{};
+    pkt.mouseMode = mouseMode;
+    pkt.hideHostCursor = hideHostCursor;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlMouseMode, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientSetCursorShapeCallback(void* clientHandle, OsmiumClientCursorShapeCallback cb)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    bool shouldNotify = false;
+    {
+        std::lock_guard<std::mutex> lock(ctx->callbackMutex);
+        ctx->cursorShapeCallback = cb;
+        if (cb)
+        {
+            ctx->hasPendingCursorShape = true;
+            shouldNotify = true;
+        }
+    }
+    if (shouldNotify)
+    {
+        ctx->callbackCv.notify_one();
+    }
+}
+
+OSMIUM_API void Osmium_ClientSetCursorImageCallback(void* clientHandle, OsmiumClientCursorImageCallback cb)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    std::lock_guard<std::mutex> lock(ctx->callbackMutex);
+    ctx->cursorImageCallback = cb;
+    if (!cb) ctx->pendingCursorImage.reset();
+    ctx->acceptsCursorImages.store(cb != nullptr, std::memory_order_release);
+}
+
+OSMIUM_API void Osmium_ClientSetVirtualAudio(
+    void* clientHandle,
+    int32_t virtualSpeaker,
+    int32_t virtualMic,
+    const char* localMicDeviceId)
+{
+    if (!clientHandle || static_cast<EmbeddedClientContext*>(clientHandle)->viewOnly) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    std::lock_guard<std::mutex> lock(ctx->micMutex);
+    StopClientMicLocked(ctx);
+    if (!ctx->transport || ctx->stopFlag.load() || ctx->remoteEnded.load()) return;
+
+    proto::ControlVirtualAudioPayload pkt{};
+    pkt.virtualSpeakerEnabled = virtualSpeaker ? 1 : 0;
+    pkt.virtualMicEnabled = virtualMic ? 1 : 0;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlVirtualAudio, &pkt, sizeof(pkt));
+    if (virtualMic)
+    {
+        ctx->micRequestSeq = pkt.hdr.reserved;
+        ctx->micDeviceId = localMicDeviceId ? localMicDeviceId : "";
+        ctx->micDeadlineMs.store(NowMillis() + kMicStatusTimeoutMs);
+    }
+}
+
+OSMIUM_API int32_t Osmium_ClientGetMicState(void* clientHandle)
+{
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx || ctx->micDeadlineMs.load() <= NowMillis()) return 0;
+    return ctx->micCapture.IsRunning() ? 2 : 1;
+}
+
+OSMIUM_API void Osmium_ClientSendSystemAction(void* clientHandle, int32_t action)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (!ctx->transport) return;
+    proto::ControlSystemActionPayload pkt{};
+    pkt.action = action;
+    SendMustExecuteAction(ctx, proto::AppPacketType::ControlSystemAction, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientSendKey(void* clientHandle, uint16_t vkCode, uint16_t scanCode, int32_t isDown,
+                                     int32_t isExtended)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    KeyboardCommand command{KeyboardCommandKind::LegacyKey};
+    command.legacy.vkCode = vkCode;
+    command.legacy.scanCode = scanCode;
+    command.legacy.isDown = isDown != 0;
+    command.legacy.isExtended = isExtended != 0;
+    QueueKeyboardCommand(ctx, command);
+}
+
+OSMIUM_API void Osmium_ClientSendKeyboardKey(void* clientHandle, uint16_t scanCode, uint16_t vkCode, int32_t edge, int32_t mapping)
+{
+    if (!clientHandle || keyboard::KeyIndex(scanCode, vkCode) == keyboard::kInvalidKey ||
+        edge < 1 || edge > 3 || mapping < 0 || mapping > 1) return;
+    KeyboardCommand command{KeyboardCommandKind::Key};
+    command.key.scanCode = scanCode;
+    command.key.virtualKey = vkCode;
+    command.key.edge = static_cast<proto::KeyboardEdge>(edge);
+    command.key.mapping = static_cast<proto::KeyboardMapping>(mapping);
+    QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), command);
+}
+
+OSMIUM_API void Osmium_ClientResetKeyboard(void* clientHandle)
+{
+    if (clientHandle) QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), {KeyboardCommandKind::Reset});
+}
+
+OSMIUM_API void Osmium_ClientPreferVirtualKeyboard(void* clientHandle, int32_t preferred)
+{
+    if (!clientHandle) return;
+    KeyboardCommand command{KeyboardCommandKind::Preference};
+    command.preferVirtual = preferred != 0;
+    QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), command);
+}
+
+OSMIUM_API void Osmium_ClientSendUnicodeText(void* clientHandle, const uint8_t* text, int32_t length)
+{
+    if (!clientHandle || !text || length <= 0 || static_cast<size_t>(length) > proto::kMaxKeyboardTextBytes) return;
+    KeyboardCommand command{KeyboardCommandKind::Text};
+    command.text.resize(sizeof(proto::AppPacketHeader) + static_cast<size_t>(length));
+    memcpy(command.text.data() + sizeof(proto::AppPacketHeader), text, static_cast<size_t>(length));
+    QueueKeyboardCommand(static_cast<EmbeddedClientContext*>(clientHandle), std::move(command));
+}
+
+OSMIUM_API void Osmium_ClientSendMouseMove(void* clientHandle, int32_t isAbsolute, float xOrDeltaX, float yOrDeltaY)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+    std::lock_guard<std::mutex> lock(ctx->inputStateMutex);
+    ctx->SetMouseMotionMode(isAbsolute != 0);
+    if (isAbsolute)
+    {
+        ctx->lastAbsMouseX = xOrDeltaX;
+        ctx->lastAbsMouseY = yOrDeltaY;
+        ctx->hasLastAbsMouse = true;
+    }
+    else if (xOrDeltaX == 0 && yOrDeltaY == 0)
+    {
+        return;
+    }
+    proto::InputMouseMovePayload pkt{};
+    pkt.isAbsolute = isAbsolute ? 1 : 0;
+    pkt.motionEpoch = ctx->mouseMotionEpoch;
+    pkt.xOrDeltaX = xOrDeltaX;
+    pkt.yOrDeltaY = yOrDeltaY;
+    ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientSetMouseMotionMode(void* clientHandle, int32_t isAbsolute)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+    std::lock_guard<std::mutex> lock(ctx->inputStateMutex);
+    if (!ctx->SetMouseMotionMode(isAbsolute != 0)) return;
+
+    proto::InputMouseMovePayload pkt{};
+    pkt.isAbsolute = isAbsolute ? 1 : 0;
+    pkt.motionEpoch = ctx->mouseMotionEpoch;
+    pkt.motionFlags = proto::kMouseMotionFlagModeChange;
+    ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientSendMouseButton(void* clientHandle, uint8_t button, int32_t isDown)
+{
+    if (!clientHandle || button == 0 || button > proto::kMouseButtonCount) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+    std::lock_guard<std::mutex> il(ctx->inputStateMutex);
+    const bool down = isDown != 0;
+    const auto bit = static_cast<uint8_t>(1U << (button - 1));
+    if (down == ((ctx->heldMouseButtons & bit) != 0)) return;
+
+    auto& pressId = ctx->mousePressIds[button - 1];
+    if (down)
+    {
+        ctx->heldMouseButtons |= bit;
+        if (++pressId == 0) ++pressId;
+    }
+    else
+    {
+        ctx->heldMouseButtons &= static_cast<uint8_t>(~bit);
+        ScheduleInputSyncBurstLocked(ctx);
+    }
+    if (ctx->transport->GetTransportRoute() != static_cast<int32_t>(TransportRoute::CloudRelay) &&
+        ctx->hasLastAbsMouse)
+    {
+        proto::InputMouseMovePayload mv{};
+        mv.isAbsolute = 1;
+        mv.motionEpoch = ctx->mouseMotionEpoch;
+        mv.xOrDeltaX = ctx->lastAbsMouseX;
+        mv.yOrDeltaY = ctx->lastAbsMouseY;
+        ctx->transport->SendEncrypted(proto::AppPacketType::InputMouseMove, &mv, sizeof(mv));
+    }
+    proto::InputMouseButtonPayload pkt{};
+    pkt.button = button;
+    pkt.isDown = down ? 1 : 0;
+    pkt.pressId = pressId;
+    SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseButton, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientReleaseHeldInput(void* clientHandle, int32_t includeKeys)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+    if (includeKeys) QueueKeyboardCommand(ctx, {KeyboardCommandKind::Reset});
+    std::lock_guard<std::mutex> il(ctx->inputStateMutex);
+    bool released = false;
+    for (uint8_t button = 1; button <= proto::kMouseButtonCount; ++button)
+    {
+        const uint8_t bit = static_cast<uint8_t>(1U << (button - 1));
+        if ((ctx->heldMouseButtons & bit) == 0) continue;
+        ctx->heldMouseButtons &= static_cast<uint8_t>(~bit);
+        proto::InputMouseButtonPayload pkt{};
+        pkt.button = button;
+        pkt.pressId = ctx->mousePressIds[button - 1];
+        SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseButton, &pkt, sizeof(pkt));
+        released = true;
+    }
+    if (released) ScheduleInputSyncBurstLocked(ctx);
+}
+
+OSMIUM_API void Osmium_ClientSendMouseWheel(void* clientHandle, int16_t deltaX, int16_t deltaY)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+    proto::InputMouseWheelPayload pkt{};
+    pkt.deltaX = deltaX;
+    pkt.deltaY = deltaY;
+    SendMustExecuteAction(ctx, proto::AppPacketType::InputMouseWheel, &pkt, sizeof(pkt));
+}
+
+OSMIUM_API void Osmium_ClientPollInput(void* clientHandle, int32_t windowFocused)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport) return;
+
+    SDL_PumpEvents();
+    const bool suspended = !windowFocused && !ctx->config.backgroundGamepad;
+    // Release held controls once on focus loss. A modal (-1) still forces neutral input.
+    if (suspended && !ctx->gamepadsActive) return;
+    ctx->gamepadsActive = !suspended && windowFocused >= 0;
+
+    for (int i = 0; i < 4; ++i)
+    {
+        SDL_Gamepad* gp = ctx->gamepads[i];
+        if (!gp) continue;
+
+        proto::InputGamepadPayload pkt{};
+        pkt.controllerIndex = static_cast<uint8_t>(i);
+        pkt.connected = 1;
+        if (!ctx->gamepadsActive)
+        {
             ctx->transport->SendEncrypted(proto::AppPacketType::InputGamepad, &pkt, sizeof(pkt));
-        }
-    }
-
-    OSMIUM_API void Osmium_ClientSetOverlayVisible(void* clientHandle, int32_t visible)
-    {
-        if (!clientHandle) return;
-        static_cast<EmbeddedClientContext*>(clientHandle)->decoder.SetOverlayVisible(visible != 0);
-    }
-
-    OSMIUM_API void Osmium_ClientSetVsync(void* clientHandle, int32_t enableVsync)
-    {
-        if (!clientHandle) return;
-        static_cast<EmbeddedClientContext*>(clientHandle)->decoder.SetVsync(enableVsync != 0);
-    }
-
-    OSMIUM_API void Osmium_ClientSetOutputVolume(void* clientHandle, float volume)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        // Local playback gain only: the host keeps capturing and sending audio.
-        ctx->audioPlayer.SetOutputVolume(volume);
-    }
-
-    OSMIUM_API void Osmium_ClientSetMute(void* clientHandle, int32_t muted)
-    {
-        if (!clientHandle) return;
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        const bool isMuted = (muted != 0);
-        ctx->audioMuted.store(isMuted, std::memory_order_release);
-        ctx->audioPlayer.SetMuted(isMuted);
-
-        proto::AudioControlPayload ctrl{};
-        ctrl.muted = isMuted ? 1 : 0;
-        OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
-        if (audioTx && audioTx->IsConnected())
-        {
-            audioTx->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
-        }
-        else if (ctx->transport)
-        {
-            ctx->transport->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
-        }
-    }
-
-    OSMIUM_API int32_t Osmium_ClientSendAuxData(void* clientHandle, const uint8_t* data, int32_t length)
-    {
-        if (!clientHandle || !data || length <= 0 ||
-            static_cast<size_t>(length) > proto::kMaxAuxDataPayload)
-        {
-            return 0;
+            continue;
         }
 
-        auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
-        if (!ctx->transport || ctx->stopFlag.load(std::memory_order_acquire) ||
-            ctx->remoteEnded.load(std::memory_order_acquire))
-        {
-            return 0;
-        }
+        uint16_t mask = 0;
+        bool swapFace = ctx->config.swapFaceButtons != 0;
+        if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_EAST : SDL_GAMEPAD_BUTTON_SOUTH)) mask |= 0x1000;
+        if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_EAST)) mask |= 0x2000;
+        if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_NORTH : SDL_GAMEPAD_BUTTON_WEST)) mask |= 0x4000;
+        if (SDL_GetGamepadButton(gp, swapFace ? SDL_GAMEPAD_BUTTON_WEST : SDL_GAMEPAD_BUTTON_NORTH)) mask |= 0x8000;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_UP)) mask |= 0x0001;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_DOWN)) mask |= 0x0002;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_LEFT)) mask |= 0x0004;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_DPAD_RIGHT)) mask |= 0x0008;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_START)) mask |= 0x0010;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_BACK)) mask |= 0x0020;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_LEFT_STICK)) mask |= 0x0040;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_RIGHT_STICK))mask |= 0x0080;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)) mask |= 0x0100;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)) mask |= 0x0200;
+        if (SDL_GetGamepadButton(gp, SDL_GAMEPAD_BUTTON_GUIDE)) mask |= 0x0400;
 
-        uint8_t pkt[sizeof(proto::AppPacketHeader) + proto::kMaxAuxDataPayload];
-        memset(pkt, 0, sizeof(proto::AppPacketHeader));
-        memcpy(pkt + sizeof(proto::AppPacketHeader), data, static_cast<size_t>(length));
-        return ctx->transport->SendEncrypted(
-            proto::AppPacketType::AuxData,
-            pkt,
-            sizeof(proto::AppPacketHeader) + static_cast<size_t>(length))
-            ? 1
-            : 0;
+        pkt.buttonsMask = mask;
+        pkt.leftTrigger = static_cast<uint8_t>(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) >> 7);
+        pkt.rightTrigger = static_cast<uint8_t>(SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) >> 7);
+        pkt.leftThumbX = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTX);
+        pkt.leftThumbY = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_LEFTY);
+        pkt.rightThumbX = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTX);
+        pkt.rightThumbY = SDL_GetGamepadAxis(gp, SDL_GAMEPAD_AXIS_RIGHTY);
+        ctx->transport->SendEncrypted(proto::AppPacketType::InputGamepad, &pkt, sizeof(pkt));
+    }
+}
+
+OSMIUM_API void Osmium_ClientSetOverlayVisible(void* clientHandle, int32_t visible)
+{
+    if (!clientHandle) return;
+    static_cast<EmbeddedClientContext*>(clientHandle)->decoder.SetOverlayVisible(visible != 0);
+}
+
+OSMIUM_API void Osmium_ClientSetVsync(void* clientHandle, int32_t enableVsync)
+{
+    if (!clientHandle) return;
+    static_cast<EmbeddedClientContext*>(clientHandle)->decoder.SetVsync(enableVsync != 0);
+}
+
+OSMIUM_API void Osmium_ClientSetOutputVolume(void* clientHandle, float volume)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    // Local playback gain only: the host keeps capturing and sending audio.
+    ctx->audioPlayer.SetOutputVolume(volume);
+}
+
+OSMIUM_API void Osmium_ClientSetMute(void* clientHandle, int32_t muted)
+{
+    if (!clientHandle) return;
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    const bool isMuted = (muted != 0);
+    ctx->audioMuted.store(isMuted, std::memory_order_release);
+    ctx->audioPlayer.SetMuted(isMuted);
+
+    proto::AudioControlPayload ctrl{};
+    ctrl.muted = isMuted ? 1 : 0;
+    OsmiumTransport* audioTx = ctx->audioTransport.load(std::memory_order_acquire);
+    if (audioTx && audioTx->IsConnected())
+    {
+        audioTx->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
+    }
+    else if (ctx->transport)
+    {
+        ctx->transport->SendEncrypted(proto::AppPacketType::AudioControl, &ctrl, sizeof(ctrl));
+    }
+}
+
+OSMIUM_API int32_t Osmium_ClientSendAuxData(void* clientHandle, const uint8_t* data, int32_t length)
+{
+    if (!clientHandle || !data || length <= 0 ||
+        static_cast<size_t>(length) > proto::kMaxAuxDataPayload)
+    {
+        return 0;
     }
 
-    OSMIUM_API int32_t Osmium_RunClientSession(
-        void* transport,
-        const OsmiumClientConfig* config,
-        const OsmiumClientCallbacks* callbacks)
+    auto* ctx = static_cast<EmbeddedClientContext*>(clientHandle);
+    if (ctx->viewOnly || !ctx->transport || ctx->stopFlag.load(std::memory_order_acquire) ||
+        ctx->remoteEnded.load(std::memory_order_acquire))
     {
-        if (!transport || !config) return -1;
-        auto* t = static_cast<OsmiumTransport*>(transport);
+        return 0;
+    }
+
+    uint8_t pkt[sizeof(proto::AppPacketHeader) + proto::kMaxAuxDataPayload];
+    memset(pkt, 0, sizeof(proto::AppPacketHeader));
+    memcpy(pkt + sizeof(proto::AppPacketHeader), data, static_cast<size_t>(length));
+    return ctx->transport->SendEncrypted(
+               proto::AppPacketType::AuxData,
+               pkt,
+               sizeof(proto::AppPacketHeader) + static_cast<size_t>(length))
+               ? 1
+               : 0;
+}
+
+OSMIUM_API int32_t Osmium_RunClientSession(
+    void* transport,
+    const OsmiumClientConfig* config,
+    const OsmiumClientCallbacks* callbacks)
+{
+    if (!transport || !config) return -1;
+    auto* t = static_cast<OsmiumTransport*>(transport);
         StandaloneClientTransportScope standaloneTransportScope{ t };
 
-        g_ClientStopRequested.store(false);
-        g_ClientOverlayToggleRequested.store(false);
+    g_ClientStopRequested.store(false);
+    g_ClientOverlayToggleRequested.store(false);
 
-        if (!SDL_WasInit(SDL_INIT_VIDEO))
+    if (!SDL_WasInit(SDL_INIT_VIDEO))
+    {
+        if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
         {
-            if (!SDL_InitSubSystem(SDL_INIT_VIDEO))
+            OSM_LOG_ERROR("SDL_InitSubSystem(VIDEO) failed: %s", SDL_GetError());
+            return -2;
+        }
+    }
+
+    int initW = config->targetWidth > 0 ? std::min(config->targetWidth, 1600) : 1280;
+    int initH = config->targetHeight > 0 ? std::min(config->targetHeight, 900) : 720;
+
+    SDL_WindowFlags winFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+    if (config->windowMode == 0) winFlags |= SDL_WINDOW_FULLSCREEN;
+    else if (config->windowMode == 1) winFlags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_MAXIMIZED;
+
+    const char* title = (config->windowTitle && *config->windowTitle) ? config->windowTitle : "Osmium Remote Session";
+    SDL_Window* window = SDL_CreateWindow(title, initW, initH, winFlags);
+    if (!window) return -3;
+
+    HWND hwnd = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+                                                         SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
+    if (!hwnd)
+    {
+        SDL_DestroyWindow(window);
+        return -4;
+    }
+
+    if (config->keepAwake) SDL_DisableScreenSaver();
+
+    ClientVideoDecoder decoder;
+    const std::string preferredGpuId = config->preferredDecoderGpuId ? config->preferredDecoderGpuId : "";
+    if (!decoder.InitializeRenderer(hwnd, config->enableVsync != 0, config->decoderPreference, preferredGpuId))
+    {
+        SDL_DestroyWindow(window);
+        return -5;
+    }
+    decoder.SetOverlayVisible(config->showPerformanceOverlay != 0);
+
+    ClientAudioPlayer audioPlayer;
+    audioPlayer.Initialize();
+
+    bool isFullscreen = (config->windowMode == 0);
+    ClientInputCapture inputCapture;
+    inputCapture.Initialize(window, t, *config, {
+                                []() { g_ClientStopRequested.store(true); },
+                                []() { g_ClientOverlayToggleRequested.store(true); },
+                                [window, &isFullscreen]()
+                                {
+                                    isFullscreen = !isFullscreen;
+                                    SDL_SetWindowFullscreen(window, isFullscreen);
+                                }
+                            });
+
+    std::atomic<bool> recvStop{false};
+    std::mutex queueMutex;
+    std::condition_variable queueCv;
+    std::deque<AssembledVideoFrame> frameQueue;
+    SessionVideoDecodeGate decodeGate;
+    std::atomic<uint32_t> receivedFrames{0};
+    std::atomic<uint32_t> droppedFrames{0};
+    std::atomic<uint64_t> bytesRecvWindow{0};
+    std::atomic<bool> remoteEnded{false};
+    std::mutex remoteEndReasonMutex;
+    std::string remoteEndReason;
+
+    std::thread recvThread([&]()
+    {
+        SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+        std::map<uint32_t, PendingFrameChunks> pending;
+        CompletedFrameRing completedFrames;
+        uint32_t lastCompletedKeyFrameId = 0;
+        uint32_t maxSeenFrameId = 0;
+        uint64_t lastStalePurgeMs = NowMillis();
+        uint64_t lastKeyNackCheckMs = lastStalePurgeMs;
+        uint64_t lastAudioFeedbackMs = 0;
+        uint64_t lastPingMs = 0;
+        std::vector<uint8_t> plain;
+
+        while (!recvStop.load() && !g_ClientStopRequested.load())
+        {
+            uint64_t preNowMs = NowMillis();
+            if (preNowMs - lastPingMs >= 250ULL)
             {
-                OSM_LOG_ERROR("SDL_InitSubSystem(VIDEO) failed: %s", SDL_GetError());
-                return -2;
+                lastPingMs = preNowMs;
+                const uint32_t lossX100 = (std::max)(0, t->GetCongestionFeedbackLossX100());
+                const uint8_t lossSteps = static_cast<uint8_t>(std::min<uint32_t>(63U, (lossX100 + 19U) / 20U));
+                proto::PingPongPayload ping{};
+                ping.hdr.flags = proto::kPingFlagHasTelemetry | static_cast<uint8_t>(lossSteps << 1);
+                ping.hdr.reserved = static_cast<uint16_t>(std::min<uint32_t>(65535U, t->GetLastRttMs()));
+                ping.timestampUs = NowMicros();
+                t->SendEncrypted(proto::AppPacketType::Ping, &ping, sizeof(ping));
             }
-        }
 
-        int initW = config->targetWidth > 0 ? std::min(config->targetWidth, 1600) : 1280;
-        int initH = config->targetHeight > 0 ? std::min(config->targetHeight, 900) : 720;
+            if (preNowMs - lastAudioFeedbackMs >= 300ULL)
+            {
+                lastAudioFeedbackMs = preNowMs;
+                uint16_t loss = 0, jitter = 0, buffer = 0;
+                audioPlayer.GetAudioTelemetry(loss, jitter, buffer);
+                proto::AudioPingPongPayload report{};
+                report.hdr.flags = proto::kAudioPingFlagHasTelemetry;
+                report.hdr.reserved = jitter;
+                report.clientTimeUs = NowMicros();
+                report.audioLossPermille = loss;
+                report.playoutBufferMs = buffer;
+                t->SendEncrypted(proto::AppPacketType::AudioPing, &report, sizeof(report));
+            }
+            int r = t->ReceiveEncrypted(plain, 8);
+            if (r < 0)
+            {
+                remoteEnded.store(true);
+                break;
+            }
+            uint64_t nowMs = NowMillis();
+            if (!pending.empty() && (nowMs - lastKeyNackCheckMs) >= 15ULL)
+            {
+                lastKeyNackCheckMs = nowMs;
+                SendKeyframeNacksIfNeeded(t, pending, maxSeenFrameId, nowMs, t->GetLastRttMs());
+            }
+            if (!pending.empty() && (nowMs - lastStalePurgeMs) >= 40)
+            {
+                lastStalePurgeMs = nowMs;
+                const uint64_t rtt = t->GetLastRttMs();
+                const bool isRelay = (t->GetTransportRoute() == static_cast<int32_t>(TransportRoute::CloudRelay));
+                const uint64_t pStaleTimeoutMs = std::clamp<uint64_t>(rtt * 3ULL + 100ULL, 150ULL, 650ULL);
+                bool purged = false;
+                for (auto it = pending.begin(); it != pending.end();)
+                {
+                    const auto& frame = it->second;
+                    const uint64_t deadlineMs = frame.isKeyFrame && !isRelay
+                        ? video::KeyframeRepairDeadlineMs(frame.createdMs, frame.lastChunkMs, frame.lastNackMs, rtt)
+                        : frame.createdMs + pStaleTimeoutMs;
+                    if (nowMs > deadlineMs)
+                    {
+                        it = pending.erase(it);
+                        purged = true;
+                    }
+                    else
+                    {
+                        ++it;
+                    }
+                }
+                if (purged)
+                {
+                    droppedFrames.fetch_add(1);
+                }
+            }
+            if (r == 0 || plain.size() < sizeof(proto::AppPacketHeader)) continue;
 
-        SDL_WindowFlags winFlags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-        if (config->windowMode == 0) winFlags |= SDL_WINDOW_FULLSCREEN;
-        else if (config->windowMode == 1) winFlags |= SDL_WINDOW_BORDERLESS | SDL_WINDOW_MAXIMIZED;
+            bytesRecvWindow.fetch_add(plain.size());
+            auto type = static_cast<proto::AppPacketType>(plain[0]);
 
-        const char* title = (config->windowTitle && *config->windowTitle) ? config->windowTitle : "Osmium Remote Session";
-        SDL_Window* window = SDL_CreateWindow(title, initW, initH, winFlags);
-        if (!window) return -3;
-
-        HWND hwnd = static_cast<HWND>(SDL_GetPointerProperty(SDL_GetWindowProperties(window),
-                                                             SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr));
-        if (!hwnd)
-        {
-            SDL_DestroyWindow(window);
-            return -4;
-        }
-
-        if (config->keepAwake) SDL_DisableScreenSaver();
-
-        ClientVideoDecoder decoder;
-        const std::string preferredGpuId = config->preferredDecoderGpuId ? config->preferredDecoderGpuId : "";
-        if (!decoder.InitializeRenderer(hwnd, config->enableVsync != 0, config->decoderPreference, preferredGpuId))
-        {
-            SDL_DestroyWindow(window);
-            return -5;
-        }
-        decoder.SetOverlayVisible(config->showPerformanceOverlay != 0);
-
-        ClientAudioPlayer audioPlayer;
-        audioPlayer.Initialize();
-
-        bool isFullscreen = (config->windowMode == 0);
-        ClientInputCapture inputCapture;
-        inputCapture.Initialize(window, t, *config, {
-                                    []()
-     {
-g_ClientStopRequested.store(true);
-},
-[]()
-{
-g_ClientOverlayToggleRequested.store(true);
-},
-[window, &isFullscreen]()
-{
-    isFullscreen = !isFullscreen;
-    SDL_SetWindowFullscreen(window, isFullscreen);
-}
-                                });
-
-        std::atomic<bool> recvStop{ false };
-        std::mutex queueMutex;
-        std::condition_variable queueCv;
-        std::deque<AssembledVideoFrame> frameQueue;
-        SessionVideoDecodeGate decodeGate;
-        std::atomic<uint32_t> receivedFrames{ 0 };
-        std::atomic<uint32_t> droppedFrames{ 0 };
-        std::atomic<uint64_t> bytesRecvWindow{ 0 };
-        std::atomic<bool> remoteEnded{ false };
-        std::mutex remoteEndReasonMutex;
-        std::string remoteEndReason;
-
-        std::thread recvThread([&]()
-                               {
-                                   SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
-                                   std::map<uint32_t, PendingFrameChunks> pending;
-                                   CompletedFrameRing completedFrames;
-                                   uint32_t lastCompletedKeyFrameId = 0;
-                                   uint32_t maxSeenFrameId = 0;
-                                   uint64_t lastStalePurgeMs = NowMillis();
-                                   uint64_t lastKeyNackCheckMs = lastStalePurgeMs;
-                                   uint64_t lastAudioFeedbackMs = 0;
-                                   uint64_t lastPingMs = 0;
-                                   std::vector<uint8_t> plain;
-
-                                   while (!recvStop.load() && !g_ClientStopRequested.load())
-                                   {
-                                       uint64_t preNowMs = NowMillis();
-                                       if (preNowMs - lastPingMs >= 250ULL)
-                                       {
-                                           lastPingMs = preNowMs;
-                                           const uint32_t lossX100 = (std::max)(0, t->GetCongestionFeedbackLossX100());
-                                           const uint8_t lossSteps = static_cast<uint8_t>(std::min<uint32_t>(63U, (lossX100 + 19U) / 20U));
-                                           proto::PingPongPayload ping{};
-                                           ping.hdr.flags = proto::kPingFlagHasTelemetry | static_cast<uint8_t>(lossSteps << 1);
-                                           ping.hdr.reserved = static_cast<uint16_t>(std::min<uint32_t>(65535U, t->GetLastRttMs()));
-                                           ping.timestampUs = NowMicros();
-                                           t->SendEncrypted(proto::AppPacketType::Ping, &ping, sizeof(ping));
-                                       }
-
-                                       if (preNowMs - lastAudioFeedbackMs >= 300ULL)
-                                       {
-                                           lastAudioFeedbackMs = preNowMs;
-                                           uint16_t loss = 0, jitter = 0, buffer = 0;
-                                           audioPlayer.GetAudioTelemetry(loss, jitter, buffer);
-                                           proto::AudioPingPongPayload report{};
-                                           report.hdr.flags = proto::kAudioPingFlagHasTelemetry;
-                                           report.hdr.reserved = jitter;
-                                           report.clientTimeUs = NowMicros();
-                                           report.audioLossPermille = loss;
-                                           report.playoutBufferMs = buffer;
-                                           t->SendEncrypted(proto::AppPacketType::AudioPing, &report, sizeof(report));
-                                       }
-                                       int r = t->ReceiveEncrypted(plain, 8);
-                                       if (r < 0)
-                                       {
-                                           remoteEnded.store(true);
-                                           break;
-                                       }
-                                       uint64_t nowMs = NowMillis();
-                                       if (!pending.empty() && (nowMs - lastKeyNackCheckMs) >= 15ULL)
-                                       {
-                                           lastKeyNackCheckMs = nowMs;
-                                           SendKeyframeNacksIfNeeded(t, pending, maxSeenFrameId, nowMs, t->GetLastRttMs());
-                                       }
-                                       if (!pending.empty() && (nowMs - lastStalePurgeMs) >= 40)
-                                       {
-                                           lastStalePurgeMs = nowMs;
-                                           const uint64_t rtt = t->GetLastRttMs();
-                                           const bool isRelay = (t->GetTransportRoute() == static_cast<int32_t>(TransportRoute::CloudRelay));
-                                           const uint64_t pStaleTimeoutMs = std::clamp<uint64_t>(rtt * 3ULL + 100ULL, 150ULL, 650ULL);
-                                           bool purged = false;
-                                           for (auto it = pending.begin(); it != pending.end();)
-                                           {
-                                               const auto& frame = it->second;
-                                               const uint64_t deadlineMs = frame.isKeyFrame && !isRelay
-                                                   ? video::KeyframeRepairDeadlineMs(frame.createdMs, frame.lastChunkMs, frame.lastNackMs, rtt)
-                                                   : frame.createdMs + pStaleTimeoutMs;
-                                               if (nowMs > deadlineMs)
-                                               {
-                                                   it = pending.erase(it);
-                                                   purged = true;
-                                               }
-                                               else
-                                               {
-                                                   ++it;
-                                               }
-                                           }
-                                           if (purged)
-                                           {
-                                               droppedFrames.fetch_add(1);
-                                           }
-                                       }
-                                       if (r == 0 || plain.size() < sizeof(proto::AppPacketHeader)) continue;
-
-                                       bytesRecvWindow.fetch_add(plain.size());
-                                       auto type = static_cast<proto::AppPacketType>(plain[0]);
-
-                                       const bool isVideoData =
-                                           (type == proto::AppPacketType::VideoChunk && plain.size() > sizeof(proto::VideoChunkHeader));
-                                       const bool isVideoParity =
-                                           (type == proto::AppPacketType::VideoFecChunk && plain.size() > sizeof(proto::VideoFecHeader));
-                                       if (isVideoData || isVideoParity)
-                                       {
-                                           AssembledVideoFrame frame;
-                                           bool assembled = false;
-                                           if (isVideoData)
-                                           {
-                                               const auto* hdr = reinterpret_cast<const proto::VideoChunkHeader*>(plain.data());
-                                               if (hdr->frameId > maxSeenFrameId) maxSeenFrameId = hdr->frameId;
-                                               assembled = TryAssembleVideoChunk(
-                                                   pending,
-                                                   lastCompletedKeyFrameId,
-                                                   hdr,
-                                                   plain.data() + sizeof(proto::VideoChunkHeader),
-                                                   plain.size() - sizeof(proto::VideoChunkHeader),
-                                                   nowMs,
-                                                   frame,
-                                                   nullptr,
-                                                   &completedFrames);
-                                           }
-                                           else
-                                           {
-                                               const auto* fh = reinterpret_cast<const proto::VideoFecHeader*>(plain.data());
-                                               if (fh->frameId > maxSeenFrameId) maxSeenFrameId = fh->frameId;
-                                               assembled = TryAssembleVideoFecChunk(
-                                                   pending,
-                                                   lastCompletedKeyFrameId,
-                                                   fh,
-                                                   plain.data() + sizeof(proto::VideoFecHeader),
-                                                   plain.size() - sizeof(proto::VideoFecHeader),
-                                                   nowMs,
-                                                   frame,
-                                                   nullptr,
-                                                   &completedFrames);
-                                           }
-                                           if (assembled)
-                                           {
-                                               receivedFrames.fetch_add(1);
-                                               uint32_t queueDropped;
-                                               {
-                                                   std::lock_guard<std::mutex> ql(queueMutex);
-                                                   queueDropped = decodeGate.Enqueue(frameQueue, std::move(frame));
-                                               }
-                                               if (queueDropped) droppedFrames.fetch_add(queueDropped);
-                                               queueCv.notify_one();
-                                           }
-                                       }
-                                       else if (type == proto::AppPacketType::AudioFrame && plain.size() >= sizeof(proto::AudioFrameHeader))
-                                       {
-                                           const auto* hdr = reinterpret_cast<const proto::AudioFrameHeader*>(plain.data());
-                                           const size_t primaryEnd = sizeof(proto::AudioFrameHeader) + hdr->payloadBytes;
-                                           if (plain.size() >= primaryEnd)
-                                           {
-                                               const uint8_t* redPtr = nullptr;
-                                               int redLen = 0;
-                                               if ((hdr->hdr.flags & proto::kAudioFlagHasPrevRedundant) != 0 &&
-                                                   hdr->redundantBytes > 0 &&
-                                                   plain.size() >= primaryEnd + hdr->redundantBytes)
-                                               {
-                                                   redPtr = plain.data() + primaryEnd;
-                                                   redLen = hdr->redundantBytes;
-                                               }
-                                               const auto earlierBytes = redLen > 0
-                                                   ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{ 0 };
-                                               audioPlayer.PushOpusFrame(
-                                                   plain.data() + sizeof(proto::AudioFrameHeader),
-                                                   hdr->payloadBytes, hdr->sampleRate, hdr->channels, hdr->sampleCount,
-                                                   hdr->sequence, hdr->captureTimeUs, hdr->hdr.flags, redPtr, redLen,
-                                                   earlierBytes ? plain.data() + primaryEnd + redLen : nullptr,
-                                                   earlierBytes);
-                                           }
-                                       }
+            const bool isVideoData =
+                (type == proto::AppPacketType::VideoChunk && plain.size() > sizeof(proto::VideoChunkHeader));
+            const bool isVideoParity =
+                (type == proto::AppPacketType::VideoFecChunk && plain.size() > sizeof(proto::VideoFecHeader));
+            if (isVideoData || isVideoParity)
+            {
+                AssembledVideoFrame frame;
+                bool assembled = false;
+                if (isVideoData)
+                {
+                    const auto* hdr = reinterpret_cast<const proto::VideoChunkHeader*>(plain.data());
+                    if (hdr->frameId > maxSeenFrameId) maxSeenFrameId = hdr->frameId;
+                    assembled = TryAssembleVideoChunk(
+                        pending,
+                        lastCompletedKeyFrameId,
+                        hdr,
+                        plain.data() + sizeof(proto::VideoChunkHeader),
+                        plain.size() - sizeof(proto::VideoChunkHeader),
+                        nowMs,
+                        frame,
+                        nullptr,
+                        &completedFrames);
+                }
+                else
+                {
+                    const auto* fh = reinterpret_cast<const proto::VideoFecHeader*>(plain.data());
+                    if (fh->frameId > maxSeenFrameId) maxSeenFrameId = fh->frameId;
+                    assembled = TryAssembleVideoFecChunk(
+                        pending,
+                        lastCompletedKeyFrameId,
+                        fh,
+                        plain.data() + sizeof(proto::VideoFecHeader),
+                        plain.size() - sizeof(proto::VideoFecHeader),
+                        nowMs,
+                        frame,
+                        nullptr,
+                        &completedFrames);
+                }
+                if (assembled)
+                {
+                    receivedFrames.fetch_add(1);
+                    uint32_t queueDropped;
+                    {
+                        std::lock_guard<std::mutex> ql(queueMutex);
+                        queueDropped = decodeGate.Enqueue(frameQueue, std::move(frame));
+                    }
+                    if (queueDropped) droppedFrames.fetch_add(queueDropped);
+                    queueCv.notify_one();
+                }
+            }
+            else if (type == proto::AppPacketType::AudioFrame && plain.size() >= sizeof(proto::AudioFrameHeader))
+            {
+                const auto* hdr = reinterpret_cast<const proto::AudioFrameHeader*>(plain.data());
+                const size_t primaryEnd = sizeof(proto::AudioFrameHeader) + hdr->payloadBytes;
+                if (plain.size() >= primaryEnd)
+                {
+                    const uint8_t* redPtr = nullptr;
+                    int redLen = 0;
+                    if ((hdr->hdr.flags & proto::kAudioFlagHasPrevRedundant) != 0 &&
+                        hdr->redundantBytes > 0 &&
+                        plain.size() >= primaryEnd + hdr->redundantBytes)
+                    {
+                        redPtr = plain.data() + primaryEnd;
+                        redLen = hdr->redundantBytes;
+                    }
+                    const auto earlierBytes = redLen > 0
+                        ? proto::EarlierAudioRepairBytes(*hdr, plain.size()) : uint16_t{0};
+                    audioPlayer.PushOpusFrame(
+                        plain.data() + sizeof(proto::AudioFrameHeader),
+                        hdr->payloadBytes, hdr->sampleRate, hdr->channels, hdr->sampleCount,
+                        hdr->sequence, hdr->captureTimeUs, hdr->hdr.flags, redPtr, redLen,
+                        earlierBytes ? plain.data() + primaryEnd + redLen : nullptr,
+                        earlierBytes);
+                }
+            }
                                        else if (type == proto::AppPacketType::AuxData && plain.size() > sizeof(proto::AppPacketHeader))
                                        {
                                            if (callbacks && callbacks->onAuxData)
                                                callbacks->onAuxData(plain.data() + sizeof(proto::AppPacketHeader),
                                                                     static_cast<int32_t>(plain.size() - sizeof(proto::AppPacketHeader)));
                                        }
-                                       else if (type == proto::AppPacketType::Pong && plain.size() >= sizeof(proto::PingPongPayload))
-                                       {
-                                           const auto* pong = reinterpret_cast<const proto::PingPongPayload*>(plain.data());
-                                           const uint64_t nowUs = NowMicros();
-                                           if (t->RecordPongRtt(pong->timestampUs, nowUs))
-                                           {
-                                               const uint64_t rttUs = nowUs - pong->timestampUs;
-                                               if (pong->hostTimeUs > 0)
-                                               {
-                                                   const int64_t midClientUs = static_cast<int64_t>(pong->timestampUs + (rttUs / 2ULL));
-                                                   audioPlayer.RecordClockOffset(
-                                                       midClientUs - static_cast<int64_t>(pong->hostTimeUs),
-                                                       static_cast<uint32_t>(std::min<uint64_t>(rttUs, UINT32_MAX)));
-                                               }
-                                           }
-                                       }
-                                       else if (type == proto::AppPacketType::Disconnect)
-                                       {
-                                           if (plain.size() > sizeof(proto::AppPacketHeader))
-                                           {
-                                               const size_t n = std::min<size_t>(plain.size() - sizeof(proto::AppPacketHeader), 256);
-                                               std::string payload(
-                                                   reinterpret_cast<const char*>(plain.data() + sizeof(proto::AppPacketHeader)), n);
-                                               while (!payload.empty() && payload.back() == '\0') payload.pop_back();
-                                               if (!payload.empty())
-                                               {
-                                                   std::lock_guard<std::mutex> lock(remoteEndReasonMutex);
-                                                   remoteEndReason = std::move(payload);
-                                               }
-                                           }
-                                           remoteEnded.store(true);
-                                           break;
-                                       }
-                                   }
-                               });
+            else if (type == proto::AppPacketType::Pong && plain.size() >= sizeof(proto::PingPongPayload))
+            {
+                const auto* pong = reinterpret_cast<const proto::PingPongPayload*>(plain.data());
+                const uint64_t nowUs = NowMicros();
+                if (t->RecordPongRtt(pong->timestampUs, nowUs))
+                {
+                    const uint64_t rttUs = nowUs - pong->timestampUs;
+                    if (pong->hostTimeUs > 0)
+                    {
+                        const int64_t midClientUs = static_cast<int64_t>(pong->timestampUs + (rttUs / 2ULL));
+                        audioPlayer.RecordClockOffset(
+                            midClientUs - static_cast<int64_t>(pong->hostTimeUs),
+                            static_cast<uint32_t>(std::min<uint64_t>(rttUs, UINT32_MAX)));
+                    }
+                }
+            }
+            else if (type == proto::AppPacketType::Disconnect)
+            {
+                if (plain.size() > sizeof(proto::AppPacketHeader))
+                {
+                    const size_t n = std::min<size_t>(plain.size() - sizeof(proto::AppPacketHeader), 256);
+                    std::string payload(
+                        reinterpret_cast<const char*>(plain.data() + sizeof(proto::AppPacketHeader)), n);
+                    while (!payload.empty() && payload.back() == '\0') payload.pop_back();
+                    if (!payload.empty())
+                    {
+                        std::lock_guard<std::mutex> lock(remoteEndReasonMutex);
+                        remoteEndReason = std::move(payload);
+                    }
+                }
+                remoteEnded.store(true);
+                break;
+            }
+        }
+    });
 
-        SendReliableIdrRequest(t);
+    SendReliableIdrRequest(t);
 
-        OsmiumClientStats stats{};
-        stats.transportRoute = t->GetTransportRoute();
-        CopyStringSafe(stats.peerEndpoint, sizeof(stats.peerEndpoint), t->GetActiveEndpointString());
+    OsmiumClientStats stats{};
+    stats.transportRoute = t->GetTransportRoute();
+    CopyStringSafe(stats.peerEndpoint, sizeof(stats.peerEndpoint), t->GetActiveEndpointString());
 
-        uint32_t decodedTotal = 0, renderedWindow = 0;
-        double avgDecodeMs = 0.0;
-        bool firedStarted = false, hasRenderedFirstFrame = false, hasAcceptedFrame = false;
-        uint64_t lastIdrReqMs = 0, lastStatsMs = NowMillis(), lastGamepadPollMs = 0;
-        uint64_t lastDecodeFailureReportMs = 0;
+    uint32_t decodedTotal = 0, renderedTotal = 0, renderedWindow = 0;
+    double avgDecodeMs = 0.0;
+    bool hasRenderedFirstFrame = false, hasAcceptedFrame = false;
+    auto recordPresentation = [&](uint32_t count)
+    {
+        renderedTotal += count;
+        renderedWindow += count;
+        if (!hasRenderedFirstFrame && callbacks && callbacks->onStarted)
+            callbacks->onStarted(stats.videoWidth, stats.videoHeight,
+                                 decoder.GetCodecName().c_str(), decoder.GetDecoderName().c_str());
+        hasRenderedFirstFrame = true;
+    };
+    uint64_t lastIdrReqMs = 0, lastStatsMs = NowMillis(), lastGamepadPollMs = 0;
+    uint64_t lastDecodeFailureReportMs = 0;
 
-        while (!g_ClientStopRequested.load() && !remoteEnded.load())
+    while (!g_ClientStopRequested.load() && !remoteEnded.load())
+    {
+        SDL_Event ev;
+        while (SDL_PollEvent(&ev))
         {
-            SDL_Event ev;
-            while (SDL_PollEvent(&ev))
+            if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
             {
-                if (ev.type == SDL_EVENT_QUIT || ev.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED)
-                {
-                    g_ClientStopRequested.store(true);
-                    break;
-                }
-                if (ev.type == SDL_EVENT_WINDOW_RESIZED) decoder.OnWindowResized(ev.window.data1, ev.window.data2);
-                else if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
-                {
-                    inputCapture.OnFocusChanged(true, isFullscreen);
-                    if (config->muteOnFocusLoss) audioPlayer.SetMuted(false);
-                }
-                else if (ev.type == SDL_EVENT_WINDOW_FOCUS_LOST)
-                {
-                    inputCapture.OnFocusChanged(false, isFullscreen);
-                    if (config->muteOnFocusLoss) audioPlayer.SetMuted(true);
-                }
-                inputCapture.ProcessSdlEvent(ev);
+                g_ClientStopRequested.store(true);
+                break;
+            }
+            if (ev.type == SDL_EVENT_WINDOW_RESIZED) decoder.OnWindowResized(ev.window.data1, ev.window.data2);
+            else if (ev.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+            {
+                inputCapture.OnFocusChanged(true, isFullscreen);
+                if (config->muteOnFocusLoss) audioPlayer.SetMuted(false);
+            }
+            else if (ev.type == SDL_EVENT_WINDOW_FOCUS_LOST)
+            {
+                inputCapture.OnFocusChanged(false, isFullscreen);
+                if (config->muteOnFocusLoss) audioPlayer.SetMuted(true);
+            }
+            inputCapture.ProcessSdlEvent(ev);
+        }
+
+        if (g_ClientOverlayToggleRequested.exchange(false)) decoder.ToggleOverlay();
+
+        uint64_t nowMs = NowMillis();
+        if (nowMs - lastGamepadPollMs >= 8)
+        {
+            lastGamepadPollMs = nowMs;
+            inputCapture.PollGamepads();
+        }
+
+        const uint64_t curRttMs = t->GetLastRttMs();
+        const uint64_t reorderGraceMs = std::clamp<uint64_t>(curRttMs / 2ULL + 25ULL, 25ULL, 140ULL);
+        const uint64_t idrMinGapMs = std::clamp<uint64_t>(curRttMs + 140ULL, 220ULL, 900ULL);
+        AssembledVideoFrame nextFrame;
+        bool hasFrame = false;
+        size_t queuedAfterPop = 0;
+        {
+            std::unique_lock<std::mutex> ql(queueMutex);
+            if (frameQueue.empty()) queueCv.wait_for(ql, std::chrono::milliseconds(4));
+            uint32_t gateDropped = 0;
+            hasFrame = decodeGate.SelectNext(
+                frameQueue, NowMillis(), gateDropped, nextFrame, reorderGraceMs);
+            queuedAfterPop = frameQueue.size();
+            if (gateDropped != 0) droppedFrames.fetch_add(gateDropped);
+        }
+
+        if (!hasFrame)
+        {
+            if (decoder.RepaintIfResized(stats.videoWidth, stats.videoHeight)) recordPresentation(1);
+            if ((!hasRenderedFirstFrame || decodeGate.waitingForKeyframe) && (nowMs - lastIdrReqMs >= idrMinGapMs))
+            {
+                lastIdrReqMs = nowMs;
+                SendReliableIdrRequest(t);
             }
 
-            if (g_ClientOverlayToggleRequested.exchange(false)) decoder.ToggleOverlay();
 
-            uint64_t nowMs = NowMillis();
-            if (nowMs - lastGamepadPollMs >= 8)
+            if (queuedAfterPop > 0) Sleep(1);
+        }
+        else
+        {
+            if (!hasAcceptedFrame && !nextFrame.isKeyFrame)
             {
-                lastGamepadPollMs = nowMs;
-                inputCapture.PollGamepads();
-            }
-
-            const uint64_t curRttMs = t->GetLastRttMs();
-            const uint64_t reorderGraceMs = std::clamp<uint64_t>(curRttMs / 2ULL + 25ULL, 25ULL, 140ULL);
-            const uint64_t idrMinGapMs = std::clamp<uint64_t>(curRttMs + 140ULL, 220ULL, 900ULL);
-            AssembledVideoFrame nextFrame;
-            bool hasFrame = false;
-            size_t queuedAfterPop = 0;
-            {
-                std::unique_lock<std::mutex> ql(queueMutex);
-                if (frameQueue.empty()) queueCv.wait_for(ql, std::chrono::milliseconds(4));
-                uint32_t gateDropped = 0;
-                hasFrame = decodeGate.SelectNext(
-                    frameQueue, NowMillis(), gateDropped, nextFrame, reorderGraceMs);
-                queuedAfterPop = frameQueue.size();
-                if (gateDropped != 0) droppedFrames.fetch_add(gateDropped);
-            }
-
-            if (!hasFrame)
-            {
-                decoder.RepaintIfResized();
-                if ((!hasRenderedFirstFrame || decodeGate.waitingForKeyframe) && (nowMs - lastIdrReqMs >= idrMinGapMs))
+                if (nowMs - lastIdrReqMs >= idrMinGapMs)
                 {
                     lastIdrReqMs = nowMs;
                     SendReliableIdrRequest(t);
                 }
-
-
-                if (queuedAfterPop > 0) Sleep(1);
             }
             else
             {
-                if (!hasAcceptedFrame && !nextFrame.isKeyFrame)
+                double decMs = 0.0;
+                stats.receivedFrames = receivedFrames.load();
+                stats.droppedFrames = droppedFrames.load();
+                stats.rttMs = t->GetLastRttMs();
+
+                bool videoFailure = false;
+                ClientVideoDecoder::FrameOutput output;
+                bool ok = decoder.DecodeAndRenderFrame(
+                    nextFrame.codecId, nextFrame.isKeyFrame, nextFrame.width, nextFrame.height, nextFrame.colorFlags,
+                    nextFrame.payload.data(), nextFrame.payload.size(), stats, decMs, videoFailure, output,
+                    queuedAfterPop > 0);
+
+                hasAcceptedFrame = hasAcceptedFrame || ok;
+                decodedTotal += output.decoded;
+                if (output.presented != 0)
                 {
-                    if (nowMs - lastIdrReqMs >= idrMinGapMs)
+                    stats.videoWidth = nextFrame.width;
+                    stats.videoHeight = nextFrame.height;
+                    avgDecodeMs = avgDecodeMs * 0.85 + decMs * 0.15;
+                    recordPresentation(output.presented);
+                }
+                if (!ok || videoFailure)
+                {
+                    if (videoFailure)
+                    {
+                        std::lock_guard<std::mutex> lock(queueMutex);
+                        decodeGate.RequireKeyframe();
+                    }
+                    if (videoFailure && ReportVideoDecodeFailure(t, nextFrame, nowMs, lastDecodeFailureReportMs))
+                    {
+                        lastIdrReqMs = nowMs;
+                    }
+                    else if (nowMs - lastIdrReqMs >= idrMinGapMs)
                     {
                         lastIdrReqMs = nowMs;
                         SendReliableIdrRequest(t);
                     }
                 }
-                else
-                {
-                    double decMs = 0.0;
-                    stats.videoWidth = nextFrame.width;
-                    stats.videoHeight = nextFrame.height;
-                    stats.receivedFrames = receivedFrames.load();
-                    stats.droppedFrames = droppedFrames.load();
-                    stats.rttMs = t->GetLastRttMs();
-
-                    bool videoFailure = false;
-                    bool presented = false;
-                    bool ok = decoder.DecodeAndRenderFrame(
-                        nextFrame.codecId, nextFrame.isKeyFrame, nextFrame.width, nextFrame.height, nextFrame.colorFlags,
-                        nextFrame.payload.data(), nextFrame.payload.size(), stats, decMs, videoFailure, presented,
-                        queuedAfterPop > 0);
-
-                    hasAcceptedFrame = hasAcceptedFrame || ok;
-                    if (presented)
-                    {
-                        hasRenderedFirstFrame = true;
-                        decodedTotal++;
-                        renderedWindow++;
-                        avgDecodeMs = avgDecodeMs * 0.85 + decMs * 0.15;
-                        if (!firedStarted)
-                        {
-                            firedStarted = true;
-                            if (callbacks && callbacks->onStarted)
-                            {
-                                callbacks->onStarted(nextFrame.width, nextFrame.height,
-                                                     decoder.GetCodecName().c_str(), decoder.GetDecoderName().c_str());
-                            }
-                        }
-                    }
-                    if (!ok || videoFailure)
-                    {
-                        if (videoFailure)
-                        {
-                            std::lock_guard<std::mutex> lock(queueMutex);
-                            decodeGate.RequireKeyframe();
-                        }
-                        if (videoFailure && ReportVideoDecodeFailure(t, nextFrame, nowMs, lastDecodeFailureReportMs))
-                        {
-                            lastIdrReqMs = nowMs;
-                        }
-                        else if (nowMs - lastIdrReqMs >= idrMinGapMs)
-                        {
-                            lastIdrReqMs = nowMs;
-                            SendReliableIdrRequest(t);
-                        }
-                    }
-                }
-            }
-
-            if (nowMs - lastStatsMs >= 500)
-            {
-                double sec = static_cast<double>(nowMs - lastStatsMs) / 1000.0;
-                lastStatsMs = nowMs;
-                uint64_t bytesWin = bytesRecvWindow.exchange(0);
-
-                stats.receivedFrames = receivedFrames.load();
-                stats.decodedFrames = decodedTotal;
-                stats.renderedFrames = decodedTotal;
-                stats.droppedFrames = droppedFrames.load();
-                stats.fps = static_cast<double>(renderedWindow) / sec;
-                stats.bitrateMbps = (static_cast<double>(bytesWin) * 8.0) / (sec * 1000000.0);
-                stats.decodeLatencyMs = avgDecodeMs;
-                stats.rttMs = t->GetLastRttMs();
-                t->UpdateVideoRecovery(nowMs);
-                CopyStringSafe(stats.codecName, sizeof(stats.codecName), decoder.GetCodecName());
-                CopyStringSafe(stats.decoderName, sizeof(stats.decoderName), decoder.GetDecoderName());
-                renderedWindow = 0;
-
-                if (callbacks && callbacks->onStatsUpdated) callbacks->onStatsUpdated(&stats);
             }
         }
 
-        recvStop.store(true);
-        proto::AppPacketHeader bye{};
-        for (int i = 0; i < 4; ++i)
+        if (nowMs - lastStatsMs >= 500)
         {
-            t->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
-            if (i < 3) Sleep(3);
+            double sec = static_cast<double>(nowMs - lastStatsMs) / 1000.0;
+            lastStatsMs = nowMs;
+            uint64_t bytesWin = bytesRecvWindow.exchange(0);
+
+            stats.receivedFrames = receivedFrames.load();
+            stats.decodedFrames = decodedTotal;
+            stats.renderedFrames = renderedTotal;
+            stats.droppedFrames = droppedFrames.load();
+            stats.fps = static_cast<double>(renderedWindow) / sec;
+            stats.bitrateMbps = (static_cast<double>(bytesWin) * 8.0) / (sec * 1000000.0);
+            stats.decodeLatencyMs = avgDecodeMs;
+            stats.rttMs = t->GetLastRttMs();
+            t->UpdateVideoRecovery(nowMs);
+            CopyStringSafe(stats.codecName, sizeof(stats.codecName), decoder.GetCodecName());
+            CopyStringSafe(stats.decoderName, sizeof(stats.decoderName), decoder.GetDecoderName());
+            renderedWindow = 0;
+
+            if (callbacks && callbacks->onStatsUpdated) callbacks->onStatsUpdated(&stats);
         }
-        t->Close();
-        if (recvThread.joinable()) recvThread.join();
+    }
 
-        inputCapture.Shutdown();
-        audioPlayer.Shutdown();
-        decoder.Shutdown();
-        if (config->keepAwake) SDL_EnableScreenSaver();
-        SDL_DestroyWindow(window);
+    recvStop.store(true);
+    proto::AppPacketHeader bye{};
+    for (int i = 0; i < 4; ++i)
+    {
+        t->SendEncrypted(proto::AppPacketType::Disconnect, &bye, sizeof(bye));
+        if (i < 3) Sleep(3);
+    }
+    t->Close();
+    if (recvThread.joinable()) recvThread.join();
 
-        if (callbacks && callbacks->onEnded)
+    inputCapture.Shutdown();
+    audioPlayer.Shutdown();
+    decoder.Shutdown();
+    if (config->keepAwake) SDL_EnableScreenSaver();
+    SDL_DestroyWindow(window);
+
+    if (callbacks && callbacks->onEnded)
+    {
+        std::string reason;
+        if (remoteEnded.load())
         {
-            std::string reason;
-            if (remoteEnded.load())
-            {
-                std::lock_guard<std::mutex> lock(remoteEndReasonMutex);
-                reason = remoteEndReason;
-            }
-            callbacks->onEnded(
-                0,
-                remoteEnded.load()
+            std::lock_guard<std::mutex> lock(remoteEndReasonMutex);
+            reason = remoteEndReason;
+        }
+        callbacks->onEnded(
+            0,
+            remoteEnded.load()
                 ? (reason.empty() ? "Host ended the session" : reason.c_str())
                 : "Session closed by user");
-        }
-        return 0;
     }
+    return 0;
+}
 
-    OSMIUM_API void Osmium_StopClientSession(void)
-    {
-        g_ClientStopRequested.store(true);
-    }
+OSMIUM_API void Osmium_StopClientSession(void)
+{
+    g_ClientStopRequested.store(true);
+}
 
     OSMIUM_API int32_t Osmium_ClientSendSessionAuxData(const uint8_t* data, int32_t length)
     {
@@ -8597,7 +8811,7 @@ g_ClientOverlayToggleRequested.store(true);
         return transport->SendEncrypted(proto::AppPacketType::AuxData, packet.data(), packet.size()) ? 1 : 0;
     }
 
-    OSMIUM_API void Osmium_ToggleClientOverlay(void)
-    {
-        g_ClientOverlayToggleRequested.store(true);
-    }
+OSMIUM_API void Osmium_ToggleClientOverlay(void)
+{
+    g_ClientOverlayToggleRequested.store(true);
+}

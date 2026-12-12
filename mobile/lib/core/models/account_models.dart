@@ -367,10 +367,13 @@ class AccountDeviceDto {
     required this.deviceName,
     this.rawDeviceName,
     this.customName,
+    this.note,
+    this.tagColor,
     this.osVersion = 'Windows',
     this.lastIp = '',
     this.isOnline = false,
     this.allowRemote = true,
+    this.allowInput = true,
     this.allowRemotePower = false,
     this.allowQuickLaunch = false,
     this.supportsRemoteUpdate = false,
@@ -388,10 +391,13 @@ class AccountDeviceDto {
   final String deviceName;
   final String? rawDeviceName;
   final String? customName;
+  final String? note;
+  final String? tagColor;
   final String osVersion;
   final String lastIp;
   final bool isOnline;
   final bool allowRemote;
+  final bool allowInput;
   final bool allowRemotePower;
   final bool allowQuickLaunch;
   final bool supportsRemoteUpdate;
@@ -415,6 +421,9 @@ class AccountDeviceDto {
 
   bool get supportsRemoteHost =>
       isComputerDevice && osVersion.trim().toLowerCase() != 'web';
+
+  bool get canViewDesktop => isOnline && supportsRemoteHost && allowRemote;
+  bool get canControlDesktop => canViewDesktop && allowInput;
 
   String get displayName {
     if (customName != null && customName!.trim().isNotEmpty) {
@@ -454,12 +463,15 @@ class AccountDeviceDto {
       rawDeviceName:
           (json['raw_device_name'] ?? json['rawDeviceName']) as String?,
       customName: (json['custom_name'] ?? json['customName']) as String?,
+      note: json['note'] is String ? json['note'] as String : null,
+      tagColor: json['tag_color'] is String ? json['tag_color'] as String : null,
       osVersion: (json['os_version'] ?? json['osVersion'] ?? 'Windows')
           .toString(),
       lastIp: (json['last_ip'] ?? json['lastIp'] ?? '').toString(),
       isOnline: json['is_online'] == true || json['isOnline'] == true,
       allowRemote:
           json['allow_remote'] != false && json['allowRemote'] != false,
+      allowInput: json['allow_input'] != false && json['allowInput'] != false,
       allowRemotePower:
           json['allow_remote_power'] == true ||
           json['allowRemotePower'] == true,
