@@ -328,6 +328,7 @@ export
             OsmiumVirtualDisplayInfo* outInfo);
         __declspec(dllimport) std::int32_t Osmium_UnplugVirtualDisplay(std::uint32_t slotId);
         __declspec(dllimport) void Osmium_UnplugAllVirtualDisplays(void);
+        __declspec(dllimport) std::int32_t Osmium_RunDisplayRecovery(std::uintptr_t pipe, std::uintptr_t ready, std::uintptr_t owner);
         __declspec(dllimport) std::int32_t Osmium_RunSystemService(void);
         __declspec(dllimport) std::int32_t Osmium_RunOneShotSasService(void);
         __declspec(dllimport) std::int32_t Osmium_RunInputAgent(void);

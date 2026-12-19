@@ -8,8 +8,10 @@ import 'package:osmium_clipboard/clipboard_control.dart';
 import 'package:osmium_clipboard/clipboard_source.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/strings.dart';
 import '../../core/models/osmium_settings.dart' show FileTransferDirection;
 import 'pinned_clipboard_file.dart';
+import 'received_file_folders.dart';
 
 export 'package:osmium_clipboard/clipboard_control.dart'
     show ClipboardCopyHistory, ClipboardStamp;
@@ -241,6 +243,7 @@ class _ClipboardFileSelection {
 
   final int revision;
   final handles = <int, PinnedClipboardFile>{};
+  final emptyFiles = <PinnedClipboardFile>[];
   final directories = <String>[];
   ClipboardFileProgress? progress;
   final Future<bool> Function() ownsClipboard;
@@ -254,6 +257,7 @@ class _ClipboardFileSelection {
       handle.close();
     }
     handles.clear();
+    emptyFiles.clear();
   }
 }
 
@@ -335,6 +339,7 @@ class AuxTransferChannel {
   AuxTransferChannel({
     required bool Function(Uint8List data) sendRaw,
     bool reliableUnderlyingTransport = false,
+    this.clipboardOnly = false,
     bool isHost = false,
     Future<Uint8List>? clipboardSource,
   }) : _isHost = isHost,
@@ -372,6 +377,7 @@ class AuxTransferChannel {
   final int _maxBurst;
   Timer? _pumpTimer;
   final bool _isHost;
+  final bool clipboardOnly;
   int _nextId;
   int _configSeq = 0;
   int _lastPeerConfigSeq = -1;
@@ -402,6 +408,7 @@ class AuxTransferChannel {
       _standardSackCapability |
       (publishClipboardFileOffer != null ? _nativeDemandClipboardCapability : 0);
   int _peerAuxCapabilities = 0;
+  void Function()? onDesktopWallpaperRequested;
   int _localInlineMiB = _defaultInlineMiB;
   final Future<Uint8List>? _clipboardSource;
   late final Future<void> _clipboardIdentity = _loadClipboardIdentity(
@@ -435,7 +442,11 @@ class AuxTransferChannel {
     final peer = readClipboardPeer(packet, offset, _peerClipboardInfo?.source);
     if (peer == null) return;
     _clipboardSourceLease ??= ClipboardSourceLease(peer.source);
+    final denied = hostClipboardDenied;
     _peerClipboardInfo = peer;
+    if (denied != hostClipboardDenied && _clipboardEnabled) {
+      onClipboardSharingChanged?.call(!hostClipboardDenied);
+    }
   }
 
   ClipboardStamp? clipboardStampFor(int copyId) {
@@ -453,9 +464,14 @@ class AuxTransferChannel {
   bool acceptsClipboardStamp(ClipboardStamp stamp) =>
       clipboardPeerReady && stamp.matchesSource(_peerClipboardInfo?.source);
 
+  bool get hostClipboardDenied =>
+      !_isHost && ((_peerClipboardInfo?.features ?? 0) & hostClipboardDeniedFlag) != 0;
+  bool get hostClipboardAllowed =>
+      !_isHost && ((_peerClipboardInfo?.features ?? 0) & hostClipboardAllowedFlag) != 0;
   bool get canSendClipboard =>
-      clipboardPeerReady && _clipboardEnabled && (!_isHost || _peerClipboard);
-  bool get canSendFile =>
+      clipboardPeerReady && _clipboardEnabled && (_isHost ? _peerClipboard : !hostClipboardDenied);
+  bool get canSendFile => !clipboardOnly && _canPublishFiles;
+  bool get _canPublishFiles =>
       !_disposed &&
       _fileEnabled &&
       (_isHost
@@ -463,7 +479,7 @@ class AuxTransferChannel {
                 _fileDirection != FileTransferDirection.controllerToHost
           : _hostAllowsFiles != false &&
                 _fileDirection != FileTransferDirection.hostToController);
-  bool get canSendClipboardFiles => canSendClipboard && canSendFile && _peerClipboardFileRanges &&
+  bool get canSendClipboardFiles => canSendClipboard && _canPublishFiles && _peerClipboardFileRanges &&
       (_peerClipboardInfo!.capabilities & _nativeDemandClipboardCapability) != 0;
 
   bool get canReceiveClipboardFiles => canSendClipboard && _canReceiveFile &&
@@ -482,7 +498,10 @@ class AuxTransferChannel {
 
   Uint8List _clipboardConfigPacket(int offset) => clipboardFeaturePacket(
     offset, _localClipboardCapabilities, _localInlineMiB,
-    _clipboardEnabled ? _clipboardFeatures : _rawClipboardFeature, _localClipboardUuid,
+    _clipboardEnabled
+        ? _clipboardFeatures | (_isHost ? hostClipboardAllowedFlag : 0)
+        : _rawClipboardFeature | (_isHost ? hostClipboardDeniedFlag : 0),
+    _localClipboardUuid,
   );
 
   void _refreshClipboardConfig() {
@@ -627,6 +646,7 @@ class AuxTransferChannel {
   final Map<int, (int chunks, int endedAt, bool superseded, bool rejected)> _finishedPortPackets = {};
 
   Future<int?> Function()? readClipboardRevision;
+  void Function(bool enabled)? onClipboardSharingChanged;
   ClipboardWrite? writeClipboard;
   final _filesReceivedCtrl = StreamController<List<String>>.broadcast();
   final _desktopWallpaperCtrl = StreamController<Uint8List>.broadcast();
@@ -647,6 +667,9 @@ class AuxTransferChannel {
     // A file-only AUX channel does not negotiate or initialize the clipboard.
     unawaited(_clipboardIdentity);
     final policyChanged = _clipboardEnabled != sharedClipboard || _fileEnabled != fileTransfer;
+    if (_clipboardEnabled != sharedClipboard && (!_isHost || _peerClipboard)) {
+      onClipboardSharingChanged?.call(sharedClipboard);
+    }
     _clipboardEnabled = sharedClipboard;
     _fileEnabled = fileTransfer;
     if (!_isHost) _fileDirection = direction;
@@ -776,7 +799,7 @@ class AuxTransferChannel {
     Future<void> add(String path, String relative, int depth) async {
       if (!allowed()) return;
       if (entries.length >= 10000 || depth > 32) {
-        throw const FileSystemException('文件夹包含的项目过多');
+        throw FileSystemException(appStrings.tooManyItemsInFolder);
       }
       final type = await FileSystemEntity.type(path, followLinks: false);
       if (type != FileSystemEntityType.directory &&
@@ -784,11 +807,11 @@ class AuxTransferChannel {
         return;
       }
       if (!names.add(relative.toLowerCase())) {
-        throw const FileSystemException('文件名重复');
+        throw FileSystemException(appStrings.duplicateFilename);
       }
       final isDir = type == FileSystemEntityType.directory;
       final size = isDir ? 0 : await addFile(File(path), entries.length);
-      if (size > limit() - total) throw const FileSystemException('文件过大');
+      if (size > limit() - total) throw FileSystemException(appStrings.fileTooLarge);
       total += size;
       entries.add({'rel': relative, 'size': size, 'dir': isDir});
       if (isDir) {
@@ -825,7 +848,7 @@ class AuxTransferChannel {
     final (manifest, roots, total) = batch;
     final header = ByteData(4)..setUint32(0, manifest.length, Endian.little);
     if (4 + manifest.length + total > limit()) {
-      throw const FileSystemException('文件过大');
+      throw FileSystemException(appStrings.fileTooLarge);
     }
     final builder = BytesBuilder(copy: false)
       ..add(header.buffer.asUint8List())
@@ -835,12 +858,12 @@ class AuxTransferChannel {
       if (await FileSystemEntity.type(file.path, followLinks: false) !=
               FileSystemEntityType.file ||
           await file.length() != length) {
-        throw const FileSystemException('文件在传输前发生变化');
+        throw FileSystemException(appStrings.fileChangedBeforeTransfer);
       }
       final bytes = await file
           .openRead(0, length)
           .fold(BytesBuilder(copy: false), (b, chunk) => b..add(chunk));
-      if (bytes.length != length) throw const FileSystemException('文件在传输前发生变化');
+      if (bytes.length != length) throw FileSystemException(appStrings.fileChangedBeforeTransfer);
       builder.add(bytes.takeBytes());
     }
     if (_disposed || !canSendFile || builder.length > limit()) return;
@@ -848,7 +871,7 @@ class AuxTransferChannel {
       AuxTransferType.fileBatch,
       builder.takeBytes(),
       roots.length,
-      roots.length == 1 ? roots.single : '${roots.length} 个项目',
+      roots.length == 1 ? roots.single : appStrings.itemCount(roots.length),
     );
   }
 
@@ -871,12 +894,14 @@ class AuxTransferChannel {
     try {
       final batch = await _fileManifest(paths, allowed, () => _maxClipboardFileBytes, (file, index) async {
         final stat = await file.stat();
-        selection.handles[index] = PinnedClipboardFile.open(file.path, stat.size, stat.modified);
+        final handle = PinnedClipboardFile.open(file.path, stat.size, stat.modified);
+        selection.handles[index] = handle;
+        if (stat.size == 0) selection.emptyFiles.add(handle);
         return stat.size;
       }, onDirectory: selection.directories.add);
       if (batch == null) return false;
       final (manifest, _, _) = batch;
-      if (manifest.length > _maxFileManifest) throw const FileSystemException('文件过大');
+      if (manifest.length > _maxFileManifest) throw FileSystemException(appStrings.fileTooLarge);
       selection.manifest = ClipboardFileManifest.parse(manifest);
       if (selection.manifest == null) return false;
       if (!allowed() || !await ownsClipboard() || !allowed()) return false;
@@ -990,7 +1015,9 @@ class AuxTransferChannel {
     try {
       if (offer.directories.any((path) =>
           FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory)) return false;
-      for (final file in offer.handles.values) {
+      // Finder opens a lease per item. Native reads check the pinned file before
+      // and after each range. Empty files never issue a range, so verify them here.
+      for (final file in offer.emptyFiles) {
         file.verify();
       }
     } on FileSystemException {
@@ -1208,8 +1235,17 @@ class AuxTransferChannel {
           final seq = config.getUint32(1, Endian.little);
           if (_isHost && seq > _lastPeerConfigSeq) {
             _lastPeerConfigSeq = seq;
-            _peerClipboard = data[5] != 0;
+            final sharedClipboard = data[5] != 0;
+            if (_clipboardEnabled && _peerClipboard != sharedClipboard) {
+              onClipboardSharingChanged?.call(sharedClipboard);
+            }
+            _peerClipboard = sharedClipboard;
             _readPeerClipboard(data, 12);
+            if ((_peerAuxCapabilities & desktopWallpaperCapability) != 0) {
+              final request = onDesktopWallpaperRequested;
+              onDesktopWallpaperRequested = null;
+              request?.call();
+            }
             final direction = FileTransferDirection.values.elementAtOrNull(
               data[7],
             );
@@ -1262,7 +1298,7 @@ class AuxTransferChannel {
                 totalBytes: outgoing.payload.length,
                 completed: false,
                 failed: true,
-                message: '接收端未能保存文件',
+                message: appStrings.receiverFailedToSaveFile,
               ),
             );
           }
@@ -1302,13 +1338,13 @@ class AuxTransferChannel {
       return;
     }
     final limit = switch (type) {
-      AuxTransferType.desktopWallpaper when !_isHost => 4 * 1024 * 1024,
+      AuxTransferType.desktopWallpaper when !_isHost && !clipboardOnly => 4 * 1024 * 1024,
       AuxTransferType.portMapping
           when portPacketReceived != null &&
               _finishedPortPackets.length < 32768 =>
         maxPortPacketBytes,
       AuxTransferType.clipboardRaw => ClipboardExchange.rawPacketLimit(clipboardInlineLimit),
-      AuxTransferType.fileBatch => _canReceiveFile ? _maxFileBytes : 0,
+      AuxTransferType.fileBatch => !clipboardOnly && _canReceiveFile ? _maxFileBytes : 0,
       AuxTransferType.fileClipboard when _acceptsFileControl(itemCount, totalBytes) =>
         _fileControlHeader + ClipboardStamp.headerBytes + _maxFileManifest,
       AuxTransferType.workspaceControl when workspaceControlReceived != null =>
@@ -1397,7 +1433,7 @@ class AuxTransferChannel {
             totalBytes: tr.payload.length,
             completed: false,
             failed: true,
-            message: '主机拒绝接收',
+            message: appStrings.theHostRefusedTheTransfer,
           ),
         );
       }
@@ -1749,6 +1785,7 @@ class AuxTransferChannel {
             await batchDir.delete(recursive: true);
             return false;
           }
+          ReceivedFileFolders.reveal(savedPaths.first);
           _filesReceivedCtrl.add(savedPaths.toList());
           _progressCtrl.add(
             AuxTransferProgressEvent(
@@ -1882,7 +1919,7 @@ class AuxTransferChannel {
           totalBytes: tr.payload.length,
           completed: false,
           failed: true,
-          message: '传输超时',
+          message: appStrings.transferTimedOut,
         ),
       );
     }
@@ -1972,7 +2009,9 @@ class AuxTransferChannel {
 
   void _sendTransferStart(_OutgoingTransfer tr) {
     final nameBytes = utf8.encode(tr.summaryName);
-    final buf = Uint8List(24 + nameBytes.length + (tr.grant == 0 ? 0 : 4));
+    final directUpload = tr.type == AuxTransferType.fileBatch;
+    final extra = directUpload ? 5 : (tr.grant == 0 ? 0 : 4);
+    final buf = Uint8List(24 + nameBytes.length + extra);
     final bd = ByteData.sublistView(buf);
     bd.setUint8(0, _kindTransferStart);
     bd.setUint32(1, tr.id, Endian.little);
@@ -1982,8 +2021,11 @@ class AuxTransferChannel {
     bd.setInt32(18, tr.itemCount, Endian.little);
     bd.setUint16(22, nameBytes.length, Endian.little);
     buf.setAll(24, nameBytes);
-    if (tr.grant != 0)
+    if (directUpload) {
+      buf[24 + nameBytes.length + 4] = 1;
+    } else if (tr.grant != 0) {
       bd.setUint32(24 + nameBytes.length, tr.grant, Endian.little);
+    }
     _sendRaw(buf);
   }
 
@@ -2123,6 +2165,7 @@ class AuxTransferChannel {
     }
     _finishedPortPackets.clear();
     writeClipboard = null;
+    onClipboardSharingChanged = null;
     readClipboardRevision = null;
     publishClipboardFileOffer = null;
     outgoingClipboardFileStatus = null;

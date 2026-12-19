@@ -37,6 +37,7 @@ enum ClipboardTransferPhase {
   failed,
   tooLarge,
   disabled,
+  hostDenied,
 }
 
 class AuxTransferProgressEvent {
@@ -253,6 +254,8 @@ class AuxTransferChannel {
   Uint8List? _featureConfigPacket;
   bool _featureConfigAcked = false;
   bool? _hostAllowsFiles;
+  bool _fileTransferEnabled = false;
+  bool get canSendFile => !_disposed && _fileTransferEnabled && _hostAllowsFiles != false;
   int _lastConfigSendMs = 0;
   int _maxFileMb = 512;
   int _maxClipboardMb = 16;
@@ -286,7 +289,8 @@ class AuxTransferChannel {
   }
   bool get peerSupportsRawClipboard =>
       _localClipboardSource != null && _peerClipboard != null;
-  bool get clipboardSharingActive => _sharedClipboard && _remoteSharedClipboard;
+  bool get hostClipboardDenied => ((_peerClipboard?.features ?? 0) & hostClipboardDeniedFlag) != 0;
+  bool get clipboardSharingActive => _sharedClipboard && _remoteSharedClipboard && !hostClipboardDenied;
   int get clipboardLimitBytes =>
       min(_clipboardInlineMb, _peerClipboard?.limitMiB ?? 5) * _mib;
   bool _disposed = false;
@@ -324,12 +328,14 @@ class AuxTransferChannel {
   void sendFeatureConfig({
     required bool sharedClipboard,
     required bool fileTransfer,
+    bool requestDesktopWallpaper = false,
     int maxFileMb = 512,
     int maxClipMb = 16,
     int clipboardInlineMb = 5,
   }) {
     if (_disposed) return;
     _configSeq++;
+    _fileTransferEnabled = fileTransfer;
     _maxFileMb = maxFileMb.clamp(1, 8192);
     _maxClipboardMb = maxClipMb.clamp(1, 64);
     _clipboardInlineMb = clipboardInlineMb.clamp(1, 64);
@@ -339,6 +345,7 @@ class AuxTransferChannel {
       _disableClipboardSharing();
     }
     final packet = _clipboardConfigPacket(12);
+    if (requestDesktopWallpaper) packet[12] |= desktopWallpaperCapability;
     final bd = ByteData.sublistView(packet);
     bd.setUint8(0, _kindFeatureConfig);
     bd.setUint32(1, _configSeq, Endian.little);
@@ -436,7 +443,7 @@ class AuxTransferChannel {
   });
 
   Future<bool> sendFile(File file, {String? fileName}) async {
-    if (_disposed) return false;
+    if (_disposed || !_fileTransferEnabled) return false;
     final safeName = _safeFileName(
       (fileName != null && fileName.trim().isNotEmpty) ? fileName : file.path,
     );
@@ -476,7 +483,8 @@ class AuxTransferChannel {
       if (fileSize > 0) {
         raf = await file.open(mode: FileMode.read);
       }
-      if (_disposed) {
+      // Opening a file can finish after the user switches to view only.
+      if (!canSendFile) {
         try {
           raf?.closeSync();
         } catch (_) {}
@@ -506,7 +514,7 @@ class AuxTransferChannel {
   }
 
   bool sendFileBytes(Uint8List raw, String fileName) {
-    if (_disposed) return false;
+    if (_disposed || !_fileTransferEnabled) return false;
     final safeName = _safeFileName(fileName);
     if (_hostAllowsFiles == false) {
       _emitFileFailure(
@@ -727,7 +735,9 @@ class AuxTransferChannel {
     final previous = _peerClipboard;
     final peer = readClipboardPeer(data, offset, previous?.source);
     if (peer == null) return;
+    final wasShared = clipboardSharingActive;
     _peerClipboard = peer;
+    if (wasShared && !clipboardSharingActive) _disableClipboardSharing();
     if (previous == null && _localClipboardSource != null) {
       final lease = ClipboardSourceLease(peer.source);
       _clipboardSourceLease = lease;
@@ -1156,9 +1166,9 @@ class AuxTransferChannel {
 
     // Retransmit FeatureConfig until acknowledged so the host always knows
     // file transfer / clipboard capabilities even if early UDP packets drop.
-    if (!_featureConfigAcked &&
+    if ((!_featureConfigAcked || _sharedClipboard) &&
         _featureConfigPacket != null &&
-        now - _lastConfigSendMs >= _configRetransmitMs) {
+        now - _lastConfigSendMs >= (_featureConfigAcked ? 5000 : _configRetransmitMs)) {
       _lastConfigSendMs = now;
       _sendRaw(_featureConfigPacket!);
     }

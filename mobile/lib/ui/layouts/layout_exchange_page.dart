@@ -10,6 +10,7 @@ import 'package:osmium_mobile/core/models/layout_exchange.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/ui/shared/app_background.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
 import 'package:osmium_mobile/services/storage/touch_layout_store.dart';
 import 'package:osmium_mobile/ui/layouts/layout_details_page.dart';
@@ -17,6 +18,7 @@ import 'package:osmium_mobile/ui/layouts/layout_game_dialog.dart';
 import 'package:osmium_mobile/ui/layouts/layout_submission_form.dart';
 import 'package:osmium_mobile/ui/layouts/touch_layout_workspace_page.dart';
 import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_text_field.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
 
 class TouchLayoutExchangePage extends StatefulWidget {
@@ -24,8 +26,10 @@ class TouchLayoutExchangePage extends StatefulWidget {
     super.key,
     required this.account,
     this.scope,
+    this.inSession = false,
   });
 
+  final bool inSession;
   final AccountService account;
   final AccountRequestScope? scope;
 
@@ -42,6 +46,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
   final _cloud = <TouchLayoutPreset>[];
   final _cloudMembership = <String, TouchLayoutPreset?>{};
   final _items = <LayoutExchangeItem>[];
+  Timer? _reviewTimer;
   final _history = <String?>[];
   LayoutGameChoice? _game;
   bool _favoritesOnly = false;
@@ -58,11 +63,13 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
   @override
   void initState() {
     super.initState();
+    if (widget.inSession) _view = LayoutExchangeView.market;
     _load();
   }
 
   @override
   void dispose() {
+    _reviewTimer?.cancel();
     _searchInput.dispose();
     super.dispose();
   }
@@ -90,7 +97,23 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
     _next = next;
   }
 
-  Future<void> _load({int direction = 0}) async {
+  void _watchIcons(int generation) {
+    if (_view != LayoutExchangeView.mine ||
+        !_items.any((item) => item.status == 'pending')) {
+      return;
+    }
+    _reviewTimer = Timer(const Duration(seconds: 12), () {
+      if (!mounted || generation != _generation) return;
+      if (_action || ModalRoute.of(context)?.isCurrent != true) {
+        _watchIcons(generation);
+        return;
+      }
+      unawaited(_load(silent: true));
+    });
+  }
+
+  Future<void> _load({int direction = 0, bool silent = false}) async {
+    _reviewTimer?.cancel();
     final generation = ++_generation;
     final view = _view;
     final cursor = direction > 0
@@ -98,10 +121,12 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
         : direction < 0
         ? _history.last
         : _cursor;
-    setState(() {
-      _loading = true;
-      _notice = null;
-    });
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _notice = null;
+      });
+    }
     final scope = widget.scope;
     if (view == null) {
       final local = cursor == null
@@ -191,6 +216,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
         );
       _rememberPage(direction, cursor, data.next);
     });
+    if (response.data != null) _watchIcons(generation);
   }
 
   void _searchMarket() {
@@ -260,6 +286,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
     if (scope == null || _loading || _action) return;
     setState(() => _action = true);
     try {
+      String? importedId;
       var changed = false;
       await Navigator.of(context).push<void>(
         MaterialPageRoute(
@@ -269,11 +296,14 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
             view: view,
             summary: item,
             onChanged: () => changed = true,
+            onImported: widget.inSession ? (id) => importedId = id : null,
             onEditCopy: (preset) => _openWorkspace(preset, copy: true),
           ),
         ),
       );
-      if (mounted && changed) {
+      if (mounted && importedId != null) {
+        Navigator.pop(context, importedId);
+      } else if (mounted && changed) {
         _resetPage();
         await _load();
       }
@@ -365,7 +395,6 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
       MaterialPageRoute(
         builder: (_) => TouchLayoutWorkspacePage(
           initial: draft,
-          lockLandscape: preset == null || copy,
           onSave: (updated) async {
             if (utf8.encode(jsonEncode(updated.toJson())).length > TouchLayoutPreset.maxBytes) {
               return l10n.touchLayoutTooLarge;
@@ -482,6 +511,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
     if (!result.ok || saved == null) {
       if (result.code == OsmiumErrorCode.concurrentOperation && mounted) await _load();
       return switch (result.code) {
+        OsmiumErrorCode.layoutButtonTextRejected => l10n.touchButtonTextRejected,
         OsmiumErrorCode.concurrentOperation => l10n.touchLayoutsConflict,
         OsmiumErrorCode.touchLayoutLimitExceeded => l10n.touchLayoutLimit(
           _cloudQuota?.$2 ?? TouchLayoutPreset.maxAccountSaved,
@@ -660,7 +690,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
             if (canShare) ...[
               const MobileDivider(indent: 52),
               MobileListTile(
-                icon: Icons.mail_outline_rounded,
+                icon: Icons.share_outlined,
                 title: l10n.layoutExchangeShare,
                 onTap: () => Navigator.of(ctx).pop(_PresetAction.share),
               ),
@@ -726,7 +756,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
     ];
     final selectedTabIndex = tabViews.indexOf(view).clamp(0, tabViews.length - 1);
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -771,11 +801,9 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
                 spacing: 8,
                 children: [
                   Expanded(
-                    child: MiuixTextField(
+                    child: OsmiumTextField(
                       controller: _searchInput,
-                      label: l10n.layoutExchangeSearch,
-                      useLabelAsPlaceholder: true,
-                      singleLine: true,
+                      hintText: l10n.layoutExchangeSearch,
                       cornerRadius: 12,
                       insideMargin: const EdgeInsets.symmetric(
                         horizontal: 14,
@@ -867,6 +895,33 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
                 physics: MobilePullToRefresh.physics,
                 children: [
                   if (view == null) ...[
+                    if (widget.scope case final scope?) ...[
+                      MobileCard(
+                        radius: 14,
+                        child: MobileListTile(
+                          icon: Icons.key_outlined,
+                          title: l10n.layoutCodeImport,
+                          enabled: !_action && !_loading,
+                          onTap: () async {
+                            setState(() => _action = true);
+                            try {
+                              final id = await importPrivateLayout(context, widget.account, scope);
+                              if (!mounted || !context.mounted || id == null) return;
+                              if (widget.inSession) {
+                                Navigator.pop(context, id);
+                                return;
+                              }
+                              showMiuixToast(context, l10n.layoutExchangeImported);
+                              _resetPage();
+                              await _load();
+                            } finally {
+                              if (mounted) setState(() => _action = false);
+                            }
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
                     MobileCard(
                       radius: 14,
                       child: MobileListTile(
@@ -972,9 +1027,7 @@ class _TouchLayoutExchangePageState extends State<TouchLayoutExchangePage> {
                                   : Icons.keyboard_outlined,
                               title: _items[i].name,
                               subtitle: view == LayoutExchangeView.mine
-                                  ? (_items[i].status == 'published'
-                                        ? l10n.layoutExchangePublished
-                                        : l10n.layoutExchangeRejected)
+                                  ? layoutPublicationStatus(l10n, _items[i].status)
                                   : view == LayoutExchangeView.market
                                   ? [
                                       _items[i].publisher?.username ??

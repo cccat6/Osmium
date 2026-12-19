@@ -1,8 +1,7 @@
 import 'dart:async';
-import 'dart:io';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:osmium_message_center/osmium_message_center.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,11 +10,13 @@ import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/models/account_models.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
-import 'package:osmium_mobile/services/permissions/file_permission_service.dart';
+import 'package:osmium_mobile/ui/shared/app_background.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/captcha_webview_page.dart';
-import 'package:osmium_mobile/ui/me/avatar_crop_page.dart';
+import 'package:osmium_mobile/ui/me/avatar_preview_page.dart';
 import 'package:osmium_mobile/ui/shared/home_widgets.dart';
+import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_text_field.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
 import 'package:osmium_mobile/ui/widgets/osmium_motion_widgets.dart';
 import 'package:osmium_mobile/ui/widgets/social_brand_icons.dart';
@@ -361,104 +362,43 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
     }
   }
 
-  Future<void> _pickAndUploadAvatar() async {
-    if (_avatarBusy) return;
-    if (!ref.read(appControllerProvider).isProfileComplete) return;
-    OsmiumHaptics.selection();
-    setState(() {
-      _avatarBusy = true;
-      _accountError = null;
-    });
-    try {
-      await FilePermissionService.ensureImagePickerAccess(
-        platformBridge: ref.read(platformBridgeProvider),
-      );
-      if (!mounted) return;
-      final result = await FilePicker.platform.pickFiles(
-        type: FileType.image,
-        withData: true,
-      );
-      if (!mounted || result == null || result.files.isEmpty) return;
-
-      final picked = result.files.first;
-      Uint8List? rawBytes = picked.bytes;
-      if ((rawBytes == null || rawBytes.isEmpty) &&
-          picked.path != null &&
-          picked.path!.isNotEmpty) {
-        rawBytes = await File(picked.path!).readAsBytes();
-      }
-      if (rawBytes == null || rawBytes.isEmpty) {
-        if (mounted) {
-          setState(
-            () => _accountError = context.l10n.couldnTReadTheSelectedImage,
-          );
-        }
-        return;
-      }
-
-      if (!mounted) return;
-      final croppedBytes = await showAvatarCropPage(
-        context: context,
-        imageBytes: rawBytes,
-      );
-      if (!mounted || croppedBytes == null || croppedBytes.isEmpty) return;
-
-      final dataUri = await ref
-          .read(platformBridgeProvider)
-          .compressAvatar(croppedBytes);
-      if (!mounted) return;
-      if (dataUri == null || dataUri.isEmpty) {
-        setState(
-          () => _accountError =
-              context.l10n.imageProcessingFailedTryADifferentImage,
-        );
-        return;
-      }
-
-      final res = await ref
-          .read(appControllerProvider)
-          .updateAccountProfile(avatarData: dataUri);
-      if (!mounted) return;
-      if (res.ok) {
-        OsmiumHaptics.confirm();
-        setState(() => _accountError = null);
-      } else {
-        setState(
-          () => _accountError = res.message.isNotEmpty
-              ? res.message
-              : context.l10n.couldnTUpdateTheAvatar,
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _accountError = context.l10n.avatarUploadFailed);
-      }
-    } finally {
-      if (mounted) setState(() => _avatarBusy = false);
-    }
-  }
-
   Future<void> _clearAvatar() async {
-    if (_avatarBusy) return;
-    if (!ref.read(appControllerProvider).isProfileComplete) return;
-    OsmiumHaptics.confirm();
-    setState(() {
-      _avatarBusy = true;
-      _accountError = null;
-    });
+    final app = ref.read(appControllerProvider);
+    final scope = app.accountService.requestScope;
+    final avatar = app.account?.avatarData;
+    if (_avatarBusy || scope == null || avatar == null || !app.isProfileComplete) {
+      return;
+    }
+    setState(() => _avatarBusy = true);
     try {
-      final res = await ref
-          .read(appControllerProvider)
-          .updateAccountProfile(clearAvatar: true);
-      if (!mounted) return;
-      if (res.ok) {
-        setState(() => _accountError = null);
-      } else {
+      final confirmed = await showMiuixConfirmDialog(
+        context: context,
+        title: context.l10n.removeAvatar,
+        message: context.l10n.removeAvatarConfirm,
+        confirmLabel: context.l10n.remove,
+        destructive: true,
+      );
+      if (!confirmed ||
+          !mounted ||
+          app.accountService.requestScope != scope ||
+          app.account?.avatarData != avatar ||
+          !app.isProfileComplete) {
+        return;
+      }
+      OsmiumHaptics.confirm();
+      setState(() => _accountError = null);
+      final res = await app.updateAccountProfile(clearAvatar: true);
+      if (!mounted || app.accountService.requestScope != scope) return;
+      if (!res.ok) {
         setState(
           () => _accountError = res.message.isNotEmpty
               ? res.message
               : context.l10n.couldnTRemoveTheAvatar,
         );
+      }
+    } catch (_) {
+      if (mounted && app.accountService.requestScope == scope) {
+        setState(() => _accountError = context.l10n.couldnTRemoveTheAvatar);
       }
     } finally {
       if (mounted) setState(() => _avatarBusy = false);
@@ -1221,7 +1161,7 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
     if (!app.isLoggedIn || acct == null) {
-      return Scaffold(
+      return AppBackgroundScaffold(
         backgroundColor: OsmiumColors.pageBg(isDark),
         body: Column(
           children: [
@@ -1242,13 +1182,13 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
       );
     }
 
-    final avatarBytes = decodeAvatarDataUri(acct.avatarData);
+    final avatar = ref.watch(accountAvatarProvider);
     final profileComplete = acct.isProfileComplete;
     final canManageEmail = !acct.hasEmail || profileComplete;
     final canSetPassword = acct.hasEmail && !acct.hasPassword;
     final oauthBindings = app.oauthBindings;
 
-    final page = Scaffold(
+    final page = AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Stack(
         children: [
@@ -1339,31 +1279,46 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
                           child: Column(
                             children: [
                               MobileListTile(
-                                icon: Icons.photo_camera_outlined,
-                                title: context.l10n.changeAvatar,
-                                enabled: !_avatarBusy && profileComplete,
+                                icon: Icons.account_circle_outlined,
+                                title: context.l10n.avatarTitle,
+                                subtitle: acct.avatarReview.pending
+                                    ? context.l10n.avatarReviewPending
+                                    : acct.avatarReview.state == 'unavailable'
+                                        ? context.l10n.avatarReviewUnavailable
+                                        : null,
+                                enabled: !_avatarBusy,
                                 trailing: _avatarBusy
                                     ? const MiuixCircularProgressIndicator(
                                         size: 16,
                                         strokeWidth: 2,
                                       )
-                                    : (avatarBytes != null
-                                          ? ClipOval(
-                                              child: Image.memory(
-                                                avatarBytes,
-                                                width: 30,
-                                                height: 30,
-                                                fit: BoxFit.cover,
-                                              ),
-                                            )
-                                          : null),
-                                onTap: _pickAndUploadAvatar,
+                                    : AvatarReviewOverlay(
+                                        review: acct.avatarReview,
+                                        label: context.l10n.avatarReviewPending,
+                                        child: SizedBox.square(
+                                          dimension: acct.avatarReview.pending ? 52 : 32,
+                                          child: ClipOval(
+                                            child: avatar != null
+                                                ? Image.memory(
+                                                    avatar.bytes,
+                                                    key: ValueKey(avatar.scope),
+                                                    gaplessPlayback: true,
+                                                    fit: BoxFit.cover,
+                                                    errorBuilder: (_, _, _) =>
+                                                        const Icon(Icons.person_outline_rounded),
+                                                  )
+                                                : const Icon(Icons.person_outline_rounded),
+                                          ),
+                                        ),
+                                      ),
+                                onTap: () => showAvatarPreview(context, app),
                               ),
-                              if (avatarBytes != null) ...[
+                              if (avatar != null) ...[
                                 const MobileDivider(indent: 52),
                                 MobileListTile(
                                   icon: Icons.hide_image_outlined,
                                   title: context.l10n.removeAvatar,
+                                  danger: true,
                                   enabled: !_avatarBusy && profileComplete,
                                   onTap: _clearAvatar,
                                 ),
@@ -1566,12 +1521,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _nicknameCtrl,
               label: context.l10n.displayName,
-              singleLine: true,
               autofocus: true,
               onSubmitted: (_) => _saveNickname(),
             ),
@@ -1649,22 +1603,20 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
                 color: colors.onSurfaceVariantSummary,
               ),
               const SizedBox(height: 10),
-              MiuixTextField(
+              OsmiumTextField(
                 cornerRadius: OsmiumFieldDefaults.cornerRadius,
                 insideMargin: OsmiumFieldDefaults.floatingMargin,
                 controller: _currentEmailCtrl,
                 label: context.l10n.currentEmail,
-                singleLine: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
               ),
               const SizedBox(height: 12),
-              MiuixTextField(
+              OsmiumTextField(
                 cornerRadius: OsmiumFieldDefaults.cornerRadius,
                 insideMargin: OsmiumFieldDefaults.floatingMargin,
                 controller: _emailPasswordCtrl,
                 label: context.l10n.currentPassword,
-                singleLine: true,
                 obscureText: _obscureEmailPassword,
                 textInputAction: TextInputAction.next,
                 trailingIcon: MiuixIconButton(
@@ -1687,14 +1639,13 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               ),
               const SizedBox(height: 12),
             ],
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _newEmailCtrl,
               label: isAddEmail
                   ? context.l10n.emailAddress
                   : context.l10n.newEmail,
-              singleLine: true,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
             ),
@@ -1702,12 +1653,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
             Row(
               children: [
                 Expanded(
-                  child: MiuixTextField(
+                  child: OsmiumTextField(
                     cornerRadius: OsmiumFieldDefaults.cornerRadius,
                     insideMargin: OsmiumFieldDefaults.floatingMargin,
                     controller: _emailCodeCtrl,
                     label: context.l10n.code,
-                    singleLine: true,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _confirmChangeEmail(),
@@ -1797,12 +1747,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               ),
               const SizedBox(height: 10),
             ],
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _setPwdConfirmEmailCtrl,
               label: context.l10n.confirmEmail,
-              singleLine: true,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
             ),
@@ -1810,12 +1759,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
             Row(
               children: [
                 Expanded(
-                  child: MiuixTextField(
+                  child: OsmiumTextField(
                     cornerRadius: OsmiumFieldDefaults.cornerRadius,
                     insideMargin: OsmiumFieldDefaults.floatingMargin,
                     controller: _setPwdCodeCtrl,
                     label: context.l10n.emailCode,
-                    singleLine: true,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.next,
                   ),
@@ -1832,12 +1780,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               ],
             ),
             const SizedBox(height: 12),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _setPwdNewCtrl,
               label: context.l10n.signInPassword8128Characters,
-              singleLine: true,
               obscureText: _obscureSetPwd,
               textInputAction: TextInputAction.next,
               trailingIcon: MiuixIconButton(
@@ -1854,12 +1801,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               ),
             ),
             const SizedBox(height: 12),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _setPwdConfirmCtrl,
               label: context.l10n.confirmSignInPassword,
-              singleLine: true,
               obscureText: _obscureSetPwdConfirm,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _confirmSetPassword(),
@@ -2228,34 +2174,31 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               ),
               const SizedBox(height: 10),
             ],
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _keyConfirmEmailCtrl,
               label: context.l10n.confirmEmail,
-              singleLine: true,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _keyNameCtrl,
               label: context.l10n.keyNameOptional,
-              singleLine: true,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 12),
             Row(
               children: [
                 Expanded(
-                  child: MiuixTextField(
+                  child: OsmiumTextField(
                     cornerRadius: OsmiumFieldDefaults.cornerRadius,
                     insideMargin: OsmiumFieldDefaults.floatingMargin,
                     controller: _keyOtpCtrl,
                     label: context.l10n.emailCode,
-                    singleLine: true,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _confirmCreateLoginKey(),
@@ -2451,22 +2394,20 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
               color: colors.onSurfaceVariantSummary,
             ),
             const SizedBox(height: 10),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _recCurrentEmailCtrl,
               label: context.l10n.currentEmail,
-              singleLine: true,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
             ),
             const SizedBox(height: 10),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _recPwdCtrl,
               label: context.l10n.currentPassword,
-              singleLine: true,
               obscureText: _obscureRecPwd,
               textInputAction: TextInputAction.next,
               trailingIcon: MiuixIconButton(
@@ -2485,12 +2426,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
             ),
             if (!_recEmailRemoveMode) ...[
               const SizedBox(height: 10),
-              MiuixTextField(
+              OsmiumTextField(
                 cornerRadius: OsmiumFieldDefaults.cornerRadius,
                 insideMargin: OsmiumFieldDefaults.floatingMargin,
                 controller: _recNewEmailCtrl,
                 label: context.l10n.newRecoveryEmail,
-                singleLine: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
               ),
@@ -2499,12 +2439,11 @@ class _AccountManagePageState extends ConsumerState<AccountManagePage> {
             Row(
               children: [
                 Expanded(
-                  child: MiuixTextField(
+                  child: OsmiumTextField(
                     cornerRadius: OsmiumFieldDefaults.cornerRadius,
                     insideMargin: OsmiumFieldDefaults.floatingMargin,
                     controller: _recOtpCtrl,
                     label: context.l10n.code,
-                    singleLine: true,
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _confirmRecoveryEmail(),

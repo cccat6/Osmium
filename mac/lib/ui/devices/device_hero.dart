@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
 import 'package:macos_ui/macos_ui.dart';
 
+import '../../core/strings.dart';
 import '../theme/osmium_typography.dart';
 import '../theme/osmium_mac_theme.dart';
 import '../widgets/glass_focus.dart';
@@ -31,10 +33,10 @@ class DeviceHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = controlled
-        ? ('被控中', OsmiumMacTheme.controlledStatusColor(context))
+        ? (context.l10n.inUse, OsmiumMacTheme.controlledStatusColor(context))
         : online
-        ? ('在线', OsmiumMacTheme.success)
-        : ('离线', OsmiumMacTheme.secondaryText(context));
+        ? (context.l10n.online, OsmiumMacTheme.success)
+        : (context.l10n.offline, OsmiumMacTheme.secondaryText(context));
     return ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: MediaQuery.textScalerOf(context).scale(30),
@@ -112,6 +114,60 @@ class DeviceHero extends StatefulWidget {
   State<DeviceHero> createState() => _DeviceHeroState();
 }
 
+const _dockPadding = 12.0;
+const _dockIconSize = 18.0;
+const _dockSpacing = 8.0;
+const _dockLabel = TextStyle(fontSize: 13);
+const _moreWidth = 52.0;
+const _dividerWidth = 1.0;
+
+// Balance equal-width cells across rows. Only the last row needs the menu.
+List<List<DockAction>> _dockRows(
+  BuildContext context,
+  List<DockAction> actions,
+  double width,
+) {
+  final style = DefaultTextStyle.of(context).style.merge(_dockLabel);
+  final painter = TextPainter(
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+    locale: Localizations.maybeLocaleOf(context),
+    maxLines: 1,
+  );
+  final widths = <double>[];
+  for (final action in actions) {
+    painter.text = TextSpan(text: action.label, style: style);
+    painter.layout();
+    widths.add(
+      painter.maxIntrinsicWidth.ceilToDouble() +
+          _dockIconSize +
+          _dockSpacing +
+          2 * _dockPadding,
+    );
+  }
+  painter.dispose();
+
+  for (var count = 1; ; count++) {
+    final rows = <List<DockAction>>[];
+    var start = 0;
+    for (var row = 1; row <= count; row++) {
+      final end = (actions.length * row / count).ceil();
+      final cells = end - start;
+      if (cells > 1) {
+        final cell = widths.getRange(start, end).reduce(math.max);
+        final required =
+            cells * cell +
+            (cells - 1) * _dividerWidth +
+            (row == count ? _moreWidth + _dividerWidth : 0);
+        if (required > width) break;
+      }
+      rows.add(actions.sublist(start, end));
+      start = end;
+    }
+    if (start == actions.length) return rows;
+  }
+}
+
 class _DeviceHeroState extends State<DeviceHero> {
   bool _wallpaperHovered = false;
 
@@ -142,7 +198,7 @@ class _DeviceHeroState extends State<DeviceHero> {
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           );
     Widget vline() => Container(
-      width: 1,
+      width: _dividerWidth,
       margin: const EdgeInsets.symmetric(vertical: 10),
       color: divider,
     );
@@ -267,35 +323,36 @@ class _DeviceHeroState extends State<DeviceHero> {
           ),
           LayoutBuilder(
             builder: (context, constraints) {
-              final perRow = ((constraints.maxWidth - 52) / 94).floor().clamp(
-                1,
-                widget.actions.length + 1,
+              final rows = _dockRows(
+                context,
+                widget.actions,
+                constraints.maxWidth,
               );
-              final rows = (widget.actions.length / perRow).ceil().clamp(
-                1,
-                widget.actions.length + 1,
+              final height = math.max(
+                50.0,
+                MediaQuery.textScalerOf(context).scale(_dockLabel.fontSize!) *
+                        OsmiumTypography.lineHeight +
+                    16,
               );
               return Column(
                 children: [
-                  for (var row = 0; row < rows; row++)
+                  for (final row in rows)
                     Container(
-                      height: 50,
+                      height: height,
                       decoration: BoxDecoration(
                         border: Border(top: BorderSide(color: divider)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (final action
-                              in widget.actions
-                                  .skip(row * perRow)
-                                  .take(perRow)) ...[
+                          for (final (index, action) in row.indexed) ...[
+                            if (index > 0) vline(),
                             Expanded(child: _DockButton(action: action)),
-                            vline(),
                           ],
-                          if (row + 1 == rows)
+                          if (row == rows.last) ...[
+                            if (row.isNotEmpty) vline(),
                             SizedBox(
-                              width: 52,
+                              width: _moreWidth,
                               child: Center(
                                 child: MacosPulldownButton(
                                   icon: CupertinoIcons.ellipsis,
@@ -303,6 +360,7 @@ class _DeviceHeroState extends State<DeviceHero> {
                                 ),
                               ),
                             ),
+                          ],
                         ],
                       ),
                     ),
@@ -353,19 +411,20 @@ class _DockButtonState extends State<_DockButton> {
               color: enabled && _hover
                   ? OsmiumMacTheme.divider(context)
                   : const Color(0x00000000),
+              padding: const EdgeInsets.symmetric(horizontal: _dockPadding),
               child: Opacity(
                 opacity: enabled ? 1 : 0.4,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  spacing: 8,
+                  spacing: _dockSpacing,
                   children: [
-                    MacosIcon(a.icon, size: 18, color: color),
+                    MacosIcon(a.icon, size: _dockIconSize, color: color),
                     Flexible(
                       child: OsmiumText(
                         a.label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 13, color: color),
+                        style: _dockLabel.copyWith(color: color),
                       ),
                     ),
                   ],

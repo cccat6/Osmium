@@ -6,7 +6,7 @@ module Osmium.Core.AppVersionInfo;
 import std;
 
 #ifndef OSMIUM_VERSION
-#define OSMIUM_VERSION L"1.3.5.0"
+#define OSMIUM_VERSION L"1.4.0.0"
 #endif
 #ifndef OSMIUM_GIT_BRANCH
 #define OSMIUM_GIT_BRANCH L"unknown"

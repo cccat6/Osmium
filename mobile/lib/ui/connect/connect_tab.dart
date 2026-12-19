@@ -2,9 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:osmium_network/session_hint.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:osmium_mobile/ui/auth/login_page.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/models/device_identity.dart';
 import 'package:osmium_mobile/core/models/osmium_settings.dart';
@@ -116,8 +118,17 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
     }
   }
 
+  bool _requiresLogin(AppController app) =>
+      !app.isLoggedIn && !app.signaling.guestControllerEnabled;
+
+  bool _openLoginIfNeeded() {
+    if (!_requiresLogin(ref.read(appControllerProvider))) return false;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LoginPage()));
+    return true;
+  }
+
   void _connectNow() {
-    if (_launching) return;
+    if (_launching || _openLoginIfNeeded()) return;
     final digits = DeviceIdentity.normalizeDeviceId(_deviceIdCtrl.text);
     if (digits.length != 9) {
       HapticFeedback.mediumImpact();
@@ -143,8 +154,38 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
     );
   }
 
+  String? _scope;
+  Future<SessionHint?>? _interrupted;
+
+  void _restore(SessionHint hint) {
+    final app = ref.read(appControllerProvider);
+    final account = app.accountService;
+    final peer = hint.peer;
+    if (peer == null && hint.owner != SessionHint.scope(account.session?.userId, account.apiBaseUrl)) {
+      return;
+    }
+    setState(() => _interrupted = null);
+    final device = peer == null ? app.findAccountDevice(hint.target) : null;
+    if (peer == null && device == null) {
+      _deviceIdCtrl.text = DeviceIdentity.formatDeviceId(hint.target);
+      _accessCodeCtrl.clear();
+      setState(() {
+        _viewOnly = hint.viewOnly;
+        _showPasswordField = true;
+      });
+      return;
+    }
+    _launch(SessionConnectRequest(
+      targetDeviceId: hint.target,
+      targetDeviceName: peer?.name ?? device!.displayName,
+      sameAccount: device != null,
+      viewOnly: hint.viewOnly || device?.allowInput == false,
+      lanPeer: peer,
+    ));
+  }
+
   void _connectHistory(ConnectionHistoryEntry entry) {
-    if (_launching) return;
+    if (_launching || _openLoginIfNeeded()) return;
     _deviceIdCtrl.text = DeviceIdentity.formatDeviceId(entry.deviceId);
     _accessCodeCtrl.text = entry.savedAccessCode;
     final matched = ref
@@ -163,9 +204,8 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
   }
 
   void _launch(SessionConnectRequest request, {GlobalKey? sourceKey}) {
-    final device = ref
-        .read(appControllerProvider)
-        .findAccountDevice(request.targetDeviceId);
+    if (request.lanPeer == null && _openLoginIfNeeded()) return;
+    final device = request.lanPeer != null ? null : ref.read(appControllerProvider).findAccountDevice(request.targetDeviceId);
     if (device != null && !device.canViewDesktop) {
       showMiuixToast(
         context,
@@ -242,6 +282,12 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
   @override
   Widget build(BuildContext context) {
     final app = ref.watch(appControllerProvider);
+    final account = app.accountService;
+    final scope = SessionHint.scope(account.session?.userId, account.apiBaseUrl);
+    if (scope != _scope) {
+      _scope = scope;
+      _interrupted = SessionHint.previous(scope);
+    }
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
     final topPad = MediaQuery.paddingOf(context).top;
@@ -249,7 +295,8 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
     final scrollBottom = keyboardInset > 0 ? 20.0 : widget.bottomInset + 24;
 
     final digits = DeviceIdentity.normalizeDeviceId(_deviceIdCtrl.text);
-    final ready = digits.length == 9;
+    final requiresLogin = _requiresLogin(app);
+    final ready = !requiresLogin && digits.length == 9;
     final matched = ready ? app.findAccountDevice(digits) : null;
     final viewOnlyRequired =
         matched != null && matched.canViewDesktop && !matched.allowInput;
@@ -258,8 +305,7 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
     ).isEmpty;
     final sameAccount = matched != null && accessCodeEmpty;
 
-    return Container(
-      color: OsmiumColors.pageBg(isDark),
+    return SizedBox.expand(
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboardInset),
         child: LayoutBuilder(
@@ -534,7 +580,7 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
                                     ),
                                   )
                                 : Text(
-                                    viewOnlyRequired
+                                    requiresLogin ? context.l10n.signIn : viewOnlyRequired
                                         ? context.l10n.startViewing
                                         : context.l10n.connectNow,
                                     style: TextStyle(
@@ -598,6 +644,23 @@ class _ConnectTabState extends ConsumerState<ConnectTab> {
                 ),
 
                 // Inline recent connections preview below the card if non-empty
+                if (_interrupted != null)
+                  FutureBuilder<SessionHint?>(
+                    future: _interrupted,
+                    builder: (context, snapshot) {
+                      final hint = snapshot.data;
+                      if (hint == null) return const SizedBox.shrink();
+                      final target = hint.peer?.name ?? DeviceIdentity.formatDeviceId(hint.target);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: _CardTextLink(
+                          label: '${context.l10n.resumeInterruptedSession} - $target',
+                          color: OsmiumColors.brand(isDark),
+                          onTap: () => _restore(hint),
+                        ),
+                      );
+                    },
+                  ),
                 if (app.history.isNotEmpty) ...[
                   Padding(
                     padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),

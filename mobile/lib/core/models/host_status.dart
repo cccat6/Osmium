@@ -1,6 +1,10 @@
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
+import 'package:osmium_network/session_virtual_display.dart';
+
+export 'package:osmium_network/session_virtual_display.dart';
+
 class HostDisplayDto {
   const HostDisplayDto({
     required this.index,
@@ -10,6 +14,9 @@ class HostDisplayDto {
     required this.isPrimary,
     required this.name,
     required this.deviceName,
+    this.displayKey,
+    this.left,
+    this.top,
   });
 
   final int index;
@@ -19,16 +26,22 @@ class HostDisplayDto {
   final bool isPrimary;
   final String name;
   final String deviceName;
+  final String? displayKey;
+  final int? left;
+  final int? top;
 
   factory HostDisplayDto.fromJson(Map<String, dynamic> json) {
     return HostDisplayDto(
       index: (json['index'] as num?)?.toInt() ?? 0,
-      width: (json['width'] as num?)?.toInt() ?? 1920,
-      height: (json['height'] as num?)?.toInt() ?? 1080,
-      refreshRate: (json['refreshRate'] as num?)?.toInt() ?? 60,
+      width: (json['width'] as num?)?.toInt() ?? 0,
+      height: (json['height'] as num?)?.toInt() ?? 0,
+      refreshRate: (json['refreshRate'] as num?)?.toInt() ?? 0,
       isPrimary: json['isPrimary'] == true,
       name: (json['name'] ?? '').toString(),
       deviceName: (json['deviceName'] ?? '').toString(),
+      displayKey: json['displayKey'] as String?,
+      left: (json['left'] as num?)?.toInt(),
+      top: (json['top'] as num?)?.toInt(),
     );
   }
 }
@@ -71,9 +84,31 @@ class HostDisplayScaleDto {
   }
 }
 
+enum HostMicMode { unknown, unavailable, virtualInput, playback }
+
+enum RemoteInputBackend {
+  user(0),
+  hidMaestro(3),
+  usbIp(2);
+
+  const RemoteInputBackend(this.wireValue);
+  final int wireValue;
+}
+
+typedef HostInputBackend = ({
+  RemoteInputBackend selected,
+  bool allowed,
+  bool installed,
+  bool? hidMaestroAvailable,
+  int failedBackend,
+  bool restricted,
+  int status,
+});
+
 class HostSessionStatusDto {
   const HostSessionStatusDto({
     this.activeDisplayIndex = 0,
+    this.displayFirstFrameId = 0,
     this.nativeWidth = 1920,
     this.nativeHeight = 1080,
     this.streamWidth = 1920,
@@ -87,10 +122,14 @@ class HostSessionStatusDto {
     this.hdr = false,
     this.yuv444 = false,
     this.mouseMode = 0,
+    this.inputBackend,
     this.virtualSpeakerActive = false,
     this.virtualMicActive = false,
+    this.micMode = HostMicMode.unknown,
     this.screenLocked = false,
     this.secureDesktopActive = false,
+    this.lockPinSupported = false,
+    this.lockPinReadyAt = 0,
     this.allowPrivacyScreen = false,
     this.privacyScreenActive = false,
     this.touchInput = false,
@@ -100,9 +139,11 @@ class HostSessionStatusDto {
     this.lastAction = '',
     this.lastActionSeq = 0,
     this.displays = const [],
+    this.sessionVirtualDisplay,
   });
 
   final int activeDisplayIndex;
+  final int displayFirstFrameId;
   final int nativeWidth;
   final int nativeHeight;
   final int streamWidth;
@@ -116,10 +157,14 @@ class HostSessionStatusDto {
   final bool hdr;
   final bool yuv444;
   final int mouseMode;
+  final HostInputBackend? inputBackend;
   final bool virtualSpeakerActive;
   final bool virtualMicActive;
+  final HostMicMode micMode;
   final bool screenLocked;
   final bool secureDesktopActive;
+  final bool lockPinSupported;
+  final int lockPinReadyAt;
   bool get requiresSecureDesktopInput => screenLocked || secureDesktopActive;
   final bool allowPrivacyScreen;
   final bool privacyScreenActive;
@@ -133,19 +178,14 @@ class HostSessionStatusDto {
   final String lastAction;
   final int lastActionSeq;
   final List<HostDisplayDto> displays;
+  final HostSessionVirtualDisplayDto? sessionVirtualDisplay;
 
   factory HostSessionStatusDto.fromJson(Map<String, dynamic> json) {
-    final rawDisplays = json['displays'];
-    final displays = <HostDisplayDto>[];
-    if (rawDisplays is List) {
-      for (final item in rawDisplays) {
-        if (item is Map<String, dynamic>) {
-          displays.add(HostDisplayDto.fromJson(item));
-        }
-      }
-    }
+    final displays = hostDisplayEntries(json).map(HostDisplayDto.fromJson).toList();
+    final desktopPair = json['desktopPair'];
     return HostSessionStatusDto(
       activeDisplayIndex: (json['activeDisplayIndex'] as num?)?.toInt() ?? 0,
+      displayFirstFrameId: (json['displayFirstFrameId'] as num?)?.toInt() ?? 0,
       nativeWidth: (json['nativeWidth'] as num?)?.toInt() ?? 1920,
       nativeHeight: (json['nativeHeight'] as num?)?.toInt() ?? 1080,
       streamWidth: (json['streamWidth'] as num?)?.toInt() ?? 1920,
@@ -163,10 +203,52 @@ class HostSessionStatusDto {
       hdr: json['hdr'] == true,
       yuv444: json['yuv444'] == true,
       mouseMode: (json['mouseMode'] as num?)?.toInt() ?? 0,
+      inputBackend: switch (json['keyboard']) {
+        {
+          'protocol': 1,
+          'inputAllowed': true,
+          'inputBackend': int backend,
+          'virtualStatus': int status,
+          'virtualAllowed': bool allowed,
+        } => (
+          selected: switch (backend) {
+            3 => RemoteInputBackend.hidMaestro,
+            2 => RemoteInputBackend.usbIp,
+            _ => RemoteInputBackend.user,
+          },
+          allowed: allowed,
+          installed: json['hasUsbIpDriver'] == true,
+          hidMaestroAvailable: switch (json['keyboard']) {
+            {'hidMaestroAvailable': bool value} => value,
+            _ => null,
+          },
+          failedBackend: switch (json['keyboard']) {
+            {'failedBackend': int value} => value,
+            _ => 0,
+          },
+          restricted: json['screenLocked'] == true ||
+              json['secureDesktopActive'] == true ||
+              (desktopPair is Map && desktopPair['active'] == true),
+          status: status,
+        ),
+        _ => null,
+      },
       virtualSpeakerActive: json['virtualSpeakerActive'] == true,
       virtualMicActive: json['virtualMicActive'] == true,
+      // Windows reports virtualMicActive even when off, but omits platform.
+      micMode: switch (json) {
+        {'inputAllowed': false} => HostMicMode.unavailable,
+        {'micPlayback': true} => HostMicMode.playback,
+        {'platform': 'windows'} => HostMicMode.virtualInput,
+        {'virtualMicActive': bool _} when json['platform'] == null =>
+          HostMicMode.virtualInput,
+        {'micPlayback': false} => HostMicMode.unavailable,
+        _ => HostMicMode.unknown,
+      },
       screenLocked: json['screenLocked'] == true,
       secureDesktopActive: json['secureDesktopActive'] == true,
+      lockPinSupported: json['lockPinSupported'] == true,
+      lockPinReadyAt: (json['lockPinReadyAt'] as num?)?.toInt() ?? 0,
       allowPrivacyScreen: json['allowPrivacyScreen'] == true,
       privacyScreenActive: json['privacyScreenActive'] == true,
       touchInput: json['touchInput'] == true,
@@ -176,6 +258,9 @@ class HostSessionStatusDto {
       lastAction: (json['lastAction'] ?? '').toString(),
       lastActionSeq: (json['lastActionSeq'] as num?)?.toInt() ?? 0,
       displays: displays,
+      sessionVirtualDisplay: HostSessionVirtualDisplayDto.fromJson(
+        json['sessionVirtualDisplay'],
+      ),
     );
   }
 }
@@ -309,6 +394,31 @@ class SessionStatsSnapshot {
     _ => '--',
   };
 
+  SessionStatsSnapshot withReadouts({
+    required int fps,
+    required int rttMs,
+    required int bitrateKbps,
+    required double packetLossPercent,
+    required double decodeTimeMs,
+  }) =>
+      SessionStatsSnapshot(
+        fps: fps,
+        rttMs: rttMs,
+        bitrateKbps: bitrateKbps,
+        packetLossPercent: packetLossPercent,
+        decodeTimeMs: decodeTimeMs,
+        videoWidth: videoWidth,
+        videoHeight: videoHeight,
+        codecId: codecId,
+        colorFlags: colorFlags,
+        transportRoute: transportRoute,
+        relayLocation: relayLocation,
+        receivedFrames: receivedFrames,
+        droppedFrames: droppedFrames,
+        firstFrameRendered: firstFrameRendered,
+        sessionActive: sessionActive,
+      );
+
   String get codecLabel => switch (codecId) {
     1 => 'H.264',
     2 => 'HEVC',
@@ -319,4 +429,66 @@ class SessionStatsSnapshot {
   bool get isHdr => (colorFlags & 0x01) != 0;
   bool get isYuv444 => (colorFlags & 0x02) != 0;
   bool get yuv420FallbackActive => (colorFlags & 0x100) != 0;
+}
+
+/// Holds on-screen readouts for [windowMs] and then shows the mean of the
+/// samples taken in that window, so the numbers stay readable.
+class SessionStatsAverager {
+  SessionStatsAverager({this.windowMs = 2000});
+
+  final int windowMs;
+  final _clock = Stopwatch()..start();
+  SessionStatsSnapshot? _held;
+  int _windowStart = 0;
+  int _count = 0;
+  int _rttCount = 0;
+  double _fps = 0;
+  double _rtt = 0;
+  double _bitrate = 0;
+  double _loss = 0;
+  double _decode = 0;
+
+  void reset() {
+    _held = null;
+    _count = _rttCount = 0;
+    _fps = _rtt = _bitrate = _loss = _decode = 0;
+  }
+
+  SessionStatsSnapshot add(SessionStatsSnapshot sample) {
+    if (!sample.sessionActive) {
+      reset();
+      return sample;
+    }
+    ++_count;
+    _fps += sample.fps;
+    _bitrate += sample.bitrateKbps;
+    _loss += sample.packetLossPercent;
+    _decode += sample.decodeTimeMs;
+    if (sample.rttMs > 0) {
+      ++_rttCount;
+      _rtt += sample.rttMs;
+    }
+    final now = _clock.elapsedMilliseconds;
+    var held = _held;
+    if (held == null || now - _windowStart >= windowMs) {
+      held = sample.withReadouts(
+        fps: (_fps / _count).round(),
+        rttMs: _rttCount == 0 ? 0 : (_rtt / _rttCount).round(),
+        bitrateKbps: (_bitrate / _count).round(),
+        packetLossPercent: _loss / _count,
+        decodeTimeMs: _decode / _count,
+      );
+      _held = held;
+      _windowStart = now;
+      _count = _rttCount = 0;
+      _fps = _rtt = _bitrate = _loss = _decode = 0;
+    }
+    return sample.withReadouts(
+      fps: held.fps,
+      rttMs: held.rttMs,
+      bitrateKbps: held.bitrateKbps,
+      packetLossPercent: held.packetLossPercent,
+      decodeTimeMs: held.decodeTimeMs,
+    );
+  }
 }

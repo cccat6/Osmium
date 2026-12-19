@@ -19,10 +19,6 @@ namespace Osmium::Core
                 const auto length = GetModuleFileNameW(nullptr, executable.data(), static_cast<DWORD>(executable.size()));
                 if (!length || length >= executable.size()) return {};
                 executable.resize(length);
-                const auto root = std::filesystem::path(executable).parent_path();
-                const auto updater = root / L"updater" / L"Osmium.Updater.exe";
-                if (std::filesystem::is_regular_file(updater))
-                    return L"\"" + updater.native() + L"\" --launch --startup";
                 return L"\"" + executable + L"\" --startup";
             }
             catch (...) { return {}; }

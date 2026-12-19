@@ -13,6 +13,7 @@ import 'package:osmium_mobile/core/theme/osmium_theme.dart';
 import 'package:osmium_mobile/services/permissions/file_permission_service.dart';
 import 'package:osmium_mobile/services/storage/touch_layout_store.dart';
 import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_text_field.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
 
 /// Full-screen in-session Control Scheme overlay for instant 1-tap hot-switching
@@ -31,6 +32,7 @@ class TouchSchemePickerOverlay extends StatefulWidget {
     required this.onStartEditing,
     required this.onEditNewPreset,
     this.onImportLocal,
+    this.onImportCloud,
     required this.onClose,
     this.syncBusy = false,
     this.cloudTotal,
@@ -58,6 +60,7 @@ class TouchSchemePickerOverlay extends StatefulWidget {
   final VoidCallback onStartEditing;
   final VoidCallback onEditNewPreset;
   final VoidCallback? onImportLocal;
+  final ValueChanged<bool>? onImportCloud;
 
   final VoidCallback onClose;
   final bool syncBusy;
@@ -189,6 +192,27 @@ class _TouchSchemePickerOverlayState extends State<TouchSchemePickerOverlay>
       enabled: true,
     );
     if (ok && mounted) widget.onEditNewPreset();
+  }
+
+  Future<void> _chooseImport() async {
+    if (widget.syncBusy) return;
+    if (widget.onImportCloud == null) return _importConfig();
+    final text = context.l10n;
+    final choice = await showMiuixModalSheet<int>(
+      context: context,
+      title: text.importConfig,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MobileListTile(icon: Icons.key_outlined, title: text.layoutCodeImport, onTap: () => Navigator.pop(ctx, 0)),
+          MobileListTile(icon: Icons.storefront_outlined, title: text.layoutExchangeMarket, onTap: () => Navigator.pop(ctx, 1)),
+          MobileListTile(icon: Icons.folder_outlined, title: text.importDialogTitle, onTap: () => Navigator.pop(ctx, 2)),
+        ],
+      ),
+    );
+    if (choice == null || !mounted || !widget.visible || widget.syncBusy) return;
+    if (choice == 2) return _importConfig();
+    widget.onImportCloud?.call(choice == 1);
   }
 
   Future<void> _importConfig() async {
@@ -368,9 +392,7 @@ class _TouchSchemePickerOverlayState extends State<TouchSchemePickerOverlay>
     final headerBg = isDark
         ? const Color(0xF5191C24)
         : const Color(0xF7FFFFFF);
-    final bodyBg = isDark
-        ? const Color(0xF2101218)
-        : const Color(0xF5F4F6FA);
+    final bodyBg = OsmiumColors.pageBg(isDark).withAlpha(isDark ? 242 : 245);
 
     final q = _query.trim().toLowerCase();
     final filtered = widget.presets.where((p) {
@@ -512,7 +534,7 @@ class _TouchSchemePickerOverlayState extends State<TouchSchemePickerOverlay>
                               icon: Icons.download_rounded,
                               label: isZh ? '导入' : 'Import',
                               primary: true,
-                              onTap: _importConfig,
+                              onTap: _chooseImport,
                             ),
                             const SizedBox(width: 10),
                             _HeaderPillButton(
@@ -535,12 +557,10 @@ class _TouchSchemePickerOverlayState extends State<TouchSchemePickerOverlay>
                       ),
                     if (_searching) ...[
                       const SizedBox(height: 12),
-                      MiuixTextField(
+                      OsmiumTextField(
                         controller: _searchCtrl,
                         focusNode: _searchFocus,
-                        label: isZh ? '搜索方案名称' : 'Search schemes',
-                        useLabelAsPlaceholder: true,
-                        singleLine: true,
+                        hintText: isZh ? '搜索方案名称' : 'Search schemes',
                         cornerRadius: 12,
                         insideMargin: const EdgeInsets.symmetric(
                           horizontal: 14,

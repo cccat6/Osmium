@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -107,12 +106,22 @@ class AppController extends ChangeNotifier {
   List<QuickLaunchAppDto> get quickLaunchApps => _quickLaunchApps;
 
   int _accountGeneration = 0;
+
+  DeviceListOwner? get _deviceListOwner {
+    final userId = accountService.session?.userId;
+    if (!isLoggedIn || userId == null || userId.isEmpty || userId != _account?.userId) {
+      return null;
+    }
+    return (userId: userId, generation: _accountGeneration);
+  }
+
   bool _refreshingQuickLaunch = false;
   bool get refreshingQuickLaunch => _refreshingQuickLaunch;
 
   Map<String, String> _deviceWallpapers = const {};
+  Future<void> _wallpaperWrite = Future.value();
   String? wallpaperPathFor(String deviceId) =>
-      _deviceWallpapers[DeviceIdentity.normalizeDeviceId(deviceId)];
+      _deviceWallpapers[DeviceWallpaperStore.cacheKey(deviceId)];
 
   bool _refreshingDevices;
   bool get refreshingDevices => _refreshingDevices;
@@ -212,6 +221,7 @@ class AppController extends ChangeNotifier {
       _serverUnreachableCtrl.add(null);
     });
 
+    signaling.deviceListOwner = () => _deviceListOwner;
     _sigDevicesSub = signaling.accountDevicesStream.listen((devices) {
       _accountDevices = devices
           .where((d) => d.deviceId != _identity.deviceId)
@@ -606,15 +616,18 @@ class AppController extends ChangeNotifier {
   }
 
   /// Per-host session choices; created on first use and saved by [saveSessionProfile].
+  static String _sessionProfileKey(String deviceId) =>
+      deviceId.startsWith('lan:') ? deviceId : DeviceIdentity.normalizeDeviceId(deviceId);
+
   RemoteSessionProfile sessionProfileFor(String deviceId) =>
-      _sessionProfiles[DeviceIdentity.normalizeDeviceId(deviceId)] ??
+      _sessionProfiles[_sessionProfileKey(deviceId)] ??
       RemoteSessionProfile();
 
   Future<void> saveSessionProfile(
     String deviceId,
     RemoteSessionProfile profile,
   ) async {
-    final id = DeviceIdentity.normalizeDeviceId(deviceId);
+    final id = _sessionProfileKey(deviceId);
     if (id.isEmpty) return;
     _sessionProfiles[id] = profile;
     await settingsRepo.saveSessionProfiles(_sessionProfiles);
@@ -666,12 +679,12 @@ class AppController extends ChangeNotifier {
   }
 
   Future<void> refreshAccountDevices({bool silent = false}) async {
-    if (!accountService.isLoggedIn) return;
+    final owner = _deviceListOwner;
+    if (owner == null) return;
     if (_devicesFetchInFlight) {
       _pendingDevicesRefresh = true;
       return;
     }
-    final generation = _accountGeneration;
     _devicesFetchInFlight = true;
     final showLoader = !silent || _accountDevices.isEmpty;
     if (showLoader && !_refreshingDevices) {
@@ -680,7 +693,7 @@ class AppController extends ChangeNotifier {
     }
     try {
       final res = await accountService.fetchDevices();
-      if (generation == _accountGeneration && res.ok && res.data != null) {
+      if (owner == _deviceListOwner && res.ok && res.data != null) {
         _accountDevices = res.data!
             .where((d) => d.deviceId != _identity.deviceId)
             .toList();
@@ -771,6 +784,9 @@ class AppController extends ChangeNotifier {
     required void Function(String stage) onStage,
     required ValueNotifier<bool> cancelled,
   }) async {
+    if (cancelled.value) {
+      return (ok: false, message: '', deviceName: app.deviceName, cancelled: true);
+    }
     if (!accountService.isLoggedIn) {
       return (
         ok: false,
@@ -815,7 +831,7 @@ class AppController extends ChangeNotifier {
         cancelled: false,
       );
     }
-    if (!peer.allowRemote) {
+    if (!peer.canViewDesktop) {
       return (
         ok: false,
         message: OsmiumI18n.current.remoteControlIsnTAllowedOnTheTargetPc,
@@ -834,25 +850,26 @@ class AppController extends ChangeNotifier {
 
     onStage(OsmiumI18n.current.checkingTheTargetDeviceSStatusPermissionsAndAppF);
 
-    final rnd = Random.secure();
-    final reqId =
-        'ql_${DateTime.now().millisecondsSinceEpoch}_${rnd.nextInt(1 << 30).toRadixString(16)}';
-
+    final reqId = 'ql_${DeviceIdentity.generateDeviceSecret()}';
     final completer = Completer<QuickLaunchStartResponseEvent?>();
     late final StreamSubscription<QuickLaunchStartResponseEvent> sub;
     sub = signaling.quickLaunchStartResponseStream.listen((evt) {
-      if (evt.requestId != reqId) return;
+      if (evt.requestId != reqId || completer.isCompleted) return;
+      if ((evt.ok || evt.hostDeviceId.isNotEmpty) &&
+          DeviceIdentity.normalizeDeviceId(evt.hostDeviceId) != targetId) {
+        return;
+      }
       if (evt.status.toLowerCase() == 'launching') {
         onStage(OsmiumI18n.current.checksPassedLaunchingTheAppAndWaitingForItsWindo);
         return;
       }
-      if (!completer.isCompleted) {
-        completer.complete(evt);
-      }
+      completer.complete(evt);
     });
 
+    var ready = false;
     void onCancelChanged() {
       if (cancelled.value) {
+        cancelled.removeListener(onCancelChanged);
         signaling.sendQuickLaunchCancel(
           requestId: reqId,
           targetDeviceId: targetId,
@@ -910,6 +927,7 @@ class AppController extends ChangeNotifier {
         );
       }
       if (evt.ok && evt.status.toLowerCase() == 'ready') {
+        ready = true;
         onStage(
           findAccountDevice(targetId)?.allowInput == false
               ? OsmiumI18n.current.startViewing
@@ -930,7 +948,7 @@ class AppController extends ChangeNotifier {
       );
     } finally {
       timer.cancel();
-      cancelled.removeListener(onCancelChanged);
+      if (!ready) cancelled.removeListener(onCancelChanged);
       await sub.cancel();
     }
   }
@@ -950,7 +968,10 @@ class AppController extends ChangeNotifier {
   }
 
   Future<bool> renameRemoteDevice(String deviceId, String customName) async {
+    final owner = _deviceListOwner;
+    if (owner == null) return false;
     final res = await accountService.renameDevice(deviceId, customName);
+    if (owner != _deviceListOwner) return false;
     if (res.ok) {
       if (res.data != null) {
         _accountDevices = res.data!
@@ -965,7 +986,10 @@ class AppController extends ChangeNotifier {
   }
 
   Future<bool> removeRemoteDevice(String deviceId) async {
+    final owner = _deviceListOwner;
+    if (owner == null) return false;
     final res = await accountService.removeDevice(deviceId);
+    if (owner != _deviceListOwner) return false;
     if (res.ok) {
       final normalized = DeviceIdentity.normalizeDeviceId(deviceId);
       if (res.data != null) {
@@ -991,15 +1015,27 @@ class AppController extends ChangeNotifier {
     return res.ok;
   }
 
-  Future<void> saveDeviceWallpaper(String deviceId, Uint8List bytes) async {
-    final normalized = DeviceIdentity.normalizeDeviceId(deviceId);
-    if (normalized.length != 9) return;
-    final savedPath = await wallpaperStore.saveWallpaper(normalized, bytes);
-    if (savedPath == null) return;
-    final next = Map<String, String>.from(_deviceWallpapers)
-      ..[normalized] = savedPath;
-    _deviceWallpapers = Map.unmodifiable(next);
-    notifyListeners();
+  Future<void> saveDeviceWallpaper(String deviceId, Uint8List bytes) =>
+      _updateDeviceWallpaper(deviceId, bytes);
+
+  Future<void> removeDeviceWallpaper(String deviceId) =>
+      _updateDeviceWallpaper(deviceId, null);
+
+  Future<void> _updateDeviceWallpaper(String deviceId, Uint8List? bytes) {
+    final key = DeviceWallpaperStore.cacheKey(deviceId);
+    if (key == null) return Future.value();
+    return _wallpaperWrite = _wallpaperWrite.then((_) async {
+      if (bytes == null) {
+        await wallpaperStore.deleteWallpaper(key);
+        if (!_deviceWallpapers.containsKey(key)) return;
+        _deviceWallpapers = Map.unmodifiable({..._deviceWallpapers}..remove(key));
+      } else {
+        final path = await wallpaperStore.saveWallpaper(key, bytes);
+        if (path == null) return;
+        _deviceWallpapers = Map.unmodifiable({..._deviceWallpapers, key: path});
+      }
+      notifyListeners();
+    });
   }
 
   void forceDisconnectDevice(String deviceId) {
@@ -1142,6 +1178,7 @@ class AppController extends ChangeNotifier {
     _sigStateSub?.cancel();
     _sigAccountAuthSub?.cancel();
     _sigAccountRevokedSub?.cancel();
+    signaling.deviceListOwner = null;
     _sigDevicesSub?.cancel();
     _sigUnreachableSub?.cancel();
     _sigQuickLaunchSyncSub?.cancel();
@@ -1160,4 +1197,23 @@ final appControllerProvider = ChangeNotifierProvider<AppController>((ref) {
     platformBridge: ref.read(platformBridgeProvider),
     wallpaperStore: ref.read(deviceWallpaperStoreProvider),
   );
+});
+
+typedef AccountAvatar = ({
+  AccountRequestScope scope,
+  String data,
+  Uint8List bytes,
+});
+
+final accountAvatarProvider = Provider.autoDispose<AccountAvatar?>((ref) {
+  final (:scope, :userId, :data) = ref.watch(
+    appControllerProvider.select((app) => (
+      scope: app.accountService.requestScope,
+      userId: app.account?.userId,
+      data: app.account?.avatarData,
+    )),
+  );
+  if (scope == null || scope.userId != userId || data == null) return null;
+  final bytes = decodeAvatarDataUri(data);
+  return bytes == null ? null : (scope: scope, data: data, bytes: bytes);
 });

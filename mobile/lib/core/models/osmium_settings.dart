@@ -29,6 +29,12 @@ enum DisplayMode {
   original,
 }
 
+/// Resolution preset for the virtual extended display hosted by a PC.
+enum ExtendedDisplayScalePreset { native, comfortable, fhd1080p, qhd1440p }
+
+/// Desired orientation of the virtual extended display.
+enum ExtendedDisplayOrientation { landscape, portrait, followDevice }
+
 enum ThemePreference { system, light, dark, monetSystem }
 
 /// UI language. [system] follows the OS locale (English fallback).
@@ -103,23 +109,32 @@ class OsmiumSettings {
     this.enableYuv444 = false,
     this.enableAudio = true,
     this.enableEncryption = true,
+    this.showControllerOnlyDevices = false,
+    this.showLanTab = true,
     this.sessionDebugLogging = false,
     this.connectionMode = RemoteConnectionMode.auto,
     this.automaticRelayFallback = true,
+    this.enableIpv6Direct = false,
     this.conservativeNatPunch = false,
     this.signalingServerOverride = '',
-    this.osdLevel = OsdLevel.compact,
+    this.osdLevel = OsdLevel.off,
+    this.touchRipples = true,
     this.showNetworkOsd = false,
     this.osdPositionLocked = false,
     this.networkOsdSize = NetworkOsdSize.medium,
     this.themePreference = ThemePreference.system,
     this.themeColorArgb = defaultThemeColorArgb,
+    this.useBackgroundAccent = true,
     this.languagePreference = AppLanguage.system,
     this.sharedClipboardEnabled = true,
     this.clipboardInlineMb = 5,
     this.fileTransferEnabled = true,
     this.keyboardOpacity = 0.78,
     this.displayMode = DisplayMode.fit,
+    this.extendedDisplayScalePreset = ExtendedDisplayScalePreset.native,
+    this.extendedDisplayOrientation = ExtendedDisplayOrientation.landscape,
+    this.extendedDisplayMaxFps = 0,
+    this.extendedDisplayViewOnly = false,
   });
 
   final ControlMode controlMode;
@@ -152,7 +167,9 @@ class OsmiumSettings {
   final bool unlockBitrate;
   final VideoCodecPref codecPref;
 
-  static const int defaultThemeColorArgb = 0xFF3FDEB8;
+  static const int slateArgb = 0xFF64748B;
+  static const int defaultThemeColorArgb = slateArgb;
+  static const int skyBlueArgb = 0xFF2F80ED;
   static const int defaultMaxBitrateKbps = 150000;
   static const int unlockedMaxBitrateKbps = 500000;
   static const double minCursorScale = 0.5;
@@ -187,8 +204,13 @@ class OsmiumSettings {
   }) {
     final effW = width > 0 ? width : 1920;
     final effH = height > 0 ? height : 1080;
-    final fpsFactor = (fps <= 60 ? fps : math.sqrt(fps / 60.0) * 60.0) / 30.0;
     final pixels = effW * effH;
+    final highResWeight = ((pixels - 1920 * 1080) / (2560 * 1440 - 1920 * 1080))
+        .clamp(0.0, 1.0);
+    final linearFpsLimit = 60.0 + 120.0 * highResWeight;
+    final fpsFactor = fps <= linearFpsLimit
+        ? fps / 30.0
+        : linearFpsLimit / 30.0 * math.pow(fps / linearFpsLimit, 0.75);
     const table = <(int, double)>[
       (640 * 360, 1.0),
       (854 * 480, 2.0),
@@ -220,15 +242,19 @@ class OsmiumSettings {
   final bool enableYuv444;
   final bool enableAudio;
   final bool enableEncryption;
+  final bool showControllerOnlyDevices;
+  final bool showLanTab;
   final bool sessionDebugLogging;
   final RemoteConnectionMode connectionMode;
   final bool automaticRelayFallback;
 
   /// Legacy view used by the connection pipeline.
   bool get relayOnly => connectionMode == RemoteConnectionMode.relayOnly;
+  final bool enableIpv6Direct;
   final bool conservativeNatPunch;
   final String signalingServerOverride;
   final OsdLevel osdLevel;
+  final bool touchRipples;
   final bool showNetworkOsd;
   final bool osdPositionLocked;
   final NetworkOsdSize networkOsdSize;
@@ -240,6 +266,7 @@ class OsmiumSettings {
 
   /// User-selected ARGB accent color (opaque `0xFFRRGGBB`).
   final int themeColorArgb;
+  final bool useBackgroundAccent;
 
   /// Language used by the UI; [AppLanguage.system] follows the OS.
   final AppLanguage languagePreference;
@@ -250,6 +277,18 @@ class OsmiumSettings {
 
   /// Picture placement used by the session surface (#9).
   final DisplayMode displayMode;
+
+  /// Resolution preset applied to a wireless extended display.
+  final ExtendedDisplayScalePreset extendedDisplayScalePreset;
+
+  /// Target orientation of the wireless extended display.
+  final ExtendedDisplayOrientation extendedDisplayOrientation;
+
+  /// Frame-rate cap for the extended display; 0 keeps the device refresh rate.
+  final int extendedDisplayMaxFps;
+
+  /// Starts extended-display sessions view-only so the phone stays a pure screen.
+  final bool extendedDisplayViewOnly;
 
   OsmiumSettings copyWith({
     ControlMode? controlMode,
@@ -280,23 +319,32 @@ class OsmiumSettings {
     bool? enableYuv444,
     bool? enableAudio,
     bool? enableEncryption,
+    bool? showControllerOnlyDevices,
+    bool? showLanTab,
     bool? sessionDebugLogging,
     RemoteConnectionMode? connectionMode,
     bool? automaticRelayFallback,
+    bool? enableIpv6Direct,
     bool? conservativeNatPunch,
     String? signalingServerOverride,
     OsdLevel? osdLevel,
+    bool? touchRipples,
     bool? showNetworkOsd,
     bool? osdPositionLocked,
     NetworkOsdSize? networkOsdSize,
     ThemePreference? themePreference,
     int? themeColorArgb,
+    bool? useBackgroundAccent,
     AppLanguage? languagePreference,
     bool? sharedClipboardEnabled,
     int? clipboardInlineMb,
     bool? fileTransferEnabled,
     double? keyboardOpacity,
     DisplayMode? displayMode,
+    ExtendedDisplayScalePreset? extendedDisplayScalePreset,
+    ExtendedDisplayOrientation? extendedDisplayOrientation,
+    int? extendedDisplayMaxFps,
+    bool? extendedDisplayViewOnly,
   }) {
     return OsmiumSettings(
       controlMode: controlMode ?? this.controlMode,
@@ -332,13 +380,18 @@ class OsmiumSettings {
       enableYuv444: enableYuv444 ?? this.enableYuv444,
       enableAudio: enableAudio ?? this.enableAudio,
       enableEncryption: enableEncryption ?? this.enableEncryption,
+      showLanTab: showLanTab ?? this.showLanTab,
+      showControllerOnlyDevices:
+          showControllerOnlyDevices ?? this.showControllerOnlyDevices,
       sessionDebugLogging: sessionDebugLogging ?? this.sessionDebugLogging,
       connectionMode: connectionMode ?? this.connectionMode,
       automaticRelayFallback: automaticRelayFallback ?? this.automaticRelayFallback,
+      enableIpv6Direct: enableIpv6Direct ?? this.enableIpv6Direct,
       conservativeNatPunch: conservativeNatPunch ?? this.conservativeNatPunch,
       signalingServerOverride:
           signalingServerOverride ?? this.signalingServerOverride,
       osdLevel: osdLevel ?? this.osdLevel,
+      touchRipples: touchRipples ?? this.touchRipples,
       showNetworkOsd: showNetworkOsd ?? this.showNetworkOsd,
       osdPositionLocked: osdPositionLocked ?? this.osdPositionLocked,
       networkOsdSize: networkOsdSize ?? this.networkOsdSize,
@@ -346,6 +399,7 @@ class OsmiumSettings {
       themeColorArgb: themeColorArgb != null
           ? normalizeThemeColorArgb(themeColorArgb)
           : this.themeColorArgb,
+      useBackgroundAccent: useBackgroundAccent ?? this.useBackgroundAccent,
       languagePreference: languagePreference ?? this.languagePreference,
       sharedClipboardEnabled:
           sharedClipboardEnabled ?? this.sharedClipboardEnabled,
@@ -353,6 +407,13 @@ class OsmiumSettings {
       fileTransferEnabled: fileTransferEnabled ?? this.fileTransferEnabled,
       keyboardOpacity: keyboardOpacity ?? this.keyboardOpacity,
       displayMode: displayMode ?? this.displayMode,
+      extendedDisplayScalePreset:
+          extendedDisplayScalePreset ?? this.extendedDisplayScalePreset,
+      extendedDisplayOrientation:
+          extendedDisplayOrientation ?? this.extendedDisplayOrientation,
+      extendedDisplayMaxFps: extendedDisplayMaxFps ?? this.extendedDisplayMaxFps,
+      extendedDisplayViewOnly:
+          extendedDisplayViewOnly ?? this.extendedDisplayViewOnly,
     );
   }
 
@@ -385,24 +446,34 @@ class OsmiumSettings {
     'enableYuv444': enableYuv444,
     'enableAudio': enableAudio,
     'enableEncryption': enableEncryption,
+    'showControllerOnlyDevices': showControllerOnlyDevices,
+    'showLanTab': showLanTab,
     'sessionDebugLogging': sessionDebugLogging,
     'automaticRelayFallback': automaticRelayFallback,
     'relayOnly': relayOnly,
     'connectionMode': connectionMode.name,
+    'enableIpv6Direct': enableIpv6Direct,
     'conservativeNatPunch': conservativeNatPunch,
     'signalingServerOverride': signalingServerOverride,
     'osdLevel': osdLevel.index,
+    'touchRipples': touchRipples,
     'showNetworkOsd': showNetworkOsd,
     'osdPositionLocked': osdPositionLocked,
     'networkOsdSize': networkOsdSize.index,
     'themePreference': themePreference.index,
     'themeColorArgb': themeColorArgb,
+    'useBackgroundAccent': useBackgroundAccent,
+    'useDefaultThemeColor': themeColorArgb == defaultThemeColorArgb,
     'languagePreference': languagePreference.name,
     'sharedClipboardEnabled': sharedClipboardEnabled,
     'clipboardInlineMb': clipboardInlineMb,
     'fileTransferEnabled': fileTransferEnabled,
     'keyboardOpacity': keyboardOpacity,
     'displayMode': displayMode.index,
+    'extendedDisplayScalePreset': extendedDisplayScalePreset.name,
+    'extendedDisplayOrientation': extendedDisplayOrientation.name,
+    'extendedDisplayMaxFps': extendedDisplayMaxFps,
+    'extendedDisplayViewOnly': extendedDisplayViewOnly,
   };
 
   /// Reads the connection method, falling back to the flag older builds wrote.
@@ -422,6 +493,10 @@ class OsmiumSettings {
 
   static int _themeColorArgbFromJson(Map<String, dynamic> json) {
     final raw = json['themeColorArgb'];
+    final useDefault = json['useDefaultThemeColor'];
+    if (useDefault == true || (useDefault == null && raw == skyBlueArgb)) {
+      return defaultThemeColorArgb;
+    }
     if (raw is int) return normalizeThemeColorArgb(raw);
     if (raw is num) return normalizeThemeColorArgb(raw.toInt());
     if (raw is String) {
@@ -439,6 +514,28 @@ class OsmiumSettings {
       if (language.name == name) return language;
     }
     return AppLanguage.system;
+  }
+
+  /// Reads the extended display scale preset, falling back to native.
+  static ExtendedDisplayScalePreset _scalePresetFromJson(
+    Map<String, dynamic> json,
+  ) {
+    final name = json['extendedDisplayScalePreset']?.toString();
+    for (final preset in ExtendedDisplayScalePreset.values) {
+      if (preset.name == name) return preset;
+    }
+    return ExtendedDisplayScalePreset.native;
+  }
+
+  /// Reads the extended display orientation, falling back to landscape.
+  static ExtendedDisplayOrientation _extendedDisplayOrientationFromJson(
+    Map<String, dynamic> json,
+  ) {
+    final name = json['extendedDisplayOrientation']?.toString();
+    for (final orientation in ExtendedDisplayOrientation.values) {
+      if (orientation.name == name) return orientation;
+    }
+    return ExtendedDisplayOrientation.landscape;
   }
 
   factory OsmiumSettings.fromJson(Map<String, dynamic> json) {
@@ -514,13 +611,17 @@ class OsmiumSettings {
       enableYuv444: json['enableYuv444'] == true,
       enableAudio: json['enableAudio'] != false,
       enableEncryption: json['enableEncryption'] != false,
+      showControllerOnlyDevices: json['showControllerOnlyDevices'] == true,
+      showLanTab: json['showLanTab'] != false,
       sessionDebugLogging: json['sessionDebugLogging'] == true,
       connectionMode: _connectionModeFromJson(json),
       automaticRelayFallback: json['automaticRelayFallback'] != false,
+      enableIpv6Direct: json['enableIpv6Direct'] == true,
       conservativeNatPunch: json['conservativeNatPunch'] == true,
       signalingServerOverride:
           (json['signalingServerOverride'] ?? '').toString().trim(),
-      osdLevel: enumAt(OsdLevel.values, json['osdLevel'], OsdLevel.compact),
+      osdLevel: enumAt(OsdLevel.values, json['osdLevel'], OsdLevel.off),
+      touchRipples: json['touchRipples'] != false,
       showNetworkOsd: json['showNetworkOsd'] == true,
       osdPositionLocked: json['osdPositionLocked'] == true,
       networkOsdSize: enumAt(
@@ -532,6 +633,7 @@ class OsmiumSettings {
         ThemePreference.system,
       ),
       themeColorArgb: _themeColorArgbFromJson(json),
+      useBackgroundAccent: json['useBackgroundAccent'] != false,
       languagePreference: _languagePreferenceFromJson(json),
       sharedClipboardEnabled: json['sharedClipboardEnabled'] != false,
       clipboardInlineMb:
@@ -539,6 +641,12 @@ class OsmiumSettings {
       fileTransferEnabled: json['fileTransferEnabled'] != false,
       keyboardOpacity: (json['keyboardOpacity'] as num?)?.toDouble() ?? 0.78,
       displayMode: enumAt(DisplayMode.values, json['displayMode'], DisplayMode.fit),
+      extendedDisplayScalePreset: _scalePresetFromJson(json),
+      extendedDisplayOrientation:
+          _extendedDisplayOrientationFromJson(json),
+      extendedDisplayMaxFps:
+          (json['extendedDisplayMaxFps'] as num?)?.toInt() ?? 0,
+      extendedDisplayViewOnly: json['extendedDisplayViewOnly'] == true,
     );
   }
 }

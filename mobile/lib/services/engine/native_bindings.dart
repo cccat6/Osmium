@@ -2,6 +2,7 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:ffi/ffi.dart';
+import 'package:osmium_mobile/core/mobile_platform.dart';
 
 final class OsmiumMobileClientConfigStruct extends Struct {
   @Int32()
@@ -170,11 +171,13 @@ class NativeBindings {
           int Function(Pointer<Uint8>, Pointer<Uint8>)
         >('OsmiumMobile_DeriveAudioKey');
 
-    createTransport = _lib
+    createSessionTransport = _lib
         .lookupFunction<
           Int32 Function(
             Pointer<Utf8>,
             Uint16,
+            Int32,
+            Int32,
             Pointer<Pointer<Void>>,
             Pointer<Utf8>,
             Int32,
@@ -182,17 +185,13 @@ class NativeBindings {
           int Function(
             Pointer<Utf8>,
             int,
+            int,
+            int,
             Pointer<Pointer<Void>>,
             Pointer<Utf8>,
             int,
           )
-        >('OsmiumMobile_CreateTransport');
-
-    createLocalTransport = _lib
-        .lookupFunction<
-          Int32 Function(Pointer<Pointer<Void>>, Pointer<Utf8>, Int32),
-          int Function(Pointer<Pointer<Void>>, Pointer<Utf8>, int)
-        >('OsmiumMobile_CreateLocalTransport');
+        >('OsmiumMobile_CreateSessionTransport');
 
     setNatPunchConservative = _lib
         .lookupFunction<
@@ -507,6 +506,13 @@ class NativeBindings {
           void Function(Pointer<Void>, int)
         >('OsmiumMobile_SendSystemAction');
 
+    if (_lib.providesSymbol('OsmiumMobile_SendLockPin')) {
+      sendLockPin = _lib.lookupFunction<
+        Int32 Function(Pointer<Void>, Uint64, Pointer<Uint8>, Int32),
+        int Function(Pointer<Void>, int, Pointer<Uint8>, int)
+      >('OsmiumMobile_SendLockPin');
+    }
+
     requestIdr = _lib
         .lookupFunction<
           Void Function(Pointer<Void>),
@@ -522,11 +528,18 @@ class NativeBindings {
 
   final DynamicLibrary _lib;
 
+  late final createLanTransport = _lib.lookupFunction<
+      Pointer<Void> Function(Uint32, Pointer<Uint16>),
+      Pointer<Void> Function(int, Pointer<Uint16>)>('OsmiumMobile_CreateLanTransport');
+  late final connectLanTransport = _lib.lookupFunction<
+      Int32 Function(Pointer<Void>, Uint32, Uint16, Pointer<Uint8>),
+      int Function(Pointer<Void>, int, int, Pointer<Uint8>)>('OsmiumMobile_ConnectLanTransport');
+
   static NativeBindings? _instance;
 
   static NativeBindings? tryLoad() {
     if (_instance != null) return _instance;
-    if (!Platform.isAndroid && !Platform.isIOS) return null;
+    if (!Platform.isAndroid && !Platform.isIOS && !isHarmonyOS) return null;
     try {
       final lib = Platform.isIOS
           ? DynamicLibrary.process()
@@ -538,12 +551,12 @@ class NativeBindings {
     }
   }
 
-  late final bool supportsAv1 =
-      !Platform.isIOS ||
-      _lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
-            'OsmiumMac_IsHardwareDecodeSupported',
-          )(3) !=
-          0;
+  late final _hasDecoder = _lib.lookupFunction<Int32 Function(Int32), int Function(int)>(
+    isHarmonyOS ? 'OsmiumMobile_HasDecoder' : 'OsmiumMac_IsHardwareDecodeSupported',
+  );
+
+  late final bool supportsAv1 = (!isHarmonyOS && !Platform.isIOS) || _hasDecoder(3) != 0;
+  late final bool supportsHevc = !isHarmonyOS || _hasDecoder(2) != 0;
 
   late final int Function(
     Pointer<Uint8>,
@@ -569,11 +582,13 @@ class NativeBindings {
   late final int Function(
     Pointer<Utf8>,
     int,
+    int,
+    int,
     Pointer<Pointer<Void>>,
     Pointer<Utf8>,
     int,
   )
-  createTransport;
+  createSessionTransport;
   late final int Function(
     Pointer<Void>,
     Pointer<Uint8>,
@@ -607,8 +622,6 @@ class NativeBindings {
     Pointer<Int32>,
   )
   transportReceivePacket;
-  late final int Function(Pointer<Pointer<Void>>, Pointer<Utf8>, int)
-  createLocalTransport;
   late final void Function(int) setNatPunchConservative;
   late final void Function(Pointer<Void>, int, Pointer<Utf8>, int, int, int)
   configureTransportP2pUpgrade;
@@ -688,11 +701,38 @@ class NativeBindings {
   sendGamepad;
   late final void Function(Pointer<Void>, int, Pointer<Uint8>, int) sendTouch;
   late final void Function(Pointer<Void>, int) switchDisplay;
+  late final int Function(Pointer<Void>)? presentedFrameId =
+      _lib.providesSymbol('OsmiumMobile_PresentedFrameId')
+      ? _lib.lookupFunction<Uint32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+          'OsmiumMobile_PresentedFrameId',
+        )
+      : null;
+  late final int Function(Pointer<Void>, int, int, int, int)? setSuperScreen =
+      _lib.providesSymbol('OsmiumMobile_SetSuperScreen')
+      ? _lib.lookupFunction<
+          Int32 Function(Pointer<Void>, Uint32, Int32, Int32, Int32),
+          int Function(Pointer<Void>, int, int, int, int)
+        >('OsmiumMobile_SetSuperScreen')
+      : null;
   late final int Function(Pointer<Void>, int, int, int)? setHostDisplayScale =
       _lookupSetHostDisplayScale();
   late final void Function(Pointer<Void>, int, int, int, int, int, int)
   updateVideoParams;
   late final void Function(Pointer<Void>, int, int) setMouseMode;
+  late final void Function(Pointer<Void>, int)? setInputBackend =
+      _lib.providesSymbol('OsmiumMobile_SetInputBackend')
+      ? _lib.lookupFunction<
+          Void Function(Pointer<Void>, Int32),
+          void Function(Pointer<Void>, int)
+        >('OsmiumMobile_SetInputBackend')
+      : null;
+  late final void Function(Pointer<Void>, int)? selectInputBackend =
+      _lib.providesSymbol('OsmiumMobile_SelectInputBackend')
+      ? _lib.lookupFunction<
+          Void Function(Pointer<Void>, Int32),
+          void Function(Pointer<Void>, int)
+        >('OsmiumMobile_SelectInputBackend')
+      : null;
   late final void Function(Pointer<Void>, int) setAudioMute;
 
   /// Local playback gain. Optional: engine builds that do not export it (the
@@ -825,6 +865,7 @@ class NativeBindings {
   late final int Function(Pointer<Void>, int) setMicCaptureEnabled;
   late final void Function(Pointer<Void>, int) setTextFocusTracking;
   late final void Function(Pointer<Void>, int) sendSystemAction;
+  int Function(Pointer<Void>, int, Pointer<Uint8>, int)? sendLockPin;
   late final void Function(Pointer<Void>) requestIdr;
   late final int Function(Pointer<Void>, Pointer<Uint8>, int) sendAuxData;
 }

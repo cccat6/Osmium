@@ -3,14 +3,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:osmium_legal/osmium_legal.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
+import 'package:osmium_mobile/core/mobile_platform.dart';
 import 'package:osmium_mobile/core/models/account_models.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/shared/home_widgets.dart';
 import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_text_field.dart';
 import 'package:osmium_mobile/ui/widgets/osmium_motion_widgets.dart';
 import 'package:osmium_mobile/ui/widgets/social_brand_icons.dart';
 import 'package:osmium_mobile/ui/auth/captcha_webview_page.dart';
@@ -82,7 +85,9 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _recoveryNewPwdCtrl = TextEditingController();
   final _recoveryConfirmPwdCtrl = TextEditingController();
 
-  bool get _canLogin => _authApiReachable && !_checkingAuthApi;
+  late final _agreements = ref.read(accountServiceProvider).agreements;
+  bool get _canLogin =>
+      _authApiReachable && !_checkingAuthApi && _agreements.accepted;
 
   bool get _hasRequiredInput {
     final hasEmail = _emailCtrl.text.trim().isNotEmpty;
@@ -103,6 +108,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   void initState() {
     super.initState();
+    unawaited(_agreements.load());
+    _agreements.addListener(_onFieldChanged);
     _emailCtrl.addListener(_onFieldChanged);
     _passwordCtrl.addListener(_onFieldChanged);
     _codeCtrl.addListener(_onFieldChanged);
@@ -111,6 +118,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
 
   @override
   void dispose() {
+    _agreements.removeListener(_onFieldChanged);
+    _agreements.clear();
     _emailCtrl.removeListener(_onFieldChanged);
     _passwordCtrl.removeListener(_onFieldChanged);
     _codeCtrl.removeListener(_onFieldChanged);
@@ -139,8 +148,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _oauthProviders = const OAuthProvidersData();
     });
 
-    final res = await ref.read(accountServiceProvider).fetchOAuthProviders();
+    final account = ref.read(accountServiceProvider);
+    var res = await account.fetchOAuthProviders();
     if (!mounted) return;
+    if (isHarmonyOS && !res.ok && res.httpStatusCode == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      if (!mounted) return;
+      res = await account.fetchOAuthProviders();
+      if (!mounted) return;
+    }
     if (res.ok && res.data != null) {
       setState(() {
         _checkingAuthApi = false;
@@ -1196,7 +1212,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                                     ),
                                   ),
 
-                                  const SizedBox(height: 26),
+                                  const SizedBox(height: 14),
+                                  AgreementPanel(
+                                    gate: _agreements,
+                                    open: ref.read(platformBridgeProvider).openExternalUrl,
+                                    color: brandColor,
+                                    foreground: OsmiumColors.textPrimary(isDark),
+                                    busy: _submitting || _oauthBusy || _sendingCode,
+                                  ),
+                                  const SizedBox(height: 14),
 
                                   // Full-width rounded-12 soft-gray-to-cobalt CTA button
                                   GestureDetector(
@@ -1489,12 +1513,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               color: colors.onSurfaceVariantSummary,
             ),
             const SizedBox(height: 12),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _loginKeyCtrl,
               label: context.l10n.loginKey,
-              singleLine: true,
               obscureText: _obscureLoginKey,
               autofocus: true,
               textInputAction: TextInputAction.done,
@@ -1583,12 +1606,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               color: colors.onSurfaceVariantSummary,
             ),
             const SizedBox(height: 12),
-            MiuixTextField(
+            OsmiumTextField(
               cornerRadius: OsmiumFieldDefaults.cornerRadius,
               insideMargin: OsmiumFieldDefaults.floatingMargin,
               controller: _twoFaCtrl,
               label: context.l10n.str6DigitAuthenticatorCode,
-              singleLine: true,
               autofocus: true,
               keyboardType: TextInputType.number,
               textInputAction: TextInputAction.done,
@@ -1666,12 +1688,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 color: colors.onSurfaceVariantSummary,
               ),
               const SizedBox(height: 12),
-              MiuixTextField(
+              OsmiumTextField(
                 cornerRadius: OsmiumFieldDefaults.cornerRadius,
                 insideMargin: OsmiumFieldDefaults.floatingMargin,
                 controller: _recoveryLookupCtrl,
                 label: context.l10n.emailAddress,
-                singleLine: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submitRecoveryLookup(),
@@ -1754,12 +1775,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                 color: colors.onSurface,
               ),
               const SizedBox(height: 10),
-              MiuixTextField(
+              OsmiumTextField(
                 cornerRadius: OsmiumFieldDefaults.cornerRadius,
                 insideMargin: OsmiumFieldDefaults.floatingMargin,
                 controller: _recoveryConfirmEmailCtrl,
                 label: context.l10n.confirmFullEmail,
-                singleLine: true,
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _sendRecoveryCode(advanceOnSuccess: true),
@@ -1774,12 +1794,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               Row(
                 children: [
                   Expanded(
-                    child: MiuixTextField(
+                    child: OsmiumTextField(
                       cornerRadius: OsmiumFieldDefaults.cornerRadius,
                       insideMargin: OsmiumFieldDefaults.floatingMargin,
                       controller: _recoveryOtpCtrl,
                       label: context.l10n.str6DigitEmailCode,
-                      singleLine: true,
                       keyboardType: TextInputType.number,
                       textInputAction: isLoginAction
                           ? TextInputAction.done
@@ -1802,12 +1821,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
               ),
               if (!isLoginAction) ...[
                 const SizedBox(height: 10),
-                MiuixTextField(
+                OsmiumTextField(
                   cornerRadius: OsmiumFieldDefaults.cornerRadius,
                   insideMargin: OsmiumFieldDefaults.floatingMargin,
                   controller: _recoveryNewPwdCtrl,
                   label: context.l10n.newPassword8128Characters,
-                  singleLine: true,
                   obscureText: _obscureRecPwd,
                   textInputAction: TextInputAction.next,
                   trailingIcon: MiuixIconButton(
@@ -1825,12 +1843,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                MiuixTextField(
+                OsmiumTextField(
                   cornerRadius: OsmiumFieldDefaults.cornerRadius,
                   insideMargin: OsmiumFieldDefaults.floatingMargin,
                   controller: _recoveryConfirmPwdCtrl,
                   label: context.l10n.confirmNewPassword,
-                  singleLine: true,
                   obscureText: _obscureRecConfirmPwd,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _submitRecoveryConfirm(),

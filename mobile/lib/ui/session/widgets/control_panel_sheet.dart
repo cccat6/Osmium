@@ -9,18 +9,23 @@ import 'package:flutter_miuix/miuix.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_strings.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/core/mobile_platform.dart';
 import 'package:osmium_mobile/core/models/host_status.dart';
 import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/models/stream_display_options.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/services/engine/harmony_platform.dart';
 import 'package:osmium_mobile/services/permissions/file_permission_service.dart';
 import 'package:osmium_mobile/services/session/aux_channel.dart';
+import 'package:osmium_mobile/services/session/lock_pin.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_panel_widgets.dart';
 import 'package:osmium_mobile/ui/session/widgets/session_signals.dart';
+import 'package:osmium_mobile/ui/session/widgets/super_screen_dialog.dart';
 import 'package:osmium_mobile/ui/session/widgets/virtual_keyboard_overlay.dart';
 import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart';
+import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
 
 /// Docked dark charcoal session control drawer flush beside [SessionRail].
 /// Supports two in-panel pages:
@@ -39,6 +44,7 @@ class ControlPanelSheet extends StatefulWidget {
     required this.settings,
     required this.onSettingsChanged,
     this.onChangeExtendedDisplayResolution,
+    this.onToggleExtendedDisplayOrientation,
     required this.onOpenKeyboard,
     required this.onClose,
     required this.onDisconnect,
@@ -59,6 +65,7 @@ class ControlPanelSheet extends StatefulWidget {
   final OsmiumSettings settings;
   final ValueChanged<OsmiumSettings> onSettingsChanged;
   final VoidCallback? onChangeExtendedDisplayResolution;
+  final VoidCallback? onToggleExtendedDisplayOrientation;
   final ValueChanged<KeyboardOverlayMode> onOpenKeyboard;
   final VoidCallback onClose;
   final VoidCallback onDisconnect;
@@ -177,11 +184,48 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
     );
   }
 
+  Future<void> _exportReceivedFile() async {
+    final text = context.l10n;
+    try {
+      final files = await HarmonyPlatform.receivedFiles();
+      if (!mounted) return;
+      if (files.isEmpty) {
+        widget.controller.showToast(text.noReceivedFiles);
+        return;
+      }
+      final file = await showMiuixModalDialog<File>(
+        context: context,
+        title: text.exportReceivedFile,
+        scrollContent: false,
+        contentBuilder: (dialog) => SizedBox(
+          height: MediaQuery.sizeOf(dialog).height * 0.48,
+          child: ListView.builder(
+            itemCount: files.length,
+            itemBuilder: (context, index) {
+              final file = files[index];
+              return ListTile(
+                title: Text(file.uri.pathSegments.last, maxLines: 2, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(Icons.download_outlined),
+                onTap: () => Navigator.of(dialog).pop(file),
+              );
+            },
+          ),
+        ),
+      );
+      if (!mounted || file == null) return;
+      final saved = await HarmonyPlatform.exportFile(file);
+      if (mounted && saved) widget.controller.showToast(text.receivedFileSaved);
+    } catch (_) {
+      if (mounted) widget.controller.showToast(text.receivedFileExportFailed);
+    }
+  }
+
   Future<void> _pickAndSendFile() async {
+    if (!widget.controller.canSendFiles) return;
     await FilePermissionService.ensureFilePickerAccess(
       platformBridge: widget.controller.platformBridge,
     );
-    if (!mounted) return;
+    if (!mounted || !widget.controller.canSendFiles) return;
     FilePickerResult? result;
     try {
       result = await FilePicker.platform.pickFiles();
@@ -563,86 +607,132 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
   /// Tapping opens the hot-switch Control Scheme overlay.
   Widget _buildKeyMappingCard(bool isZh) {
     final presetName = widget.activeTouchPresetName?.trim() ?? '';
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () {
-        OsmiumHaptics.selection();
-        widget.onClose();
-        if (widget.onOpenTouchSchemePicker != null) {
-          widget.onOpenTouchSchemePicker!();
-        } else {
-          widget.onOpenTouchEditor?.call();
-        }
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        decoration: BoxDecoration(
-          color: OsmiumColors.sessionCardFill.withValues(alpha: 0.78),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 26,
-              height: 26,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.88),
-                  width: 1.6,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                'A',
-                style: TextStyle(
-                  fontFamily: OsmiumTheme.fontFamily,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  height: 1.0,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    isZh ? '启用按键映射' : context.l10n.touchLayoutTitle,
-                    style: const TextStyle(
-                      fontFamily: OsmiumTheme.fontFamily,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.white,
-                    ),
-                  ),
-                  if (presetName.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      isZh ? '操控方案：$presetName >' : 'Scheme: $presetName >',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: OsmiumTheme.fontFamily,
-                        fontSize: 11.5,
-                        color: Colors.white.withValues(alpha: 0.62),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            MobileSwitch(
-              value: widget.touchEnabled,
-              darkSurface: true,
-              onChanged: widget.onTouchEnabledChanged,
-            ),
-          ],
-        ),
+    final change = widget.onTouchEnabledChanged;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: OsmiumColors.sessionCardFill.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(14),
       ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: change == null ? null : () => change(!widget.touchEnabled),
+            child: SessionToggleRow(
+              label: isZh ? '启用按键映射' : context.l10n.touchLayoutTitle,
+              value: widget.touchEnabled,
+              onChanged: change ?? (_) {},
+            ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 190),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: widget.touchEnabled
+                ? Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: SessionGroupButton(
+                      icon: Icons.swap_horiz,
+                      label: [context.l10n.switchMapping, if (presetName.isNotEmpty) presetName].join(' - '),
+                      onTap: () {
+                        OsmiumHaptics.selection();
+                        widget.onClose();
+                        (widget.onOpenTouchSchemePicker ?? widget.onOpenTouchEditor)?.call();
+                      },
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _inputBackendSelector(RemoteSessionController ctrl) {
+    return ValueListenableBuilder<HostSessionStatusDto>(
+      valueListenable: widget.signals.hostStatus,
+      builder: (context, host, _) {
+        final input = host.inputBackend;
+        if (input == null || host.extendedDisplay) return const SizedBox.shrink();
+        final text = context.l10n;
+        final showMaestro =
+            ctrl.supportsHidMaestro && input.hidMaestroAvailable != null;
+        String label(RemoteInputBackend mode) => switch (mode) {
+          RemoteInputBackend.user => text.inputSystem,
+          RemoteInputBackend.usbIp => text.inputDriver,
+          RemoteInputBackend.hidMaestro => text.inputHidMaestro,
+        };
+        final restriction = switch (input) {
+          _ when !input.allowed => text.inputDriverNotAllowed,
+          _ when input.restricted => text.inputDriverRestricted,
+          _ => null,
+        };
+        final hint = restriction ?? switch (input.status) {
+          1 => text.inputDriverPreparing,
+          2 when input.failedBackend == RemoteInputBackend.hidMaestro.wireValue =>
+            text.inputHidMaestroFallback,
+          3 => text.inputDriverUnavailable,
+          _ when !input.installed && input.hidMaestroAvailable != true =>
+            text.inputDriverMissing,
+          _ => null,
+        };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _LabeledRow(
+              label: text.inputBackend,
+              labelWidth: 72,
+              help: text.inputModeHelp,
+              child: MobileOptionDropdown<RemoteInputBackend>(
+                options: [
+                  RemoteInputBackend.user,
+                  if (showMaestro) RemoteInputBackend.hidMaestro,
+                  RemoteInputBackend.usbIp,
+                ],
+                value: input.selected,
+                labelFor: label,
+                darkPopup: true,
+                anchorBuilder: (open) => SessionGroupButton(
+                  icon: Icons.expand_more_rounded,
+                  label: label(input.selected),
+                  onTap: open,
+                ),
+                onSelected: (backend) {
+                  if (backend != RemoteInputBackend.user && restriction != null) {
+                    ctrl.showToast(restriction);
+                    return;
+                  }
+                  if (backend == RemoteInputBackend.hidMaestro &&
+                      input.hidMaestroAvailable != true) {
+                    ctrl.showToast(text.inputHidMaestroDisabled);
+                    return;
+                  }
+                  if (backend == RemoteInputBackend.usbIp && !input.installed) {
+                    ctrl.showToast(text.inputDriverMissing);
+                    return;
+                  }
+                  ctrl.selectInputBackend(backend);
+                },
+              ),
+            ),
+            if (hint != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  hint,
+                  style: TextStyle(
+                    fontFamily: OsmiumTheme.fontFamily,
+                    fontSize: 12,
+                    color: Colors.white.withValues(alpha: 0.78),
+                  ),
+                ),
+              ),
+            _panelDivider(),
+          ],
+        );
+      },
     );
   }
 
@@ -702,6 +792,12 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                SessionToggleRow(
+                  label: context.l10n.touchRipples,
+                  value: s.touchRipples,
+                  onChanged: (value) => widget.onSettingsChanged(s.copyWith(touchRipples: value)),
+                ),
+                if (ctrl.supportsInputBackendSelection) _inputBackendSelector(ctrl),
                 if (isDirect) ...[
                   SessionToggleRow(
                     label: context.l10n.pinchToZoom,
@@ -875,23 +971,66 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
     ),
   );
 
+  Future<void> _configureSuperScreen() async {
+    final ctrl = widget.controller;
+    final display = ctrl.superScreen;
+    if (display == null || !ctrl.canChangeSuperScreen) return;
+    if (!display.ready || ctrl.hostStatus.requiresSecureDesktopInput) {
+      ctrl.showToast(!display.ready ? context.l10n.superScreenDriver : context.l10n.superScreenRestricted);
+      return;
+    }
+    final request = ctrl.request;
+    final mode = await showSuperScreenDialog(context, display);
+    if (!mounted || mode == null || request != ctrl.request) return;
+    ctrl.setSuperScreen(mode.width, mode.height, mode.hz);
+  }
+
   Widget _buildDisplayGroup() {
     final s = widget.settings;
     final ctrl = widget.controller;
     final displays = ctrl.hostStatus.displays;
+    final screen = ctrl.superScreen;
+    final extendedDisplay = widget.onChangeExtendedDisplayResolution != null;
     final applyVideo = widget.onSettingsChanged;
 
     return SessionGroup(
       children: [
+        if (screen != null) ...[
+          _LabeledRow(
+            label: context.l10n.superScreen,
+            labelWidth: 82,
+            child: SessionGroupButton(
+              icon: Icons.desktop_windows_outlined,
+              label: ctrl.superScreenPending
+                  ? context.l10n.superScreenPending
+                  : screen.exclusive
+                      ? '${screen.width}×${screen.height} - ${screen.refreshRate} Hz'
+                      : context.l10n.superScreenStart,
+              onTap: ctrl.canChangeSuperScreen ? _configureSuperScreen : null,
+            ),
+          ),
+          if (screen.exclusive)
+            SessionGroupButton(
+              icon: Icons.close_rounded,
+              label: context.l10n.superScreenExit,
+              onTap: ctrl.canChangeSuperScreen ? () => ctrl.setSuperScreen(0, 0, 0) : null,
+            ),
+          _panelDivider(),
+        ],
         if (displays.length > 1)
           _LabeledRow(
             label: context.l10n.display2,
-            child: SessionSegmented(
-              labels: [for (final d in displays) '${d.index + 1}'],
-              selected: displays.indexWhere(
-                (d) => d.index == ctrl.hostStatus.activeDisplayIndex,
+            child: ValueListenableBuilder<DisplaySwitchState?>(
+              valueListenable: ctrl.displaySwitch,
+              builder: (_, change, _) => SessionSegmented(
+                labels: [for (final d in displays) '${d.index + 1}'],
+                selected: displays.indexWhere(
+                  (d) => d.index == (change != null && !change.ready
+                      ? change.target
+                      : ctrl.hostStatus.activeDisplayIndex),
+                ),
+                onSelect: (i) => ctrl.switchDisplay(displays[i].index),
               ),
-              onSelect: (i) => ctrl.switchDisplay(displays[i].index),
             ),
           ),
         if (ctrl.hostDisplayScale case final display?)
@@ -923,7 +1062,7 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
             ),
           ),
         ),
-        if (widget.onChangeExtendedDisplayResolution case final change?)
+        if (widget.onChangeExtendedDisplayResolution case final change?) ...[
           _LabeledRow(
             label: context.l10n.extendedDisplayResolution,
             child: TextButton(
@@ -934,18 +1073,29 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
                     : context.l10n.extendedDisplayChange,
               ),
             ),
-          )
-        else ...[
+          ),
+          if (widget.onToggleExtendedDisplayOrientation case final rotate?)
+            _LabeledRow(
+              label: context.l10n.extDisplayOrientationLabel,
+              child: TextButton.icon(
+                onPressed:
+                    ctrl.phase == SessionPhase.streaming ? rotate : null,
+                icon: const Icon(Icons.screen_rotation_rounded, size: 16),
+                label: Text(context.l10n.extDisplayRotate),
+              ),
+            ),
+        ],
+        if (screen?.exclusive != true) ...[
           _streamDisplayRow(
             label: context.l10n.streamResolution,
-            options: s.streamResolutionOptions,
+            options: s.streamResolutionOptions(extendedDisplay: extendedDisplay),
             fixedLabel: streamResolutionLabel,
             onSelect: (option) =>
                 applyVideo(widget.settings.withStreamResolution(option)),
           ),
           _streamDisplayRow(
             label: context.l10n.frameRate,
-            options: s.streamFrameRateOptions,
+            options: s.streamFrameRateOptions(extendedDisplay: extendedDisplay),
             fixedLabel: streamFrameRateLabel,
             onSelect: (option) =>
                 applyVideo(widget.settings.withStreamFrameRate(option)),
@@ -979,6 +1129,19 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
             );
           },
         ),
+        if (!s.autoBitrate && ctrl.relayToggleIsOn)
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final mbps in const [4, 8, 12, 16])
+                ChoiceChip(
+                  label: Text('$mbps Mbps'),
+                  showCheckmark: false,
+                  selected: s.desiredBitrateKbps == mbps * 1000,
+                  onSelected: (_) => applyVideo(s.copyWith(desiredBitrateKbps: mbps * 1000)),
+                ),
+            ],
+          ),
         if (!s.autoBitrate)
           SessionSliderRow(
             label: context.l10n.bitrate,
@@ -990,11 +1153,11 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
             onChanged: (v) =>
                 applyVideo(s.copyWith(desiredBitrateKbps: v.round() * 1000)),
           ),
-        if (Platform.isAndroid)
+        if (usesAndroidVideoPolicy)
           _LabeledRow(
             label: 'HDR',
             child: Text(
-              context.l10n.androidHdrToneMapping,
+              isHarmonyOS ? context.l10n.harmonySdrHint : context.l10n.androidHdrToneMapping,
               style: TextStyle(
                 fontFamily: OsmiumTheme.fontFamily,
                 fontSize: 12,
@@ -1064,6 +1227,46 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
     );
   }
 
+  Future<void> _configureLockPin() async {
+    final ctrl = widget.controller;
+    final store = ctrl.lockPinStore;
+    if (store == null || !ctrl.canConfigureLockPin) return;
+    ctrl.cancelLockPin();
+    final l10n = context.l10n;
+    try {
+      final saved = await store.hasPin();
+      final paused = saved && await store.isPaused();
+      if (!mounted || !ctrl.canConfigureLockPin) return;
+      final result = await showMiuixInputDialog(
+        context: context,
+        title: l10n.lockPin,
+        summary: paused
+            ? l10n.lockPinPaused
+            : saved
+            ? l10n.lockPinEnabled
+            : l10n.lockPinHint,
+        initialValue: '',
+        obscureText: true,
+        keyboardType: TextInputType.number,
+        confirmLabel: l10n.lockPinSave,
+        extraActionLabel: saved ? l10n.actionDelete : null,
+        hintText: l10n.lockPinDigits,
+        validator: (pin) => LockPinStore.valid(pin) ? null : l10n.lockPinDigits,
+      );
+      if (result == null || !mounted || !ctrl.canConfigureLockPin) return;
+      if (result.isEmpty) {
+        await store.remove();
+      } else {
+        await store.save(result);
+      }
+      if (mounted && store.current) {
+        ctrl.showToast(result.isEmpty ? l10n.lockPinRemoved : l10n.lockPinSaved);
+      }
+    } catch (_) {
+      if (mounted) ctrl.showToast(l10n.lockPinStorageError);
+    }
+  }
+
   /// "更多" sub-panel matching Image 7: `<` back + centered "更多" header +
   /// stacked charcoal rounded action cards.
   Widget _buildMorePage(bool isLandscape, EdgeInsets pad) {
@@ -1084,11 +1287,20 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Card 1: File Transfer (Image 7)
-          if (!ctrl.viewOnlyLocked)
+          if (ctrl.canSendFiles)
             _MoreActionCard(
               icon: Icons.drive_file_move_outlined,
               title: isZh ? '文件传输' : context.l10n.sendFile,
               onTap: _pickAndSendFile,
+            ),
+          if (isHarmonyOS)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: _MoreActionCard(
+                icon: Icons.file_download_outlined,
+                title: context.l10n.exportReceivedFile,
+                onTap: _exportReceivedFile,
+              ),
             ),
           ValueListenableBuilder<AuxTransferProgressEvent?>(
             valueListenable: widget.signals.transfer,
@@ -1104,7 +1316,7 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
 
           // Card 2: Network Status with live ms (Image 7)
           ValueListenableBuilder<SessionStatsSnapshot>(
-            valueListenable: widget.signals.stats,
+            valueListenable: widget.signals.osdStats,
             builder: (_, stats, _) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -1146,7 +1358,9 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
               subtitle: ctrl.isLanVideo
                   ? context.l10n.sessionLanDirectOnlyHint
                   : ctrl.relaySwitchPending
-                      ? context.l10n.sessionRelaySwitching
+                      ? ctrl.leavingRelay
+                          ? context.l10n.sessionDirectSwitching
+                          : context.l10n.sessionRelaySwitching
                       : context.l10n.sessionUseRelayHint,
               value: ctrl.relayToggleIsOn,
               onChanged: ctrl.relaySwitchPending || ctrl.isLanVideo
@@ -1185,7 +1399,8 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
               onTap: _openPortMapping,
             ),
             const SizedBox(height: 10),
-
+          ],
+          if (!ctrl.viewOnly) ...[
             // Card 5: Send Clipboard
             _MoreActionCard(
               icon: Icons.content_paste_go_rounded,
@@ -1201,12 +1416,17 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
           // Card 6: Audio passthrough toggles
           if (!ctrl.viewOnlyLocked) SessionGroup(
             children: [
-              SessionToggleRow(
-                label: context.l10n.microphone,
-                value: ctrl.micEnabled,
-                onChanged: (_) => ctrl.toggleMicPassthrough(),
-              ),
-              _panelDivider(),
+              if (ctrl.canUseMic) ...[
+                SessionToggleRow(
+                  label: context.l10n.microphone,
+                  subtitle: ctrl.hostStatus.micMode == HostMicMode.virtualInput
+                      ? null
+                      : context.l10n.micPlaybackHint,
+                  value: ctrl.micEnabled,
+                  onChanged: (_) => ctrl.toggleMicPassthrough(),
+                ),
+                _panelDivider(),
+              ],
               SessionToggleRow(
                 label: context.l10n.virtualAudioDevice,
                 value: ctrl.virtualSpeaker,
@@ -1232,6 +1452,14 @@ class _ControlPanelSheetState extends State<ControlPanelSheet>
           if (!ctrl.viewOnlyLocked) SessionGroup(
             padding: const EdgeInsets.all(10),
             children: [
+              if (ctrl.canConfigureLockPin) ...[
+                SessionGroupButton(
+                  icon: Icons.pin_outlined,
+                  label: context.l10n.lockPin,
+                  onTap: _configureLockPin,
+                ),
+                const SizedBox(height: 8),
+              ],
               Row(
                 children: [
                   Expanded(
@@ -1699,33 +1927,55 @@ class _LabeledRow extends StatelessWidget {
   const _LabeledRow({
     required this.label,
     required this.child,
-    this.labelWidth = 54,
+    this.labelWidth = 76,
+    this.help,
   });
 
   final String label;
   final Widget child;
   final double labelWidth;
+  final String? help;
 
   @override
   Widget build(BuildContext context) {
+    final style = TextStyle(
+      fontFamily: OsmiumTheme.fontFamily,
+      fontSize: 13,
+      color: Colors.white.withValues(alpha: 0.86),
+    );
+    final title = Text(label, style: style);
+    final control = help == null ? child : Row(
+      children: [
+        Expanded(child: child),
+        IconButton(
+          tooltip: label,
+          icon: const Icon(Icons.help_outline, size: 19, color: Colors.white70),
+          onPressed: () => showMiuixAlertDialog(context: context, title: label, message: help),
+        ),
+      ],
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        children: [
-          SizedBox(
-            width: labelWidth,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: OsmiumTheme.fontFamily,
-                fontSize: 13,
-                color: Colors.white.withValues(alpha: 0.86),
-              ),
-            ),
-          ),
-          Expanded(child: child),
-        ],
-      ),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final measure = TextPainter(
+          text: TextSpan(text: label, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context),
+        )..layout();
+        final width = math.max(labelWidth, measure.width.ceilToDouble());
+        measure.dispose();
+        if (constraints.maxWidth - width < (help == null ? 178 : 204)) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [title, const SizedBox(height: 8), control],
+          );
+        }
+        return Row(children: [
+          SizedBox(width: width, child: title),
+          const SizedBox(width: 12),
+          Expanded(child: control),
+        ]);
+      }),
     );
   }
 }

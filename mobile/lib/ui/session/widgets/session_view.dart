@@ -50,6 +50,7 @@ class SessionView extends StatefulWidget {
     required this.onKeyboardModeChanged,
     required this.onSettingsChanged,
     this.onChangeExtendedDisplayResolution,
+    this.onToggleExtendedDisplayOrientation,
     required this.touchButtons,
     required this.touchEnabled,
     this.onTouchEnabledChanged,
@@ -88,6 +89,7 @@ class SessionView extends StatefulWidget {
   final ValueChanged<KeyboardOverlayMode> onKeyboardModeChanged;
   final ValueChanged<OsmiumSettings> onSettingsChanged;
   final VoidCallback? onChangeExtendedDisplayResolution;
+  final VoidCallback? onToggleExtendedDisplayOrientation;
 
   /// Virtual touch buttons of the active layout (#11).
   final List<TouchButtonSpec> touchButtons;
@@ -132,10 +134,13 @@ class _SessionViewState extends State<SessionView>
   static bool _savedRailFolded = false;
 
   late final AnimationController _videoReveal;
-  final ValueNotifier<double> _keyboardBar = ValueNotifier(0);
+  final _keyboardCover = ValueNotifier<KeyboardCover>((
+    height: 0,
+    floating: null,
+  ));
   final GlobalKey _precisionDockBoundsKey = GlobalKey();
   late bool _railFolded = widget.initialRailFolded ?? _savedRailFolded;
-  int? _railKeyboardRequest;
+  int _phoneImeRequest = 0;
 
   // The last host focus the IME came up for, and whether the IME is up only
   // because of it (so focus leaving may take it down again).
@@ -159,7 +164,7 @@ class _SessionViewState extends State<SessionView>
       !widget.touchEditing &&
       !widget.touchEditorOpen &&
       !widget.touchSchemePickerOpen &&
-      widget.keyboardMode != KeyboardOverlayMode.systemIme &&
+      !widget.keyboardMode.usesPhoneIme &&
       widget.signals.phase.value == SessionPhase.streaming;
 
   @override
@@ -227,6 +232,7 @@ class _SessionViewState extends State<SessionView>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _appFocused = state == AppLifecycleState.resumed;
+    if (!_appFocused) widget.controller.cancelLockPin();
     _syncPhysicalKeyboard();
   }
 
@@ -234,9 +240,6 @@ class _SessionViewState extends State<SessionView>
   void didUpdateWidget(covariant SessionView oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncPhysicalKeyboard();
-    if (widget.keyboardMode == KeyboardOverlayMode.none) {
-      _railKeyboardRequest = null;
-    }
     if (oldWidget.settings.autoShowIme && !widget.settings.autoShowIme) {
       _lowerTimer?.cancel();
       final wasAutoRaised = _imeRaisedByFocus;
@@ -273,7 +276,7 @@ class _SessionViewState extends State<SessionView>
     widget.signals.revision.removeListener(_syncPhysicalKeyboard);
     _lowerTimer?.cancel();
     _videoReveal.dispose();
-    _keyboardBar.dispose();
+    _keyboardCover.dispose();
     super.dispose();
   }
 
@@ -341,8 +344,12 @@ class _SessionViewState extends State<SessionView>
     }
   }
 
-  void _setKeyboardMode(KeyboardOverlayMode mode, {bool fromRail = false}) {
-    if (fromRail) _railKeyboardRequest = (_railKeyboardRequest ?? 0) + 1;
+  void _setKeyboardMode(KeyboardOverlayMode mode) {
+    if (mode.usesPhoneIme) _phoneImeRequest++;
+    if (mode == KeyboardOverlayMode.none) {
+      final focus = widget.signals.textFocus.value;
+      if (focus.active) _raisedForSerial = focus.serial;
+    }
     _lowerTimer?.cancel();
     _imeRaisedByFocus = false;
     if (mode != KeyboardOverlayMode.none && widget.panelOpen) {
@@ -365,6 +372,7 @@ class _SessionViewState extends State<SessionView>
   @override
   Widget build(BuildContext context) {
     final settings = widget.settings;
+    final isExtendedDisplay = widget.controller.isExtendedDisplay;
     final size = MediaQuery.sizeOf(context);
     final pad = MediaQuery.paddingOf(context);
     final isLandscape = size.width > size.height;
@@ -373,7 +381,7 @@ class _SessionViewState extends State<SessionView>
     final keyboardMode = viewOnlyLocked
         ? KeyboardOverlayMode.none
         : widget.keyboardMode;
-    final phoneIme = keyboardMode == KeyboardOverlayMode.systemIme;
+    final phoneIme = keyboardMode.usesPhoneIme;
     final sessionInputEnabled =
         phase == SessionPhase.streaming &&
         _currentRoute &&
@@ -381,11 +389,11 @@ class _SessionViewState extends State<SessionView>
         !widget.panelOpen &&
         !widget.portMappingOpen &&
         !widget.touchSchemePickerOpen;
-    final keepRailWithKeyboard = _railKeyboardRequest != null;
-    final railVisible =
-        phase == SessionPhase.streaming &&
-        (keyboardMode == KeyboardOverlayMode.none || keepRailWithKeyboard);
+    final railVisible = phase == SessionPhase.streaming;
     final railExpanded = railVisible && !_railFolded;
+    final foldedInset = railVisible && _railFolded
+        ? SessionRail.foldedExtent
+        : 0.0;
     final railRightInset = railExpanded && isLandscape
         ? SessionRail.landscapeWidth
         : 0.0;
@@ -438,20 +446,22 @@ class _SessionViewState extends State<SessionView>
                   ),
                   precisionDockBoundsKey: _precisionDockBoundsKey,
                   pinchZoomEnabled: settings.pinchZoomEnabled,
+                  touchRipples: settings.touchRipples,
                   enableHaptics: settings.enableHaptics,
                   onUserInteraction: () {},
-                  keyboardBar: _keyboardBar,
+                  keyboardCover: _keyboardCover,
                   gesturesEnabled:
                       phase == SessionPhase.streaming &&
                       _currentRoute &&
                       !widget.touchEditing,
                   inputOverlayBuilder: phoneIme || viewOnlyLocked
                       ? null
-                      : (input, placeCursor) => TouchKeyOverlay(
+                      : (input, placeCursor, moveCursor) => TouchKeyOverlay(
                           key: ValueKey(settings.controlMode),
                           controller: widget.controller,
                           input: input,
                           placeCursor: placeCursor,
+                          moveCursor: moveCursor,
                           buttons: widget.touchButtons,
                           enabled: widget.touchEnabled,
                           inputEnabled:
@@ -461,14 +471,15 @@ class _SessionViewState extends State<SessionView>
                           lookSpeed: settings.gameLookSpeed,
                           lookSensitivity: settings.gameLookSensitivity,
                           enableHaptics: settings.enableHaptics,
-                          editing: widget.touchEditing,
+                          editing: !isExtendedDisplay && widget.touchEditing,
                           onButtonsChanged: widget.onTouchButtonsChanged,
                           onEditButton: (button) =>
                               widget.onSelectTouchButton(button.id),
                           selectedButtonId: widget.touchEditing
                               ? widget.selectedTouchButtonId
                               : null,
-                          editorOpen: widget.touchEditorOpen,
+                          editorOpen:
+                              !isExtendedDisplay && widget.touchEditorOpen,
                           onCloseEditor: widget.onCloseTouchEditor,
                           tapAsTouch: widget.touchTapMode,
                           onTapModeChanged: widget.onTapModeChanged,
@@ -482,7 +493,7 @@ class _SessionViewState extends State<SessionView>
           if (settings.osdLevel != OsdLevel.off || settings.showNetworkOsd)
             _DraggableOsd(
               controller: widget.controller,
-              keyboardBar: _keyboardBar,
+              keyboardCover: _keyboardCover,
               precisionDockBoundsKey: _precisionDockBoundsKey,
               rightInset: railRightInset,
               bottomInset: railBottomInset,
@@ -500,6 +511,7 @@ class _SessionViewState extends State<SessionView>
                   ? RepaintBoundary(
                       child: NetworkOsd(
                         stats: widget.signals.stats,
+                        readouts: widget.signals.osdStats,
                         size: settings.networkOsdSize,
                       ),
                     )
@@ -543,7 +555,10 @@ class _SessionViewState extends State<SessionView>
                 onOpenTouchSchemePicker: widget.onOpenTouchSchemePicker,
                 onOpenTouchEditor: widget.onOpenTouchEditor,
                 onSettingsChanged: widget.onSettingsChanged,
-                onChangeExtendedDisplayResolution: widget.onChangeExtendedDisplayResolution,
+                onChangeExtendedDisplayResolution:
+                    widget.onChangeExtendedDisplayResolution,
+                onToggleExtendedDisplayOrientation:
+                    widget.onToggleExtendedDisplayOrientation,
                 onOpenKeyboard: _setKeyboardMode,
                 onClose: widget.onClosePanel,
                 onDisconnect: widget.onDisconnect,
@@ -566,80 +581,134 @@ class _SessionViewState extends State<SessionView>
             ),
 
           // Docked solid black primary action rail (Images 5, 7, 8)
-          if (!phoneIme || keepRailWithKeyboard)
-            SessionRail(
-              visible: railVisible,
-              folded: _railFolded,
-              onFoldChanged: _setRailFolded,
-              keyboardBar: _keyboardBar,
-              avoidKeyboard: keepRailWithKeyboard,
-              actions: [
-                SessionRailAction(
-                  icon: Icons.tune_rounded,
-                  label: context.l10n.controls,
-                  active:
-                      widget.panelOpen ||
-                      widget.portMappingOpen ||
-                      widget.touchEditorOpen,
-                  onTap: widget.panelOpen
-                      ? widget.onClosePanel
-                      : widget.onOpenPanel,
-                ),
-                if (!viewOnlyLocked) ...[
-                  SessionRailAction(
-                    icon: Icons.keyboard_alt_outlined,
-                    label: context.l10n.keyboard,
-                    onTap: () => _setKeyboardMode(
-                      KeyboardOverlayMode.systemIme,
-                      fromRail: true,
-                    ),
-                    onLongPress: () => _setKeyboardMode(
-                      KeyboardOverlayMode.pcFull,
-                      fromRail: true,
-                    ),
-                  ),
-                  if (widget.onOpenTouchSchemePicker != null)
+          SessionRail(
+            visible: railVisible,
+            folded: _railFolded,
+            onFoldChanged: _setRailFolded,
+            actions: isExtendedDisplay
+                ? [
                     SessionRailAction(
-                      icon: Icons.gamepad_outlined,
-                      label: Localizations.localeOf(context).languageCode == 'zh'
-                          ? '操控方案'
-                          : 'Schemes',
-                      active: widget.touchSchemePickerOpen || widget.touchEnabled,
-                      onTap: widget.onOpenTouchSchemePicker!,
+                      icon: Icons.tune_rounded,
+                      label: context.l10n.controls,
+                      active: widget.panelOpen || widget.portMappingOpen,
+                      onTap: widget.panelOpen
+                          ? widget.onClosePanel
+                          : widget.onOpenPanel,
                     ),
-                  SessionRailAction(
-                    icon: Icons.desktop_windows_outlined,
-                    label: context.l10n.desktop,
-                    onTap: () => widget.controller.sendCombo([
-                      WinKeys.lWin,
-                      WinKeys.byLabel['D']!,
-                    ]),
-                  ),
-                  SessionRailAction(
-                    icon: Icons.grid_view_outlined,
-                    label: context.l10n.taskView,
-                    onTap: () =>
-                        widget.controller.sendCombo([WinKeys.lWin, WinKeys.tab]),
-                  ),
-                  if (widget.touchEditing && widget.onApplyTouchEditing != null)
+                    if (!viewOnlyLocked) ...[
+                      SessionRailAction(
+                        icon: Icons.touch_app_outlined,
+                        label: context.l10n.extDisplayPureDisplayShort,
+                        active: widget.controller.viewOnly,
+                        onTap: () {
+                          widget.controller.toggleViewOnly();
+                          setState(() {});
+                        },
+                      ),
+                      if (widget.onToggleExtendedDisplayOrientation
+                          case final rotate?)
+                        SessionRailAction(
+                          icon: Icons.screen_rotation_rounded,
+                          label: context.l10n.extDisplayRotate,
+                          onTap: rotate,
+                        ),
+                      SessionRailAction(
+                        icon: Icons.near_me_rounded,
+                        label: context.l10n.mouse,
+                        active:
+                            settings.controlMode == ControlMode.precisionMouse,
+                        onTap: widget.onToggleControlMode,
+                      ),
+                    ],
                     SessionRailAction(
-                      icon: Icons.check_rounded,
-                      label: OsmiumStrings.apply,
-                      active: true,
-                      onTap: widget.onApplyTouchEditing!,
+                      icon: Icons.logout_rounded,
+                      label: context.l10n.endSession,
+                      onTap: widget.onDisconnect,
                     ),
-                ],
-              ],
-            ),
+                  ]
+                : [
+                    SessionRailAction(
+                      icon: Icons.tune_rounded,
+                      label: context.l10n.controls,
+                      active:
+                          widget.panelOpen ||
+                          widget.portMappingOpen ||
+                          widget.touchEditorOpen,
+                      onTap: widget.panelOpen
+                          ? widget.onClosePanel
+                          : widget.onOpenPanel,
+                    ),
+                    if (!viewOnlyLocked) ...[
+                      SessionRailAction(
+                        icon: Icons.keyboard_alt_outlined,
+                        label: context.l10n.keyboard,
+                        active: keyboardMode != KeyboardOverlayMode.none,
+                        onTap: () => _setKeyboardMode(
+                          keyboardMode == KeyboardOverlayMode.none
+                              ? KeyboardOverlayMode.systemIme
+                              : KeyboardOverlayMode.none,
+                        ),
+                        onLongPress: () =>
+                            _setKeyboardMode(KeyboardOverlayMode.pcFull),
+                      ),
+                      if (widget.onOpenTouchSchemePicker != null)
+                        SessionRailAction(
+                          icon: Icons.gamepad_outlined,
+                          label:
+                              Localizations.localeOf(context).languageCode ==
+                                      'zh'
+                                  ? '操控方案'
+                                  : 'Schemes',
+                          active:
+                              widget.touchSchemePickerOpen ||
+                              widget.touchEnabled,
+                          onTap: widget.onOpenTouchSchemePicker!,
+                        ),
+                      SessionRailAction(
+                        icon: Icons.desktop_windows_outlined,
+                        label: context.l10n.desktop,
+                        onTap: () => widget.controller.sendCombo([
+                          WinKeys.lWin,
+                          WinKeys.byLabel['D']!,
+                        ]),
+                      ),
+                      SessionRailAction(
+                        icon: Icons.grid_view_outlined,
+                        label: context.l10n.taskView,
+                        onTap: () => widget.controller.sendCombo([
+                          WinKeys.lWin,
+                          WinKeys.tab,
+                        ]),
+                      ),
+                      if (widget.touchEditing &&
+                          widget.onApplyTouchEditing != null)
+                        SessionRailAction(
+                          icon: Icons.check_rounded,
+                          label: OsmiumStrings.apply,
+                          active: true,
+                          onTap: widget.onApplyTouchEditing!,
+                        ),
+                    ],
+                  ],
+          ),
 
           // Keyboard overlay (sticky modifiers + system IME / full PC keyboard)
-          VirtualKeyboardOverlay(
-            mode: keyboardMode,
-            opacity: settings.keyboardOpacity,
-            controller: widget.controller,
-            onModeChanged: _setKeyboardMode,
-            railKeyboardRequest: _railKeyboardRequest,
-            visibleHeight: _keyboardBar,
+          Positioned.fill(
+            right: isLandscape ? railRightInset + foldedInset : 0,
+            bottom: isLandscape ? 0 : railBottomInset + foldedInset,
+            child: VirtualKeyboardOverlay(
+              mode: keyboardMode,
+              opacity: settings.keyboardOpacity,
+              controller: widget.controller,
+              onModeChanged: _setKeyboardMode,
+              phoneImeRequest: _phoneImeRequest,
+              bottomGap: isLandscape
+                  ? pad.bottom
+                  : railExpanded
+                  ? 0
+                  : pad.bottom + foldedInset,
+              cover: _keyboardCover,
+            ),
           ),
 
           // Staged connection transition & error recovery overlay
@@ -663,9 +732,7 @@ class _SessionViewState extends State<SessionView>
             top: pad.top + 54,
             left: 12,
             right: 12,
-            child: IgnorePointer(
-              child: RepaintBoundary(child: _ToastHost(signals: widget.signals)),
-            ),
+            child: RepaintBoundary(child: _ToastHost(signals: widget.signals)),
           ),
         ],
       ),
@@ -680,7 +747,7 @@ class _SessionViewState extends State<SessionView>
 class _DraggableOsd extends StatefulWidget {
   const _DraggableOsd({
     required this.controller,
-    required this.keyboardBar,
+    required this.keyboardCover,
     required this.precisionDockBoundsKey,
     required this.rightInset,
     required this.bottomInset,
@@ -693,8 +760,7 @@ class _DraggableOsd extends StatefulWidget {
 
   final RemoteSessionController controller;
 
-  /// Visible height of the keyboard bar above the system IME.
-  final ValueListenable<double> keyboardBar;
+  final ValueListenable<KeyboardCover> keyboardCover;
   final GlobalKey precisionDockBoundsKey;
   final double rightInset;
   final double bottomInset;
@@ -793,10 +859,13 @@ class _DraggableOsdState extends State<_DraggableOsd> {
         duration: OsmiumMotion.durationOr(context, OsmiumMotion.small),
         curve: Curves.easeOutCubic,
         padding: EdgeInsets.fromLTRB(pad.left + 8, pad.top + 8, right, bottom),
-        child: ValueListenableBuilder<double>(
-          valueListenable: widget.keyboardBar,
-          builder: (context, bar, _) {
-            final keyboard = ime + bar;
+        child: ValueListenableBuilder<KeyboardCover>(
+          valueListenable: widget.keyboardCover,
+          builder: (context, bounds, _) {
+            final cover = bounds.height;
+            final keyboard = cover > 0
+                ? math.max(ime, cover + widget.bottomInset)
+                : ime;
             // How far the keyboard (plus a 10dp gap) reaches into the area.
             final covered = keyboard > 0
                 ? math.max(0.0, keyboard + 10 - bottom)
@@ -1029,7 +1098,7 @@ class _OsdHost extends StatelessWidget {
           child: show
               ? ValueListenableBuilder<SessionStatsSnapshot>(
                   key: const ValueKey('osd'),
-                  valueListenable: signals.stats,
+                  valueListenable: signals.osdStats,
                   builder: (context, stats, _) =>
                       OsdCapsule(level: level, stats: stats),
                 )
@@ -1058,6 +1127,7 @@ class _ClipboardStatus extends StatelessWidget {
           ClipboardTransferPhase.failed => l10n.clipboardTransferFailed,
           ClipboardTransferPhase.tooLarge => l10n.clipboardTooLargeToPaste,
           ClipboardTransferPhase.disabled => l10n.clipboardTransferDisabled,
+          ClipboardTransferPhase.hostDenied => l10n.clipboardHostDenied,
         };
         if (label == null) return const SizedBox.shrink();
         return IgnorePointer(
@@ -1124,44 +1194,69 @@ class _ToastHost extends StatelessWidget {
               ? const SizedBox.shrink(key: ValueKey('toast-empty'))
               : Center(
                   key: ValueKey(message),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: BackdropFilter(
-                      filter: OsmiumGlass.filter(16),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0x800E121B),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(
-                            color: OsmiumColors.sessionGlassBorder,
-                            width: 0.75,
-                          ),
-                        ),
-                        child: Semantics(
-                          liveRegion: weak,
-                          child: Text(
-                            message,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontFamily: OsmiumTheme.fontFamily,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w500,
-                              color: weak
-                                  ? const Color(0xFFFFD890)
-                                  : Colors.white,
-                            ),
-                          ),
-                        ),
+                  child: _message(context, message, weak),
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _message(BuildContext context, String message, bool weak) {
+    const warningColor = Color(0xFFFFD890);
+    return Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        IgnorePointer(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: BackdropFilter(
+              filter: OsmiumGlass.filter(16),
+              child: Container(
+                constraints: weak ? const BoxConstraints(minHeight: 44) : null,
+                padding: EdgeInsets.fromLTRB(12, 6, weak ? 44 : 12, 6),
+                decoration: BoxDecoration(
+                  color: const Color(0x800E121B),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: OsmiumColors.sessionGlassBorder,
+                    width: 0.75,
+                  ),
+                ),
+                child: Center(
+                  widthFactor: 1,
+                  heightFactor: 1,
+                  child: Semantics(
+                    liveRegion: weak,
+                    child: Text(
+                      message,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: OsmiumTheme.fontFamily,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w500,
+                        color: weak ? warningColor : Colors.white,
                       ),
                     ),
                   ),
                 ),
-        );
-      },
+              ),
+            ),
+          ),
+        ),
+        if (weak)
+          Positioned(
+            right: 0,
+            child: Material(
+              type: MaterialType.transparency,
+              child: IconButton(
+                onPressed: signals.dismissWeakNetwork,
+                tooltip: context.l10n.actionClose,
+                constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+                icon: const Icon(Icons.close_rounded, color: warningColor, size: 19),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

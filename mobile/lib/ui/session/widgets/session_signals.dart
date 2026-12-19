@@ -53,6 +53,9 @@ class SessionSignals {
   final ValueNotifier<SessionStatsSnapshot> stats = ValueNotifier(
     const SessionStatsSnapshot(),
   );
+  final ValueNotifier<SessionStatsSnapshot> osdStats = ValueNotifier(
+    const SessionStatsSnapshot(),
+  );
   final ValueNotifier<AuxTransferProgressEvent?> transfer = ValueNotifier(null);
   final ValueNotifier<HostSessionStatusDto> hostStatus = ValueNotifier(
     const HostSessionStatusDto(),
@@ -71,6 +74,13 @@ class SessionSignals {
   final ValueNotifier<int> revision = ValueNotifier(0);
 
   Timer? _toastTimer;
+  bool _weakNetworkDismissed = false;
+
+  void dismissWeakNetwork() {
+    if (_disposed || !weakNetwork.value) return;
+    _weakNetworkDismissed = true;
+    weakNetwork.value = false;
+  }
 
   void _apply() {
     if (_disposed) return;
@@ -105,7 +115,12 @@ class SessionSignals {
 
     final nextStats = _controller.stats;
     if (!_statsEqual(stats.value, nextStats)) stats.value = nextStats;
-    weakNetwork.value = _controller.weakNetwork;
+    final nextOsdStats = _controller.osdStats;
+    if (!_statsEqual(osdStats.value, nextOsdStats)) {
+      osdStats.value = nextOsdStats;
+    }
+    if (phaseNow != SessionPhase.streaming) _weakNetworkDismissed = false;
+    weakNetwork.value = !_weakNetworkDismissed && _controller.weakNetwork;
 
     final nextTransfer = _controller.lastTransferProgress;
     if (!_transferEqual(transfer.value, nextTransfer)) {
@@ -113,7 +128,8 @@ class SessionSignals {
     }
 
     final nextHost = _controller.hostStatus;
-    if (!_hostEqual(hostStatus.value, nextHost)) hostStatus.value = nextHost;
+    final displaysChanged = !_sameDisplays(hostStatus.value.displays, nextHost.displays);
+    if (displaysChanged || !_hostEqual(hostStatus.value, nextHost)) hostStatus.value = nextHost;
 
     final nextFocus = _controller.textFocus;
     if (textFocus.value != nextFocus) textFocus.value = nextFocus;
@@ -143,20 +159,25 @@ class SessionSignals {
       _controller.audioVolume,
       _controller.virtualSpeaker,
       _controller.micEnabled,
+      _controller.canUseMic,
+      nextHost.micMode,
       _controller.pointerCaptureActive,
       _controller.orientationMode,
       _controller.viewOnly,
+      _controller.canSendFiles,
       nextHost.activeDisplayIndex,
-      nextHost.displays.length,
       _controller.hostDisplayScale,
       _controller.canChangeHostDisplayScale,
+      _controller.superScreen,
+      _controller.superScreenPending,
+      _controller.canChangeSuperScreen,
       nextHost.allowPrivacyScreen,
       nextHost.privacyScreenActive,
       nextHost.requiresSecureDesktopInput,
       _controller.canChooseCursorSize,
       nextStats.yuv420FallbackActive,
     );
-    if (misc != _lastMisc) {
+    if (displaysChanged || misc != _lastMisc) {
       _lastMisc = misc;
       revision.value++;
     }
@@ -169,11 +190,16 @@ class SessionSignals {
     bool,
     bool,
     bool,
-    int,
+    HostMicMode,
     bool,
     int,
+    bool,
+    bool,
     int,
     HostDisplayScaleDto?,
+    bool,
+    HostSessionVirtualDisplayDto?,
+    bool,
     bool,
     bool,
     bool,
@@ -198,6 +224,7 @@ class SessionSignals {
     clipboard.dispose();
     weakNetwork.dispose();
     stats.dispose();
+    osdStats.dispose();
     transfer.dispose();
     hostStatus.dispose();
     textFocus.dispose();
@@ -240,17 +267,33 @@ class SessionSignals {
         a.message == b.message;
   }
 
+  static bool _sameDisplays(List<HostDisplayDto> a, List<HostDisplayDto> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i], y = b[i];
+      if (x.index != y.index || x.displayKey != y.displayKey ||
+          x.width != y.width || x.height != y.height || x.refreshRate != y.refreshRate ||
+          x.left != y.left || x.top != y.top) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   static bool _hostEqual(HostSessionStatusDto a, HostSessionStatusDto b) =>
       identical(a, b) ||
       (a.activeDisplayIndex == b.activeDisplayIndex &&
           a.streamWidth == b.streamWidth &&
           a.streamHeight == b.streamHeight &&
+          a.inputBackend == b.inputBackend &&
           a.virtualSpeakerActive == b.virtualSpeakerActive &&
           a.screenLocked == b.screenLocked &&
           a.secureDesktopActive == b.secureDesktopActive &&
+          a.lockPinSupported == b.lockPinSupported &&
           a.touchInput == b.touchInput &&
           a.touchTap == b.touchTap &&
           a.mouseClick == b.mouseClick &&
-          a.displays.length == b.displays.length &&
+          a.sessionVirtualDisplay == b.sessionVirtualDisplay &&
           a.mouseMode == b.mouseMode);
 }

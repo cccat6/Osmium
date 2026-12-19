@@ -8,9 +8,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:osmium_message_center/osmium_message_center.dart';
 
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/core/mobile_platform.dart';
 import 'package:osmium_mobile/core/models/account_models.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/ui/shared/app_background.dart';
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
@@ -30,6 +32,8 @@ import 'package:osmium_mobile/ui/shared/update_dialog.dart';
 import 'package:osmium_mobile/ui/widgets/osmium_container_route.dart';
 import 'package:osmium_mobile/ui/widgets/osmium_dock_scope.dart';
 import 'package:osmium_mobile/ui/widgets/osmium_tab_switcher.dart';
+
+part 'home_nav_icon.dart';
 
 const double _dockHeight = 52;
 const double _dockBottomGap = 12;
@@ -51,10 +55,51 @@ class _HomeShellState extends ConsumerState<HomeShell>
   final ValueNotifier<bool> _dockHidden = ValueNotifier(false);
   StreamSubscription<void>? _unreachableSub;
   StreamSubscription<String>? _deepLinkSub;
-  StreamSubscription<void>? _messagesSub;
+  StreamSubscription<bool>? _vpnSub;
+  Timer? _vpnNoticeTimer;
+  bool _vpnActive = false;
+  VoidCallback? _dismissVpnNotice;
+  StreamSubscription<Map<String, dynamic>>? _messagesSub;
+  StreamSubscription<AccountSessionData?>? _messageAccountSub;
+  StreamSubscription<void>? _reviewSub;
+  late final _reviews = AvatarReviewMonitor(
+    refresh: () async {
+      if (mounted && _messageAccount.isLoggedIn) await _messageAccount.fetchAccountStatus();
+    },
+    report: (state) {
+      if (!mounted) return;
+      final text = context.l10n;
+      showMiuixToast(context, switch (state) {
+        'approved' => text.avatarReviewApproved,
+        'rejected' => text.avatarReviewRejected,
+        _ => text.avatarReviewUnavailable,
+      });
+    },
+  );
+  late final _messageAccount = ref.read(accountServiceProvider);
   late final _messageCenter = MessageCenter(
-    baseUrl: () => ref.read(accountServiceProvider).apiBaseUrl,
-    request: (uri) => fetchMessageJson(uri, version: OsmiumConstants.protocolVersion, createClient: HttpClient.new),
+    baseUrl: () => _messageAccount.apiBaseUrl,
+    userId: () => _messageAccount.isLoggedIn && _messageAccount.session?.locked == false
+        ? _messageAccount.session?.userId
+        : null,
+    token: (force) async => await _messageAccount.ensureAuthenticated(forceRotate: force)
+        ? _messageAccount.currentLtoken
+        : '',
+    language: () => Localizations.localeOf(context).languageCode,
+    shareTitle: () => context.l10n.layoutShareMessageTitle,
+    rejection: (kind) => kind == 'layout_icon_rejected'
+        ? (title: context.l10n.layoutIconRejectedTitle, body: context.l10n.layoutIconRejectedBody)
+        : (title: context.l10n.avatarReviewRejectedTitle, body: context.l10n.avatarReviewRejectedBody),
+    request: (uri, token, body) => fetchMessageJson(
+      uri,
+      body: body,
+      token: token,
+      version: OsmiumConstants.protocolVersion,
+      createClient: HttpClient.new,
+    ),
+    dismiss: (id) async {
+      if (mounted) await ref.read(platformBridgeProvider).dismissMessageNotification(id);
+    },
     notify: (message) async {
       if (!mounted) return;
       await ref.read(platformBridgeProvider).postMessageNotification(
@@ -75,7 +120,11 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.removeObserver(this);
     _unreachableSub?.cancel();
     _deepLinkSub?.cancel();
+    _stopVpnMonitoring();
     _messagesSub?.cancel();
+    _reviewSub?.cancel();
+    _reviews.dispose();
+    _messageAccountSub?.cancel();
     _messageCenter.dispose();
     _extDisplayInviteSub?.cancel();
     _dockHidden.dispose();
@@ -88,14 +137,36 @@ class _HomeShellState extends ConsumerState<HomeShell>
     WidgetsBinding.instance.addObserver(this);
     final app = ref.read(appControllerProvider);
     final bridge = ref.read(platformBridgeProvider);
+    if (Platform.isAndroid || isHarmonyOS) {
+      ref.listenManual(
+        appControllerProvider.select((app) => app.initialized && app.isLoggedIn),
+        (_, signedIn) {
+          if (signedIn) {
+            _vpnSub = bridge.vpnStatus.listen(
+              _onVpnStatus,
+              onError: (Object _) => _onVpnStatus(false),
+            );
+          } else {
+            _stopVpnMonitoring();
+          }
+        },
+        fireImmediately: true,
+      );
+    }
     _unreachableSub = app.serverUnreachable.listen((_) {
       if (mounted) setState(() => _unreachableVisible = true);
     });
     _deepLinkSub = bridge.deepLinks.listen((link) {
       unawaited(_handleExternalDeepLink(link));
     });
-    _messagesSub = app.signaling.messageCenterChanges.listen((_) {
-      unawaited(_messageCenter.refresh());
+    _reviews.update(_messageAccount.session?.avatarReview ?? AvatarReview.none);
+    _reviewSub = app.signaling.avatarReviewChanges.listen((_) => _reviews.request());
+    _messageAccountSub = _messageAccount.sessionStream.listen((session) {
+      _reviews.update(session?.avatarReview ?? AvatarReview.none);
+      if (mounted) _messageCenter.accountChanged();
+    });
+    _messagesSub = app.signaling.messageCenterChanges.listen((change) {
+      unawaited(_messageCenter.inboxChanged(change));
     });
     _extDisplayInviteSub = app.signaling.extendedDisplayInviteStream.listen((
       invite,
@@ -116,6 +187,40 @@ class _HomeShellState extends ConsumerState<HomeShell>
       if (initialLink != null && mounted) {
         await _handleExternalDeepLink(initialLink);
       }
+    });
+  }
+
+  void _stopVpnMonitoring() {
+    _vpnSub?.cancel();
+    _vpnSub = null;
+    _onVpnStatus(false);
+  }
+
+  void _onVpnStatus(bool active) {
+    _vpnActive = active;
+    if (!active) {
+      _vpnNoticeTimer?.cancel();
+      _dismissVpnNotice?.call();
+      _dismissVpnNotice = null;
+      return;
+    }
+    _scheduleVpnNotice();
+  }
+
+  void _scheduleVpnNotice() {
+    if (!_vpnActive ||
+        _dismissVpnNotice != null ||
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    _vpnNoticeTimer?.cancel();
+    _vpnNoticeTimer = Timer(const Duration(milliseconds: 800), () {
+      if (!mounted || !ref.read(appControllerProvider).isLoggedIn) return;
+      _dismissVpnNotice = showMiuixToast(
+        context,
+        context.l10n.vpnConnectionWarning,
+        duration: const Duration(seconds: 5),
+      );
     });
   }
 
@@ -312,6 +417,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final app = ref.read(appControllerProvider);
     if (state == AppLifecycleState.resumed) {
       app.setAppLifecycleState(true);
+      _scheduleVpnNotice();
       unawaited(app.onAppResumed());
       unawaited(_messageCenter.refresh());
       unawaited(_showPendingUpdate());
@@ -319,6 +425,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         state == AppLifecycleState.inactive ||
         state == AppLifecycleState.hidden ||
         state == AppLifecycleState.detached) {
+      _vpnNoticeTimer?.cancel();
       app.setAppLifecycleState(false);
     }
   }
@@ -330,8 +437,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
     ref.read(appControllerProvider).setActiveTab(index);
   }
 
-  void _openConnectTab() => _selectTab(2);
-  void _openMeTab() => _selectTab(3);
+  void _openConnectTab() => _selectTab(_NavIconKind.assist.index);
+  void _openMeTab() => _selectTab(_NavIconKind.me.index);
 
   @override
   Widget build(BuildContext context) {
@@ -348,13 +455,46 @@ class _HomeShellState extends ConsumerState<HomeShell>
         ? bottomPad + 16
         : bottomPad + _dockBottomGap + _dockHeight + 16;
     final keyboardOpen = media.viewInsets.bottom > 0;
-    final colors = MiuixTheme.of(context).colors;
+    final theme = MiuixTheme.of(context);
+    final colors = theme.colors;
+    final isDark = theme.brightness == Brightness.dark;
+    final useTiffanyPill = OsmiumColors.usesTiffanyCream && !isDark;
+    final selectedColor = useTiffanyPill
+        ? colors.onPrimary
+        : colors.onPrimaryContainer;
+    final unselectedColor = colors.onSurface.withValues(
+      alpha: tabletNavigation ? 0.60 : 0.56,
+    );
+    final indicatorColor = useTiffanyPill
+        ? colors.primary
+        : colors.primary.withValues(alpha: 0.14);
+    final lanLayout = appControllerProvider.select((app) => app.settings.showLanTab);
+    final showLanTab = ref.watch(lanLayout);
+    ref.listen(lanLayout, (_, enabled) {
+      if (!enabled && _tabIndex == _NavIconKind.lan.index) {
+        _selectTab(_NavIconKind.devices.index);
+      }
+    });
     final tabs = [
       (kind: _NavIconKind.devices, label: context.l10n.tabDevices),
+      if (showLanTab) (kind: _NavIconKind.lan, label: context.l10n.lanTab),
       (kind: _NavIconKind.launch, label: context.l10n.tabLaunch),
       (kind: _NavIconKind.assist, label: context.l10n.tabConnect),
       (kind: _NavIconKind.me, label: context.l10n.tabMe),
     ];
+
+    final navIndex = math.max(
+      0,
+      tabs.indexWhere((tab) => tab.kind.index == _tabIndex),
+    );
+    void selectDestination(int index) => _selectTab(tabs[index].kind.index);
+    Widget navIcon(_NavIconKind kind) => _HomeNavIcon(
+      key: ValueKey(kind),
+      kind: kind,
+      selected: tabs[navIndex].kind == kind,
+      selectedColor: selectedColor,
+      unselectedColor: unselectedColor,
+    );
 
     ref.listen(appControllerProvider.select((c) => c.signalingState), (
       _,
@@ -366,8 +506,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
     return MiuixScaffold(
       content: (_) => OsmiumDockScope(
         hidden: _dockHidden,
-        child: Stack(
-          fit: StackFit.expand,
+        child: AppBackgroundStack(
           children: [
             Positioned.fill(
               left: tabletNavigation
@@ -383,6 +522,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
                     messageEntry: MessageCenterEntry(center: _messageCenter, onTap: _openMessageCenter),
                     bottomInset: navBarReserve,
                   ),
+                  if (showLanTab)
+                    LanDevicesTab(
+                      active: _tabIndex == _NavIconKind.lan.index,
+                      bottomInset: navBarReserve,
+                      onConnect: _openSession,
+                    )
+                  else
+                    const SizedBox.shrink(),
                   QuickLaunchTab(
                     onConnect: _openSession,
                     bottomInset: navBarReserve,
@@ -391,7 +538,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
                     onConnect: _openSession,
                     bottomInset: navBarReserve,
                   ),
-                  MeTab(bottomInset: navBarReserve,
+                  MeTab(bottomInset: navBarReserve, onConnect: _openSession,
                     messageEntry: MessageCenterEntry(center: _messageCenter, onTap: _openMessageCenter)),
                 ],
               ),
@@ -418,33 +565,20 @@ class _HomeShellState extends ConsumerState<HomeShell>
                         excludeFromSemantics: true,
                       ),
                     ),
-                    indicatorColor: colors.primary.withValues(alpha: 0.14),
-                    selectedIconTheme: IconThemeData(color: colors.primary),
-                    unselectedIconTheme: IconThemeData(
-                      color: colors.onSurface.withValues(alpha: 0.60),
-                    ),
+                    indicatorColor: indicatorColor,
                     selectedLabelTextStyle: TextStyle(
-                      color: OsmiumColors.brand(
-                        MiuixTheme.of(context).brightness == Brightness.dark,
-                      ),
+                      color: selectedColor,
                       fontWeight: FontWeight.w600,
                     ),
                     unselectedLabelTextStyle: TextStyle(
                       color: colors.onSurface.withValues(alpha: 0.68),
                     ),
-                    selectedIndex: _tabIndex,
-                    onDestinationSelected: _selectTab,
+                    selectedIndex: navIndex,
+                    onDestinationSelected: selectDestination,
                     destinations: [
                       for (final tab in tabs)
                         NavigationRailDestination(
-                          icon: _RoundedNavIcon(
-                            kind: tab.kind,
-                            selected: false,
-                          ),
-                          selectedIcon: _RoundedNavIcon(
-                            kind: tab.kind,
-                            selected: true,
-                          ),
+                          icon: navIcon(tab.kind),
                           label: Text(tab.label, textAlign: TextAlign.center),
                         ),
                     ],
@@ -467,43 +601,36 @@ class _HomeShellState extends ConsumerState<HomeShell>
                           filter: OsmiumGlass.filter(24),
                           child: DecoratedBox(
                             decoration: BoxDecoration(
+                              color: useTiffanyPill
+                                  ? colors.surfaceContainer.withValues(alpha: 0.78)
+                                  : null,
                               borderRadius: BorderRadius.circular(
                                 _dockHeight / 2,
                               ),
                               border: Border.all(
-                                color: OsmiumColors.glassBorder(
-                                  MiuixTheme.of(context).brightness ==
-                                      Brightness.dark,
-                                ),
+                                color: OsmiumColors.glassBorder(isDark),
                                 width: 0.9,
                               ),
                             ),
                             child: MiuixGlassNavigationBar(
-                              selectedIndex: _tabIndex,
+                              selectedIndex: navIndex,
                               height: _dockHeight,
                               alpha: 0.54,
                               shape: const MiuixGlassShape(
                                 cornerRadius: _dockHeight / 2,
                                 smoothing: 0.25,
                               ),
-                              selectedColor: colors.primary,
-                              indicatorColor: colors.primary.withValues(
-                                alpha: 0.14,
-                              ),
-                              indicatorPressedColor: colors.primary.withValues(
-                                alpha: 0.20,
-                              ),
-                              unselectedColor: colors.onSurface.withValues(
-                                alpha: 0.56,
-                              ),
-                              onSelect: _selectTab,
+                              selectedColor: selectedColor,
+                              indicatorColor: indicatorColor,
+                              indicatorPressedColor: useTiffanyPill
+                                  ? colors.primaryVariant
+                                  : colors.primary.withValues(alpha: 0.20),
+                              unselectedColor: unselectedColor,
+                              onSelect: selectDestination,
                               items: [
-                                for (final (index, tab) in tabs.indexed)
+                                for (final tab in tabs)
                                   MiuixGlassNavigationItem(
-                                    icon: _RoundedNavIcon(
-                                      kind: tab.kind,
-                                      selected: index == _tabIndex,
-                                    ),
+                                    icon: navIcon(tab.kind),
                                     label: tab.label,
                                   ),
                               ],
@@ -565,201 +692,4 @@ class _HomeShellState extends ConsumerState<HomeShell>
       ),
     );
   }
-}
-
-enum _NavIconKind { devices, launch, assist, me }
-
-/// Soft, plump, generously rounded custom vector icons for the floating glass
-/// bottom navigation bar — smooth rounded outline when unselected, soft filled
-/// silhouette when selected.
-class _RoundedNavIcon extends StatelessWidget {
-  const _RoundedNavIcon({required this.kind, required this.selected});
-
-  final _NavIconKind kind;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final color =
-        IconTheme.of(context).color ?? MiuixTheme.of(context).colors.onSurface;
-    return SizedBox(
-      width: 22,
-      height: 22,
-      child: CustomPaint(
-        painter: _RoundedNavIconPainter(
-          kind: kind,
-          selected: selected,
-          color: color,
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundedNavIconPainter extends CustomPainter {
-  const _RoundedNavIconPainter({
-    required this.kind,
-    required this.selected,
-    required this.color,
-  });
-
-  final _NavIconKind kind;
-  final bool selected;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final stroke = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.85
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final fill = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill;
-
-    switch (kind) {
-      case _NavIconKind.devices:
-        // Soft rounded monitor + overlapping plump rounded phone (transparent cutout works on light & dark glass)
-        final monitor = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.08, h * 0.14, w * 0.66, h * 0.50),
-          Radius.circular(w * 0.17),
-        );
-        final phone = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.60, h * 0.36, w * 0.32, h * 0.50),
-          Radius.circular(w * 0.11),
-        );
-        final clearPaint = Paint()..blendMode = BlendMode.clear;
-        canvas.saveLayer(Offset.zero & size, Paint());
-        if (selected) {
-          canvas.drawRRect(monitor, fill);
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * 0.24, h * 0.75, w * 0.28, h * 0.10),
-              Radius.circular(h * 0.05),
-            ),
-            fill,
-          );
-          canvas.drawRRect(phone.inflate(1.4), clearPaint);
-          canvas.drawRRect(phone, fill);
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(w * 0.68, h * 0.46, w * 0.16, h * 0.28),
-              Radius.circular(w * 0.05),
-            ),
-            clearPaint,
-          );
-        } else {
-          canvas.drawRRect(monitor, stroke);
-          canvas.drawLine(
-            Offset(w * 0.26, h * 0.79),
-            Offset(w * 0.48, h * 0.79),
-            stroke,
-          );
-          canvas.drawRRect(phone.inflate(1.1), clearPaint);
-          canvas.drawRRect(phone, stroke);
-        }
-        canvas.restore();
-        break;
-
-      case _NavIconKind.launch:
-        // Soft 2x2 plump squircles (top-right softly circular for a playful rounded touch)
-        final r = Radius.circular(w * 0.16);
-        final tl = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.11, h * 0.11, w * 0.34, h * 0.34),
-          r,
-        );
-        final bl = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.11, h * 0.55, w * 0.34, h * 0.34),
-          r,
-        );
-        final br = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.55, h * 0.55, w * 0.34, h * 0.34),
-          r,
-        );
-        final trCenter = Offset(w * 0.72, h * 0.28);
-        final trRadius = w * 0.175;
-        final paint = selected ? fill : stroke;
-        canvas.drawRRect(tl, paint);
-        canvas.drawRRect(bl, paint);
-        canvas.drawRRect(br, paint);
-        canvas.drawCircle(trCenter, trRadius, paint);
-        break;
-
-      case _NavIconKind.assist:
-        // Two plump rounded squares linked by smooth curved arcs
-        final r = Radius.circular(w * 0.14);
-        final topRight = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.54, h * 0.12, w * 0.34, h * 0.34),
-          r,
-        );
-        final bottomLeft = RRect.fromRectAndRadius(
-          Rect.fromLTWH(w * 0.12, h * 0.54, w * 0.34, h * 0.34),
-          r,
-        );
-        final arcRect = Rect.fromLTWH(w * 0.14, h * 0.14, w * 0.72, h * 0.72);
-        canvas.drawArc(arcRect, math.pi * 1.06, math.pi * 0.42, false, stroke);
-        canvas.drawArc(arcRect, math.pi * 0.06, math.pi * 0.42, false, stroke);
-        if (selected) {
-          canvas.drawRRect(topRight, fill);
-          canvas.drawRRect(bottomLeft, fill);
-        } else {
-          canvas.drawRRect(topRight, stroke);
-          canvas.drawRRect(bottomLeft, stroke);
-        }
-        break;
-
-      case _NavIconKind.me:
-        // Plump circular head + soft continuous pill-dome shoulders
-        final headCenter = Offset(w * 0.50, h * 0.30);
-        final headRadius = w * 0.17;
-        final bodyPath = Path()
-          ..moveTo(w * 0.20, h * 0.80)
-          ..cubicTo(
-            w * 0.20,
-            h * 0.59,
-            w * 0.34,
-            h * 0.54,
-            w * 0.50,
-            h * 0.54,
-          )
-          ..cubicTo(
-            w * 0.66,
-            h * 0.54,
-            w * 0.80,
-            h * 0.59,
-            w * 0.80,
-            h * 0.80,
-          )
-          ..arcToPoint(
-            Offset(w * 0.72, h * 0.88),
-            radius: Radius.circular(w * 0.08),
-            clockwise: true,
-          )
-          ..lineTo(w * 0.28, h * 0.88)
-          ..arcToPoint(
-            Offset(w * 0.20, h * 0.80),
-            radius: Radius.circular(w * 0.08),
-            clockwise: true,
-          )
-          ..close();
-        if (selected) {
-          canvas.drawCircle(headCenter, headRadius + 0.5, fill);
-          canvas.drawPath(bodyPath, fill);
-        } else {
-          canvas.drawCircle(headCenter, headRadius, stroke);
-          canvas.drawPath(bodyPath, stroke);
-        }
-        break;
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RoundedNavIconPainter oldDelegate) =>
-      oldDelegate.kind != kind ||
-      oldDelegate.selected != selected ||
-      oldDelegate.color != color;
 }

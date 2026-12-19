@@ -2,9 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_miuix/miuix.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
-import 'package:osmium_mobile/core/constants/osmium_strings.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
+import 'package:osmium_mobile/ui/shared/miuix_dialogs.dart';
+import 'package:osmium_mobile/ui/shared/osmium_ui_kit.dart'
+    show MobileOptionDropdown;
+
+Future<String?> showTouchButtonNameDialog(
+  BuildContext context,
+  TouchButtonSpec button,
+) {
+  final l10n = context.l10n;
+  return showMiuixInputDialog(
+    context: context,
+    title: l10n.touchButtonName,
+    summary: describeTouchButton(button),
+    initialValue: button.label,
+    hintText: button.defaultLabel,
+    confirmLabel: l10n.actionApply,
+    extraActionLabel: button.hasCustomLabel ? l10n.touchButtonReset : null,
+    extraActionResult: button.defaultLabel,
+    validator: (name) => TouchButtonSpec.validLabel(name)
+        ? null
+        : l10n.touchEditorNameLength(TouchButtonSpec.maxLabelLength),
+  );
+}
 
 class TouchBinding {
   const TouchBinding({
@@ -21,36 +43,19 @@ class TouchBinding {
   final int mouseButton;
   final List<String> stickLabels;
 
-  String get label {
-    switch (action) {
-      case TouchButtonAction.key:
-        return keyLabel;
-      case TouchButtonAction.combo:
-        final text = comboLabels.join('+');
-        final limit = TouchButtonSpec.maxLabelLength;
-        return text.length <= limit ? text : '${text.substring(0, limit - 1)}…';
-      case TouchButtonAction.mouse:
-        return mouseButton == 1
-            ? OsmiumStrings.shortMouseLeft
-            : mouseButton == 2
-            ? OsmiumStrings.shortMouseMiddle
-            : OsmiumStrings.shortMouseRight;
-      case TouchButtonAction.joystick:
-        return OsmiumStrings.joystick;
-      case TouchButtonAction.wheelUp:
-        return OsmiumStrings.touchWheelUp;
-      case TouchButtonAction.wheelDown:
-        return OsmiumStrings.touchWheelDown;
-      case TouchButtonAction.toggleVisibility:
-        return OsmiumStrings.touchToggleButtons;
-    }
-  }
+  String get label => touchBindingLabel(
+    OsmiumI18n.current,
+    action,
+    keyLabel: keyLabel,
+    comboLabels: comboLabels,
+    mouseButton: mouseButton,
+  );
 
   TouchButtonSpec applyTo(TouchButtonSpec button) {
     final isStick = action == TouchButtonAction.joystick;
     final wasStick = button.action == TouchButtonAction.joystick;
     return button.copyWith(
-      label: label,
+      label: button.hasCustomLabel ? button.label : label,
       action: action,
       keyLabel: keyLabel,
       comboLabels: comboLabels,
@@ -65,19 +70,21 @@ class TouchBinding {
   }
 }
 
-const List<List<String>> _keyboardRows = <List<String>>[
-  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'],
-  ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-  ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-  ['LShift', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', 'RShift'],
-  ['LCtrl', 'RCtrl', 'LAlt', 'RAlt', 'Win', 'RWin', 'Menu'],
-  ['F1', 'F2', 'F3', 'F4', 'F5', 'F6'],
-  ['F7', 'F8', 'F9', 'F10', 'F11', 'F12'],
-  ['Space', 'Esc', 'Enter', 'Tab', 'Backspace', 'CapsLock'],
-  ['Insert', 'Delete', 'Home', 'End', 'PageUp', 'PageDown'],
-  ['Up', 'Down', 'Left', 'Right', 'PrintScreen', 'Pause'],
-  ['`', '-', '=', '[', ']', '\\', ';', "'", ',', '.', '/'],
-];
+extension on TouchKeyGroup {
+  String title(AppLocalizations l10n) => switch (this) {
+    TouchKeyGroup.all => l10n.touchKeysAll,
+    TouchKeyGroup.main => l10n.touchKeysMain,
+    TouchKeyGroup.modifiers => l10n.touchKeysModifiers,
+    TouchKeyGroup.symbols => l10n.touchKeysSymbols,
+    TouchKeyGroup.navigation => l10n.touchKeysNavigation,
+    TouchKeyGroup.function => l10n.touchKeysFunction,
+    TouchKeyGroup.numpad => l10n.touchKeysNumpad,
+    TouchKeyGroup.media => l10n.touchKeysMedia,
+    TouchKeyGroup.browser => l10n.touchKeysBrowser,
+    TouchKeyGroup.inputMethod => l10n.touchKeysInputMethod,
+    TouchKeyGroup.extra => l10n.touchKeysExtra,
+  };
+}
 
 class TouchBindingPalette extends StatefulWidget {
   const TouchBindingPalette({
@@ -94,6 +101,8 @@ class TouchBindingPalette extends StatefulWidget {
 }
 
 class _TouchBindingPaletteState extends State<TouchBindingPalette> {
+  TouchKeyGroup _group = TouchKeyGroup.all;
+
   late final _combo = <WinKeySpec, String>{
     if (widget.initialButton case final button?)
       if (button.action == TouchButtonAction.combo)
@@ -154,17 +163,106 @@ class _TouchBindingPaletteState extends State<TouchBindingPalette> {
     );
   }
 
-  Widget _keyList(ValueChanged<String> onKey, {bool combo = false}) {
-    return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget _shortcuts(ValueChanged<String> onKey, {required bool combo}) {
+    final l10n = context.l10n;
+    return Row(
       children: [
-        for (final row in _keyboardRows)
-          Wrap(
-            children: [
-              for (final label in row) _keyChip(label, onKey, combo: combo),
-            ],
+        SizedBox(
+          width: 106,
+          child: MobileOptionDropdown<TouchKeyGroup>(
+            options: TouchKeyGroup.values,
+            value: _group,
+            labelFor: (group) => group.title(l10n),
+            onSelected: (group) => setState(() => _group = group),
+            darkPopup: true,
+            anchorBuilder: (open) => MiuixButton(
+              onPressed: open,
+              minHeight: 34,
+              cornerRadius: 8,
+              insideMargin: const EdgeInsets.symmetric(horizontal: 5),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _group.title(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
+                  const Icon(Icons.expand_more_rounded, size: 16),
+                ],
+              ),
+            ),
           ),
+        ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (final label in touchQuickKeys)
+                  _keyChip(label, onKey, combo: combo),
+              ],
+            ),
+          ),
+        ),
       ],
+    );
+  }
+
+  Widget _keySection(
+    TouchKeyGroup group,
+    ValueChanged<String> onKey, {
+    required bool combo,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_group == TouchKeyGroup.all)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+            child: Text(
+              group.title(context.l10n),
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        Wrap(
+          children: [
+            for (final label in group.labels)
+              _keyChip(label, onKey, combo: combo),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _keyList(ValueChanged<String> onKey, {bool combo = false}) {
+    final groups = _group.sections;
+    final shortcuts = _shortcuts(onKey, combo: combo);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final pinRow = constraints.maxHeight >= 96;
+        final list = ListView.builder(
+          key: ValueKey((combo, _group)),
+          primary: false,
+          padding: EdgeInsets.zero,
+          itemCount: groups.length + (pinRow ? 0 : 1),
+          itemBuilder: (context, index) {
+            if (!pinRow && index == 0) return shortcuts;
+            final group = groups[pinRow ? index : index - 1];
+            return _keySection(group, onKey, combo: combo);
+          },
+        );
+        if (!pinRow) return list;
+        return Column(
+          children: [
+            shortcuts,
+            Expanded(child: list),
+          ],
+        );
+      },
     );
   }
 
@@ -173,7 +271,13 @@ class _TouchBindingPaletteState extends State<TouchBindingPalette> {
     ValueChanged<String> onKey, {
     required bool combo,
   }) {
-    final selected = combo && _combo.containsKey(resolveTouchKey(label));
+    final key = resolveTouchKey(label);
+    final initial = widget.initialButton;
+    final selected = combo
+        ? _combo.containsKey(key)
+        : initial != null &&
+              initial.action == TouchButtonAction.key &&
+              resolveTouchKey(initial.keyLabel) == key;
     final enabled =
         !combo || selected || _combo.length < TouchButtonSpec.maxComboKeys;
     return _KeyChip(
@@ -236,6 +340,8 @@ class _TouchBindingPaletteState extends State<TouchBindingPalette> {
           (1, l10n.mouseLeft),
           (2, l10n.mouseMiddle),
           (3, l10n.mouseRight),
+          (4, l10n.mouseX1),
+          (5, l10n.mouseX2),
         ])
           ListTile(
             leading: const Icon(Icons.mouse),
@@ -320,7 +426,11 @@ class _KeyChip extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 11),
+          style: TextStyle(
+            fontSize: label == '`' ? 20 : 13,
+            height: 1.1,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );

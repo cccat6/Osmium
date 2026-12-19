@@ -14,16 +14,6 @@ import 'package:osmium_mobile/core/theme/osmium_theme.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/session/touch_input_router.dart';
 
-Offset _scaledAimDelta(Offset delta, double speed, double sensitivity) {
-  final distance = delta.distance;
-  final acceleration = distance < 3.5
-      ? 0.45 * sensitivity
-      : distance < 10.0
-      ? 0.9 * sensitivity
-      : 1.0 + (distance - 10.0) * 0.04;
-  return delta * (speed * acceleration);
-}
-
 /// Virtual touch buttons drawn over the remote picture (#11).
 ///
 /// A button can send a single key, a key combination, a mouse button, or act
@@ -36,6 +26,7 @@ class TouchKeyOverlay extends StatefulWidget {
     required RemoteSessionController this.controller,
     required TouchInputRouter this.input,
     required Offset Function(Offset) this.placeCursor,
+    required ValueChanged<Offset> this.moveCursor,
     required this.buttons,
     required this.editing,
     required this.onButtonsChanged,
@@ -62,6 +53,7 @@ class TouchKeyOverlay extends StatefulWidget {
   }) : controller = null,
        input = null,
        placeCursor = null,
+       moveCursor = null,
        editing = true,
        enabled = false,
        inputEnabled = false,
@@ -77,6 +69,7 @@ class TouchKeyOverlay extends StatefulWidget {
   final RemoteSessionController? controller;
   final TouchInputRouter? input;
   final Offset Function(Offset)? placeCursor;
+  final ValueChanged<Offset>? moveCursor;
   final String? selectedButtonId;
   final List<TouchButtonSpec> buttons;
   final bool editing;
@@ -132,7 +125,6 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
   final Object _aimDragOwner = Object();
   int? _aimPointer;
   Offset _aimPosition = Offset.zero;
-  Offset _aimRemainder = Offset.zero;
   bool _aimMoving = false;
   bool _aimDragging = false;
   bool _buttonsHidden = false;
@@ -220,7 +212,6 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
     _wheelMotions.clear();
     _wheelTimer?.cancel();
     _wheelTimer = null;
-    _aimRemainder = Offset.zero;
     _inputEpoch++;
   }
 
@@ -300,14 +291,7 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
         (_aimDragging && widget.tapAsTouch && _aimTouchPosition == null)) {
       return;
     }
-    final offset =
-        _scaledAimDelta(delta, widget.lookSpeed, widget.lookSensitivity) +
-        _aimRemainder;
-    final pixels = Offset(offset.dx.roundToDouble(), offset.dy.roundToDouble());
-    _aimRemainder = offset - pixels;
-    if (pixels != Offset.zero) {
-      widget.controller?.sendRelativeMouse(pixels.dx, pixels.dy);
-    }
+    widget.moveCursor?.call(delta * (widget.lookSpeed * widget.lookSensitivity));
   }
 
   void _tapAimPad(Offset localPosition) {
@@ -698,7 +682,7 @@ class _TouchKeyOverlayState extends State<TouchKeyOverlay>
         behavior: HitTestBehavior.opaque,
         onTap: () => _activateCommand(button.action),
         child: _ButtonFace(
-          label: visibility
+          label: visibility && !button.hasCustomLabel
               ? (_buttonsHidden ? l10n.showButtons : l10n.hideButtons)
               : button.label,
           opacity: button.opacity,
@@ -860,7 +844,7 @@ class _ButtonFace extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 12,
+                fontSize: label == '`' ? 22 : 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -955,6 +939,7 @@ class _StickPadState extends State<_StickPad> {
     final active = _knob.distance > 0.5;
     final radius = widget.diameter / 2;
     final knobSize = widget.diameter * 0.38;
+    final showName = widget.button.hasCustomLabel;
 
     final face = Opacity(
       opacity: widget.opacity.clamp(0.2, 1.0).toDouble(),
@@ -973,15 +958,15 @@ class _StickPadState extends State<_StickPad> {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // Rest position of the stick.
-            Container(
-              width: 6,
-              height: 6,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: 0.3),
+            if (!showName)
+              Container(
+                width: 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white.withValues(alpha: 0.3),
+                ),
               ),
-            ),
             Positioned(
               left: radius + _knob.dx - knobSize / 2,
               top: radius + _knob.dy - knobSize / 2,
@@ -1008,6 +993,24 @@ class _StickPadState extends State<_StickPad> {
                 ),
               ),
             ),
+            if (showName)
+              IgnorePointer(
+                child: SizedBox(
+                  width: widget.diameter * 0.72,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      widget.button.label,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        shadows: [Shadow(blurRadius: 3, color: Colors.black)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

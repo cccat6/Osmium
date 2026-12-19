@@ -392,6 +392,26 @@ export namespace Osmium::Core
             return Export<decltype(&Osmium_RestoreVirtualDisplayPlacement)>("Osmium_RestoreVirtualDisplayPlacement")(slotId, &placement) != 0;
         }
 
+        int RunDisplayRecovery(std::span<wchar_t* const> arguments) const
+        {
+            std::array<std::uintptr_t, 3> handles{};
+            if (arguments.size() != handles.size()) return 1;
+            for (std::size_t i = 0; i < handles.size(); ++i)
+            {
+                const std::wstring_view value{ arguments[i] };
+                if (value.empty()) return 1;
+                for (const wchar_t character : value)
+                {
+                    if (character < L'0' || character > L'9') return 1;
+                    const std::uintptr_t digit = character - L'0';
+                    if (handles[i] > (std::numeric_limits<std::uintptr_t>::max() - digit) / 10) return 1;
+                    handles[i] = handles[i] * 10 + digit;
+                }
+                if (!handles[i]) return 1;
+            }
+            return Export<decltype(&Osmium_RunDisplayRecovery)>("Osmium_RunDisplayRecovery")(handles[0], handles[1], handles[2]);
+        }
+
         int RunServiceCommand(std::wstring_view argument) const
         {
             if (argument == L"--service") return Export<decltype(&Osmium_RunSystemService)>("Osmium_RunSystemService")();

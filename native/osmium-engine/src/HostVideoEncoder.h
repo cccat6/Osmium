@@ -4,6 +4,8 @@
 #include "OsmiumProtocol.h"
 
 #include <atomic>
+#include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -21,9 +23,30 @@ namespace osmium
 {
     struct EncodedPacket
     {
+        struct ReleaseBuffer
+        {
+            void operator()(AVBufferRef* ref) const noexcept { av_buffer_unref(&ref); }
+        };
+
         std::vector<uint8_t> data;
         bool isKeyFrame = false;
         proto::VideoCodecId codecId = proto::VideoCodecId::H264;
+
+        void SetPayload(const AVPacket& packet, bool retain)
+        {
+            if (retain && packet.buf) m_Buffer.reset(av_buffer_ref(packet.buf));
+            if (m_Buffer) m_View = {packet.data, static_cast<size_t>(packet.size)};
+            else data.assign(packet.data, packet.data + packet.size);
+        }
+
+        std::span<const uint8_t> Bytes() const
+        {
+            return m_Buffer ? m_View : std::span<const uint8_t>(data);
+        }
+
+    private:
+        std::unique_ptr<AVBufferRef, ReleaseBuffer> m_Buffer;
+        std::span<const uint8_t> m_View;
     };
 
     struct AnnexBFrameInfo
@@ -59,13 +82,18 @@ namespace osmium
             ID3D11Device* captureDevice = nullptr,
             const std::string& preferredGpuId = {},
             bool allowHardwareFrames = true,
-            bool isWanRoute = false);
+            bool isWanRoute = false,
+            bool allowIntraRefresh = false);
 
         void Shutdown();
         void ForceKeyFrame() { m_ForceIdr.store(true); }
         bool HasPendingForceKeyFrame() const { return m_ForceIdr.load(std::memory_order_relaxed); }
         void UpdateBitrate(int bitrateKbps);
         int GetActiveBitrateKbps() const { return m_ActiveBitrateKbps; }
+        bool CanPipelineEncoding() const { return !m_IsHardware || (m_HardwareFrame && !m_D3dFramesCtx); }
+        bool PrepareFrame(const uint8_t* pixels, int srcStride, AVPixelFormat inputFormat,
+                          uint64_t pixelRevision, ID3D11Texture2D* yuv420Texture);
+        bool EncodePreparedFrame(std::vector<EncodedPacket>& outPackets, bool retainBuffers);
         void ExcludeEncoderForSession(const std::string& ffmpegName);
         void ClearExcludedEncoders() { m_ExcludedEncoders.clear(); }
 
@@ -97,6 +125,7 @@ namespace osmium
         int GetOutHeight() const { return m_OutHeight; }
         bool IsHardwareEncoder() const { return m_IsHardware; }
         bool SupportsRuntimeBitrate() const { return m_RuntimeBitrate; }
+        bool IsUsingQsv() const { return m_UsingQsv.load(std::memory_order_relaxed); }
         bool RequiresImmediateRecovery() const;
         bool EnableQsvCompatibility();
 
@@ -167,6 +196,7 @@ namespace osmium
         bool m_IsHardware = false;
         bool m_IsNvenc = false;
         bool m_IsWanRoute = false;
+        bool m_AllowIntraRefresh = false;
         bool m_HdrActive = false;
         bool m_PqHdrActive = false;
         bool m_Yuv444Active = false;
@@ -175,6 +205,7 @@ namespace osmium
         int64_t m_PendingForcedPts = -1;
         bool m_RuntimeBitrate = false;
         bool m_QsvCompatibility = false;
+        std::atomic<bool> m_UsingQsv{false};
         std::atomic<bool> m_ForceIdr{true};
         std::vector<uint8_t> m_CachedParamSets;
         std::vector<std::string> m_ExcludedEncoders;

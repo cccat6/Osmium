@@ -8,6 +8,7 @@ import 'package:osmium_mobile/core/models/account_models.dart';
 import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/state/app_background.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/captcha_webview_page.dart';
 import 'package:osmium_mobile/ui/shell/home_shell.dart';
@@ -57,14 +58,9 @@ class _OsmiumAppState extends ConsumerState<OsmiumApp> {
     }
   }
 
-  static const PageTransitionsTheme _pageTransitions = PageTransitionsTheme(
+  static final PageTransitionsTheme _pageTransitions = PageTransitionsTheme(
     builders: {
-      TargetPlatform.android: OsmiumPageTransitionsBuilder(),
-      TargetPlatform.iOS: OsmiumPageTransitionsBuilder(),
-      TargetPlatform.macOS: OsmiumPageTransitionsBuilder(),
-      TargetPlatform.windows: OsmiumPageTransitionsBuilder(),
-      TargetPlatform.linux: OsmiumPageTransitionsBuilder(),
-      TargetPlatform.fuchsia: OsmiumPageTransitionsBuilder(),
+      for (final platform in TargetPlatform.values) platform: const OsmiumPageTransitionsBuilder(),
     },
   );
 
@@ -91,10 +87,11 @@ class _OsmiumAppState extends ConsumerState<OsmiumApp> {
     final pref = ref.watch(
       appControllerProvider.select((c) => c.settings.themePreference),
     );
-    final themeColorArgb = ref.watch(
-      appControllerProvider.select((c) => c.settings.themeColorArgb),
+    final themeColorArgb = ref.watch(effectiveAccentProvider);
+    final hasBackground = ref.watch(
+      appBackgroundProvider.select((state) => state.picture != null),
     );
-    OsmiumColors.applyAccentArgb(themeColorArgb);
+    OsmiumColors.applyAccentArgb(themeColorArgb, overImage: hasBackground);
     final themeMode = _resolveThemeMode(pref);
     final language = ref.watch(
       appControllerProvider.select((c) => c.settings.languagePreference),
@@ -105,6 +102,7 @@ class _OsmiumAppState extends ConsumerState<OsmiumApp> {
     final lightColors = OsmiumTheme.lightColors();
     final darkColors = OsmiumTheme.darkColors();
     final textStyles = OsmiumTheme.textStyles();
+    const inputTheme = InputDecorationThemeData(hintFadeDuration: Duration.zero);
 
     return MaterialApp(
       navigatorKey: _navigator,
@@ -117,14 +115,19 @@ class _OsmiumAppState extends ConsumerState<OsmiumApp> {
       theme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
+        inputDecorationTheme: inputTheme,
         fontFamily: OsmiumTheme.fontFamily,
         scaffoldBackgroundColor: OsmiumColors.pageBgLight,
         colorScheme: ColorScheme.fromSeed(
           seedColor: OsmiumColors.brandLight,
           primary: OsmiumColors.brandLight,
           onPrimary: OsmiumColors.onBrand,
+          primaryContainer: lightColors.primaryContainer,
+          onPrimaryContainer: lightColors.onPrimaryContainer,
           brightness: Brightness.light,
           surface: OsmiumColors.pageBgLight,
+          surfaceContainer: lightColors.surfaceContainer,
+          onSurface: lightColors.onSurface,
         ),
         textButtonTheme: TextButtonThemeData(
           style: TextButton.styleFrom(
@@ -141,14 +144,19 @@ class _OsmiumAppState extends ConsumerState<OsmiumApp> {
       darkTheme: ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        inputDecorationTheme: inputTheme,
         fontFamily: OsmiumTheme.fontFamily,
         scaffoldBackgroundColor: OsmiumColors.pageBgDark,
         colorScheme: ColorScheme.fromSeed(
           seedColor: OsmiumColors.brandDark,
           primary: OsmiumColors.brandDark,
           onPrimary: OsmiumColors.onBrandDark,
+          primaryContainer: darkColors.primaryContainer,
+          onPrimaryContainer: darkColors.onPrimaryContainer,
           brightness: Brightness.dark,
           surface: OsmiumColors.pageBgDark,
+          surfaceContainer: darkColors.surfaceContainer,
+          onSurface: darkColors.onSurface,
         ),
         pageTransitionsTheme: _pageTransitions,
       ),

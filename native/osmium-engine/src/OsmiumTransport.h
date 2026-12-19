@@ -48,7 +48,7 @@ namespace osmium
     class OsmiumTransport
     {
     public:
-        OsmiumTransport();
+        explicit OsmiumTransport(bool enableIPv6Direct = false);
         ~OsmiumTransport();
 
         OsmiumTransport(const OsmiumTransport&) = delete;
@@ -113,7 +113,7 @@ namespace osmium
 
         int ReceiveEncrypted(
             std::vector<uint8_t>& outPlaintext,
-            int timeoutMs);
+            int timeoutMs, OsmiumTransport* handoff = nullptr);
 
         void Close();
 
@@ -122,6 +122,7 @@ namespace osmium
             return m_Connected.load(std::memory_order_acquire) && !m_Closed.load(std::memory_order_acquire);
         }
 
+        bool ConsumeRelayQueuePressure() { return m_RelayQueuePressure.exchange(false, std::memory_order_relaxed); }
         int32_t GetTransportRoute() const { return m_Route.load(); }
         bool PeerManagesDirectRecovery() const { return m_PeerManagesDirectRecovery.load(std::memory_order_acquire); }
         bool ManagesDirectRecovery() const { return m_AutomaticVideoRecovery.load(std::memory_order_acquire); }
@@ -129,7 +130,7 @@ namespace osmium
         void SetAutomaticRelayFallback(bool enabled) { m_AutomaticRelayFallback.store(enabled, std::memory_order_release); }
         void UpdateVideoRecovery(uint64_t now);
         int32_t GetDirectRecoveryState() const;
-        int32_t SetRelayPreference(bool enabled);
+        int32_t SetRelayPreference(bool enabled, bool resumeDirect = false);
 
         void SetPunchHint(int32_t punchDelayMs, bool samePublicNetwork)
         {
@@ -202,7 +203,11 @@ namespace osmium
         bool ConfirmProbeOnRelay(uint16_t round, const uint8_t token[16]);
         bool WaitForAlternateDirect(OsmiumTransport& probe, int32_t fromRoute);
         bool UsesPersistentRoutes() const;
-        bool CanProbeOnDirect() const;
+        bool CanStartProbe(bool fromRelay) const
+        {
+            return m_StandbyPolicy.CanProbe(fromRelay, m_EncryptionEnabled.load(std::memory_order_acquire), GetPeerCaps());
+        }
+        bool CanUseDirectControl() const;
         void TickDirectPath();
         bool IsLanPath() const;
         bool HasSevereDirectLoss(uint64_t now, bool ipv6) const;
@@ -245,6 +250,7 @@ namespace osmium
         std::atomic<SOCKET> m_ActiveSock{INVALID_SOCKET};
         uint16_t m_LocalPort4 = 0;
         uint16_t m_LocalPort6 = 0;
+        const bool m_EnableIPv6Direct;
         bool m_LanOnly = false;
         std::atomic<uint16_t> m_ActiveLocalPort{0};
         bool m_HasPublicV6 = false;
@@ -367,6 +373,7 @@ namespace osmium
         std::atomic<uint32_t> m_RelayPendingCount{0};
         std::mutex m_RelaySendMutex;
         RelaySender m_RelaySender;
+        std::atomic<bool> m_RelayQueuePressure{false};
         std::mutex m_RelayRecvMutex;
         std::condition_variable m_RelayRecvCv;
         std::deque<std::vector<uint8_t>> m_RelayRecvQueue;
@@ -375,10 +382,14 @@ namespace osmium
 
         std::mutex m_UpgradeMutex;
         std::condition_variable m_UpgradeCv;
+        relaypath::StandbyPolicy m_StandbyPolicy;
         bool m_UpgradeEnabled = false;
         bool m_RelayPreferred = false;
         bool m_UpgradeStop = false;
         bool m_UpgradeDeclined = false;
+        bool m_ResumeDirectRequested = false;
+        bool m_ResumeProbeNow = false;
+        std::atomic<bool> m_UpgradeLoopRunning{false};
         relaypath::RelayCycleBudget m_RelayCycles;
         uint16_t m_LastHostProbeRound = 0;
         bool m_HostUpgradeRunning = false;

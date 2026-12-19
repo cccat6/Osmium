@@ -7,15 +7,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
+import 'package:osmium_mobile/core/mobile_platform.dart';
 import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/models/stream_display_options.dart';
 import 'package:osmium_mobile/core/theme/osmium_motion.dart';
 import 'package:osmium_mobile/core/theme/osmium_theme.dart';
+import 'package:osmium_mobile/ui/shared/app_background.dart';
 import 'package:osmium_mobile/services/engine/platform_bridge.dart';
 import 'package:osmium_mobile/services/signaling/signaling_client.dart';
+import 'package:osmium_mobile/state/app_background.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
 import 'package:osmium_mobile/ui/auth/login_page.dart';
 import 'package:osmium_mobile/ui/me/about_page.dart';
+import 'package:osmium_mobile/ui/me/background_settings_card.dart';
 import 'package:osmium_mobile/ui/me/session_debug_logs_page.dart';
 import 'package:osmium_mobile/ui/me/theme_color_picker.dart';
 import 'package:osmium_mobile/ui/shared/home_widgets.dart';
@@ -99,7 +103,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final isZh = Localizations.localeOf(context).languageCode == 'zh';
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -187,36 +191,14 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                             radius: 14,
                             child: Column(
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 14,
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          context.l10n.clipboardSync,
-                                          style: TextStyle(
-                                            fontFamily: OsmiumTheme.fontFamily,
-                                            fontSize: 15.5,
-                                            fontWeight: FontWeight.w500,
-                                            color: OsmiumColors.textPrimary(
-                                              isDark,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                      MobileSwitch(
-                                        value: s.sharedClipboardEnabled,
-                                        onChanged: (v) => _update(
-                                          s.copyWith(sharedClipboardEnabled: v),
-                                        ),
-                                      ),
-                                    ],
+                                _SwitchRow(
+                                  title: context.l10n.showControllerOnlyDevices,
+                                  subtitle: context.l10n.showControllerOnlyDevicesHint,
+                                  value: s.showControllerOnlyDevices,
+                                  onChanged: (value) => _update(
+                                    s.copyWith(showControllerOnlyDevices: value),
                                   ),
                                 ),
-                                ..._clipboardSettings(context, s, _update),
                                 const MobileDivider(),
                                 MobileListTile(
                                   title: context.l10n.serverAddress,
@@ -325,7 +307,7 @@ class ControlSettingsPage extends ConsumerWidget {
       ref.read(appControllerProvider).updateSettings(next);
     }
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -393,7 +375,7 @@ class ControlSettingsPage extends ConsumerWidget {
                           else
                             MobileListTile(
                               title: context.l10n.physicalKeyboardShortcuts,
-                              subtitle: context.l10n.iosPhysicalKeyboardShortcutsHint,
+                              subtitle: isHarmonyOS ? context.l10n.harmonyKeyboardHint : context.l10n.iosPhysicalKeyboardShortcutsHint,
                               showChevron: false,
                             ),
                           const MobileDivider(),
@@ -450,21 +432,22 @@ class VideoSettingsPage extends ConsumerWidget {
     final s = ref.watch(appControllerProvider.select((c) => c.settings));
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
-    final codecLabels = [
-      context.l10n.auto,
-      'H.264',
-      'HEVC',
-      if (!Platform.isIOS || ref.read(osmiumEngineProvider).supportsAv1) 'AV1',
+    final codecLabels = [context.l10n.auto, 'H.264', 'HEVC', 'AV1'];
+    final codecs = [
+      VideoCodecPref.auto,
+      VideoCodecPref.h264,
+      if (!isHarmonyOS || ref.read(osmiumEngineProvider).supportsHevc) VideoCodecPref.hevc,
+      if ((!Platform.isIOS && !isHarmonyOS) || ref.read(osmiumEngineProvider).supportsAv1)
+        VideoCodecPref.av1,
     ];
-    final codecs = VideoCodecPref.values.take(codecLabels.length).toList();
 
     void update(OsmiumSettings next) {
       OsmiumHaptics.selection();
       ref.read(appControllerProvider).updateSettings(next);
     }
 
-    final resolutionOptions = s.streamResolutionOptions;
-    final frameRateOptions = s.streamFrameRateOptions;
+    final resolutionOptions = s.streamResolutionOptions();
+    final frameRateOptions = s.streamFrameRateOptions();
 
     final bitrateOptions = s.unlockBitrate
         ? _bitratesUnlocked
@@ -474,7 +457,7 @@ class VideoSettingsPage extends ConsumerWidget {
         ? bitrateOptions
         : ([...bitrateOptions, clampedBitrate]..sort());
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -552,19 +535,16 @@ class VideoSettingsPage extends ConsumerWidget {
                           MobileOptionTile<VideoCodecPref>(
                             title: context.l10n.codec,
                             options: codecs,
-                            value: codecs[s.codecPref.index.clamp(
-                              0,
-                              codecs.length - 1,
-                            )],
+                            value: codecs.contains(s.codecPref) ? s.codecPref : codecs.last,
                             labelFor: (codec) => codecLabels[codec.index],
                             onSelected: (codec) =>
                                 update(s.copyWith(codecPref: codec)),
                           ),
                           const MobileDivider(),
-                          if (Platform.isAndroid)
+                          if (usesAndroidVideoPolicy)
                             MobileListTile(
                               title: 'HDR',
-                              subtitle: context.l10n.androidHdrToneMapping,
+                              subtitle: isHarmonyOS ? context.l10n.harmonySdrHint : context.l10n.androidHdrToneMapping,
                               showChevron: false,
                             )
                           else
@@ -615,7 +595,7 @@ class AudioTransferSettingsPage extends ConsumerWidget {
       ref.read(appControllerProvider).updateSettings(next);
     }
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -647,6 +627,14 @@ class AudioTransferSettingsPage extends ConsumerWidget {
                             labelFor: (mode) => modeLabels[mode.index],
                             onSelected: (mode) =>
                                 update(s.copyWith(connectionMode: mode)),
+                          ),
+                          const MobileDivider(),
+                          _SwitchRow(
+                            title: context.l10n.ipv6Direct,
+                            subtitle: context.l10n.ipv6DirectHint,
+                            value: s.enableIpv6Direct,
+                            onChanged: (v) =>
+                                update(s.copyWith(enableIpv6Direct: v)),
                           ),
                           const MobileDivider(),
                           _SwitchRow(
@@ -722,6 +710,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(appControllerProvider.select((c) => c.settings));
+    final accent = ref.watch(effectiveAccentProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bottomPad = MediaQuery.paddingOf(context).bottom;
 
@@ -747,7 +736,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
       context.l10n.dark,
     ];
 
-    return Scaffold(
+    return AppBackgroundScaffold(
       backgroundColor: OsmiumColors.pageBg(isDark),
       body: Column(
         children: [
@@ -805,10 +794,20 @@ class AppearanceSettingsPage extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
+                    const BackgroundSettingsCard(),
+                    const SizedBox(height: 14),
                     ThemeColorCard(
-                      selectedArgb: s.themeColorArgb,
-                      onChanged: (argb) =>
-                          update(s.copyWith(themeColorArgb: argb)),
+                      selectedArgb: accent,
+                      onChanged: (argb) {
+                        final current = ref.read(appControllerProvider).settings;
+                        final hasCopy = ref.read(appBackgroundProvider).hasCopy;
+                        update(
+                          current.copyWith(
+                            themeColorArgb: argb,
+                            useBackgroundAccent: !hasCopy && current.useBackgroundAccent,
+                          ),
+                        );
+                      },
                     ),
                   ],
                 );

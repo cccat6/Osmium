@@ -1,4 +1,4 @@
-﻿#include <windows.h>
+#include <windows.h>
 #include <shellapi.h>
 #include <shlobj.h>
 #include <objbase.h>
@@ -210,13 +210,23 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         bool launchAtStartup = false;
         int argumentCount = 0;
         auto arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
+        const std::unique_ptr<wchar_t*, decltype(&LocalFree)> argumentStorage(arguments, LocalFree);
         if (arguments)
         {
+            if (argumentCount > 1 && std::wstring_view(arguments[1]) == L"--display-recovery")
+            {
+                if (argumentCount != 5) return 1;
+                const Osmium::Core::Engine engine;
+                return engine.RunDisplayRecovery({ arguments + 2, 3 });
+            }
             for (int i = 1; i < argumentCount; ++i)
                 launchAtStartup |= std::wstring_view(arguments[i]) == L"--startup";
             for (int i = 1; i < argumentCount; ++i)
             {
                 const auto argument = std::wstring_view(arguments[i]);
+                if ((argument == L"--service" || argument == L"--service-host" || argument == L"--input-agent") &&
+                    std::filesystem::is_regular_file(Osmium::Core::ExecutableDirectory() / L".osmium-update" / L"journal.json"))
+                    return 2;
                 if (argument == L"--service" || argument == L"--sas-once" || argument == L"--input-agent" ||
                     argument == L"--install-service" || argument == L"--uninstall-service" ||
                     argument == L"--install-drivers" || argument == L"--uninstall-drivers" ||
@@ -230,7 +240,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                     }
                     Osmium::Core::Engine engine;
                     const int result = engine.RunServiceCommand(argument);
-                    LocalFree(arguments);
                     return result;
                 }
                 if (argument == L"--enable-boot-service" || argument == L"--disable-boot-service")
@@ -238,7 +247,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                     const bool result = argument == L"--enable-boot-service"
                         ? Osmium::Core::EnableServiceAutoStart()
                         : Osmium::Core::DisableServiceAutoStart();
-                    LocalFree(arguments);
                     return result ? 0 : 1;
                 }
                 if (argument == L"--service-host")
@@ -248,13 +256,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                         if (std::wstring_view(arguments[arg]) == L"--data-dir")
                             dataDirectory = arguments[++arg];
                     if (dataDirectory.empty()) dataDirectory = Osmium::Core::GetServiceProfileDirectory();
-                    LocalFree(arguments);
                     return Osmium::Core::RunServiceHost(dataDirectory);
                 }
             }
             if (HandOffPendingRecovery(launchAtStartup))
             {
-                LocalFree(arguments);
                 return 0;
             }
             if (Osmium::Core::IsServiceAutoStartEnabled() && Osmium::Core::IsServiceHostStreaming())
@@ -264,18 +270,15 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             }
             if (IsSecondaryInstance())
             {
-                LocalFree(arguments);
                 return 0;
             }
             if (CheckAndHandOffSignedUpdate(launchAtStartup))
             {
-                LocalFree(arguments);
                 return 0;
             }
             desktopUiMutex = static_cast<HANDLE>(Osmium::Core::AcquireDesktopUiActiveMutex());
             if (!desktopUiMutex)
             {
-                LocalFree(arguments);
                 return 0;
             }
             if (Osmium::Core::IsServiceAutoStartEnabled())
@@ -283,7 +286,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                 Osmium::Core::SignalServiceHostYield(!launchAtStartup);
                 Sleep(600);
             }
-            LocalFree(arguments);
         }
         else
         {

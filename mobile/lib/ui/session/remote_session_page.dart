@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:osmium_network/session_hint.dart';
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
@@ -7,14 +9,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:osmium_mobile/core/constants/osmium_constants.dart';
 import 'package:osmium_mobile/core/models/account_models.dart';
+import 'package:osmium_mobile/core/models/extended_display_spec.dart';
 import 'package:osmium_mobile/core/models/osmium_settings.dart';
 import 'package:osmium_mobile/core/models/remote_session_profile.dart';
 import 'package:osmium_mobile/core/models/touch_key_layout.dart';
 import 'package:osmium_mobile/core/i18n/osmium_l10n.dart';
 import 'package:osmium_mobile/services/account/account_service.dart';
+import 'package:osmium_mobile/services/session/lock_pin.dart';
 import 'package:osmium_mobile/services/session/remote_session_controller.dart';
 import 'package:osmium_mobile/services/storage/touch_layout_store.dart';
 import 'package:osmium_mobile/state/app_controller.dart';
+import 'package:osmium_mobile/ui/layouts/layout_exchange_page.dart';
+import 'package:osmium_mobile/ui/layouts/layout_submission_form.dart';
 import 'package:osmium_mobile/ui/session/widgets/touch_layout_editor.dart';
 import 'package:osmium_mobile/ui/session/widgets/touch_scheme_picker_overlay.dart';
 import 'package:osmium_mobile/ui/auth/captcha_webview_page.dart';
@@ -35,11 +41,16 @@ class RemoteSessionPage extends ConsumerStatefulWidget {
 
 class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   late final RemoteSessionController _session;
+  SessionHint? _hint;
+  late final String _hintScope;
   late final SessionSignals _signals;
+  late final AppLifecycleListener _sessionLifecycle;
   late final AppController _appController;
   late SessionConnectRequest _connectRequest = widget.request;
   bool _panelOpen = false;
   bool _closing = false;
+  ValueNotifier<bool>? _launchLifetime;
+  Timer? _launchFailureExit;
   bool _changingExtendedDisplayResolution = false;
 
   /// Port mapping, a second-level page of the "操作" panel.
@@ -76,10 +87,14 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     super.initState();
     final app = _appController = ref.read(appControllerProvider);
     _touchAccountService = app.accountService;
-    _touchAccountScope = _touchAccountService.requestScope;
+    _hintScope = SessionHint.scope(app.accountService.session?.userId, app.accountService.apiBaseUrl);
+    _touchAccountScope = widget.request.lanPeer == null ? _touchAccountService.requestScope : null;
     final deviceId = widget.request.targetDeviceId;
     final profile = app.sessionProfileFor(deviceId);
-    final initialSettings = profile.apply(app.settings);
+    final initialSettings = profile.apply(
+      app.settings,
+      extendedDisplay: widget.request.extendedDisplay,
+    );
     _session = RemoteSessionController(
       engine: ref.read(osmiumEngineProvider),
       platformBridge: ref.read(platformBridgeProvider),
@@ -89,15 +104,26 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           ? initialSettings.copyWith(displayMode: _defaultExtendedDisplayMode(profile))
           : initialSettings,
       profile: profile,
+      lockPinStore: widget.request.lanPeer == null ? LockPinStore(app.accountService, deviceId) : null,
+      isSessionForeground: () => mounted && !_closing && !_panelOpen &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          ModalRoute.of(context)?.isCurrent == true,
       onProfileChanged: (p) => app.saveSessionProfile(deviceId, p),
       solveCaptcha: _solveCaptcha,
       refreshAuthToken: app.refreshLtokenForRemoteConnect,
+      recoveryToken: () async => _touchAccountScope != null &&
+              app.accountService.requestScope == _touchAccountScope
+          ? app.accountService.currentLtoken
+          : null,
       onDisconnectRequested: () => _exitSession(closeDialogs: true),
-      onDesktopWallpaperReceived: (deviceId, bytes) {
-        app.saveDeviceWallpaper(deviceId, bytes);
-      },
+      onDesktopWallpaperReceived: app.saveDeviceWallpaper,
     );
     _signals = SessionSignals(_session);
+    _sessionLifecycle = AppLifecycleListener(
+      onInactive: () => _session.setSessionVisible(false),
+      onHide: () => _session.setSessionVisible(false),
+      onResume: () => _session.setSessionVisible(true),
+    );
     _session.addListener(_onSessionEnded);
 
     unawaited(_loadTouchLayouts());
@@ -108,6 +134,54 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (!mounted || _closing) return;
     final app = ref.read(appControllerProvider);
     app.setRemoteSessionActive(true);
+    final item = _connectRequest.quickLaunch;
+    if (item == null) return _connectSession(app);
+    if (_launchLifetime != null) return;
+    _launchFailureExit?.cancel();
+    final lifetime = _launchLifetime = ValueNotifier(false);
+    final strings = context.l10n;
+    final title = strings.launchingName(item.name);
+    void progress(String stage) {
+      if (mounted && !_closing && !lifetime.value) {
+        _session.showQuickLaunchProgress(title, stage);
+      }
+    }
+
+    String error;
+    try {
+      final result = await app.launchQuickApp(item, onStage: progress, cancelled: lifetime);
+      if (!mounted || _closing || lifetime.value || result.cancelled) return;
+      if (result.ok && _touchAccountScope == app.accountService.requestScope) {
+        await _connectSession(app);
+        return;
+      }
+      error = result.message;
+    } catch (_) {
+      error = strings.launchFailedCheckYourNetworkAndTheTargetPcThenTr;
+    }
+    if (!mounted || _closing || lifetime.value) return;
+    _session.showQuickLaunchProgress(
+      strings.canTLaunch,
+      error.isEmpty ? strings.canTLaunch : error,
+      failed: true,
+    );
+    _launchFailureExit = Timer(const Duration(seconds: 2), () {
+      if (mounted && !_closing) unawaited(_exitSession());
+    });
+  }
+
+  void _releaseQuickLaunch() {
+    final lifetime = _launchLifetime;
+    _launchLifetime = null;
+    lifetime?.value = true;
+    lifetime?.dispose();
+  }
+
+  Future<void> _connectSession(AppController app) async {
+    if (_connectRequest.lanPeer != null) {
+      await _session.connect(_connectRequest, ltoken: '');
+      return;
+    }
     app.recordConnectionHistory(
       deviceId: widget.request.targetDeviceId,
       deviceName: widget.request.targetDeviceName,
@@ -132,6 +206,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     }
     if (!mounted || _closing) return;
     final request = _connectRequest;
+    if (request.quickLaunch != null && _touchAccountScope != app.accountService.requestScope) {
+      await _exitSession();
+      return;
+    }
     if (request.extendedDisplayInviteId.isNotEmpty) {
       _connectRequest = SessionConnectRequest(
         targetDeviceId: request.targetDeviceId,
@@ -141,6 +219,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
         extendedDisplayWidth: request.extendedDisplayWidth,
         extendedDisplayHeight: request.extendedDisplayHeight,
         extendedDisplayRefreshRate: request.extendedDisplayRefreshRate,
+        extendedDisplayPhysicalWidthMm: request.extendedDisplayPhysicalWidthMm,
+        extendedDisplayPhysicalHeightMm:
+            request.extendedDisplayPhysicalHeightMm,
+        extendedDisplayPortrait: request.extendedDisplayPortrait,
       );
     }
     await _session.connect(request, ltoken: ltoken);
@@ -168,6 +250,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
           _session.phase != SessionPhase.streaming) {
         return;
       }
+      _session.applySettings(_appController.settings);
       if (!_session.profile.settings.containsKey('displayMode')) {
         _session.applySettings(
           _session.settings.copyWith(
@@ -176,10 +259,87 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
         );
       }
       if (_connectRequest.extendedDisplayWidth == request.extendedDisplayWidth &&
-          _connectRequest.extendedDisplayHeight == request.extendedDisplayHeight) {
+          _connectRequest.extendedDisplayHeight ==
+              request.extendedDisplayHeight &&
+          _connectRequest.extendedDisplayRefreshRate ==
+              request.extendedDisplayRefreshRate &&
+          _connectRequest.extendedDisplayPhysicalWidthMm ==
+              request.extendedDisplayPhysicalWidthMm &&
+          _connectRequest.extendedDisplayPhysicalHeightMm ==
+              request.extendedDisplayPhysicalHeightMm &&
+          _connectRequest.extendedDisplayPortrait ==
+              request.extendedDisplayPortrait) {
         return;
       }
       _connectRequest = request;
+      _closePanel();
+      await _session.disconnect();
+      await _startConnect();
+    } finally {
+      _changingExtendedDisplayResolution = false;
+    }
+  }
+
+  Future<void> _toggleExtendedDisplayOrientation() async {
+    if (_changingExtendedDisplayResolution ||
+        _closing ||
+        _session.phase != SessionPhase.streaming) {
+      return;
+    }
+    _changingExtendedDisplayResolution = true;
+    try {
+      final currentlyPortrait =
+          _connectRequest.extendedDisplayPortrait ||
+          _session.extendedDisplayPortrait ||
+          _connectRequest.extendedDisplayHeight >
+              _connectRequest.extendedDisplayWidth;
+      final nextOrientation = currentlyPortrait
+          ? ExtendedDisplayOrientation.landscape
+          : ExtendedDisplayOrientation.portrait;
+      await _appController.updateSettings(
+        _appController.settings.copyWith(
+          extendedDisplayOrientation: nextOrientation,
+        ),
+      );
+      if (!mounted || _closing) return;
+      _session.applySettings(_appController.settings);
+
+      final metrics = await ref.read(platformBridgeProvider).getDisplayMetrics();
+      if (!mounted || _closing) return;
+      final spec = resolveExtendedDisplaySpec(
+        metrics: metrics,
+        scalePreset: _appController.settings.extendedDisplayScalePreset,
+        orientation: nextOrientation,
+        maxFps: _appController.settings.extendedDisplayMaxFps,
+      );
+      final profile = _appController.sessionProfileFor(
+        widget.request.targetDeviceId,
+      );
+      var targetWidth = spec.width;
+      var targetHeight = spec.height;
+      if (profile.extendedDisplaySize case final custom?) {
+        final swapped = (custom.height > custom.width) != spec.isPortrait;
+        final nextCustom = swapped
+            ? (width: custom.height, height: custom.width)
+            : custom;
+        profile.extendedDisplaySize = nextCustom;
+        await _appController.saveSessionProfile(
+          widget.request.targetDeviceId,
+          profile,
+        );
+        targetWidth = nextCustom.width;
+        targetHeight = nextCustom.height;
+      }
+      if (!mounted || _closing) return;
+      _connectRequest = _connectRequest.copyWith(
+        extendedDisplayWidth: targetWidth,
+        extendedDisplayHeight: targetHeight,
+        extendedDisplayRefreshRate: spec.refreshRate,
+        extendedDisplayPhysicalWidthMm: spec.physicalWidthMm,
+        extendedDisplayPhysicalHeightMm: spec.physicalHeightMm,
+        extendedDisplayPortrait: spec.isPortrait,
+        extendedDisplayInviteId: '',
+      );
       _closePanel();
       await _session.disconnect();
       await _startConnect();
@@ -203,15 +363,25 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
 
   @override
   void dispose() {
+    _launchFailureExit?.cancel();
+    _releaseQuickLaunch();
     _session.removeListener(_onSessionEnded);
     _appController.setRemoteSessionActive(false);
+    _sessionLifecycle.dispose();
     _signals.dispose();
+    _hint?.finish();
     _session.dispose();
     super.dispose();
   }
 
   void _onSessionEnded() {
+    final req = widget.request;
+    if (_hint == null && _session.hasReceivedFirstFrame && !req.extendedDisplay && !_closing) {
+      _hint = SessionHint(req.targetDeviceId, _hintScope, _session.viewOnly, req.lanPeer)..begin();
+    }
     if (_session.phase == SessionPhase.ended || _session.phase == SessionPhase.failed) {
+      _releaseQuickLaunch();
+      _hint?.finish();
       _appController.setRemoteSessionActive(false);
     }
     if (_session.phase == SessionPhase.ended &&
@@ -228,6 +398,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   Future<void> _exitSession({bool closeDialogs = false}) async {
     if (_closing) return;
     _closing = true;
+    _releaseQuickLaunch();
     try {
       await _session.disconnect();
     } finally {
@@ -253,7 +424,10 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (changed.isEmpty) return;
     _session.applySettings(next);
     final app = ref.read(appControllerProvider);
-    _session.profile.settings.addAll(changed);
+    _session.profile.recordChanges(
+      changed,
+      extendedDisplay: widget.request.extendedDisplay,
+    );
     unawaited(
       app.saveSessionProfile(widget.request.targetDeviceId, _session.profile),
     );
@@ -336,7 +510,35 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     }
   }
 
-  Future<bool> _refreshTouchCloud({String? cursor}) async {
+  Future<void> _importCloudPreset(bool marketplace) async {
+    final scope = _touchAccountScope;
+    if (scope == null || _touchBusy || _touchEditing) return;
+    setState(() => _touchBusy = true);
+    String? id;
+    try {
+      id = marketplace
+          ? await Navigator.of(context).push<String>(
+              MaterialPageRoute(builder: (_) => TouchLayoutExchangePage(
+                account: _touchAccountService, scope: scope, inSession: true,
+              )),
+            )
+          : await importPrivateLayout(context, _touchAccountService, scope);
+      if (!mounted || _touchAccountService.requestScope != scope) return;
+      if (marketplace || id != null) {
+        _touchPageCursors..clear()..add(null);
+        if (!await _refreshTouchCloud(include: id)) return;
+      }
+    } finally {
+      if (mounted) setState(() => _touchBusy = false);
+    }
+    if (!mounted || id == null || !_touchPresets.any((preset) => preset.id == id)) return;
+    if (await _saveTouchLayouts(_touchPresets, id, enabled: true) && mounted) {
+      _closeTouchSchemePicker();
+      _showTouchNotice(context.l10n.layoutExchangeImported);
+    }
+  }
+
+  Future<bool> _refreshTouchCloud({String? cursor, String? include}) async {
     final scope = _touchAccountScope;
     if (scope == null) return false;
     final response = await _touchAccountService.fetchTouchLayouts(scope, cursor: cursor);
@@ -354,6 +556,15 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
       final active = await _touchAccountService.fetchTouchLayout(scope, _touchActiveId);
       if (!mounted) return false;
       if (active.ok && active.data != null) cloud.add(active.data!);
+    }
+    if (include != null && !cloud.any((preset) => preset.id == include)) {
+      final imported = await _touchAccountService.fetchTouchLayout(scope, include);
+      if (!mounted) return false;
+      if (!imported.ok || imported.data == null) {
+        _showTouchNotice(context.l10n.touchLayoutsOffline);
+        return false;
+      }
+      cloud.add(imported.data!);
     }
     setState(() {
       _touchRevision = snapshot.revision;
@@ -557,6 +768,8 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
             }
           } else {
             _showTouchNotice(switch (result.code) {
+              OsmiumErrorCode.layoutButtonTextRejected =>
+                context.l10n.touchButtonTextRejected,
               OsmiumErrorCode.touchLayoutLimitExceeded =>
                 context.l10n.touchLayoutLimit(
                   _touchCloudPaged ? TouchLayoutPreset.maxAccountSaved : TouchLayoutPreset.maxSaved,
@@ -655,13 +868,13 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
   void _editNewTouchLayout() {
     _closeTouchEditor();
     _closeTouchSchemePicker();
-    _setTouchEditing(true, landscape: true);
+    _setTouchEditing(true, newPreset: true);
   }
 
-  void _setTouchEditing(bool editing, {bool landscape = false}) {
+  void _setTouchEditing(bool editing, {bool newPreset = false}) {
     if (!mounted ||
         _touchBusy ||
-        (_touchEditing == editing && !landscape) ||
+        (_touchEditing == editing && !newPreset) ||
         (editing &&
             !_touchPresets.any(
               (preset) => preset.id == _touchActiveId && !preset.builtIn,
@@ -673,7 +886,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
       _touchOriginalButtons = editing ? _activeTouchButtons : null;
       _focusButtonId = null;
     });
-    unawaited(_session.setLayoutEditorLandscape(editing && landscape));
+    unawaited(_session.setLayoutEditorLandscape(editing));
   }
 
   void _updateTouchButtons(List<TouchButtonSpec> buttons) {
@@ -831,6 +1044,9 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               onChangeExtendedDisplayResolution: widget.request.extendedDisplay
                   ? _changeExtendedDisplayResolution
                   : null,
+              onToggleExtendedDisplayOrientation: widget.request.extendedDisplay
+                  ? _toggleExtendedDisplayOrientation
+                  : null,
               touchButtons: _activeTouchButtons,
               touchEnabled: _touchEnabled,
               onTouchEnabledChanged: (enabled) {
@@ -879,6 +1095,7 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
               onOpenEditor: _toggleTouchEditor,
               onStartEditing: () => _setTouchEditing(true),
               onEditNewPreset: _editNewTouchLayout,
+              onImportCloud: _touchAccountScope == null ? null : _importCloudPreset,
               onImportLocal: _unimportedLocalTouchPresets.isEmpty
                   ? null
                   : _importLocalTouchPresets,

@@ -10,6 +10,87 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get touchRipples => '点击波纹';
+
+  @override
+  String get switchMapping => '切换方案';
+
+  @override
+  String get inputModeHelp => '日常操作推荐标准模式，无需额外驱动。部分应用不响应时，可尝试HID驱动模式（HIDMaestro）或USB兼容模式（USBIP-WIN2）。驱动模式需电脑端允许并安装对应驱动。';
+
+  @override
+  String get layoutShareEmail => '邮件分享';
+
+  @override
+  String get layoutCopyCode => '复制方案码';
+
+  @override
+  String get layoutCodeInfo => '上传一份私有副本，不在商城公开。方案码7天有效，仅限一个其他账号领取。';
+
+  @override
+  String get layoutCodeCopied => '已复制方案码，7天内有效。';
+
+  @override
+  String get layoutCodeImport => '输入方案码';
+
+  @override
+  String get layoutCodeInvalid => '方案码无效、已过期或已被领取';
+
+  @override
+  String get superScreen => '超级屏';
+
+  @override
+  String get superScreenStart => '开启超级屏';
+
+  @override
+  String get superScreenAdjust => '调整超级屏';
+
+  @override
+  String get superScreenExit => '退出超级屏';
+
+  @override
+  String get superScreenHint => '开启后仅使用虚拟屏，被控电脑的实体屏将黑屏。调整规格时可能短暂亮屏，退出或断开后恢复原布局。仅限同账号。支持30-240 Hz，4K最高144 Hz。';
+
+  @override
+  String get superScreenLocal => '本机屏幕';
+
+  @override
+  String get superScreenPreset => '选择预设或在下方自定义';
+
+  @override
+  String get superScreenInvalid => '请输入320-3840之间的偶数像素，短边最多2160。刷新率为30-240 Hz，总像素速率最高为4K 144 Hz。';
+
+  @override
+  String get superScreenWidth => '宽度';
+
+  @override
+  String get superScreenHeight => '高度';
+
+  @override
+  String get superScreenHz => '刷新率';
+
+  @override
+  String get superScreenDriver => '请先在被控电脑的设置中安装虚拟显示器驱动';
+
+  @override
+  String get superScreenPending => '正在切换屏幕…';
+
+  @override
+  String get superScreenReady => '超级屏已开启';
+
+  @override
+  String get superScreenRemoved => '已恢复原屏幕';
+
+  @override
+  String get superScreenFailed => '超级屏切换失败，请检查被控电脑的显示设置';
+
+  @override
+  String get superScreenRestricted => '仅限同账号，请先解锁被控电脑并退出其他虚拟屏模式';
+
+  @override
+  String get superScreenTimeout => '被控电脑尚未确认，请查看屏幕状态';
+
+  @override
   String get appTitle => 'Osmium';
 
   @override
@@ -130,9 +211,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importConfig => '导入配置';
 
   @override
-  String get exportDialogTitle => '保存键位配置';
-
-  @override
   String get sessionDebugMode => '调试模式';
 
   @override
@@ -155,6 +233,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sessionDebugLogShareFailed => '无法打开系统分享';
+
+  @override
+  String get exportDialogTitle => '保存键位配置';
 
   @override
   String get sessionDebugLogDelete => '删除日志';
@@ -245,6 +326,45 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get touchComboHint => '按发送顺序选择按键';
+
+  @override
+  String get touchKeysAll => '全部按键';
+
+  @override
+  String get touchKeysMain => '主键盘';
+
+  @override
+  String get touchKeysModifiers => '修饰键';
+
+  @override
+  String get touchKeysSymbols => '符号键';
+
+  @override
+  String get touchKeysNavigation => '导航与编辑';
+
+  @override
+  String get touchKeysFunction => '功能键F1-F24';
+
+  @override
+  String get touchKeysNumpad => '数字小键盘';
+
+  @override
+  String get touchKeysMedia => '多媒体';
+
+  @override
+  String get touchKeysBrowser => '浏览器';
+
+  @override
+  String get touchKeysInputMethod => '输入法';
+
+  @override
+  String get touchKeysExtra => '特殊键';
+
+  @override
+  String get mouseX1 => '鼠标侧键X1';
+
+  @override
+  String get mouseX2 => '鼠标侧键X2';
 
   @override
   String get mouse => '鼠标';
@@ -416,6 +536,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get downloadApk => '下载 APK';
 
   @override
+  String get downloadHap => '下载HAP';
+
+  @override
+  String get exportReceivedFile => '导出接收的文件';
+
+  @override
+  String get noReceivedFiles => '暂无接收的文件';
+
+  @override
+  String get receivedFileSaved => '文件已保存';
+
+  @override
+  String get receivedFileExportFailed => '文件保存失败，请重试';
+
+  @override
   String get copied => '已复制';
 
   @override
@@ -428,7 +563,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get securityCheck => '安全验证';
 
   @override
-  String get scanTheQrCodeShownInTheOsmiumDesktopApp => '请扫描Osmium电脑端登录二维码';
+  String get scanTheQrCodeShownInTheOsmiumDesktopApp => '请扫描Osmium电脑端的登录或局域网配对二维码';
 
   @override
   String get cameraAccessIsRequiredToScanQrCodes => '需要相机权限以扫描二维码';
@@ -518,6 +653,64 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get extDisplayPresetNative => '原生';
+
+  @override
+  String get extDisplayPresetComfortable => '舒适缩放';
+
+  @override
+  String get extDisplayPreset1080p => '1080P';
+
+  @override
+  String get extDisplayPreset1440p => '2K';
+
+  @override
+  String get extDisplayScaleLabel => '清晰度';
+
+  @override
+  String get extDisplayRefreshCapLabel => '帧率上限';
+
+  @override
+  String get extDisplayRefreshAuto => '原生';
+
+  @override
+  String get extDisplayOrientationLabel => '方向';
+
+  @override
+  String get extDisplayOrientationFollow => '跟随设备';
+
+  @override
+  String get extDisplayPureDisplayMode => '纯显示模式（防误触）';
+
+  @override
+  String get extDisplayPureDisplayShort => '防误触';
+
+  @override
+  String get extDisplayRotate => '旋转';
+
+  @override
+  String get extDisplayReconnecting => '正在切换副屏规格...';
+
+  @override
+  String get extDisplayLaunchTitle => '无线扩展显示器';
+
+  @override
+  String extDisplayLaunchBody(
+    String device,
+    int width,
+    int height,
+    int refreshRate,
+  ) {
+    return '将本设备作为 $device 的无线扩展显示器。\n\n输出规格：$width × $height @ ${refreshRate}Hz';
+  }
+
+  @override
+  String get extDisplayConnectNow => '立即连接';
+
+  @override
+  String get extDisplaySpecSummary => '虚拟副屏';
+
+  @override
   String get restart => '重启';
 
   @override
@@ -589,10 +782,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pointerSizeSource => '大小来源';
 
   @override
-  String get pointerSizeHost => '被控端大小';
+  String get pointerSizeHost => '被控大小';
 
   @override
-  String get pointerSizeController => '主控端大小';
+  String get pointerSizeController => '本机大小';
 
   @override
   String get magnifier => '放大镜';
@@ -686,6 +879,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get autoBitrate => '自动码率';
 
   @override
+  String get harmonyKeyboardHint => '远控画面获得焦点时转发外接键盘输入。系统保留的快捷键由鸿蒙处理。';
+
+  @override
+  String get harmonySdrHint => '以SDR显示远程画面。';
+
+  @override
   String get androidHdrToneMapping => '被控端对HDR画面做色调映射，安卓以SDR显示。';
 
   @override
@@ -717,7 +916,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get microphone => '麦克风';
 
   @override
+  String get micPlaybackHint => '开启后，你的声音可能在被控端播放。';
+
+  @override
   String get virtualAudioDevice => '虚拟声卡';
+
+  @override
+  String get inputBackend => '键鼠模式';
+
+  @override
+  String get inputSystem => '标准模式';
+
+  @override
+  String get inputDriver => 'USB兼容模式';
+
+  @override
+  String get inputHidMaestro => 'HID驱动模式';
+
+  @override
+  String get inputHidMaestroDisabled => '请在Windows被控端以管理员身份启用HIDMaestro后重新连接。';
+
+  @override
+  String get inputHidMaestroFallback => 'HIDMaestro不可用，已改用USBIP-WIN2。';
+
+  @override
+  String get inputDriverNotAllowed => '请在被控端设置中开启“允许使用虚拟键鼠驱动”，然后重新连接。';
+
+  @override
+  String get inputDriverRestricted => '当前桌面无法使用驱动，正在使用用户态输入。';
+
+  @override
+  String get inputDriverMissing => '被控端未安装USBIP-WIN2。';
+
+  @override
+  String get inputDriverPreparing => '正在连接虚拟键盘和鼠标…';
+
+  @override
+  String get inputDriverUnavailable => '驱动连接失败，已切回用户态。可重新选择驱动重试。';
 
   @override
   String get sendClipboard => '发送剪贴板';
@@ -736,6 +971,39 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lock => '锁屏';
+
+  @override
+  String get lockPin => '锁屏PIN自动解锁';
+
+  @override
+  String get lockPinHint => '仅在本机加密保存这台电脑的Windows Hello数字PIN。下次连接时，若电脑已锁屏且选中PIN登录，将自动填写一次。';
+
+  @override
+  String get lockPinEnabled => '已启用，PIN仅加密保存在本机。输入新PIN可替换，删除后停止自动解锁。';
+
+  @override
+  String get lockPinPaused => '上次未确认解锁成功，自动填写已暂停。请核对并重新保存PIN，或删除本机记录。';
+
+  @override
+  String get lockPinDigits => '请输入4至127位数字PIN';
+
+  @override
+  String get lockPinSave => '保存并启用';
+
+  @override
+  String get lockPinManual => '未能确认自动解锁，请手动登录并检查PIN设置。';
+
+  @override
+  String get lockPinNotReady => '未检测到PIN登录框。请确认被控端已启用系统输入服务并选择PIN登录。';
+
+  @override
+  String get lockPinStorageError => '无法访问本机加密存储，请检查PIN设置。';
+
+  @override
+  String get lockPinSaved => 'PIN已加密保存在本机，下次连接时生效。';
+
+  @override
+  String get lockPinRemoved => '已删除本机保存的PIN。';
 
   @override
   String get restartHost => '重启主机';
@@ -849,6 +1117,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get reconnect => '重连';
+
+  @override
+  String get resumeInterruptedSession => '恢复上次中断的连接';
+
+  @override
+  String get reconnectingNetwork => '网络已中断，正在重新连接…';
+
+  @override
+  String get waitForPairedLan => '正在等待已配对设备回到局域网…';
 
   @override
   String get weakNetworkNotice => '网络不稳定，画面和操作可能延迟';
@@ -1441,7 +1718,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sessionRelaySwitchFailed => '暂时无法切换中转，继续使用当前连接';
 
   @override
+  String get sessionDirectSwitching => '正在尝试直连';
+
+  @override
+  String get sessionDirectSwitched => '已切换到直连';
+
+  @override
+  String get sessionDirectSwitchFailed => '暂时无法直连，继续使用中转';
+
+  @override
   String get conservativePunching => '保守打洞模式';
+
+  @override
+  String get ipv6Direct => 'IPv6直连';
+
+  @override
+  String get ipv6DirectHint =>
+      '双方都开启后，新连接才可使用IPv6直连。默认使用IPv4 P2P，局域网始终使用IPv4。';
 
   @override
   String get turnOnWhenTheRouterDropsOrStuttersLowersP2pProbe =>
@@ -1452,6 +1745,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get serverAddress => '服务器地址';
+
+  @override
+  String get showControllerOnlyDevices => '显示仅主控设备';
+
+  @override
+  String get showControllerOnlyDevicesHint => '在可控设备列表中显示只能发起远控的手机、平板和网页端。';
 
   @override
   String get defaultOfficialServer => '默认官方服';
@@ -1487,10 +1786,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get networkOsdLarge => '大';
 
   @override
-  String networkOsdBitrate(String value) => '码率${value} Mbps';
+  String networkOsdBitrate(String value) {
+    return '码率$value Mbps';
+  }
 
   @override
-  String networkOsdLoss(String value) => '丢包${value}%';
+  String networkOsdLoss(String value) {
+    return '丢包$value%';
+  }
 
   @override
   String get compact2 => '精简';
@@ -1679,6 +1982,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get changeAvatar => '修改头像';
+
+  @override
+  String get avatarTitle => '头像';
+
+  @override
+  String get downloadAvatar => '下载头像';
+
+  @override
+  String get avatarSaved => '头像已保存';
+
+  @override
+  String get avatarSaveFailed => '头像保存失败，请重试';
+
+  @override
+  String get removeAvatarConfirm => '确定移除当前头像并恢复默认头像吗？';
+
+  @override
+  String get noAvatar => '暂无头像';
+
+  @override
+  String get avatarProfileRequired => '绑定邮箱并设置登录密码后即可更换头像';
 
   @override
   String get passwordRequired => '需先设密码';
@@ -2543,6 +2867,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get touchLayoutAimDrag => '按住时可拖动视角';
 
   @override
+  String get touchButtonName => '按键名称';
+
+  @override
+  String get touchButtonReset => '恢复默认';
+
+  @override
+  String get touchRenamePreset => '重命名方案';
+
+  @override
+  String get touchButtonTextRejected => '按键文本未通过审核，请修改后重试。';
+
+  @override
   String get touchLayoutConfirmDelete => '删除此方案？';
 
   @override
@@ -2626,7 +2962,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutExchangeMine => '发布记录';
 
   @override
-  String get layoutExchangeShare => '邮件分享';
+  String get layoutExchangeShare => '分享方案';
 
   @override
   String get layoutExchangePublish => '发布到商城';
@@ -2680,10 +3016,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutExchangeDeleted => '公共方案已删除。';
 
   @override
-  String get layoutExchangeShareSubmitted => '分享请求已提交。';
+  String get layoutExchangeShareSubmitted => '已提交分享请求。收件人可在键位工坊的收件箱查看，无需等待邮件。';
 
   @override
-  String get layoutExchangeShareLimit => '今日已达1000次分享上限。';
+  String get layoutExchangeShareLimit => '今日分享次数已用完，请明天再试。';
 
   @override
   String get layoutExchangeMarketLimit => '今日已达5个商城模板的提交上限。';
@@ -2726,14 +3062,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get extendedDisplayCustomResolution => '自定义分辨率';
 
   @override
-  String extendedDisplayConfigureInvite(String device) =>
-      '$device请求将本设备用作Windows无线扩展显示器。';
+  String extendedDisplayConfigureInvite(String device) {
+    return '$device请求将本设备用作Windows无线扩展显示器。';
+  }
 
   @override
-  String extendedDisplayNativeResolution(int width, int height) => '手机原生分辨率$width×$height';
+  String extendedDisplayNativeResolution(int width, int height) {
+    return '手机原生分辨率$width×$height';
+  }
 
   @override
-  String get extendedDisplayInvalidResolution => '请输入偶数像素值，宽度320至8192，高度320至4320。';
+  String get extendedDisplayInvalidResolution =>
+      '请输入偶数像素值，宽度320至8192，高度320至4320。';
 
   @override
   String get extendedDisplayWidth => '宽度（像素）';
@@ -2751,7 +3091,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get layoutWorkshopCloudQuota => '云端配额';
 
   @override
-  String layoutWorkshopCloudUsage(int used, int limit, int remaining) => '已用$used/$limit套 - 剩余$remaining套';
+  String layoutWorkshopCloudUsage(int used, int limit, int remaining) {
+    return '已用$used/$limit套 - 剩余$remaining套';
+  }
 
   @override
   String get layoutWorkshopQuotaSignIn => '登录后查看云端配额';
@@ -2810,6 +3152,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get clipboardTransferFailed => '剪贴板未同步';
 
   @override
+  String get clipboardHostDenied => '被控端未允许同步剪贴板';
+
+  @override
   String get clipboardTransferDisabled => '剪贴板同步已关闭';
 
   @override
@@ -2822,13 +3167,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get themeColorReset => '恢复默认';
 
   @override
-  String get themeColorHexHint => '十六进制颜色（如 #3FDEB8）';
+  String get themeColorHexHint => '十六进制颜色（如#64748B）';
 
   @override
-  String get themeColorInvalidHex => '请输入 6 位十六进制颜色，例如 #3FDEB8。';
+  String get themeColorInvalidHex => '请输入6位十六进制颜色，例如#64748B。';
 
   @override
   String get themeColorPreview => '效果预览';
+
+  @override
+  String get themeColorTiffanyCream => '蒂芙尼蓝与奶酪色';
 
   @override
   String get themeColorMint => '薄荷青';
@@ -2923,5 +3271,252 @@ class AppLocalizationsZh extends AppLocalizations {
   String get messageCenterMore => '加载更多';
 
   @override
+  String get avatarReviewPending => '审核中';
+
+  @override
+  String get avatarReviewApproved => '头像已通过审核并更新。';
+
+  @override
+  String get avatarReviewRejected => '头像未通过审核，请查看消息中心。';
+
+  @override
+  String get avatarReviewUnavailable => '头像审核暂时不可用，请稍后重新上传。';
+
+  @override
+  String get avatarReviewRejectedTitle => '头像未通过审核';
+
+  @override
+  String get layoutIconPending => '图标审核中，审核通过后自动发布。';
+
+  @override
+  String get layoutIconUnavailable => '图标审核暂时不可用，请稍后重新提交。';
+
+  @override
+  String get layoutIconUpdateRejected => '新图标未通过审核，已保留原方案。';
+
+  @override
+  String get layoutIconRejectedTitle => '按键方案图标未通过审核';
+
+  @override
+  String get layoutIconRejectedBody => '你提交的按键方案图标未通过审核，本次更改未发布。请在发布记录中更换符合社区规范的图标后重新提交。';
+
+  @override
+  String get avatarReviewRejectedBody => '你提交的头像未通过审核，原头像已保留。请选择符合社区规范的清晰静态图片，在账户设置中重新上传。';
+
+  @override
+  String get layoutShareMessageTitle => '收到新的键位方案';
+
+  @override
+  String layoutShareMessageBody(String name) => '对方向你分享了键位方案“$name”。';
+
+  @override
+  String get layoutShareGuide => '打开我的-键位工坊-收件箱，选择该方案，检查按键后点击确认接收。分享自发送起30天内有效。';
+
+  @override
+  String get layoutShareAccepted => '你已接收这份方案，可在我的方案中查看。';
+
+  @override
+  String get layoutShareSender => '分享者';
+
+  @override
+  String get layoutShareMissingEmail => '未绑定邮箱';
+
+  @override
+  String get layoutShareDisclosure => '请填写对方已绑定的邮箱。收件人可看到你的用户名、头像和账号邮箱。';
+
+  @override
+  String get messageCenterDelete => '删除消息';
+
+  @override
+  String get messageCenterDeleteTitle => '永久删除这条消息？';
+
+  @override
+  String get messageCenterDeleteBody => '这条消息将从你的云端消息中心和所有已登录设备中移除，无法恢复。';
+
+  @override
+  String get messageCenterDeleteFailed => '未能删除消息，请刷新后重试。';
+
+  @override
+  String get messageCenterDeleteSignIn => '请先登录再删除消息。';
+
+  @override
   String get messageCenterMarkAllRead => '一键已读';
+
+  @override
+  String get appBackground => '背景图';
+
+  @override
+  String get appBackgroundHint => '自动保存本地副本，移除时保留原图。';
+
+  @override
+  String get appBackgroundFile => '选择本地图片';
+
+  @override
+  String get appBackgroundUrl => '使用图片链接';
+
+  @override
+  String get appBackgroundUrlHint => '请输入有效的图片直链，建议使用HTTPS。';
+
+  @override
+  String get appBackgroundImportError => '无法载入背景图，请检查图片或链接。文件不能超过64MB。';
+
+  @override
+  String get appBackgroundRemoveError => '无法删除背景图副本，请稍后重试。';
+
+  @override
+  String get appBackgroundAccent => '从背景图自动取色';
+
+  @override
+  String get appBackgroundAccentHint => '更换背景图时自动调整主题色。';
+
+  @override
+  String get signInToSyncDevices => '登录后可同步设备，一键连接。';
+
+  @override
+  String get lanDevices => '局域网设备';
+
+  @override
+  String get lanTab => '局域网';
+
+  @override
+  String get lanScanSettings => '扫描与设置';
+
+  @override
+  String get lanLayout => '设备列表位置';
+
+  @override
+  String get lanTabLayout => '独立标签';
+
+  @override
+  String get lanHomeLayout => '首页入口';
+
+  @override
+  String get lanEmpty => '还没有配对的电脑';
+
+  @override
+  String get offlineDevices => '离线设备';
+
+  @override
+  String get lanPairedTab => '已配对，可在“局域网”中连接';
+
+  @override
+  String get scanQrCode => '扫一扫';
+
+  @override
+  String get invalidQrCode => '二维码无效或不合法';
+
+  @override
+  String get lanScanPair => '扫码配对';
+
+  @override
+  String get lanScanHint => '扫描可信电脑上的配对二维码';
+
+  @override
+  String get lanAlreadyPaired => '已配对，可直接连接';
+
+  @override
+  String get lanPairSuccess => '配对成功';
+
+  @override
+  String get lanEntryHint => '同一网络下，无需登录即可配对';
+
+  @override
+  String get lanIntro => '请先在电脑上开启局域网控制。手机仅能发起连接。';
+
+  @override
+  String get lanSearch => '刷新';
+
+  @override
+  String get lanScanning => '正在查找电脑…';
+
+  @override
+  String get lanNearby => '附近的电脑';
+
+  @override
+  String get lanSaved => '已配对';
+
+  @override
+  String get lanOffline => '离线或未开启局域网控制';
+
+  @override
+  String get lanNoPeers => '未找到电脑。请连接同一网络，或手动添加。';
+
+  @override
+  String get lanManual => '手动添加';
+
+  @override
+  String get lanAddress => '电脑的局域网IPv4地址';
+
+  @override
+  String get lanPort => '端口';
+
+  @override
+  String get lanProbe => '查找';
+
+  @override
+  String get lanPair => '配对';
+
+  @override
+  String get lanVerify => '等待电脑确认';
+
+  @override
+  String get lanVerifyHint => '确认两边配对码一致后，在电脑上点允许。';
+
+  @override
+  String get lanReject => '取消配对';
+
+  @override
+  String get lanForget => '取消配对';
+
+  @override
+  String get lanForgetHint => '下次连接需重新配对。要撤销手机权限，请同时在电脑上取消配对。';
+
+  @override
+  String get lanControl => '连接';
+
+  @override
+  String get lanUnavailable => '电脑未响应。请检查网络、本地网络权限和电脑的局域网设置。';
+
+  @override
+  String get lanInvalidAddress => '请输入同一局域网中电脑的IPv4地址和端口（1024至65535）。';
+
+  @override
+  String get lanIdentityMismatch => '设备证书不匹配，已停止连接。请核实电脑身份后重新配对。';
+
+  @override
+  String get lanPairClosed => '请在电脑上允许新设备配对，或更新电脑端。';
+
+  @override
+  String get lanDenied => '配对已拒绝或取消。';
+
+  @override
+  String get lanRevoked => '授权已撤销，请取消旧配对后重新配对。';
+
+  @override
+  String get lanBusy => '设备正忙，请稍后重试。';
+
+  @override
+  String get lanPairingRateLimited => '配对过于频繁，请稍后重试。';
+
+  @override
+  String get lanInvalidPairingCode => '二维码已失效，请重新扫码。';
+
+  @override
+  String get lanFull => '配对已满，请先移除旧设备。';
+
+  @override
+  String get lanStorage => '无法读取或保存本机配对信息。';
+
+  @override
+  String get lanMedia => '无法建立加密局域网媒体连接。';
+
+  @override
+  String get lanTimeout => '局域网连接超时，请重试。';
+
+  @override
+  String get appBackgroundNeutral => '未提取到明显的颜色，继续使用原主题色。';
+
+  @override
+  String get vpnConnectionWarning =>
+      'VPN已开启，可能影响P2P直连和中转的速度与稳定性。建议在远控期间临时关闭VPN。';
 }
