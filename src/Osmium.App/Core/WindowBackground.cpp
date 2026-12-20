@@ -135,26 +135,26 @@ namespace Osmium::Core
                 if (y + 1 < h) compare(i + static_cast<std::size_t>(w) * 4);
                 if (neighbors && difference <= 32 * neighbors) ++group.flat;
             }
-            result.brightness = samples ? std::clamp(light / samples, 0.0, 1.0) : 0.5;
+            result.brightness = samples ? std::clamp(light / static_cast<double>(samples), 0.0, 1.0) : 0.5;
             if (!samples) return;
             const HueGroup* best = nullptr;
             double bestScore{}, fillCoverage{};
             for (const HueGroup& group : groups)
             {
-                if (group.count < std::max(2.0, samples * 0.004)) continue;
-                const double share = static_cast<double>(group.count) / samples;
+                if (group.count < std::max(2.0, static_cast<double>(samples) * 0.004)) continue;
+                const double share = static_cast<double>(group.count) / static_cast<double>(samples);
                 if (group.IsFill(share)) fillCoverage += share;
                 const double score = std::pow(share, 0.85) * group.weight / group.count;
                 if (score > bestScore) { best = &group; bestScore = score; }
             }
             if (!best) return;
-            if (best->IsFill(static_cast<double>(best->count) / samples) && fillCoverage <= 0.85)
+            if (best->IsFill(static_cast<double>(best->count) / static_cast<double>(samples)) && fillCoverage <= 0.85)
             {
                 double alternativeScore{};
                 for (const HueGroup& group : groups)
                 {
-                    if (group.count < std::max(2.0, samples * 0.004)) continue;
-                    const double share = static_cast<double>(group.count) / samples;
+                    if (group.count < std::max(2.0, static_cast<double>(samples) * 0.004)) continue;
+                    const double share = static_cast<double>(group.count) / static_cast<double>(samples);
                     const double score = std::pow(share, 0.85) * group.weight / group.count;
                     if (!group.IsFill(share) && share >= 0.03 && score >= bestScore * 0.30 && score > alternativeScore)
                     {

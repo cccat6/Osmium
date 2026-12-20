@@ -66,7 +66,7 @@ namespace Osmium::UI::Xaml::Services
             constexpr std::array<wchar_t const*, 3> darkKeys{L"SystemAccentColorDark1", L"SystemAccentColorDark2", L"SystemAccentColorDark3"};
             for (std::size_t i = 0; i < lightKeys.size(); ++i)
             {
-                const double amount = 0.15 * (i + 1);
+                const double amount = 0.15 * static_cast<double>(i + 1);
                 put(lightKeys[i], box_value(Mix(seed, 255, amount)));
                 put(darkKeys[i], box_value(Mix(seed, 0, amount)));
             }

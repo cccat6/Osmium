@@ -160,7 +160,9 @@ namespace winrt::Osmium::implementation
         co_await uiThread;
         if (m_exiting || revision != m_backgroundRevision) co_return;
         m_settingsViewModel.WindowBackgroundAvailable(exists);
-        ApplyWindowAccent();
+        try { ApplyWindowAccent(); }
+        catch (winrt::hresult_error const& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
+        catch (std::exception const& error) { if (m_logging) m_logging->Warn(error.what()); }
         if (!failure.empty())
         {
             if (m_logging) m_logging->Warn(failure);
@@ -177,6 +179,7 @@ namespace winrt::Osmium::implementation
         {
             if (m_logging) m_logging->Warn(winrt::to_string(error.message()));
         }
+        catch (std::exception const& error) { if (m_logging) m_logging->Warn(error.what()); }
     }
 
     winrt::fire_and_forget App::ChooseWindowBackground(bool fromUrl)
@@ -287,6 +290,11 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.WindowBackgroundAvailable(false);
             ApplyWindowAccent();
             m_overviewViewModel.Status(LocalizationService::GetString(L"WindowBackground_Removed"));
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn(winrt::to_string(error.message()));
+            ShowErrorDialog(LocalizationService::GetString(L"WindowBackground_RemoveFailed"));
         }
         catch (std::exception const& error)
         {
