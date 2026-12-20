@@ -662,13 +662,8 @@ namespace winrt::Osmium::implementation
                 else if (seconds >= 3600) time = std::format(L"{:02}:{:02}:{:02}", seconds / 3600, seconds / 60 % 60, seconds % 60);
                 else time = std::format(L"{:02}:{:02}", seconds / 60, seconds % 60);
             }
-            // Format the number here because LocalizationService::Format accepts strings.
-            auto result = LocalizationService::GetString(L"FileTransfer_SpeedAndEtaFmt");
-            const auto speedMarker = result.find(L"{0:0.00}");
-            if (speedMarker != std::wstring::npos) result.replace(speedMarker, 8, std::format(L"{:.2f}", speed / 1e6));
-            const auto timeMarker = result.find(L"{1}");
-            if (timeMarker != std::wstring::npos) result.replace(timeMarker, 3, time);
-            return result;
+            const std::array<std::wstring, 2> arguments{std::format(L"{:.2f}", speed / 1e6), time};
+            return LocalizationService::Format(L"FileTransfer_SpeedAndEtaFmt", arguments);
         }
 
         std::wstring TransferStatus(FileJobSnapshot const& job)

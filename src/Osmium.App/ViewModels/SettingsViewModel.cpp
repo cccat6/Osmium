@@ -557,10 +557,8 @@ namespace winrt::Osmium::ViewModels::implementation
 
     hstring SettingsViewModel::VideoBitrateLabel() const
     {
-        std::wstring label = ::Osmium::Core::LocalizationService::GetString(L"Settings_ClientBitrateFmt");
-        const std::size_t marker = label.find(L"{0:F1}");
-        if (marker != std::wstring::npos) label.replace(marker, 6, std::format(L"{:.1f}", m_videoBitrate / 1000.0));
-        return hstring(label);
+        const std::array<std::wstring, 1> arguments{std::format(L"{:.1f}", m_videoBitrate / 1000.0)};
+        return hstring{::Osmium::Core::LocalizationService::Format(L"Settings_ClientBitrateFmt", arguments)};
     }
 
     hstring SettingsViewModel::RecommendedBitrateLabel() const
@@ -1223,10 +1221,8 @@ namespace winrt::Osmium::ViewModels::implementation
 
     hstring SettingsViewModel::HostBitrateLabel() const
     {
-        std::wstring label = ::Osmium::Core::LocalizationService::GetString(L"Settings_HostBitrateFmt");
-        const std::size_t marker = label.find(L"{0:F0}");
-        if (marker != std::wstring::npos) label.replace(marker, 6, std::format(L"{:.0f}", m_hostMaxBitrate / 1000.0));
-        return hstring(label);
+        const std::array<std::wstring, 1> arguments{std::format(L"{:.0f}", m_hostMaxBitrate / 1000.0)};
+        return hstring{::Osmium::Core::LocalizationService::Format(L"Settings_HostBitrateFmt", arguments)};
     }
 
     void SettingsViewModel::FixedAccessCode(hstring const& value)

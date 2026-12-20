@@ -66,13 +66,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         TitleBitrateText().Text(std::format(L"{:.2f} Mbps", stats.bitrateMbps));
         TitleFpsText().Text(std::format(L"{:.1f} FPS", stats.fps));
 
-        // The legacy resource has a .NET format suffix; replace it explicitly because the C++ formatter accepts plain {0} only.
-        // 旧资源使用 .NET 的小数格式标记；C++ 本地化格式器只替换 {0}，因此保留两位小数后显式替换。
-        auto packetLoss = Core::LocalizationService::GetString(L"Session_TitlePacketLossFmt");
-        const auto packetLossValue = std::format(L"{:.2f}", stats.packetLossPercent);
-        const auto placeholder = packetLoss.find(L"{0:F2}");
-        if (placeholder != std::wstring::npos) packetLoss.replace(placeholder, 6, packetLossValue);
-        TitlePacketLossText().Text(packetLoss);
+        const std::array<std::wstring, 1> packetLoss{std::format(L"{:.2f}", stats.packetLossPercent)};
+        TitlePacketLossText().Text(::winrt::hstring{Core::LocalizationService::Format(L"Session_TitlePacketLossFmt", packetLoss)});
 
         const int route = stats.transportRoute > 0 ? stats.transportRoute : 3;
         const std::wstring_view routeKey = route == 1 ? L"Session_RouteLan" :

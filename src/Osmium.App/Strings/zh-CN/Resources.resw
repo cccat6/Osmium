@@ -531,7 +531,7 @@
     <value>本机显示器刷新率上限</value>
   </data>
   <data name="Session_TitlePacketLossFmt" xml:space="preserve">
-    <value>{0:F2}% 丢包</value>
+    <value>{0}% 丢包</value>
   </data>
   <data name="Session_DismissNetworkWarning" xml:space="preserve"><value>关闭网络警告</value></data>
   <data name="Session_WeakNetworkNotice" xml:space="preserve">
@@ -4153,7 +4153,7 @@
     <value>传输中断或文件未能保存。</value>
   </data>
   <data name="FileTransfer_SpeedAndEtaFmt" xml:space="preserve">
-    <value>{0:0.00} MB/s  ·  剩余约{1}</value>
+    <value>{0} MB/s  ·  剩余约{1}</value>
   </data>
   <data name="PortMapping_ConnectDevice" xml:space="preserve">
     <value>开始协助</value>
@@ -4484,10 +4484,10 @@
     <value>{0} FPS</value>
   </data>
   <data name="Settings_HostBitrateFmt" xml:space="preserve">
-    <value>{0:F0} Mbps</value>
+    <value>{0} Mbps</value>
   </data>
   <data name="Settings_ClientBitrateFmt" xml:space="preserve">
-    <value>{0:F1} Mbps</value>
+    <value>{0} Mbps</value>
   </data>
   <data name="Codec_H264" xml:space="preserve">
     <value>H.264</value>

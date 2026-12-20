@@ -15,6 +15,10 @@ foreach ($language in @('en-US', 'zh-CN')) {
     $strings = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::Ordinal)
     foreach ($entry in $document.root.data) {
         $key = [string] $entry.name
+        # LocalizationService formats positional arguments without .NET format specifiers.
+        if ([regex]::IsMatch([string] $entry.value, '(?<!\{)\{\d+[^}\d][^}]*\}')) {
+            $errorsFound.Add("$language unsupported format specifier: $key")
+        }
         if (-not $keys.Add($key)) { $errorsFound.Add("$language duplicate resource: $key") }
         else { $strings.Add($key, [string] $entry.value) }
     }
