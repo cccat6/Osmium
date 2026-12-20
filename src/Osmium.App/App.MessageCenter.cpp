@@ -51,7 +51,7 @@ namespace winrt::Osmium::implementation
         if (!m_messageCenter) { CloseMessagePreviews(); return; }
         std::vector<std::int64_t> stalePreviews;
         for (const auto& [id, preview] : m_messagePreviews)
-            if (!m_messageCenter->IsCurrent(preview.scope)) stalePreviews.push_back(id);
+            if (!m_messageCenter->IsCurrent(preview.scope) || m_messageCenter->Removed(id)) stalePreviews.push_back(id);
         for (const std::int64_t id : stalePreviews) CloseMessagePreview(id);
         if (!m_messageCenterViewModel) return;
         const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
@@ -382,6 +382,7 @@ namespace winrt::Osmium::implementation
                 co_return;
             }
             if (m_exiting || cancellation.stop_requested() || !m_messageCenter->IsCurrent(scope)) co_return;
+            if (m_messageCenter->Removed(id)) { CloseMessagePreview(id); co_return; }
             if (!document) { window.ShowFailure(); co_return; }
             m_messageCenter->MarkRead(id);
             RenderMessageCenter();
@@ -450,7 +451,17 @@ namespace winrt::Osmium::implementation
                 co_return;
             }
             if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
-            if (deleted) { CloseMessagePreview(id); RefreshMessageCenter(false); }
+            if (deleted)
+            {
+                CloseMessagePreview(id);
+                try { m_messageCenter->Forget(scope, id); }
+                catch (const std::exception& error)
+                {
+                    if (m_logging) m_logging->Warn("Could not persist the removed message state: " + std::string(error.what()));
+                }
+                RenderMessageCenter();
+                RefreshMessageCenter(false);
+            }
             else ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteFailed"));
         }
         catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }

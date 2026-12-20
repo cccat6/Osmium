@@ -12,6 +12,8 @@ Share messages display sender name, email and a bounded inline avatar when avail
 
 Message read-sync retries use the existing UI timer and reset on scope changes. Message operations stop before touching UI state if the UI apartment cannot be resumed. Shutdown and account-switch behavior remain unverified on Windows.
 
+Deleted messages are tracked for the current scope, filtered from later pages and removed from open previews. Missing entries are treated as removed only when the loaded page range establishes that they are absent, following the C# behavior.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.

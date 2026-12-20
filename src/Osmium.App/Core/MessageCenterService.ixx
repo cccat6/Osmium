@@ -64,6 +64,8 @@ export namespace Osmium::Core
         std::optional<CenterPage> FetchPage(MessageCenterScope const& scope, std::wstring_view cursor, bool chinese);
         std::optional<CenterDocument> FetchDocument(MessageCenterScope const& scope, std::int64_t id, bool chinese);
         bool Delete(MessageCenterScope const& scope, std::int64_t id);
+        bool Forget(MessageCenterScope const& scope, std::int64_t id);
+        bool Removed(std::int64_t id) const;
         void ApplyPage(MessageCenterScope const& scope, CenterPage page, bool append, bool acknowledge);
         std::span<CenterMessage const> Messages() const noexcept { return m_messages; }
         std::wstring const& Cursor() const noexcept { return m_cursor; }
@@ -93,6 +95,7 @@ export namespace Osmium::Core
         std::wstring m_origin, m_cursor;
         MessageCenterScope m_scope;
         std::vector<CenterMessage> m_messages;
+        std::set<std::int64_t> m_deleted;
         std::map<std::wstring, ReadState> m_states;
         std::int64_t m_latest{}, m_latestShare{};
         std::int64_t m_latestUnread{}, m_latestUnreadShare{};

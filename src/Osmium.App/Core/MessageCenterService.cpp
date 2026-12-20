@@ -99,6 +99,7 @@ namespace Osmium::Core
         {
             m_scope = scope;
             m_messages.clear();
+            m_deleted.clear();
             m_cursor.clear();
             m_latest = m_latestShare = 0;
             m_latestUnread = m_latestUnreadShare = 0;
@@ -220,12 +221,40 @@ namespace Osmium::Core
         return Number(data, L"id") == id && Flag(data, L"deleted");
     }
 
+    bool MessageCenterService::Forget(MessageCenterScope const& scope, std::int64_t id)
+    {
+        if (!ValidId(id) || !IsCurrent(scope) || !m_deleted.insert(id).second) return false;
+        std::erase_if(m_messages, [id](const CenterMessage& message) { return message.id == id; });
+        const std::int64_t magnitude = id < 0 ? -id : id;
+        ReadState& state = State(id);
+        const bool changed = state.ids.erase(magnitude) != 0;
+        state.pendingIds.erase(magnitude);
+        if (changed) Save();
+        return true;
+    }
+
+    bool MessageCenterService::Removed(std::int64_t id) const
+    {
+        if (!ValidId(id)) return false;
+        if (m_deleted.contains(id)) return true;
+        if (!m_hasSnapshot || std::ranges::any_of(m_messages, [id](const CenterMessage& message) { return message.id == id; }))
+            return false;
+        if (m_cursor.empty()) return true;
+        const std::int64_t magnitude = id < 0 ? -id : id;
+        return std::ranges::any_of(m_messages, [id, magnitude](const CenterMessage& message)
+        {
+            if ((message.id < 0) != (id < 0) || !ValidId(message.id)) return false;
+            return (message.id < 0 ? -message.id : message.id) < magnitude;
+        });
+    }
+
     void MessageCenterService::ApplyPage(MessageCenterScope const& scope, CenterPage page, bool append, bool acknowledge)
     {
         if (!IsCurrent(scope)) return;
         if (!append) m_messages.clear();
         for (CenterMessage& item : page.items)
         {
+            if (m_deleted.contains(item.id)) continue;
             if (std::ranges::none_of(m_messages, [&](const CenterMessage& existing) { return existing.id == item.id; }))
                 m_messages.push_back(std::move(item));
         }
@@ -266,7 +295,7 @@ namespace Osmium::Core
 
     bool MessageCenterService::IsUnread(std::int64_t id) const
     {
-        if (!ValidId(id)) return false;
+        if (!ValidId(id) || m_deleted.contains(id)) return false;
         const std::int64_t magnitude = id < 0 ? -id : id;
         const ReadState& state = State(id);
         return magnitude > state.through && !state.ids.contains(magnitude);
