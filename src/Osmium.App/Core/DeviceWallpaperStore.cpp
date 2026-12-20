@@ -1,6 +1,7 @@
 module;
 
 #include <windows.h>
+#include <objbase.h>
 
 module Osmium.Core.DeviceWallpaperStore;
 import std;
@@ -54,15 +55,17 @@ namespace Osmium::Core
             std::map<std::wstring, Candidate, std::less<>> latest;
             for (std::filesystem::directory_iterator item(directory_, error), end; !error && item != end; item.increment(error))
             {
-                const auto path = item->path();
-                if (path.extension() == L".tmp")
+                const std::filesystem::path path = item->path();
+                std::wstring extension = path.extension().native();
+                std::ranges::transform(extension, extension.begin(),
+                    [](wchar_t value) { return static_cast<wchar_t>(std::towlower(value)); });
+                if (extension == L".tmp")
                 {
                     std::filesystem::remove(path, error);
                     error.clear();
                     continue;
                 }
-                const auto id = ExtractDeviceKey(path.filename().native());
-                const auto extension = path.extension().native();
+                const std::wstring id = ExtractDeviceKey(path.filename().native());
                 if (id.empty() || (extension != L".jpg" && extension != L".jpeg" && extension != L".png" && extension != L".webp")) continue;
                 const auto size = item->file_size(error);
                 if (error || size == 0 || size > MaxWallpaperBytes) { error.clear(); continue; }
@@ -138,7 +141,12 @@ namespace Osmium::Core
             const auto ticks = std::chrono::duration_cast<std::chrono::milliseconds>(
                 std::chrono::system_clock::now().time_since_epoch()).count();
             target = directory_ / (id + L"_" + std::to_wstring(ticks) + L"." + extension);
-            auto temporary = target;
+            GUID guid{};
+            std::array<wchar_t, 39> uniqueName{};
+            if (FAILED(CoCreateGuid(&guid)) || !StringFromGUID2(guid, uniqueName.data(), static_cast<int>(uniqueName.size()))) return {};
+            std::filesystem::path temporary = target;
+            temporary += L".";
+            temporary += uniqueName.data();
             temporary += L".tmp";
             {
                 std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
