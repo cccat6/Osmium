@@ -199,6 +199,11 @@ foreach ($entry in $items.GetEnumerator()) {
     $headerPath = Join-Path $project "$path.h"
     if (-not (Test-Path -LiteralPath $headerPath -PathType Leaf)) { continue }
     $header = [IO.File]::ReadAllText($headerPath)
+    # View::Windows shadows the global Windows namespace in C++/WinRT headers.
+    if ($path.StartsWith('UI/Xaml/View/Windows/', [StringComparison]::OrdinalIgnoreCase) -and
+        $header -match '(?<![\w:])Windows::Foundation::') {
+        $errorsFound.Add("$($path): qualify Windows.Foundation types with ::winrt::")
+    }
     $pageIdlPath = Join-Path $project "$basePath.idl"
     $pageIdl = if (Test-Path -LiteralPath $pageIdlPath -PathType Leaf) { [IO.File]::ReadAllText($pageIdlPath) } else { '' }
     foreach ($node in $xaml.SelectNodes('//*')) {

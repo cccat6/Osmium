@@ -12,7 +12,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     struct MessagePreviewWindow : MessagePreviewWindowT<MessagePreviewWindow>
     {
         MessagePreviewWindow();
-        void Configure(hstring const& title, hstring const& publishedText, Microsoft::UI::Xaml::ElementTheme theme);
+        void Configure(hstring const& title, hstring const& publishedText, ::winrt::Microsoft::UI::Xaml::ElementTheme theme);
         void ShowFailure();
         void RefreshLocalizedLabels();
         void SetPublishedText(hstring const& value);
