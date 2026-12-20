@@ -659,6 +659,7 @@
     <ClCompile Include="ViewModels\RemoteSessionViewModel.cpp" />
     <Page Include="UI\Xaml\View\Windows\RemoteSessionWindow.xaml" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.NetworkOsd.cpp" />
+    <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.PerformanceHud.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.HostDisplaySettings.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.AudioVolume.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.TitleBar.cpp" />

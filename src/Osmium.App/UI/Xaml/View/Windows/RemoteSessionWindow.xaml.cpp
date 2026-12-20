@@ -81,17 +81,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             }
         }
 
-        std::wstring FormatRoute(int route)
-        {
-            switch (route)
-            {
-                case 1: return L"Direct LAN";
-                case 2: return L"Public IPv6";
-                case 3: return L"Direct P2P";
-                case 4: return L"Cloud relay";
-                default: return L"Connecting";
-            }
-        }
     }
 
     RemoteSessionWindow::RemoteSessionWindow()
@@ -174,6 +163,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::RefreshLocalizedLabels()
     {
+        RefreshPerformanceHudResources();
         using Core::LocalizationService;
         const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
         const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
@@ -243,11 +233,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             const auto persisted = Core::SettingsService(Core::ExecutableDirectory()).ReadSettings();
             m_showNetworkOsd = persisted.ShowNetworkOsd;
             m_networkOsdSize = persisted.NetworkOverlaySize;
+            m_osdDetailLevel = persisted.OsdDetailLevel;
         }
         catch (...)
         {
         }
         UpdateNetworkOsdMenu();
+        UpdatePerformanceHudMenu();
         m_viewModel.HostTitle(hstring(m_session->HostName()));
         Title(L"Osmium · " + m_viewModel.HostTitle());
         m_viewModel.InputEnabled(!m_session->ViewOnly());
@@ -501,10 +493,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             m_viewModel.HostNotice(L"");
         const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_startTime).count();
         const auto& stats = snapshot.stats;
-        m_viewModel.StatsText(hstring(std::format(L"{}  {}x{}  {:.1f} FPS\n{} ms RTT  {:.2f} Mbps  {:.2f}% loss\nDecode {:.2f} ms  Dropped {}  {:02}:{:02}:{:02}",
-                                                  FormatRoute(stats.transportRoute), stats.videoWidth, stats.videoHeight, stats.fps,
-                                                  stats.rttMs, stats.bitrateMbps, stats.packetLossPercent, stats.decodeLatencyMs, stats.droppedFrames,
-                                                  seconds / 3600, seconds / 60 % 60, seconds % 60)));
+        UpdatePerformanceHud(stats, seconds);
         UpdateAuxFeatures(snapshot);
         SampleNetworkOsd(stats);
         UpdateMouseCapture();

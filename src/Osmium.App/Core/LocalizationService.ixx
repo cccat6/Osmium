@@ -12,6 +12,7 @@ export namespace Osmium::Core
         static std::wstring ApplyUiLanguage(std::wstring_view preferredLanguage);
         static std::wstring ActiveLanguage();
         static std::wstring GetString(std::wstring_view key) noexcept;
+        static std::wstring FormatText(std::wstring_view text, std::span<std::wstring const> arguments);
         static std::wstring Format(std::wstring_view key, std::span<std::wstring const> arguments) noexcept;
     };
 }

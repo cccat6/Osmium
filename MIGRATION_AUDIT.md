@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Performance HUD detail
+
+The session HUD now supports persisted compact, standard and detailed display levels. Localized format strings refresh with the window language and are reused during statistics updates. The detailed display includes available codec, decode, loss and resolution data. Mouse-mode and peer-endpoint presentation remain unverified and are not included in this change. Windows interaction remains pending.
+
 ## Audio and input settings
 
 The Audio/Input section now exposes the existing focus-mute preference and the boss-key configuration. Other C# audio and input rows remain unverified or unmapped. Windows interaction remains pending.

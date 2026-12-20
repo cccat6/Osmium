@@ -73,6 +73,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void AutomaticRelayFallback_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void NetworkOsdToggle_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void NetworkOsdSize_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void PerformanceHudDetail_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void CopyStats_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void Fullscreen_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void ImmersiveFullscreen_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
@@ -116,6 +117,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void Tick();
         void InitializeNetworkOsd();
         void UpdateNetworkOsdMenu();
+        void UpdatePerformanceHudMenu();
+        void RefreshPerformanceHudResources();
+        void UpdatePerformanceHud(::OsmiumClientStats const& stats, std::int64_t elapsedSeconds);
         void LayoutNetworkOsd();
         void SampleNetworkOsd(::OsmiumClientStats const& stats);
         void SaveNetworkOsd() noexcept;
@@ -240,6 +244,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         std::deque<NetworkSample> m_networkSamples;
         bool m_showNetworkOsd{}, m_automaticRelayFallback{ true };
         ::Osmium::Core::NetworkOsdSize m_networkOsdSize{ ::Osmium::Core::NetworkOsdSize::Medium };
+        ::Osmium::Core::OsdDetailLevel m_osdDetailLevel{ ::Osmium::Core::OsdDetailLevel::Standard };
+        struct PerformanceHudResources
+        {
+            std::array<std::wstring, 5> m_routes;
+            std::wstring m_connection, m_latency, m_nativeResolution, m_streamResolution, m_fps, m_bitrate;
+            std::wstring m_loss, m_detailedLoss, m_decode, m_codec, m_duration;
+        };
+        PerformanceHudResources m_hudStrings;
         float m_panX{}, m_panY{};
         winrt::Windows::Foundation::Point m_panLast{};
         bool m_panning{}, m_menuOpen{}, m_restoredDisplay{};

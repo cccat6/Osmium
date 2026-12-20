@@ -6666,4 +6666,8 @@
   <data name="Xaml_Set_PerfOverlay_Title.Title" xml:space="preserve"><value>默认显示性能监控悬浮窗</value></data>
   <data name="Xaml_Tab_AudioInput_Content.Content" xml:space="preserve"><value>音频与输入</value></data>
   <data name="Xaml_Set_MuteFocus_Title.Title" xml:space="preserve"><value>窗口失焦时自动静音</value></data>
+  <data name="Xaml_OsdDetailHeader_Text.Text" xml:space="preserve"><value>OSD详细程度</value></data>
+  <data name="Xaml_OsdCompact_Text.Text" xml:space="preserve"><value>简洁</value></data>
+  <data name="Xaml_OsdStandard_Text.Text" xml:space="preserve"><value>标准</value></data>
+  <data name="Xaml_OsdDetailed_Text.Text" xml:space="preserve"><value>详细</value></data>
 </root>

@@ -884,6 +884,17 @@ namespace Osmium::Core
         WriteFileAtomically(path, Serialize(json));
     }
 
+    void SettingsService::SaveOsdDetailLevel(OsdDetailLevel level) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        json.Insert(L"osdDetailLevel", JsonValue::CreateStringValue(WriteEnum(level,
+            {{L"Compact", OsdDetailLevel::Compact}, {L"Standard", OsdDetailLevel::Standard}, {L"Detailed", OsdDetailLevel::Detailed}})));
+        WriteFileAtomically(path, Serialize(json));
+    }
+
     std::optional<OsmiumVirtualDisplayPlacement> SettingsService::GetExtendedDisplayPlacement(std::wstring_view deviceId) const
     {
         const auto id = DeviceIdentity::NormalizeDeviceId(deviceId);

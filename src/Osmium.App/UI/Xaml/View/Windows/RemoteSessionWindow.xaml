@@ -262,6 +262,14 @@
                                 <ToggleMenuFlyoutItem x:Uid="Xaml_FileTransfer_Title_Text" loc:LiveLocalization.Key="Xaml_FileTransfer_Title_Text" x:Name="FileTransferItem" IsChecked="{x:Bind ViewModel.FileTransfer, Mode=OneWay}" Click="AuxFeatures_Click" />
                             </MenuFlyoutSubItem>
                             <ToggleMenuFlyoutItem x:Uid="Xaml_Performance_overlay_Text" loc:LiveLocalization.Key="Xaml_Performance_overlay_Text" IsChecked="{x:Bind ViewModel.ShowStats, Mode=TwoWay}" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_OsdDetailHeader_Text" loc:LiveLocalization.Key="Xaml_OsdDetailHeader_Text">
+                                <RadioMenuFlyoutItem x:Name="HudCompactItem" x:Uid="Xaml_OsdCompact_Text" loc:LiveLocalization.Key="Xaml_OsdCompact_Text"
+                                                     GroupName="HudDetail" Tag="0" Click="PerformanceHudDetail_Click" />
+                                <RadioMenuFlyoutItem x:Name="HudStandardItem" x:Uid="Xaml_OsdStandard_Text" loc:LiveLocalization.Key="Xaml_OsdStandard_Text"
+                                                     GroupName="HudDetail" Tag="1" Click="PerformanceHudDetail_Click" />
+                                <RadioMenuFlyoutItem x:Name="HudDetailedItem" x:Uid="Xaml_OsdDetailed_Text" loc:LiveLocalization.Key="Xaml_OsdDetailed_Text"
+                                                     GroupName="HudDetail" Tag="2" Click="PerformanceHudDetail_Click" />
+                            </MenuFlyoutSubItem>
                             <ToggleMenuFlyoutItem x:Name="NetworkOsdToggleItem" Click="NetworkOsdToggle_Click" />
                             <MenuFlyoutSubItem x:Name="NetworkOsdSizeMenu">
                                 <RadioMenuFlyoutItem x:Name="NetworkOsdSmallItem" GroupName="NetworkOsdSize"

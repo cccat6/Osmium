@@ -81,23 +81,25 @@ namespace Osmium::Core
         return std::wstring(key);
     }
 
+    std::wstring LocalizationService::FormatText(std::wstring_view text, std::span<std::wstring const> arguments)
+    {
+        std::wstring value(text);
+        for (std::size_t index = 0; index < arguments.size(); ++index)
+        {
+            const std::wstring token = L"{" + std::to_wstring(index) + L"}";
+            std::size_t position = 0;
+            while ((position = value.find(token, position)) != std::wstring::npos)
+            {
+                value.replace(position, token.size(), arguments[index]);
+                position += arguments[index].size();
+            }
+        }
+        return value;
+    }
+
     std::wstring LocalizationService::Format(std::wstring_view key, std::span<std::wstring const> arguments) noexcept
     {
-        try
-        {
-            auto value = GetString(key);
-            for (std::size_t index = 0; index < arguments.size(); ++index)
-            {
-                const auto token = L"{" + std::to_wstring(index) + L"}";
-                std::size_t position = 0;
-                while ((position = value.find(token, position)) != std::wstring::npos)
-                {
-                    value.replace(position, token.size(), arguments[index]);
-                    position += arguments[index].size();
-                }
-            }
-            return value;
-        }
+        try { return FormatText(GetString(key), arguments); }
         catch (...)
         {
             return std::wstring(key);

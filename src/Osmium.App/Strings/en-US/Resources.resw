@@ -6666,4 +6666,8 @@ is controlling {1}</value></data>
   <data name="Xaml_Set_PerfOverlay_Title.Title" xml:space="preserve"><value>Show Performance HUD by Default</value></data>
   <data name="Xaml_Tab_AudioInput_Content.Content" xml:space="preserve"><value>Audio &amp; Input</value></data>
   <data name="Xaml_Set_MuteFocus_Title.Title" xml:space="preserve"><value>Mute When Unfocused</value></data>
+  <data name="Xaml_OsdDetailHeader_Text.Text" xml:space="preserve"><value>HUD Detail Level</value></data>
+  <data name="Xaml_OsdCompact_Text.Text" xml:space="preserve"><value>Compact</value></data>
+  <data name="Xaml_OsdStandard_Text.Text" xml:space="preserve"><value>Standard</value></data>
+  <data name="Xaml_OsdDetailed_Text.Text" xml:space="preserve"><value>Detailed</value></data>
 </root>
