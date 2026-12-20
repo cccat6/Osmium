@@ -63,6 +63,27 @@ foreach ($item in $projectXml.SelectNodes('//*[@Include]')) {
     }
 }
 
+# Check source membership as well as files already listed in the project. A new
+# C++/WinRT implementation can otherwise exist on disk without being compiled.
+$sourceFiles = @(Get-ChildItem -LiteralPath $project -File | Where-Object {
+    $_.Extension -in @('.cpp', '.ixx', '.idl')
+})
+foreach ($directory in @('Core', 'UI', 'ViewModels', 'Styles', 'Themes', 'Helpers', 'Factory')) {
+    $sourceDirectory = Join-Path $project $directory
+    if (Test-Path -LiteralPath $sourceDirectory -PathType Container) {
+        $sourceFiles += Get-ChildItem -LiteralPath $sourceDirectory -File -Recurse | Where-Object {
+            $_.Extension -in @('.cpp', '.ixx', '.idl')
+        }
+    }
+}
+foreach ($file in $sourceFiles) {
+    $path = $file.FullName.Substring($project.Length + 1).Replace('\', '/')
+    $kind = if ($file.Extension -eq '.idl') { 'Midl' } else { 'ClCompile' }
+    if (-not $items.ContainsKey($path) -or $items[$path].LocalName -ne $kind) {
+        $errorsFound.Add("Missing $kind project item: $path")
+    }
+}
+
 $eventNames = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($name in ('Click Loaded Unloaded SelectionChanged Toggled TextChanged ValueChanged Checked Unchecked ' +
     'Opening Opened Closed Closing SizeChanged PointerPressed PointerReleased PointerEntered PointerExited PointerMoved ' +
