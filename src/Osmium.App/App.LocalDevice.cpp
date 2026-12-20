@@ -66,7 +66,13 @@ namespace winrt::Osmium::implementation
             if (action == L"ToggleAllowRemote") preferences.AllowRemoteControl = !preferences.AllowRemoteControl;
             else if (action == L"ToggleHostInput") preferences.HostAllowInputControl = !preferences.HostAllowInputControl;
             else if (action == L"ToggleHostAudio") preferences.HostCaptureAudio = !preferences.HostCaptureAudio;
-            else if (action == L"ToggleApproval") preferences.RequireApprovalDialog = !preferences.RequireApprovalDialog;
+            else if (action == L"ToggleApproval")
+            {
+                const ::Osmium::Core::LocalProfile profile = settings.ReadLocalProfile();
+                preferences.RequireApprovalDialog = profile.AccessMode() != ::Osmium::Core::HostAccessMode::Approval;
+                if (preferences.RequireApprovalDialog && profile.useFixedAccessCode)
+                    settings.SaveAccessCodeSettings(profile.fixedAccessCode, false, profile.refreshPolicy);
+            }
             else if (action == L"TemporaryCode" || action == L"ConfirmCode" || action == L"FixedCode")
             {
                 const auto profile = settings.ReadLocalProfile();
@@ -290,11 +296,11 @@ namespace winrt::Osmium::implementation
 
     void App::UpdateLocalDeviceCard(::Osmium::Core::LocalProfile const& profile)
     {
-        const bool hasFixedCode = profile.useFixedAccessCode && !profile.fixedAccessCode.empty();
+        const bool hasFixedCode = profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed;
         m_overviewViewModel.DeviceId(::Osmium::Core::DeviceIdentity::FormatDeviceId(profile.deviceId));
         m_overviewViewModel.AccessCode(hasFixedCode ? profile.fixedAccessCode : profile.temporaryAccessCode);
         m_overviewViewModel.UpdateHostControls(profile.allowRemoteControl, profile.hostAllowInputControl, profile.hostCaptureAudio,
-            hasFixedCode ? 2 : profile.requireApprovalDialog ? 1 : 0);
+            static_cast<int>(profile.AccessMode()));
     }
 
     void App::RegenerateAccessCode()

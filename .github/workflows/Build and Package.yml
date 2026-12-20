@@ -173,6 +173,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Verify Windows localization resources
+        shell: pwsh
+        run: ./scripts/verify-winui-resources.ps1
+
       - name: Download native build output
         uses: actions/download-artifact@v8
         with:

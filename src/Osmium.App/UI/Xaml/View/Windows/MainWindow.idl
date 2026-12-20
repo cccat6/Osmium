@@ -2,6 +2,7 @@
 import "ViewModels/PortMappingViewModel.idl";
 import "ViewModels/RemoteConnectViewModel.idl";
 import "ViewModels/QuickLaunchViewModel.idl";
+import "ViewModels/MessageCenterViewModel.idl";
 import "ViewModels/SettingsViewModel.idl";
 import "ViewModels/AccountViewModel.idl";
 import "ViewModels/FileTransferViewModel.idl";
@@ -34,6 +35,7 @@ namespace Osmium.UI.Xaml.View.Windows
         Osmium.ViewModels.RemoteHomeViewModel OverviewViewModel { get; };
         Osmium.ViewModels.RemoteConnectViewModel RemoteConnectViewModel { get; };
         Osmium.ViewModels.QuickLaunchViewModel QuickLaunchViewModel { get; };
+        Osmium.ViewModels.MessageCenterViewModel MessageCenterViewModel { get; };
         Osmium.ViewModels.AccountViewModel AccountViewModel { get; };
         Osmium.ViewModels.SettingsViewModel SettingsViewModel { get; };
         Osmium.ViewModels.FileTransferViewModel FileTransferViewModel { get; };

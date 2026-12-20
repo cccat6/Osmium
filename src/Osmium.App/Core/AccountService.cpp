@@ -260,6 +260,155 @@ namespace Osmium::Core
         return profile_;
     }
 
+    bool AgreementManifest::IsValid() const noexcept
+    {
+        constexpr std::array<std::wstring_view, 4> ids{L"terms", L"privacy", L"cross-border", L"recipients"};
+        for (std::size_t i = 0; i < ids.size(); ++i)
+        {
+            const std::wstring& hash = documents[i].hash;
+            if (documents[i].id != ids[i] || hash.size() != 64 || !std::ranges::all_of(hash, [](wchar_t c)
+                { return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f') || (c >= L'A' && c <= L'F'); }))
+                return false;
+        }
+        return true;
+    }
+
+    std::optional<AgreementManifest> AccountService::GetAgreements() const
+    {
+        const AccountHttpResponse response = http_.SendAnonymous(L"GET", L"/api/legal", {}, true);
+        const AccountApiResult result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
+        if (!result.ok || !result.data || result.data.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object)
+            return std::nullopt;
+        const winrt::Windows::Data::Json::JsonObject data = result.data.GetObject();
+        if (!data.HasKey(L"documents")) return std::nullopt;
+        const winrt::Windows::Data::Json::IJsonValue value = data.GetNamedValue(L"documents");
+        if (value.ValueType() != winrt::Windows::Data::Json::JsonValueType::Array) return std::nullopt;
+        const winrt::Windows::Data::Json::JsonArray documents = value.GetArray();
+        if (documents.Size() != 4) return std::nullopt;
+        constexpr std::array<std::wstring_view, 4> ids{L"terms", L"privacy", L"cross-border", L"recipients"};
+        AgreementManifest manifest{};
+        for (const winrt::Windows::Data::Json::IJsonValue& item : documents)
+        {
+            if (item.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object) return std::nullopt;
+            const winrt::Windows::Data::Json::JsonObject document = item.GetObject();
+            const std::wstring id = ReadString(document, L"id");
+            const auto found = std::ranges::find(ids, id);
+            if (found == ids.end()) return std::nullopt;
+            const std::size_t index = static_cast<std::size_t>(found - ids.begin());
+            if (!manifest.documents[index].id.empty()) return std::nullopt;
+            manifest.documents[index] = {id, ReadString(document, L"hash")};
+        }
+        if (!manifest.IsValid() || ReadString(data, L"terms") != manifest.documents[0].hash ||
+            ReadString(data, L"privacy") != manifest.documents[1].hash) return std::nullopt;
+        return manifest;
+    }
+
+    void AccountService::SetAgreementConsent(std::optional<AgreementManifest> manifest)
+    {
+        const std::scoped_lock lock(agreementMutex_);
+        agreementConsent_ = manifest && manifest->IsValid() ? std::move(manifest) : std::nullopt;
+    }
+
+    bool AccountService::HasAgreementConsent() const
+    {
+        const std::scoped_lock lock(agreementMutex_);
+        return agreementConsent_.has_value();
+    }
+
+    AccountHttpResponse AccountService::SendAgreementRequest(std::wstring_view path, std::wstring_view body, bool retryTransient)
+    {
+        std::optional<AgreementManifest> consent;
+        {
+            const std::scoped_lock lock(agreementMutex_);
+            consent = agreementConsent_;
+        }
+        if (!consent) return {428, {}, std::nullopt, false};
+        const AccountHttpResponse response = http_.SendWithAgreements(path, body,
+            consent->documents[0].hash, consent->documents[1].hash, retryTransient);
+        if (response.statusCode == 428)
+        {
+            const std::scoped_lock lock(agreementMutex_);
+            if (agreementConsent_ && agreementConsent_->documents[0].hash == consent->documents[0].hash &&
+                agreementConsent_->documents[1].hash == consent->documents[1].hash) agreementConsent_.reset();
+        }
+        return response;
+    }
+
+    MessageCenterScope AccountService::GetMessageCenterScope() const
+    {
+        const std::scoped_lock lock(tokenMutex_);
+        const bool signedIn = !stoken_.empty() && !locked_ && !userId_.empty() &&
+            (stokenExpiresAtUnix_ == 0 || std::chrono::duration_cast<std::chrono::seconds>(
+                std::chrono::system_clock::now().time_since_epoch()).count() < stokenExpiresAtUnix_ - 30);
+        return {signedIn ? userId_ : std::wstring{}, authSessionRevision_};
+    }
+
+    AccountApiResult AccountService::SendMessageCenterRequest(MessageCenterScope const& scope, std::wstring_view path,
+        std::optional<winrt::Windows::Data::Json::JsonObject> body)
+    {
+        std::wstring token;
+        if (!scope.userId.empty())
+        {
+            const AccountApiResult refreshed = EnsureLtoken();
+            if (!refreshed.ok) return refreshed;
+        }
+        {
+            const std::scoped_lock lock(tokenMutex_);
+            const bool signedIn = !stoken_.empty() && !locked_ && !userId_.empty() &&
+                (stokenExpiresAtUnix_ == 0 || std::chrono::duration_cast<std::chrono::seconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count() < stokenExpiresAtUnix_ - 30);
+            if (scope.revision != authSessionRevision_ || scope.userId != (signedIn ? userId_ : std::wstring{}))
+                return {false, 403, std::nullopt, OsmiumErrorCode::AccountAuthRequired};
+            if (!scope.userId.empty()) token = ltoken_;
+        }
+        const std::wstring payload = body ? std::wstring(body->Stringify()) : std::wstring{};
+        const std::wstring_view method = body ? L"POST" : L"GET";
+        const AccountHttpResponse response = scope.userId.empty()
+            ? http_.SendAnonymous(method, path, payload, !body)
+            : http_.SendAuthenticated(method, path, token, payload, !body);
+        return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
+    }
+
+    AccountApiResult AccountService::GetMessageCenterPage(MessageCenterScope const& scope,
+        std::optional<std::wstring_view> cursor, bool chinese)
+    {
+        std::wstring path = scope.userId.empty() ? L"/api/message-center" : L"/api/account/message-center";
+        if (cursor && !cursor->empty())
+            path += (scope.userId.empty() ? L"?before=" : L"?cursor=") + EscapeQueryComponent(*cursor);
+        if (!scope.userId.empty()) path += cursor && !cursor->empty() ? L"&loginAlerts=" : L"?loginAlerts=";
+        if (!scope.userId.empty()) path += chinese ? L"zh" : L"en";
+        return SendMessageCenterRequest(scope, path);
+    }
+
+    AccountApiResult AccountService::GetMessageCenterDocument(MessageCenterScope const& scope, std::int64_t id, bool chinese)
+    {
+        if (id == 0 || id == std::numeric_limits<std::int64_t>::min() || (id < 0 && scope.userId.empty()))
+            return {false, 400, std::nullopt, OsmiumErrorCode::InvalidInput};
+        std::wstring path;
+        if (id < 0) path = L"/api/account/message-center/" + std::to_wstring(-id);
+        else if (!scope.userId.empty()) path = L"/api/account/message-center/public/" + std::to_wstring(id);
+        else path = L"/api/message-center/" + std::to_wstring(id);
+        if (!scope.userId.empty()) path += chinese ? L"?loginAlerts=zh" : L"?loginAlerts=en";
+        return SendMessageCenterRequest(scope, path);
+    }
+
+    AccountApiResult AccountService::DeleteMessageCenterMessage(MessageCenterScope const& scope, std::int64_t id)
+    {
+        if (scope.userId.empty() || id == 0 || id == std::numeric_limits<std::int64_t>::min() ||
+            id < -9007199254740991LL || id > 9007199254740991LL)
+            return {false, 400, std::nullopt, OsmiumErrorCode::InvalidInput};
+        winrt::Windows::Data::Json::JsonObject body;
+        body.Insert(L"id", winrt::Windows::Data::Json::JsonValue::CreateNumberValue(static_cast<double>(id)));
+        return SendMessageCenterRequest(scope, L"/api/account/message-center/delete", body);
+    }
+
+    AccountApiResult AccountService::SyncMessageCenterReads(MessageCenterScope const& scope,
+        winrt::Windows::Data::Json::JsonObject const& body)
+    {
+        if (scope.userId.empty()) return {false, 403, std::nullopt, OsmiumErrorCode::AccountAuthRequired};
+        return SendMessageCenterRequest(scope, L"/api/account/message-center/read", body);
+    }
+
     AccountApiResult AccountService::Login(std::wstring_view email, std::wstring_view password)
     {
         while (!email.empty() && iswspace(email.front())) email.remove_prefix(1);
@@ -272,7 +421,7 @@ namespace Osmium::Core
         request.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         request.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         request.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/login", request.Stringify().c_str(), true);
+        const auto response = SendAgreementRequest(L"/api/auth/login", request.Stringify().c_str(), true);
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (result.ok && (!result.data || result.data.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object))
         {
@@ -306,7 +455,7 @@ namespace Osmium::Core
         while (!email.empty() && iswspace(email.back())) email.remove_suffix(1);
         winrt::Windows::Data::Json::JsonObject request;
         request.Insert(L"email", winrt::Windows::Data::Json::JsonValue::CreateStringValue(email));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/register/send-code",
+        const auto response = SendAgreementRequest(L"/api/auth/register/send-code",
             request.Stringify().c_str(), false);
         return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
@@ -340,7 +489,7 @@ namespace Osmium::Core
         request.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         request.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         request.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/register/confirm",
+        const auto response = SendAgreementRequest(L"/api/auth/register/confirm",
             request.Stringify().c_str(), false);
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (result.ok && (!result.data || result.data.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object))
@@ -397,7 +546,7 @@ namespace Osmium::Core
         winrt::Windows::Data::Json::JsonObject body;
         body.Insert(L"recovery_token", winrt::Windows::Data::Json::JsonValue::CreateStringValue(recoveryToken));
         body.Insert(L"confirm_email", winrt::Windows::Data::Json::JsonValue::CreateStringValue(confirmEmail));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/recovery-login/send-code", body.Stringify().c_str(), false);
+        const auto response = SendAgreementRequest(L"/api/auth/recovery-login/send-code", body.Stringify().c_str(), false);
         return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
 
@@ -413,7 +562,7 @@ namespace Osmium::Core
         body.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         body.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         body.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/recovery-login/confirm", body.Stringify().c_str(), false);
+        const auto response = SendAgreementRequest(L"/api/auth/recovery-login/confirm", body.Stringify().c_str(), false);
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (result.ok && result.data && result.data.ValueType() == winrt::Windows::Data::Json::JsonValueType::Object &&
             !ApplyLoginSession(result.data.GetObject()))
@@ -453,7 +602,7 @@ namespace Osmium::Core
         request.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         request.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         request.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/qr/create", request.Stringify().c_str(), true);
+        const auto response = SendAgreementRequest(L"/api/auth/qr/create", request.Stringify().c_str(), true);
         return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
 
@@ -508,7 +657,7 @@ namespace Osmium::Core
         request.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         request.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         request.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/oauth/start", request.Stringify().c_str(), true);
+        const auto response = SendAgreementRequest(L"/api/auth/oauth/start", request.Stringify().c_str(), true);
         return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
 
@@ -675,7 +824,7 @@ namespace Osmium::Core
         request.Insert(L"device_name", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceName));
         request.Insert(L"os_version", winrt::Windows::Data::Json::JsonValue::CreateStringValue(L"Windows"));
         request.Insert(L"device_secret", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceSecret));
-        const auto response = http_.SendAnonymous(L"POST", L"/api/auth/login/key", request.Stringify().c_str(), false);
+        const auto response = SendAgreementRequest(L"/api/auth/login/key", request.Stringify().c_str(), false);
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (result.ok && (!result.data || result.data.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object))
         {
@@ -743,7 +892,7 @@ namespace Osmium::Core
         winrt::Windows::Data::Json::JsonObject request;
         request.Insert(L"two_fa_token", winrt::Windows::Data::Json::JsonValue::CreateStringValue(token));
         request.Insert(L"code", winrt::Windows::Data::Json::JsonValue::CreateStringValue(code));
-        auto response = http_.SendAnonymous(L"POST", L"/api/auth/login/2fa/verify", request.Stringify().c_str(), false);
+        auto response = SendAgreementRequest(L"/api/auth/login/2fa/verify", request.Stringify().c_str(), false);
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (!result.ok || !result.data || result.data.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object)
             return result;
@@ -1029,6 +1178,7 @@ namespace Osmium::Core
 
         switch (code)
         {
+        case OsmiumErrorCode::AgreementsRequired: return translate(L"Acc_AgreementsChanged");
         case OsmiumErrorCode::AccountLocked:
         case OsmiumErrorCode::AccountAlreadyLocked: return translate(L"Acc_ErrLocked");
         case OsmiumErrorCode::AccountNotLocked: return translate(L"Acc_StatusNormal");

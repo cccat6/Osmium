@@ -56,6 +56,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::Osmium::ViewModels::RemoteHomeViewModel OverviewViewModel();
         winrt::Osmium::ViewModels::RemoteConnectViewModel RemoteConnectViewModel();
         winrt::Osmium::ViewModels::QuickLaunchViewModel QuickLaunchViewModel();
+        winrt::Osmium::ViewModels::MessageCenterViewModel MessageCenterViewModel();
         winrt::Osmium::ViewModels::AccountViewModel AccountViewModel();
         winrt::Osmium::ViewModels::SettingsViewModel SettingsViewModel();
         winrt::Osmium::ViewModels::FileTransferViewModel FileTransferViewModel();

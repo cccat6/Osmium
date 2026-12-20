@@ -184,6 +184,14 @@
                 </NavigationViewItem>
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
+                <NavigationViewItem x:Uid="Xaml_Nav_MessageCenter_Content" Tag="MessageCenter">
+                    <NavigationViewItem.InfoBadge>
+                        <InfoBadge Visibility="{x:Bind MessageCenterPage.ViewModel.NewBadgeVisibility, Mode=OneWay}" />
+                    </NavigationViewItem.InfoBadge>
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xE715;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem x:Uid="Xaml_Nav_Account_Content" Tag="Account">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF5BE;" />
@@ -208,6 +216,7 @@
                 <pages:FileTransferPage x:Name="FileTransferPage" Visibility="{x:Bind SectionVisibility('FileTransfer', SelectedSection), Mode=OneWay}" />
                 <pages:TouchLayoutsPage x:Name="TouchLayoutsPage" Visibility="{x:Bind SectionVisibility('TouchLayouts', SelectedSection), Mode=OneWay}" />
                 <pages:AccountPage x:Name="AccountPage" Visibility="{x:Bind SectionVisibility('Account', SelectedSection), Mode=OneWay}" />
+                <pages:MessageCenterPage x:Name="MessageCenterPage" Visibility="{x:Bind SectionVisibility('MessageCenter', SelectedSection), Mode=OneWay}" />
                 <pages:SettingsPage x:Name="SettingsPage" Visibility="{x:Bind SectionVisibility('Settings', SelectedSection), Mode=OneWay}" />
                 <Frame
                     x:Name="PageFrame"

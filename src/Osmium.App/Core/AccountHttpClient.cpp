@@ -94,6 +94,20 @@ namespace Osmium::Core
         return Send(method, path, nullptr, {}, jsonBody, retryTransient);
     }
 
+    AccountHttpResponse AccountHttpClient::SendWithAgreements(std::wstring_view path, std::wstring_view jsonBody,
+        std::wstring_view terms, std::wstring_view privacy, bool retryTransient) const
+    {
+        const auto validHash = [](std::wstring_view hash)
+        {
+            return hash.size() == 64 && std::ranges::all_of(hash, [](wchar_t c)
+            {
+                return (c >= L'0' && c <= L'9') || (c >= L'a' && c <= L'f') || (c >= L'A' && c <= L'F');
+            });
+        };
+        if (!validHash(terms) || !validHash(privacy)) return {428, {}, std::nullopt, false};
+        return Send(L"POST", path, nullptr, {}, jsonBody, retryTransient, 0, terms, privacy);
+    }
+
     AccountHttpResponse AccountHttpClient::SendAuthenticated(std::wstring_view method, std::wstring_view path,
         std::wstring_view ltoken, std::wstring_view jsonBody, bool retryTransient) const
     {
@@ -161,7 +175,8 @@ namespace Osmium::Core
     }
 
     AccountHttpResponse AccountHttpClient::Send(std::wstring_view method, std::wstring_view path,
-        wchar_t const* tokenHeader, std::wstring_view token, std::wstring_view jsonBody, bool retryTransient, int receiveTimeoutMs) const
+        wchar_t const* tokenHeader, std::wstring_view token, std::wstring_view jsonBody, bool retryTransient, int receiveTimeoutMs,
+        std::wstring_view terms, std::wstring_view privacy) const
     {
         constexpr std::array<int, 2> retryDelayMs{350, 900};
         const std::size_t retries = retryTransient ? retryDelayMs.size() : 0;
@@ -189,6 +204,8 @@ namespace Osmium::Core
                 WinHttpSetOption(request.get(), WINHTTP_OPTION_REDIRECT_POLICY, &redirectPolicy, sizeof(redirectPolicy));
                 const auto headers = L"X-Client-Version: " + m_version + L"\r\n" +
                     (!tokenHeader || token.empty() ? std::wstring{} : std::wstring(tokenHeader) + L": " + std::wstring(token) + L"\r\n") +
+                    (terms.empty() ? std::wstring{} : L"X-Osmium-Terms: " + std::wstring(terms) + L"\r\n") +
+                    (privacy.empty() ? std::wstring{} : L"X-Osmium-Privacy: " + std::wstring(privacy) + L"\r\n") +
                     (jsonBody.empty() ? std::wstring{} : L"Content-Type: application/json; charset=utf-8\r\n");
                 if (!WinHttpAddRequestHeaders(request.get(), headers.c_str(), static_cast<DWORD>(headers.size()), WINHTTP_ADDREQ_FLAG_ADD))
                     throw std::system_error(GetLastError(), std::system_category());

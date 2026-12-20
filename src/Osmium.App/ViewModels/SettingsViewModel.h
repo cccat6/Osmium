@@ -153,6 +153,12 @@ namespace winrt::Osmium::ViewModels::implementation
         void HostMaxHeight(hstring const& value);
         hstring HostMaxFps() const { return m_hostMaxFps; }
         void HostMaxFps(hstring const& value);
+        bool HostLimitVideoRates() const { return m_hostLimitVideoRates; }
+        void HostLimitVideoRates(bool value);
+        Microsoft::UI::Xaml::Visibility HostVideoRateLimitsVisibility() const noexcept
+        {
+            return m_hostLimitVideoRates ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
         bool HostFixedFrameRate() const { return m_hostFixedFrameRate; }
         void HostFixedFrameRate(bool value);
         hstring HostMaxBitrate() const { return m_hostMaxBitrate; }
@@ -288,6 +294,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_hostMaxWidth{};
         hstring m_hostMaxHeight{};
         hstring m_hostMaxFps{};
+        bool m_hostLimitVideoRates{};
         bool m_hostFixedFrameRate{};
         hstring m_hostMaxBitrate{};
         hstring m_fixedAccessCode{};

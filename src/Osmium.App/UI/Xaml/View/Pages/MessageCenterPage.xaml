@@ -1,0 +1,32 @@
+<Page
+    x:Class="Osmium.UI.Xaml.View.Pages.MessageCenterPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Osmium.ViewModels">
+    <Grid Padding="24,16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+            <TextBlock x:Uid="Xaml_Nav_MessageCenter_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
+            <Button Grid.Column="1" Content="{x:Bind MarkAllLabel}" Tag="MarkAll" IsEnabled="{x:Bind ViewModel.CanMarkAllRead, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+            <Button Grid.Column="2" Content="{x:Bind RefreshLabel}" Tag="Refresh" Click="{x:Bind ViewModel.RequestAction}" />
+        </Grid>
+        <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap" />
+        <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.Messages}" IsItemClickEnabled="True" SelectionMode="None" ItemClick="Message_Click">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:ListEntry">
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="14,10" Margin="0,0,0,8">
+                        <Border.ContextFlyout>
+                            <MenuFlyout>
+                                <MenuFlyoutItem x:Uid="Xaml_MessageCenter_Delete" Click="Delete_Click" Tag="{x:Bind Id}" />
+                            </MenuFlyout>
+                        </Border.ContextFlyout>
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="{x:Bind DisplayText}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock Text="{x:Bind Subtitle}" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" MaxLines="2" />
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+        <Button Grid.Row="3" Content="{x:Bind MoreLabel}" Tag="More" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind MoreVisibility(ViewModel.HasMore), Mode=OneWay}" />
+    </Grid>
+</Page>

@@ -7,6 +7,8 @@ import Osmium.Core.NativeEngineApi;
 
 export namespace Osmium::Core
 {
+    enum class HostAccessMode { Temporary, Approval, Fixed };
+
     struct LocalProfile
     {
         winrt::hstring deviceName;
@@ -39,6 +41,12 @@ export namespace Osmium::Core
         bool hostAllowVirtualKeyboard{};
         bool hostAllowRemoteDriverMgmt{};
         bool hostRequireDriverConfirm{true};
+
+        HostAccessMode AccessMode() const noexcept
+        {
+            if (useFixedAccessCode && !fixedAccessCode.empty()) return HostAccessMode::Fixed;
+            return requireApprovalDialog ? HostAccessMode::Approval : HostAccessMode::Temporary;
+        }
     };
 
     class SettingsService final

@@ -242,6 +242,10 @@
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="VideoPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_FixedFrameRate_Title">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                       IsOn="{x:Bind ViewModel.HostFixedFrameRate, Mode=TwoWay}" />
@@ -260,8 +264,10 @@
                         <StackPanel Spacing="10">
                             <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_width_Header" Text="{x:Bind ViewModel.HostMaxWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_height_Header" Text="{x:Bind ViewModel.HostMaxHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_FPS_Header" Text="{x:Bind ViewModel.HostMaxFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_bitrate_Kbps_Header" Text="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HostVideoRateLimitsVisibility, Mode=OneWay}">
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_FPS_Header" Text="{x:Bind ViewModel.HostMaxFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_bitrate_Kbps_Header" Text="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

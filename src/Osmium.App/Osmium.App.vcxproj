@@ -123,6 +123,7 @@
     <ClCompile Include="App.xaml.cpp">
       <DependentUpon>App.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="App.MessageCenter.cpp" />
     <ClCompile Include="App.AccountDevices.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />
@@ -155,6 +156,8 @@
     <ClCompile Include="Core\AppRuntime.ixx" />
     <ClCompile Include="Core\SettingsService.ixx" />
     <ClCompile Include="Core\SettingsService.cpp" />
+    <ClCompile Include="Core\MessageCenterService.ixx" />
+    <ClCompile Include="Core\MessageCenterService.cpp" />
     <ClCompile Include="Core\DeviceIdentity.cpp" />
     <ClCompile Include="Core\AppVersionInfo.ixx" />
     <ClCompile Include="Core\AppVersionInfo.cpp" />
@@ -464,6 +467,16 @@
       <DependentUpon>UI\Xaml\View\Pages\RemoteConnectPage.xaml</DependentUpon>
     </ClCompile>
     <Page Include="UI\Xaml\View\Pages\QuickLaunchPage.xaml" />
+    <Page Include="UI\Xaml\View\Pages\MessageCenterPage.xaml" />
+    <Midl Include="UI\Xaml\View\Pages\MessageCenterPage.idl">
+      <DependentUpon>UI\Xaml\View\Pages\MessageCenterPage.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\View\Pages\MessageCenterPage.xaml.h">
+      <DependentUpon>UI\Xaml\View\Pages\MessageCenterPage.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\View\Pages\MessageCenterPage.xaml.cpp">
+      <DependentUpon>UI\Xaml\View\Pages\MessageCenterPage.xaml</DependentUpon>
+    </ClCompile>
     <Midl Include="UI\Xaml\View\Pages\QuickLaunchPage.idl">
       <DependentUpon>UI\Xaml\View\Pages\QuickLaunchPage.xaml</DependentUpon>
     </Midl>
@@ -567,6 +580,9 @@
     <ClInclude Include="ViewModels\QuickLaunchEntry.h" />
     <ClCompile Include="ViewModels\QuickLaunchEntry.cpp" />
     <Midl Include="ViewModels\QuickLaunchViewModel.idl" />
+    <Midl Include="ViewModels\MessageCenterViewModel.idl" />
+    <ClInclude Include="ViewModels\MessageCenterViewModel.h" />
+    <ClCompile Include="ViewModels\MessageCenterViewModel.cpp" />
     <ClInclude Include="ViewModels\QuickLaunchViewModel.h" />
     <ClCompile Include="ViewModels\QuickLaunchViewModel.cpp" />
     <Midl Include="ViewModels\SettingsViewModel.idl" />

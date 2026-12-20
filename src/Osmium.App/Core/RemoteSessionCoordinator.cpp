@@ -995,7 +995,7 @@ namespace Osmium::Core
                 preferences = appSettings_;
             }
             if (!hostProfile.allowRemoteControl) throw LanRemoteException(L"Lan_ErrorUnavailable");
-            if (preferences.RequireApprovalDialog)
+            if (hostProfile.AccessMode() == HostAccessMode::Approval)
             {
                 LanAccessApprovalHandler approval;
                 {
@@ -2193,7 +2193,7 @@ namespace Osmium::Core
             signaling_.SendConnectRejected(id, clientId, L"REMOTE_DISABLED", L"Host disabled remote control");
             return;
         }
-        if (profile.requireApprovalDialog)
+        if (profile.AccessMode() == HostAccessMode::Approval)
         {
             ApprovalHandler approval;
             {
@@ -2236,7 +2236,7 @@ namespace Osmium::Core
             auto temporaryCode = sameAccount ? JsonString(message, L"sameAccountAuthSecret") : std::wstring{};
             if (temporaryCode.empty()) temporaryCode = profile.temporaryAccessCode;
             if (temporaryCode.empty()) throw std::invalid_argument("Host has no temporary access code");
-            session->hasFixedCode = profile.useFixedAccessCode && !profile.fixedAccessCode.empty();
+            session->hasFixedCode = profile.AccessMode() == HostAccessMode::Fixed;
             if (BCryptGenRandom(nullptr, session->nonce.data(), static_cast<ULONG>(session->nonce.size()),
                                 BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0) winrt::throw_last_error();
             session->temporaryTag = ComputeAccessAuthTag(temporaryCode, session->token, session->nonce,

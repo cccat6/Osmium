@@ -1,0 +1,351 @@
+module;
+
+#include "XamlWorkaround.h"
+#include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
+
+module Osmium.App;
+
+import std;
+import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Documents;
+import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Windows.Foundation;
+import winrt.Windows.UI.Text;
+import Osmium.Core.LocalizationService;
+import Osmium.Core.MessageCenterService;
+
+namespace winrt::Osmium::implementation
+{
+    using ::Osmium::Core::LocalizationService;
+
+    namespace
+    {
+        std::optional<winrt::Windows::Foundation::Uri> MessageHttpsUri(std::wstring_view value)
+        {
+            if (value.size() > 2048 || !value.starts_with(L"https://")) return std::nullopt;
+            try
+            {
+                const winrt::Windows::Foundation::Uri uri{hstring(value)};
+                if (uri.SchemeName() != L"https" || uri.Host().empty() ||
+                    !uri.UserName().empty() || !uri.Password().empty()) return std::nullopt;
+                return uri;
+            }
+            catch (winrt::hresult_error const&) { return std::nullopt; }
+        }
+    }
+
+    void App::RenderMessageCenter()
+    {
+        if (!m_messageCenter || !m_messageCenterViewModel) return;
+        const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
+        const auto entries = m_messageCenterViewModel.Messages();
+        entries.Clear();
+        for (const ::Osmium::Core::CenterMessage& message : messages)
+        {
+            const std::wstring title = (m_messageCenter->IsUnread(message.id) ? L"●  " : L"") + message.title;
+            winrt::Osmium::ViewModels::ListEntry entry{hstring(std::to_wstring(message.id)), hstring(title)};
+            entry.Subtitle(hstring(message.preview));
+            entries.Append(entry);
+        }
+        m_messageCenterViewModel.HasMore(!m_messageCenter->Cursor().empty());
+        m_messageCenterViewModel.CanMarkAllRead(m_messageCenter->HasUnread());
+        m_messageCenterViewModel.HasNew(m_messageCenter->HasNew());
+    }
+
+    winrt::fire_and_forget App::RefreshMessageCenter(bool append, bool acknowledge)
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_messageCenter) co_return;
+        const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        m_messageCenterScope = scope;
+        m_nextMessageCenterRefresh = std::chrono::steady_clock::now() + std::chrono::minutes(5);
+        const std::wstring cursor = append ? m_messageCenter->Cursor() : std::wstring{};
+        if (append && cursor.empty()) co_return;
+        const std::uint64_t request = ++m_messageCenterRequest;
+        const bool chinese = LocalizationService::ActiveLanguage().starts_with(L"zh");
+        if (acknowledge) m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Loading")));
+        RenderMessageCenter();
+        const winrt::apartment_context uiThread;
+        std::optional<::Osmium::Core::CenterPage> page;
+        co_await winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            page = m_messageCenter->FetchPage(scope, cursor, chinese);
+        }
+        catch (winrt::hresult_error const&) { page.reset(); }
+        catch (std::exception const&) { page.reset(); }
+        co_await uiThread;
+        if (m_exiting || request != m_messageCenterRequest || !m_messageCenter->IsCurrent(scope)) co_return;
+        try
+        {
+            if (!page)
+            {
+                if (acknowledge) m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed")));
+                co_return;
+            }
+            m_messageCenter->ApplyPage(scope, std::move(*page), append, acknowledge);
+            if (!append)
+            {
+                const std::optional<::Osmium::Core::CenterMessage> notification = m_messageCenter->TakeNotification();
+                if (notification && m_trayIcon)
+                    winrt::get_self<winrt::Osmium::UI::Shell::implementation::NotifyIconXamlHostWindow>(m_trayIcon)
+                        ->ShowNotification(hstring(notification->title), hstring(notification->preview));
+            }
+            RenderMessageCenter();
+            m_messageCenterViewModel.Status(m_messageCenter->Messages().empty()
+                ? hstring(LocalizationService::GetString(L"MessageCenter_Empty")) : hstring{});
+            SyncMessageCenterReads();
+        }
+        catch (std::exception const& error)
+        {
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed")));
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_messageCenterViewModel.Status(error.message());
+        }
+    }
+
+    winrt::fire_and_forget App::SyncMessageCenterReads()
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_messageCenter || m_messageCenterSyncing) co_return;
+        const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        if (scope.userId.empty()) co_return;
+        m_messageCenterSyncing = true;
+        int retrySeconds = 3;
+        while (!m_exiting && m_messageCenter->IsCurrent(scope))
+        {
+            const ::Osmium::Core::CenterReadBatch batch = m_messageCenter->PendingReads();
+            if (batch.Empty()) break;
+            const winrt::apartment_context uiThread;
+            std::optional<::Osmium::Core::CenterReadProgress> progress;
+            co_await winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                progress = m_messageCenter->SyncReads(scope, batch);
+            }
+            catch (winrt::hresult_error const&) { progress.reset(); }
+            catch (std::exception const&) { progress.reset(); }
+            co_await uiThread;
+            if (m_exiting || !m_messageCenter->IsCurrent(scope)) break;
+            if (!progress)
+            {
+                co_await winrt::resume_after(std::chrono::seconds(retrySeconds));
+                co_await uiThread;
+                retrySeconds = std::min(60, retrySeconds * 2);
+                continue;
+            }
+            try
+            {
+                m_messageCenter->ApplyReadProgress(scope, batch, *progress);
+                RenderMessageCenter();
+                retrySeconds = 3;
+            }
+            catch (std::exception const& error)
+            {
+                if (m_logging) m_logging->Warn(error.what());
+                break;
+            }
+            catch (winrt::hresult_error const& error)
+            {
+                if (m_logging) m_logging->Warn(winrt::to_string(error.message()));
+                break;
+            }
+        }
+        m_messageCenterSyncing = false;
+        if (!m_exiting && m_messageCenter && !m_messageCenter->IsCurrent(scope))
+            SyncMessageCenterReads();
+    }
+
+    winrt::fire_and_forget App::OpenMessageCenterMessage(std::int64_t id)
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_messageCenter) co_return;
+        const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        if (std::ranges::none_of(m_messageCenter->Messages(), [id](const ::Osmium::Core::CenterMessage& item) { return item.id == id; }))
+        {
+            RefreshMessageCenter(false);
+            co_return;
+        }
+        const bool chinese = LocalizationService::ActiveLanguage().starts_with(L"zh");
+        const winrt::apartment_context uiThread;
+        std::optional<::Osmium::Core::CenterDocument> document;
+        co_await winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            document = m_messageCenter->FetchDocument(scope, id, chinese);
+        }
+        catch (winrt::hresult_error const&) { document.reset(); }
+        catch (std::exception const&) { document.reset(); }
+        co_await uiThread;
+        if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
+        if (!document)
+        {
+            ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_Failed"));
+            co_return;
+        }
+        try
+        {
+            m_messageCenter->MarkRead(id);
+            RenderMessageCenter();
+            SyncMessageCenterReads();
+            using namespace Microsoft::UI::Xaml;
+            using namespace Microsoft::UI::Xaml::Controls;
+            using namespace Microsoft::UI::Xaml::Documents;
+            const FrameworkElement content = m_window.Content().as<FrameworkElement>();
+            if (!content.XamlRoot()) co_return;
+            ContentDialog dialog;
+            dialog.XamlRoot(content.XamlRoot());
+            dialog.RequestedTheme(content.ActualTheme());
+            const auto found = std::ranges::find(m_messageCenter->Messages(), id, &::Osmium::Core::CenterMessage::id);
+            dialog.Title(box_value(hstring(found == m_messageCenter->Messages().end()
+                ? LocalizationService::GetString(L"MessageCenter_Title") : found->title)));
+            dialog.CloseButtonText(hstring(LocalizationService::GetString(L"Dialog_Close")));
+            StackPanel panel;
+            panel.Spacing(10);
+            if (!document->sender.empty())
+            {
+                TextBlock sender;
+                sender.Text(hstring(LocalizationService::GetString(L"MessageCenter_ShareSender") + L": " + document->sender));
+                panel.Children().Append(sender);
+            }
+            for (const ::Osmium::Core::CenterBlock& block : document->blocks)
+            {
+                TextBlock paragraph;
+                paragraph.TextWrapping(TextWrapping::Wrap);
+                paragraph.IsTextSelectionEnabled(true);
+                paragraph.Margin(Thickness{static_cast<double>(block.indent * 16 + (block.kind == L"quote" ? 12 : 0)), 0, 0, 0});
+                paragraph.FontSize(block.kind == L"heading" ? (block.level <= 2 ? 21 : 17) : 14);
+                if (block.kind == L"heading" || block.kind == L"code")
+                    paragraph.FontWeight(winrt::Windows::UI::Text::FontWeight{600});
+                if (block.kind == L"quote") paragraph.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
+                if (!block.marker.empty())
+                {
+                    Run marker;
+                    marker.Text(hstring(block.marker + L"  "));
+                    paragraph.Inlines().Append(marker);
+                }
+                for (const ::Osmium::Core::CenterRun& part : block.runs)
+                {
+                    Run run;
+                    run.Text(hstring(part.text));
+                    if (part.bold) run.FontWeight(winrt::Windows::UI::Text::FontWeight{700});
+                    if (part.italic) run.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
+                    if (part.code) run.FontFamily(Microsoft::UI::Xaml::Media::FontFamily{L"Consolas"});
+                    if (const std::optional<winrt::Windows::Foundation::Uri> uri = MessageHttpsUri(part.link))
+                    {
+                        Hyperlink link;
+                        link.NavigateUri(*uri);
+                        link.Inlines().Append(run);
+                        paragraph.Inlines().Append(link);
+                    }
+                    else paragraph.Inlines().Append(run);
+                }
+                panel.Children().Append(paragraph);
+            }
+            if (!document->layoutName.empty())
+            {
+                const std::array args{document->layoutName};
+                TextBlock description;
+                description.TextWrapping(TextWrapping::Wrap);
+                description.Text(hstring(LocalizationService::Format(L"MessageCenter_ShareBody", args)));
+                panel.Children().Append(description);
+                TextBlock guide;
+                guide.TextWrapping(TextWrapping::Wrap);
+                guide.Text(hstring(LocalizationService::GetString(document->accepted
+                    ? L"MessageCenter_ShareAccepted" : L"MessageCenter_ShareGuide")));
+                panel.Children().Append(guide);
+            }
+            ScrollViewer scroll;
+            scroll.MaxHeight(480);
+            scroll.Content(panel);
+            dialog.Content(scroll);
+            co_await dialog.ShowAsync();
+        }
+        catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }
+        catch (std::exception const& error) { if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what())); }
+    }
+
+    winrt::fire_and_forget App::DeleteMessageCenterMessage(std::int64_t id)
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_messageCenter) co_return;
+        const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        if (std::ranges::none_of(m_messageCenter->Messages(), [id](const ::Osmium::Core::CenterMessage& item) { return item.id == id; }))
+        {
+            RefreshMessageCenter(false);
+            co_return;
+        }
+        if (scope.userId.empty())
+        {
+            ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteSignIn"));
+            co_return;
+        }
+        try
+        {
+            using namespace Microsoft::UI::Xaml;
+            using namespace Microsoft::UI::Xaml::Controls;
+            const FrameworkElement content = m_window.Content().as<FrameworkElement>();
+            if (!content.XamlRoot()) co_return;
+            ContentDialog dialog;
+            dialog.XamlRoot(content.XamlRoot());
+            dialog.RequestedTheme(content.ActualTheme());
+            dialog.Title(box_value(hstring(LocalizationService::GetString(L"MessageCenter_DeleteTitle"))));
+            dialog.Content(box_value(hstring(LocalizationService::GetString(L"MessageCenter_DeleteBody"))));
+            dialog.PrimaryButtonText(hstring(LocalizationService::GetString(L"MessageCenter_Delete")));
+            dialog.CloseButtonText(hstring(LocalizationService::GetString(L"Dialog_Cancel")));
+            dialog.DefaultButton(ContentDialogButton::Close);
+            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || !m_messageCenter->IsCurrent(scope)) co_return;
+            const winrt::apartment_context uiThread;
+            bool deleted = false;
+            co_await winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                deleted = m_messageCenter->Delete(scope, id);
+            }
+            catch (winrt::hresult_error const&) { deleted = false; }
+            catch (std::exception const&) { deleted = false; }
+            co_await uiThread;
+            if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
+            if (deleted) RefreshMessageCenter(false);
+            else ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteFailed"));
+        }
+        catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }
+        catch (std::exception const& error) { if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what())); }
+    }
+
+    void App::HandleMessageCenterAction(hstring const& action)
+    {
+        if (!m_messageCenter) return;
+        const std::wstring_view name(action);
+        if (name == L"Refresh") { RefreshMessageCenter(false); return; }
+        if (name == L"More") { RefreshMessageCenter(true); return; }
+        if (name == L"MarkAll")
+        {
+            try { m_messageCenter->MarkAllRead(); RenderMessageCenter(); SyncMessageCenterReads(); }
+            catch (std::exception const& error) { ShowErrorDialog(winrt::to_hstring(error.what())); }
+            catch (winrt::hresult_error const& error) { ShowErrorDialog(error.message()); }
+            return;
+        }
+        const bool open = name.starts_with(L"Open:");
+        const bool remove = name.starts_with(L"Delete:");
+        if (!open && !remove) return;
+        try
+        {
+            const std::wstring value(name.substr(open ? 5 : 7));
+            std::size_t consumed{};
+            const std::int64_t id = std::stoll(value, &consumed);
+            if (consumed != value.size() || id == 0 || id == std::numeric_limits<std::int64_t>::min()) return;
+            if (open) OpenMessageCenterMessage(id);
+            else DeleteMessageCenterMessage(id);
+        }
+        catch (std::invalid_argument const&) {}
+        catch (std::out_of_range const&) {}
+    }
+}

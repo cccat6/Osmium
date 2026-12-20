@@ -16,6 +16,7 @@ import winrt.Microsoft.Windows.AppLifecycle;
 import Osmium.Core.Engine;
 import Osmium.Core.BossKeyController;
 import Osmium.Core.AccountService;
+import Osmium.Core.MessageCenterService;
 import Osmium.Core.AccountModels;
 import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
 import Osmium.Core.SettingsService;
@@ -38,6 +39,14 @@ import winrt.Osmium.UI.Shell;
 
 export namespace winrt::Osmium::implementation
 {
+    struct WorkerApartment final
+    {
+        WorkerApartment() { ::winrt::init_apartment(::winrt::apartment_type::multi_threaded); }
+        ~WorkerApartment() { ::winrt::uninit_apartment(); }
+        WorkerApartment(WorkerApartment const&) = delete;
+        WorkerApartment& operator=(WorkerApartment const&) = delete;
+    };
+
     struct App : AppT<App>
     {
         static inline App* m_active{};
@@ -117,6 +126,13 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget StartQuickLaunch(std::wstring target, std::wstring appId, std::wstring path, std::wstring name);
         void HandleQuickLaunchStartResponse(winrt::Windows::Data::Json::JsonObject const& message);
         void HandleAccountAction(winrt::hstring const& action);
+        winrt::fire_and_forget ConfirmAccountAgreements(winrt::hstring action);
+        void HandleMessageCenterAction(winrt::hstring const& action);
+        void RenderMessageCenter();
+        winrt::fire_and_forget RefreshMessageCenter(bool append, bool acknowledge = true);
+        winrt::fire_and_forget SyncMessageCenterReads();
+        winrt::fire_and_forget OpenMessageCenterMessage(std::int64_t id);
+        winrt::fire_and_forget DeleteMessageCenterMessage(std::int64_t id);
         void HandleSettingsAction(winrt::hstring const& action);
         void HandleFileTransferAction(winrt::hstring const& action);
         void HandleTouchLayoutsAction(winrt::hstring const& action);
@@ -332,6 +348,12 @@ export namespace winrt::Osmium::implementation
         std::chrono::steady_clock::time_point m_extendedDisplayDriverProbeDue{};
         bool m_extendedDisplayBusy{}, m_extendedDisplayDriverReady{};
         winrt::Osmium::ViewModels::AccountViewModel m_accountViewModel{ nullptr };
+        winrt::Osmium::ViewModels::MessageCenterViewModel m_messageCenterViewModel{ nullptr };
+        std::unique_ptr<::Osmium::Core::MessageCenterService> m_messageCenter;
+        std::uint64_t m_messageCenterRequest{};
+        ::Osmium::Core::MessageCenterScope m_messageCenterScope;
+        bool m_messageCenterSyncing{};
+        std::chrono::steady_clock::time_point m_nextMessageCenterRefresh{};
         winrt::Osmium::ViewModels::SettingsViewModel m_settingsViewModel{ nullptr };
         winrt::Osmium::ViewModels::FileTransferViewModel m_fileTransferViewModel{ nullptr };
         winrt::Osmium::ViewModels::TouchLayoutsViewModel m_touchLayoutsViewModel{ nullptr };
@@ -413,6 +435,7 @@ export namespace winrt::Osmium::implementation
         bool m_ltokenRefreshInProgress{};
         std::uint64_t m_lastWsAuthRotateTickMs{};
         bool m_oauthLookupStarted{};
+        bool m_accountAgreementPrompt{};
         bool m_checkingForUpdates{};
         bool m_exiting{};
         bool m_launchAtStartup{};

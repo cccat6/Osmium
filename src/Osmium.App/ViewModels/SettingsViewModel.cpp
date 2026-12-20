@@ -298,6 +298,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_requireApproval == value) return;
         m_requireApproval = value;
+        if (value) UseFixedAccessCode(false);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RequireApproval"});
     }
 
@@ -486,6 +487,14 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostMaxFps"});
     }
 
+    void SettingsViewModel::HostLimitVideoRates(bool value)
+    {
+        if (m_hostLimitVideoRates == value) return;
+        m_hostLimitVideoRates = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostLimitVideoRates"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostVideoRateLimitsVisibility"});
+    }
+
     void SettingsViewModel::HostFixedFrameRate(bool value)
     {
         if (m_hostFixedFrameRate == value) return;
@@ -511,6 +520,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_useFixedAccessCode == value) return;
         m_useFixedAccessCode = value;
+        if (value) RequireApproval(false);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UseFixedAccessCode"});
     }
 

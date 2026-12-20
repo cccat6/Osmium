@@ -1,0 +1,15 @@
+import "ViewModels/MessageCenterViewModel.idl";
+
+namespace Osmium.UI.Xaml.View.Pages
+{
+    [default_interface]
+    runtimeclass MessageCenterPage : Microsoft.UI.Xaml.Controls.Page
+    {
+        MessageCenterPage();
+        Osmium.ViewModels.MessageCenterViewModel ViewModel { get; };
+        String MarkAllLabel { get; };
+        String RefreshLabel { get; };
+        String MoreLabel { get; };
+        Microsoft.UI.Xaml.Visibility MoreVisibility(Boolean value);
+    }
+}

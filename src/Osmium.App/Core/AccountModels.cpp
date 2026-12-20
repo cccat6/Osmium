@@ -15,6 +15,11 @@ namespace Osmium::Core
         AccountApiResult result{};
         result.httpStatusCode = statusCode;
         result.retryAfterSeconds = retryAfterSeconds;
+        if (statusCode == 428)
+        {
+            result.code = OsmiumErrorCode::AgreementsRequired;
+            return result;
+        }
         if (statusCode == 0)
         {
             result.code = OsmiumErrorCode::NetworkError;

@@ -8,6 +8,24 @@ import Osmium.Core.SettingsService;
 
 export namespace Osmium::Core
 {
+    struct AgreementDocument final
+    {
+        std::wstring id, hash;
+    };
+
+    struct AgreementManifest final
+    {
+        std::array<AgreementDocument, 4> documents;
+        bool IsValid() const noexcept;
+    };
+
+    struct MessageCenterScope final
+    {
+        std::wstring userId;
+        std::uint64_t revision{};
+        bool operator==(MessageCenterScope const&) const = default;
+    };
+
     class AccountService final
     {
     public:
@@ -15,6 +33,16 @@ export namespace Osmium::Core
         using LtokenChangedHandler = std::function<void(std::wstring_view)>;
 
         explicit AccountService(SettingsService const& settings);
+        std::optional<AgreementManifest> GetAgreements() const;
+        void SetAgreementConsent(std::optional<AgreementManifest> manifest);
+        bool HasAgreementConsent() const;
+        MessageCenterScope GetMessageCenterScope() const;
+        AccountApiResult GetMessageCenterPage(MessageCenterScope const& scope, std::optional<std::wstring_view> cursor,
+            bool chinese);
+        AccountApiResult GetMessageCenterDocument(MessageCenterScope const& scope, std::int64_t id, bool chinese);
+        AccountApiResult DeleteMessageCenterMessage(MessageCenterScope const& scope, std::int64_t id);
+        AccountApiResult SyncMessageCenterReads(MessageCenterScope const& scope,
+            winrt::Windows::Data::Json::JsonObject const& body);
         AccountApiResult Login(std::wstring_view email, std::wstring_view password);
         AccountApiResult GetRegistrationConfig();
         AccountApiResult SendRegistrationCode(std::wstring_view email);
@@ -122,6 +150,9 @@ export namespace Osmium::Core
         void SetLtokenChangedHandler(LtokenChangedHandler handler);
 
     private:
+        AccountApiResult SendMessageCenterRequest(MessageCenterScope const& scope, std::wstring_view path,
+            std::optional<winrt::Windows::Data::Json::JsonObject> body = std::nullopt);
+        AccountHttpResponse SendAgreementRequest(std::wstring_view path, std::wstring_view body, bool retryTransient);
         AccountApiResult SendAuthenticatedRequest(std::wstring_view method, std::wstring_view path,
             std::optional<winrt::Windows::Data::Json::JsonObject> body = std::nullopt);
         AccountApiResult EnsureLtoken();
@@ -137,6 +168,8 @@ export namespace Osmium::Core
         bool serviceHostMode_{};
         LocalProfile profile_;
         AccountHttpClient http_;
+        mutable std::mutex agreementMutex_;
+        std::optional<AgreementManifest> agreementConsent_;
         mutable std::mutex tokenMutex_;
         std::mutex ltokenRefreshMutex_;
         std::mutex ltokenChangedMutex_;

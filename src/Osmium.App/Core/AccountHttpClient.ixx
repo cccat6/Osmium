@@ -17,6 +17,8 @@ export namespace Osmium::Core
     public:
         AccountHttpClient(std::wstring_view signalingServerUrl, std::wstring_view version, bool bypassProxy = true);
         AccountHttpResponse SendAnonymous(std::wstring_view method, std::wstring_view path, std::wstring_view jsonBody = {}, bool retryTransient = false) const;
+        AccountHttpResponse SendWithAgreements(std::wstring_view path, std::wstring_view jsonBody,
+            std::wstring_view terms, std::wstring_view privacy, bool retryTransient) const;
         AccountHttpResponse SendAuthenticated(std::wstring_view method, std::wstring_view path, std::wstring_view ltoken, std::wstring_view jsonBody = {}, bool retryTransient = false) const;
         AccountHttpResponse SendWithSessionToken(std::wstring_view method, std::wstring_view path, std::wstring_view stoken, std::wstring_view jsonBody = {}, bool retryTransient = false) const;
         AccountHttpResponse SendWithHeader(std::wstring_view method, std::wstring_view path, std::wstring_view headerName, std::wstring_view headerValue, std::wstring_view jsonBody = {}, bool retryTransient = false, int receiveTimeoutMs = 0) const;
@@ -24,7 +26,8 @@ export namespace Osmium::Core
         std::wstring ResolvePath(std::wstring_view relativeOrAbsoluteUrl) const;
 
     private:
-        AccountHttpResponse Send(std::wstring_view method, std::wstring_view path, wchar_t const* tokenHeader, std::wstring_view token, std::wstring_view jsonBody, bool retryTransient, int receiveTimeoutMs = 0) const;
+        AccountHttpResponse Send(std::wstring_view method, std::wstring_view path, wchar_t const* tokenHeader, std::wstring_view token, std::wstring_view jsonBody, bool retryTransient, int receiveTimeoutMs = 0,
+            std::wstring_view terms = {}, std::wstring_view privacy = {}) const;
         std::wstring m_baseUrl;
         std::wstring m_host;
         std::uint16_t m_port{};

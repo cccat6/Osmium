@@ -73,20 +73,6 @@ import Osmium.AppRuntime;
 
 namespace winrt::Osmium::implementation
 {
-    struct WorkerApartment final
-    {
-        WorkerApartment()
-        {
-            winrt::init_apartment(winrt::apartment_type::multi_threaded);
-        }
-        ~WorkerApartment()
-        {
-            winrt::uninit_apartment();
-        }
-        WorkerApartment(WorkerApartment const&) = delete;
-        WorkerApartment& operator=(WorkerApartment const&) = delete;
-    };
-
     App::App(bool launchAtStartup) : m_launchAtStartup(launchAtStartup)
     {
     }
@@ -213,6 +199,11 @@ namespace winrt::Osmium::implementation
                                                    if (auto self = weak.get()) self->HandlePeerAction(winrt::unbox_value<hstring>(args));
                                                });
         m_quickLaunchViewModel = m_window.QuickLaunchViewModel();
+        m_messageCenterViewModel = m_window.MessageCenterViewModel();
+        m_messageCenterViewModel.ActionRequested([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (auto self = weak.get()) self->HandleMessageCenterAction(winrt::unbox_value<winrt::hstring>(args));
+        });
         m_quickLaunchViewModel.PropertyChanged([weak = get_weak()](auto const&, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
                                                {
                                                    if (args.PropertyName() == L"AllowLocalQuickLaunch")
@@ -306,6 +297,13 @@ namespace winrt::Osmium::implementation
                                     self->RefreshPeerActions();
                                     self->PollLanPairingPrompt();
                                     self->ShowNextAnnouncement();
+                                    if (self->m_messageCenter && self->m_account)
+                                    {
+                                        const bool changed = self->m_messageCenterScope != self->m_account->GetMessageCenterScope();
+                                        const bool open = self->m_window.SelectedSection() == L"MessageCenter";
+                                        if (changed || (!open && std::chrono::steady_clock::now() >= self->m_nextMessageCenterRefresh))
+                                            self->RefreshMessageCenter(false, open);
+                                    }
                                     if (self->m_pendingQuickLaunch && std::chrono::steady_clock::now() >= self->m_pendingQuickLaunch->Deadline)
                                         self->CancelQuickLaunch(L"Quick-launch request timed out.");
                                 }
@@ -502,6 +500,7 @@ namespace winrt::Osmium::implementation
         if (m_account) return;
         const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
         m_account = std::make_unique<::Osmium::Core::AccountService>(settings);
+        m_messageCenter = std::make_unique<::Osmium::Core::MessageCenterService>(*m_account, settings.DataDirectory());
     }
 
     void App::SynchronizeClipboard()
@@ -1321,8 +1320,107 @@ namespace winrt::Osmium::implementation
         ConnectSelectedDevice(true);
     }
 
+    winrt::fire_and_forget App::ConfirmAccountAgreements(winrt::hstring action)
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_account || m_accountAgreementPrompt) co_return;
+        m_accountAgreementPrompt = true;
+        bool accepted = false;
+        try
+        {
+            const winrt::apartment_context uiThread;
+            std::optional<::Osmium::Core::AgreementManifest> manifest;
+            co_await winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                manifest = m_account->GetAgreements();
+            }
+            catch (winrt::hresult_error const&) {}
+            catch (std::exception const&) {}
+            co_await uiThread;
+            if (!m_exiting)
+            {
+                if (!manifest)
+                {
+                    ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Acc_AgreementsRetry"));
+                }
+                else
+                {
+                    using namespace Microsoft::UI::Xaml;
+                    using namespace Microsoft::UI::Xaml::Controls;
+                    using ::Osmium::Core::LocalizationService;
+                    const FrameworkElement content = m_window.Content().as<FrameworkElement>();
+                    const auto root = content.XamlRoot();
+                    if (root)
+                    {
+                        ContentDialog dialog;
+                        dialog.XamlRoot(root);
+                        dialog.RequestedTheme(content.ActualTheme());
+                        dialog.Title(box_value(hstring(LocalizationService::GetString(L"Acc_AgreementsTitle"))));
+                        dialog.PrimaryButtonText(LocalizationService::GetString(L"Dialog_Ok"));
+                        dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
+                        dialog.IsPrimaryButtonEnabled(false);
+                        StackPanel panel;
+                        panel.Spacing(8);
+                        constexpr std::array<std::wstring_view, 4> labels{
+                            L"Acc_Terms", L"Acc_Privacy", L"Acc_CrossBorder", L"Acc_Recipients"};
+                        for (std::size_t i = 0; i < labels.size(); ++i)
+                        {
+                            const ::Osmium::Core::AgreementDocument& document = manifest->documents[i];
+                            HyperlinkButton link;
+                            link.Content(box_value(hstring(LocalizationService::GetString(labels[i]))));
+                            link.NavigateUri(winrt::Windows::Foundation::Uri(m_account->ResolveServiceUrl(
+                                L"/api/legal/" + document.id + L"?v=" + document.hash)));
+                            panel.Children().Append(link);
+                        }
+                        CheckBox terms, privacy;
+                        const std::wstring read = LocalizationService::GetString(L"Acc_AgreementRead") + L" ";
+                        terms.Content(box_value(hstring(read + LocalizationService::GetString(labels[0]))));
+                        privacy.Content(box_value(hstring(read + LocalizationService::GetString(labels[1]))));
+                        panel.Children().Append(terms);
+                        panel.Children().Append(privacy);
+                        const auto update = [&](auto const&, RoutedEventArgs const&)
+                        {
+                            const auto termsState = terms.IsChecked();
+                            const auto privacyState = privacy.IsChecked();
+                            dialog.IsPrimaryButtonEnabled(termsState && termsState.Value() && privacyState && privacyState.Value());
+                        };
+                        const auto termsChecked = terms.Checked(winrt::auto_revoke, update);
+                        const auto termsUnchecked = terms.Unchecked(winrt::auto_revoke, update);
+                        const auto privacyChecked = privacy.Checked(winrt::auto_revoke, update);
+                        const auto privacyUnchecked = privacy.Unchecked(winrt::auto_revoke, update);
+                        dialog.Content(panel);
+                        accepted = co_await dialog.ShowAsync() == ContentDialogResult::Primary;
+                        if (accepted && !m_exiting) m_account->SetAgreementConsent(std::move(manifest));
+                    }
+                }
+            }
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            if (!m_exiting) ShowErrorDialog(error.message());
+        }
+        catch (std::exception const& error)
+        {
+            if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what()));
+        }
+        m_accountAgreementPrompt = false;
+        if (accepted && !m_exiting && m_account->HasAgreementConsent()) HandleAccountAction(action);
+    }
+
     void App::HandleAccountAction(winrt::hstring const& action)
     {
+        const std::wstring_view name{action};
+        const bool requiresAgreements = name == L"SignIn" || name == L"SendRegistrationCode" ||
+            name == L"CompleteRegistration" || name == L"SignInWithKey" || name == L"VerifyTwoFa" ||
+            name == L"StartQrLogin" || name == L"SendRecoveryLoginCode" || name == L"ConfirmRecoveryLogin" ||
+            name.starts_with(L"OAuth:");
+        if (requiresAgreements && m_account && !m_account->HasAgreementConsent())
+        {
+            ConfirmAccountAgreements(action);
+            return;
+        }
         if (action == L"SignIn") SignIn();
         else if (action == L"SendRegistrationCode") SendRegistrationCode();
         else if (action == L"CompleteRegistration") CompleteRegistration();
@@ -5023,7 +5121,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.CloseToTray = m_settingsViewModel.CloseToTray();
             m_settingsModel.HideToTrayOnMinimize = m_settingsViewModel.HideToTrayOnMinimize();
             m_settingsModel.AllowRemoteControl = m_settingsViewModel.AllowRemoteControl();
-            m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval();
+            m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval() && !m_settingsViewModel.UseFixedAccessCode();
             m_settingsModel.EnableEncryption = m_settingsViewModel.EnableEncryption();
             m_settingsModel.HostCaptureAudio = m_settingsViewModel.HostCaptureAudio();
             m_settingsModel.HostAllowInputControl = m_settingsViewModel.HostAllowInputControl();
@@ -5065,6 +5163,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
+            m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
             m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
             settings.SaveSettings(m_settingsModel);
@@ -5252,6 +5351,12 @@ namespace winrt::Osmium::implementation
                                                       else if (type == L"quick_launch_start_res") app->HandleQuickLaunchStartResponse(message);
                                                       else if (type == L"quick_launch_apps_sync") app->RefreshQuickLaunchApps();
                                                       else if (type == L"account_devices_sync") app->HandleAccountDeviceSync(message);
+                                                      else if (type == L"message_center_changed" && app->m_messageCenter && app->m_account)
+                                                      {
+                                                          const winrt::hstring recipient = message.GetNamedString(L"recipient", L"");
+                                                          if (recipient.empty() || recipient == app->m_account->UserId())
+                                                              app->RefreshMessageCenter(false, app->m_window.SelectedSection() == L"MessageCenter");
+                                                      }
                                                       else if (type == L"quick_launch_browse_res") app->HandleQuickLaunchBrowseResponse(message);
                                                       else if (type == L"quick_launch_validate_res") app->HandleQuickLaunchValidateResponse(message);
                                                   }
@@ -5625,7 +5730,7 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
                 m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
             m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
-            m_settingsViewModel.RequireApproval(m_settingsModel.RequireApprovalDialog);
+            m_settingsViewModel.RequireApproval(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Approval);
             m_settingsViewModel.EnableEncryption(m_settingsModel.EnableEncryption);
             m_settingsViewModel.HostCaptureAudio(m_settingsModel.HostCaptureAudio);
             m_settingsViewModel.HostAllowInputControl(m_settingsModel.HostAllowInputControl);
@@ -5653,11 +5758,12 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.HostMaxWidth(std::to_wstring(m_settingsModel.HostMaxWidth));
             m_settingsViewModel.HostMaxHeight(std::to_wstring(m_settingsModel.HostMaxHeight));
             m_settingsViewModel.HostMaxFps(std::to_wstring(m_settingsModel.HostMaxFps));
+            m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
             m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
             m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
             m_settingsViewModel.HostMaxBitrate(std::to_wstring(m_settingsModel.HostMaxBitrateKbps));
             m_settingsViewModel.FixedAccessCode(profile.fixedAccessCode);
-            m_settingsViewModel.UseFixedAccessCode(profile.useFixedAccessCode);
+            m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
             m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
                                                    profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
             std::wstring info = L"Version " + ::Osmium::Core::AppVersionInfo::Current();

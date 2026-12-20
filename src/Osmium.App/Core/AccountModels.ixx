@@ -46,6 +46,7 @@ export namespace Osmium::Core
         static constexpr int NotFound = 1013;
         static constexpr int OAuthProviderInvalid = 1014;
         static constexpr int PasswordMatchesAccount = 1015;
+        static constexpr int AgreementsRequired = 1016;
         static constexpr int Forbidden = 2001;
         static constexpr int InvalidCredentials = 2002;
         static constexpr int EmailAlreadyRegistered = 2003;

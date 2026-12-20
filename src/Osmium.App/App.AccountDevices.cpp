@@ -35,22 +35,6 @@ namespace winrt::Osmium::implementation
 
     namespace
     {
-        struct WorkerApartment final
-        {
-            // AccountService uses WinRT-backed JSON and HTTP projections; every synchronous
-            // call made from a worker therefore owns a matching MTA initialization scope.
-            WorkerApartment()
-            {
-                winrt::init_apartment(winrt::apartment_type::multi_threaded);
-            }
-            ~WorkerApartment()
-            {
-                winrt::uninit_apartment();
-            }
-            WorkerApartment(WorkerApartment const&) = delete;
-            WorkerApartment& operator=(WorkerApartment const&) = delete;
-        };
-
         struct ResetPeerManagementBusy final
         {
             bool& busy;
