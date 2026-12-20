@@ -305,10 +305,13 @@ namespace winrt::Osmium::implementation
     {
         using ::Osmium::Core::LocalizationService;
         if (m_localLogStatus == LocalLogStatus::None) return;
-        const std::wstring size = ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogStats.second);
-        m_settingsViewModel.LogSizeText(size);
-        m_settingsViewModel.LogDescription(LocalizationService::Format(L"Set_LocalLogsDescFmt",
-            std::array{std::to_wstring(m_localLogStats.first), size}));
+        if (m_localLogStats)
+        {
+            const std::wstring size = ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogStats->second);
+            m_settingsViewModel.LogSizeText(size);
+            m_settingsViewModel.LogDescription(LocalizationService::Format(L"Set_LocalLogsDescFmt",
+                std::array<std::wstring, 2>{std::to_wstring(m_localLogStats->first), size}));
+        }
         switch (m_localLogStatus)
         {
         case LocalLogStatus::None:
@@ -362,7 +365,12 @@ namespace winrt::Osmium::implementation
         co_await ::winrt::resume_background();
         std::error_code error;
         std::filesystem::create_directories(directory, error);
-        co_await uiThread;
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& failure)
+        {
+            OutputDebugStringW(failure.message().c_str());
+            co_return;
+        }
         if (m_exiting) co_return;
 
         const INT_PTR result = error ? 0 : reinterpret_cast<INT_PTR>(
