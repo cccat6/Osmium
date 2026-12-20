@@ -486,30 +486,15 @@ namespace Osmium::Helpers::WinUIWindowHelper
 
     void WindowHelper::SetWindowMinSize(Window const& window, double const& width, double const& height)
     {
-        auto windowContent = window.Content().try_as<FrameworkElement>();
-        OverlappedPresenter presenter = window.AppWindow().Presenter().as<OverlappedPresenter>();
-        if (window.Content() != windowContent)
-        {
-            OutputDebugString(L"Window content is not a FrameworkElement.");
-            return;
-        }
+        if (!window || width <= 0 || height <= 0) return;
+        const OverlappedPresenter presenter = window.AppWindow().Presenter().try_as<OverlappedPresenter>();
+        if (!presenter) return;
 
-        if (windowContent.XamlRoot() == nullptr)
-        {
-            OutputDebugString(L"Window content's XamlRoot is null.");
-            return;
-        }
-        if (window.AppWindow().Presenter() != presenter)
-        {
-            OutputDebugString(L"Window's AppWindow.Presenter is not an OverlappedPresenter.");
-            return;
-        }
-
-        UINT dpi = GetDpiForWindow(GetWindowHandleFromWindow(window));
+        const UINT dpi = GetDpiForWindow(GetWindowHandleFromWindow(window));
         THROW_HR_IF(E_INVALIDARG, 0 == dpi);
-        auto scale = std::floor((dpi * 100.0f / 96.0f) + 0.5f) / 100.0f;
-        presenter.try_as<OverlappedPresenter>().PreferredMinimumHeight(static_cast<int32_t>(width * scale));
-        presenter.try_as<OverlappedPresenter>().PreferredMinimumWidth(static_cast<int32_t>(height * scale));
+        const double scale = static_cast<double>(dpi) / 96.0;
+        presenter.PreferredMinimumWidth(static_cast<int32_t>(std::round(width * scale)));
+        presenter.PreferredMinimumHeight(static_cast<int32_t>(std::round(height * scale)));
     }
 
     guid PlacementRestoration::GenerateTypeGuid(hstring const& typeName)

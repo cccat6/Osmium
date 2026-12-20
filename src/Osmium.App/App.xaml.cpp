@@ -120,6 +120,17 @@ namespace winrt::Osmium::implementation
         m_window = winrt::Osmium::UI::Xaml::View::Windows::MainWindow{};
         try
         {
+            const ::winrt::Microsoft::UI::Xaml::Window window = m_window.as<::winrt::Microsoft::UI::Xaml::Window>();
+            ::Osmium::Core::ResizeWindowWithDpi(m_window.AppWindow(), window, 1084, 760);
+            ::Osmium::Core::CenterWindowOnScreen(m_window.AppWindow(), 1084, 760);
+            ::Osmium::Helpers::WinUIWindowHelper::WindowHelper::SetWindowMinSize(window, 860, 600);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not set the initial window size: " + ::winrt::to_string(error.message()));
+        }
+        try
+        {
             m_localizationRefreshIncomplete =
                 !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring{m_activeUiLanguage});
         }
@@ -396,9 +407,6 @@ namespace winrt::Osmium::implementation
                 m_window.StartLaunchAnimation();
             ShowMainWindow();
         }
-        // TODO: https://github.com/hoshiizumiya/OpenNet/blob/master/OpenNet/MainWindow.xaml.cpp#L51
-        // ::Osmium::Core::ResizeWindowWithDpi(m_window.AppWindow(), m_window, 1360, 900);
-        // ::Osmium::Core::CenterWindowOnScreen(m_window.AppWindow(), 1360, 900);
         const auto windowHandle = winrt::Microsoft::UI::GetWindowFromWindowId(m_window.AppWindow().Id());
         m_window.InitializeChrome();
         m_taskbarFlash = std::make_unique<::Osmium::Core::TaskbarFlashController>(reinterpret_cast<std::uintptr_t>(windowHandle));
