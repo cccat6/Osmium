@@ -2,7 +2,8 @@
 .SYNOPSIS
 Checks the WinUI source and project relationships without compiling.
 .DESCRIPTION
-Checks XAML companion files, DependentUpon metadata and common named event handlers.
+Checks XAML companion files, DependentUpon metadata, common named event handlers
+and the presence of C++ accessors for IDL properties and events.
 Generated code, inherited handlers and runtime behavior still require a solution build and UI testing.
 #>
 [CmdletBinding()]
@@ -133,5 +134,55 @@ foreach ($entry in $items.GetEnumerator()) {
     }
 }
 
+$contractCount = 0
+$classPattern = [regex]::new('\bruntimeclass\s+(\w+)[^{]*\{')
+$memberPattern = [regex]::new('(?m)^\s*(?:(static|event)\s+)?[\w.<> ,]+\s+(\w+)\s*(\{[^{}]*\})?\s*;')
+foreach ($entry in $items.GetEnumerator()) {
+    if ($entry.Value.LocalName -ne 'Midl' -or -not $entry.Key.EndsWith('.idl', [StringComparison]::OrdinalIgnoreCase)) { continue }
+    $idlPath = Join-Path $project $entry.Key
+    if (-not (Test-Path -LiteralPath $idlPath -PathType Leaf)) { continue }
+    $idl = [regex]::Replace([IO.File]::ReadAllText($idlPath), '(?s)/\*.*?\*/|//[^\r\n]*', '')
+    $classes = $classPattern.Matches($idl)
+    if (-not $classes.Count) { continue }
+    $headerPath = [IO.Path]::ChangeExtension($idlPath, '.h')
+    if (-not (Test-Path -LiteralPath $headerPath -PathType Leaf)) {
+        $headerPath = [IO.Path]::ChangeExtension($idlPath, '.xaml.h')
+    }
+    if (-not (Test-Path -LiteralPath $headerPath -PathType Leaf)) {
+        $errorsFound.Add("No implementation header for $($entry.Key)")
+        continue
+    }
+    $header = [IO.File]::ReadAllText($headerPath)
+    foreach ($class in $classes) {
+        $position = $class.Index + $class.Length
+        $depth = 1
+        $end = $position
+        while ($end -lt $idl.Length -and $depth -gt 0) {
+            if ($idl[$end] -eq '{') { $depth++ }
+            elseif ($idl[$end] -eq '}') { $depth-- }
+            $end++
+        }
+        if ($depth) {
+            $errorsFound.Add("$($entry.Key): unclosed runtimeclass $($class.Groups[1].Value)")
+            continue
+        }
+        $body = $idl.Substring($position, $end - $position - 1)
+        foreach ($member in $memberPattern.Matches($body)) {
+            $kind = $member.Groups[1].Value
+            $name = $member.Groups[2].Value
+            $access = $member.Groups[3].Value
+            $required = if ($kind -eq 'event' -or -not $access) { 2 } else {
+                [regex]::Matches($access, '\b(?:get|set)\s*;').Count
+            }
+            if ($required -eq 0) { continue }
+            $contractCount++
+            $accessorPattern = '\b' + [regex]::Escape($name) + '\s*\('
+            if ([regex]::Matches($header, $accessorPattern).Count -lt $required) {
+                $errorsFound.Add("$($entry.Key): $($class.Groups[1].Value).$name requires $required C++ accessor(s)")
+            }
+        }
+    }
+}
+
 if ($errorsFound.Count) { throw ($errorsFound -join [Environment]::NewLine) }
-Write-Output "Verified $pageCount XAML classes and $eventCount event handlers in the project."
+Write-Output "Verified $pageCount XAML classes, $eventCount event handlers and $contractCount IDL properties/events."

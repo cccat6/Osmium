@@ -16,7 +16,7 @@ The Video settings panel exposes the existing performance HUD default. An unchan
 
 ## XAML project verification
 
-`scripts/verify-winui-project.ps1` checks source items, XAML companion files, `DependentUpon` metadata and common named event handlers. It verified 26 XAML classes and 226 handlers in the current source tree. A deliberately invalid fixture also produced the expected dependency and handler errors. This static check does not verify generated code or runtime behavior.
+`scripts/verify-winui-project.ps1` checks source items, XAML companion files, `DependentUpon` metadata, common named event handlers and C++ accessors for IDL properties and events. It verified 26 XAML classes, 230 handlers and 612 IDL properties/events. An invalid fixture produced the expected dependency, handler and accessor errors. The checks do not verify signatures, generated code or runtime behavior.
 
 ## Settings presentation follow-up
 
