@@ -183,6 +183,7 @@ export namespace winrt::Osmium::implementation
         void OnAccountAuthenticated();
         void CloseRemoteSessionWindow() noexcept;
         void RequestExit();
+        void InitializeTrayIcon();
         void ShowMainWindow();
         void RemoveTrayIcon() noexcept;
         void RequestServiceAutoStart(bool enabled, ::Osmium::Core::SettingsService const& settings);
