@@ -1,6 +1,9 @@
 module Osmium.Core.OsmiumSettings;
 
 import std;
+import winrt_base;
+import winrt.Windows.Foundation;
+import Osmium.Core.DeviceIdentity;
 
 namespace Osmium::Core
 {
@@ -8,6 +11,53 @@ namespace Osmium::Core
     {
         if (Remark && Remark->find_first_not_of(L" \t\r\n") != std::wstring::npos) return *Remark;
         return Alias.find_first_not_of(L" \t\r\n") == std::wstring::npos ? FormattedId() : Alias;
+    }
+
+    bool OsmiumSettings::RecordRecentSession(std::wstring_view deviceId, std::wstring_view alias)
+    {
+        const std::wstring id = DeviceIdentity::NormalizeDeviceId(deviceId);
+        if (id.empty()) return false;
+
+        std::wstring newAlias;
+        if (alias.find_first_not_of(L" \t\r\n") != std::wstring_view::npos) newAlias = alias;
+        RecentSessionRecord record;
+        const auto previous = std::ranges::find(RecentSessions, id, &RecentSessionRecord::DeviceId);
+        if (previous != RecentSessions.end())
+        {
+            record = std::move(*previous);
+            RecentSessions.erase(previous);
+        }
+        record.DeviceId = id;
+        record.LastConnectedAt = ::winrt::clock::now();
+        if (!newAlias.empty()) record.Alias = std::move(newAlias);
+        RecentSessions.insert(RecentSessions.begin(), std::move(record));
+        if (RecentSessions.size() > RecentSessionLimit) RecentSessions.resize(RecentSessionLimit);
+        return true;
+    }
+
+    bool OsmiumSettings::SetRecentSessionRemark(std::wstring_view deviceId, std::wstring_view remark)
+    {
+        const std::wstring id = DeviceIdentity::NormalizeDeviceId(deviceId);
+        if (id.empty()) return false;
+        const auto entry = std::ranges::find(RecentSessions, id, &RecentSessionRecord::DeviceId);
+        if (entry == RecentSessions.end()) return false;
+
+        const std::size_t first = remark.find_first_not_of(L" \t\r\n");
+        std::optional<std::wstring> value;
+        if (first != std::wstring_view::npos)
+            value = remark.substr(first, remark.find_last_not_of(L" \t\r\n") - first + 1);
+        if (entry->Remark == value) return false;
+        entry->Remark = std::move(value);
+        return true;
+    }
+
+    bool OsmiumSettings::RemoveRecentSession(std::wstring_view deviceId)
+    {
+        const std::wstring id = DeviceIdentity::NormalizeDeviceId(deviceId);
+        return !id.empty() && std::erase_if(RecentSessions, [&](RecentSessionRecord const& record)
+        {
+            return record.DeviceId == id;
+        }) != 0;
     }
 
     void OsmiumSettings::RelayOnly(bool value) noexcept

@@ -250,7 +250,7 @@ namespace Osmium::Core
             std::set<std::wstring, std::less<>> seen;
             for (auto const& value : json.GetNamedArray(L"recentSessions"))
             {
-                if (settings.RecentSessions.size() == 12) break;
+                if (settings.RecentSessions.size() == OsmiumSettings::RecentSessionLimit) break;
                 if (value.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object) continue;
                 const auto item = value.GetObject();
                 RecentSessionRecord record;

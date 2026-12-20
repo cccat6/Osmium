@@ -60,7 +60,7 @@ Timestamp conversion keeps whole seconds separate from fractional ticks to avoid
 
 ## Recent connection labels
 
-Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.
+Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. The settings model normalizes IDs for recording, renaming and removal, preserves existing remarks, and applies the shared twelve-entry limit. Recent-session persistence and dialog interaction remain unverified on Windows.
 
 ## Localized status follow-up
 

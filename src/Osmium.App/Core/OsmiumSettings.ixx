@@ -89,6 +89,7 @@ export namespace Osmium::Core
     class OsmiumSettings final
     {
     public:
+        static constexpr std::size_t RecentSessionLimit = 12;
         static constexpr int DefaultLanPort = 47642;
         static constexpr std::wstring_view FixedSignalingServerUrl = L"wss://api.osmiumremote.org";
         static constexpr int MinStreamFps = 10;
@@ -246,6 +247,9 @@ export namespace Osmium::Core
         std::map<std::wstring, RemoteSessionWindowSize, std::less<>> RemoteSessionWindowSizes;
         std::map<std::wstring, RemoteOsdLayout, std::less<>> RemoteSessionOsdLayouts;
 
+        bool RecordRecentSession(std::wstring_view deviceId, std::wstring_view alias);
+        bool SetRecentSessionRemark(std::wstring_view deviceId, std::wstring_view remark);
+        bool RemoveRecentSession(std::wstring_view deviceId);
         bool RelayOnly() const noexcept { return ConnectionMode == RemoteConnectionMode::RelayOnly; }
         void RelayOnly(bool value) noexcept;
         std::wstring SignalingServerUrl() const;

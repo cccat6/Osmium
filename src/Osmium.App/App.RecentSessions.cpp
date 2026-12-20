@@ -76,31 +76,20 @@ namespace winrt::Osmium::implementation
         {
             const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
             auto preferences = service.ReadSettings();
-            auto& sessions = preferences.RecentSessions;
-            auto it = std::ranges::find(sessions, id, &::Osmium::Core::RecentSessionRecord::DeviceId);
-            ::Osmium::Core::RecentSessionRecord entry;
-            if (it != sessions.end())
+            const std::wstring normalizedId = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(id);
+            if (normalizedId.empty()) return;
+            std::wstring alias;
+            for (const auto& device : m_remoteConnectViewModel.AccountDevices())
             {
-                entry = std::move(*it); sessions.erase(it);
-            }
-            entry.DeviceId = id;
-            entry.LastConnectedAt = winrt::clock::now();
-            for (auto const& device : m_remoteConnectViewModel.AccountDevices())
-            {
-                const auto deviceName = device.Name();
-                const std::wstring_view alias(deviceName.c_str(), deviceName.size());
-                if (device.DeviceId() == id && alias.find_first_not_of(L" \t\r\n") != std::wstring_view::npos)
+                if (::Osmium::Core::DeviceIdentity::NormalizeDeviceId(std::wstring_view(device.DeviceId())) == normalizedId)
                 {
-                    entry.Alias.assign(alias);
+                    alias = std::wstring(device.Name());
                     break;
                 }
             }
-            sessions.insert(sessions.begin(), std::move(entry));
-            // Match the legacy SettingsService cap; ordering is most-recent first.
-            // 最近连接只保留 12 条，保持旧设置的容量语义。
-            if (sessions.size() > 12) sessions.resize(12);
+            if (!preferences.RecordRecentSession(normalizedId, alias)) return;
             service.SaveSettings(preferences);
-            m_settingsModel.RecentSessions = std::move(sessions);
+            m_settingsModel.RecentSessions = std::move(preferences.RecentSessions);
             RefreshRecentSessions();
         }
         catch (const ::winrt::hresult_error& error)
@@ -119,29 +108,22 @@ namespace winrt::Osmium::implementation
         {
             const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
             auto preferences = service.ReadSettings();
-            auto& sessions = preferences.RecentSessions;
-            if (action == L"ClearRecent") sessions.clear();
+            if (action == L"ClearRecent")
+            {
+                if (preferences.RecentSessions.empty()) return;
+                preferences.RecentSessions.clear();
+            }
             else if (action == L"RemoveRecent")
             {
-                if (std::erase_if(sessions, [&](auto const& entry)
-                                  {
-                                      return entry.DeviceId == std::wstring_view(deviceId);
-                                  }) == 0) return;
+                if (!preferences.RemoveRecentSession(std::wstring_view(deviceId))) return;
             }
             else if (action == L"RenameRecent")
             {
-                const std::wstring id(deviceId);
-                auto it = std::ranges::find(sessions, id, &::Osmium::Core::RecentSessionRecord::DeviceId);
-                if (it == sessions.end()) return;
-                const std::wstring_view raw(remark);
-                const auto first = raw.find_first_not_of(L" \t\r\n");
-                const auto last = raw.find_last_not_of(L" \t\r\n");
-                it->Remark = first == std::wstring_view::npos ? std::nullopt :
-                    std::optional<std::wstring>(raw.substr(first, last - first + 1));
+                if (!preferences.SetRecentSessionRemark(std::wstring_view(deviceId), std::wstring_view(remark))) return;
             }
             else return;
             service.SaveSettings(preferences);
-            m_settingsModel.RecentSessions = std::move(sessions);
+            m_settingsModel.RecentSessions = std::move(preferences.RecentSessions);
             RefreshRecentSessions();
         }
         catch (const ::winrt::hresult_error& error)
