@@ -4,6 +4,8 @@
 
 Device summary failures and clipboard errors use translated messages. A failed inventory read no longer interrupts language switching. The resource verifier also checks literal C++ localization keys, excluding dynamically constructed keys.
 
+Localization formatting scans the template once. Braces in argument values remain literal, and doubled braces in the template are unescaped. Runtime formatting tests remain pending.
+
 ## Performance HUD detail
 
 The session HUD now supports persisted compact, standard and detailed display levels. Localized format strings refresh with the window language and are reused during statistics updates. The detailed display includes available codec, decode, loss and resolution data. Mouse-mode and peer-endpoint presentation remain unverified and are not included in this change. Windows interaction remains pending.

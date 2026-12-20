@@ -83,16 +83,40 @@ namespace Osmium::Core
 
     std::wstring LocalizationService::FormatText(std::wstring_view text, std::span<std::wstring const> arguments)
     {
-        std::wstring value(text);
-        for (std::size_t index = 0; index < arguments.size(); ++index)
+        std::wstring value;
+        value.reserve(text.size());
+        for (std::size_t position = 0; position < text.size();)
         {
-            const std::wstring token = L"{" + std::to_wstring(index) + L"}";
-            std::size_t position = 0;
-            while ((position = value.find(token, position)) != std::wstring::npos)
+            const wchar_t character = text[position];
+            if ((character == L'{' || character == L'}') && position + 1 < text.size() && text[position + 1] == character)
             {
-                value.replace(position, token.size(), arguments[index]);
-                position += arguments[index].size();
+                value.push_back(character);
+                position += 2;
+                continue;
             }
+            if (character == L'{')
+            {
+                std::size_t end = position + 1;
+                std::size_t index = 0;
+                bool valid = true;
+                while (end < text.size() && text[end] >= L'0' && text[end] <= L'9')
+                {
+                    const std::size_t digit = static_cast<std::size_t>(text[end] - L'0');
+                    if (index > (std::numeric_limits<std::size_t>::max() - digit) / 10) valid = false;
+                    if (valid) index = index * 10 + digit;
+                    ++end;
+                }
+                if (end > position + 1 && end < text.size() && text[end] == L'}')
+                {
+                    // Inserted arguments are data and must never be scanned as format text.
+                    if (valid && index < arguments.size()) value.append(arguments[index]);
+                    else value.append(text.substr(position, end - position + 1));
+                    position = end + 1;
+                    continue;
+                }
+            }
+            value.push_back(character);
+            ++position;
         }
         return value;
     }
