@@ -5207,7 +5207,7 @@ Pairing code {2}</value></data>
     <value>Gamepad Mapper</value>
   </data>
   <data name="Xaml_Nav_LanDevices_Content.Content" xml:space="preserve">
-    <value>LAN devices</value>
+    <value>Manage devices</value>
   </data>
   <data name="Xaml_Nav_LanDevices_Text.Text" xml:space="preserve">
     <value>LAN devices</value>

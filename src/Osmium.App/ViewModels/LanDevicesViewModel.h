@@ -161,7 +161,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void ShowPeerDetails(::Osmium::Core::LanPeer peer);
         void LeavePeerDetails();
         void ConnectionWindowOpened(std::wstring_view deviceId);
-        Windows::Foundation::Collections::IObservableVector<hstring> Devices() const
+        Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::LanDeviceListEntry> Devices() const
         {
             return m_devices;
         }
@@ -196,7 +196,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void NotifyPeerDetails();
         void Notify(hstring const& name);
 
-        Windows::Foundation::Collections::IObservableVector<hstring> m_devices{ single_threaded_observable_vector<hstring>() };
+        Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::LanDeviceListEntry> m_devices{
+            single_threaded_observable_vector<winrt::Osmium::ViewModels::LanDeviceListEntry>() };
         Windows::Foundation::Collections::IObservableVector<hstring> m_authorizedDevices{ single_threaded_observable_vector<hstring>() };
         hstring m_title;
         hstring m_backToDevicesLabel;

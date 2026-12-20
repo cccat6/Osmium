@@ -53,8 +53,23 @@
                     </Grid>
                     <ListView ItemsSource="{x:Bind ViewModel.Devices, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.SelectedIndex, Mode=TwoWay}" MinHeight="100">
                         <ListView.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                            <DataTemplate x:DataType="vm:LanDeviceListEntry">
+                                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Padding="4,6">
+                                    <FontIcon Glyph="&#xE7F4;" FontFamily="{StaticResource FluentIconsFont}"
+                                              FontSize="22" Opacity="{x:Bind Opacity}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                        <TextBlock Text="{x:Bind Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Name}" Visibility="{x:Bind DefaultNameVisibility}" />
+                                        <TextBlock Text="{x:Bind Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Name}" Foreground="{ThemeResource OsmiumBadgeSuccessFg}"
+                                                   Visibility="{x:Bind OnlineNameVisibility}" />
+                                        <TextBlock Text="{x:Bind Name}" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   ToolTipService.ToolTip="{x:Bind Name}" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                                   Visibility="{x:Bind OfflineNameVisibility}" />
+                                        <TextBlock Text="{x:Bind Details}" TextWrapping="Wrap" Opacity="{x:Bind Opacity}"
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    </StackPanel>
+                                </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>

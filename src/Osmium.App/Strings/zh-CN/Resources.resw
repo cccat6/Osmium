@@ -5207,7 +5207,7 @@
     <value>手柄映射</value>
   </data>
   <data name="Xaml_Nav_LanDevices_Content.Content" xml:space="preserve">
-    <value>局域网设备</value>
+    <value>设备管理</value>
   </data>
   <data name="Xaml_Nav_LanDevices_Text.Text" xml:space="preserve">
     <value>局域网设备</value>

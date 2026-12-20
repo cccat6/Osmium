@@ -620,6 +620,9 @@
     <Midl Include="ViewModels\ListEntry.idl" />
     <ClInclude Include="ViewModels\ListEntry.h" />
     <ClCompile Include="ViewModels\ListEntry.cpp" />
+    <Midl Include="ViewModels\LanDeviceListEntry.idl" />
+    <ClInclude Include="ViewModels\LanDeviceListEntry.h" />
+    <ClCompile Include="ViewModels\LanDeviceListEntry.cpp" />
     <Midl Include="ViewModels\TouchLayoutPreviewEntry.idl" />
     <ClInclude Include="ViewModels\TouchLayoutPreviewEntry.h" />
     <ClCompile Include="ViewModels\TouchLayoutPreviewEntry.cpp" />

@@ -1,0 +1,14 @@
+namespace Osmium.ViewModels
+{
+    [default_interface]
+    runtimeclass LanDeviceListEntry
+    {
+        LanDeviceListEntry(String name, String details, Boolean online, Boolean paired);
+        String Name { get; };
+        String Details { get; };
+        Double Opacity { get; };
+        Microsoft.UI.Xaml.Visibility DefaultNameVisibility { get; };
+        Microsoft.UI.Xaml.Visibility OnlineNameVisibility { get; };
+        Microsoft.UI.Xaml.Visibility OfflineNameVisibility { get; };
+    }
+}

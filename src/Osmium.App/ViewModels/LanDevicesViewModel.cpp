@@ -742,8 +742,10 @@ namespace winrt::Osmium::ViewModels::implementation
         {
             const auto paired = LocalizationService::GetString(peer.IsPaired ? L"Lan_Paired" : L"Lan_Unpaired");
             const auto presence = LocalizationService::GetString(peer.IsOnline ? L"Lan_Online" : L"Lan_Offline");
-            m_devices.Append(hstring(std::format(L"{}\n{}:{} · {} · {} · {}", peer.Name, peer.Address,
-                                                 peer.Port, paired, presence, peer.Fingerprint.substr(0, 16))));
+            const std::wstring details = std::format(L"{}:{} · {} · {} · {}", peer.Address, peer.Port, paired,
+                presence, peer.Fingerprint.substr(0, 16));
+            m_devices.Append(winrt::Osmium::ViewModels::LanDeviceListEntry{
+                hstring{peer.Name}, hstring{details}, peer.IsOnline, peer.IsPaired});
         }
         const auto selected = selectedFingerprint.empty() ? m_peers.end() :
             std::ranges::find(m_peers, selectedFingerprint, &::Osmium::Core::LanPeer::Fingerprint);

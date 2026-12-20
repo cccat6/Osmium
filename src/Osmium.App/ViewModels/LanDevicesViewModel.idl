@@ -1,4 +1,5 @@
-﻿namespace Osmium.ViewModels
+﻿import "ViewModels/LanDeviceListEntry.idl";
+namespace Osmium.ViewModels
 {
     [default_interface]
     runtimeclass LanDevicesViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
@@ -50,7 +51,7 @@
         Int32 AuthorizedSelectedIndex;
         String SelectedPeerName{ get; };
         String SelectedControllerName{ get; };
-        Windows.Foundation.Collections.IObservableVector<String> Devices{ get; };
+        Windows.Foundation.Collections.IObservableVector<LanDeviceListEntry> Devices{ get; };
         Windows.Foundation.Collections.IObservableVector<String> AuthorizedControllers{ get; };
         Windows.Foundation.IAsyncAction RefreshAsync();
         Windows.Foundation.IAsyncAction ProbeAsync();
