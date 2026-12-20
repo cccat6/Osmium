@@ -59,14 +59,16 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t ConnectionModeIndex() const { return m_connectionModeIndex; }
         int32_t UiDisplayModeIndex() const { return m_uiDisplayModeIndex; }
         void UiDisplayModeIndex(int32_t value);
+        hstring LocalDeviceAlias() const { return m_localDeviceAlias; }
+        void LocalDeviceAlias(hstring const& value);
         int32_t HostCodecIndex() const noexcept { return m_hostCodecIndex; }
         void HostCodecIndex(int32_t value);
         int32_t HostEncoderIndex() const noexcept { return m_hostEncoderIndex; }
         void HostEncoderIndex(int32_t value);
         int32_t HostDisplayBehaviorIndex() const { return m_hostDisplayBehaviorIndex; }
         void HostDisplayBehaviorIndex(int32_t value);
-        bool HostVideoSettingsEnabled() const noexcept { return m_hostVideoSettingsEnabled; }
-        void HostVideoSettingsEnabled(bool value);
+        bool HostSettingsEnabled() const noexcept { return m_hostSettingsEnabled; }
+        void HostSettingsEnabled(bool value);
         bool HostDisplayBehaviorEnabled() const noexcept { return m_hostDisplayBehaviorEnabled; }
         void HostDisplayBehaviorEnabled(bool value);
         bool AdvancedSettingsUnlocked() const noexcept { return m_advancedSettingsUnlocked; }
@@ -377,10 +379,11 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_themeIndex{};
         int32_t m_connectionModeIndex{};
         int32_t m_uiDisplayModeIndex{};
+        hstring m_localDeviceAlias;
         int32_t m_hostCodecIndex{}, m_hostEncoderIndex{};
         int32_t m_hostDisplayBehaviorIndex{};
         bool m_hostDisplayBehaviorEnabled{};
-        bool m_hostVideoSettingsEnabled{};
+        bool m_hostSettingsEnabled{};
         bool m_advancedSettingsUnlocked{};
         double m_advStunProbeTimeoutMs{3500.0};
         double m_advP2pPunchTimeoutMs{1800.0};

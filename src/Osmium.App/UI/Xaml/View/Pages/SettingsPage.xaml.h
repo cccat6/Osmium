@@ -24,6 +24,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void CustomVideoFormat_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         ::winrt::fire_and_forget ShowCustomVideoFormat(bool resolution);
+        void LocalDeviceAlias_LostFocus(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void BackgroundSource_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender,

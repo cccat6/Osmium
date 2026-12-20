@@ -299,7 +299,7 @@
                 </StackPanel>
                 <StackPanel x:Name="CaptureSecurityPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
                     <controls:SettingsRowCard x:Uid="Xaml_HostVideo_Codec_Title" loc:LiveLocalization.Key="Xaml_HostVideo_Codec_Title" Glyph="&#xE950;">
-                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.HostCodecIndex, Mode=TwoWay}">
                             <ComboBoxItem x:Uid="Xaml_HostVideo_AutoCodec_Content" loc:LiveLocalization.Key="Xaml_HostVideo_AutoCodec_Content" />
                             <ComboBoxItem x:Uid="Xaml_HostVideo_H264_Content" loc:LiveLocalization.Key="Xaml_HostVideo_H264_Content" />
@@ -308,7 +308,7 @@
                         </ComboBox>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_HostVideo_Encoder_Title" loc:LiveLocalization.Key="Xaml_HostVideo_Encoder_Title" Glyph="&#xE950;">
-                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.HostEncoderIndex, Mode=TwoWay}">
                             <ComboBoxItem x:Uid="Xaml_HostVideo_AutoEncoder_Content" loc:LiveLocalization.Key="Xaml_HostVideo_AutoEncoder_Content" />
                             <ComboBoxItem x:Uid="Xaml_HostVideo_HwEncoder_Content" loc:LiveLocalization.Key="Xaml_HostVideo_HwEncoder_Content" />
@@ -316,7 +316,7 @@
                         </ComboBox>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_FixedFrameRate_Title" loc:LiveLocalization.Key="Xaml_Host_FixedFrameRate_Title">
-                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                       IsOn="{x:Bind ViewModel.HostFixedFrameRate, Mode=TwoWay}" />
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;">
@@ -329,11 +329,17 @@
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorOnly_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorOnly_Content" />
                         </ComboBox>
                     </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_DeviceAlias_Title" loc:LiveLocalization.Key="Xaml_Host_DeviceAlias_Title" Glyph="&#xE491;">
+                        <TextBox Style="{StaticResource OsmiumRowTextBoxStyle}" MaxLength="64"
+                                 IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
+                                 Text="{x:Bind ViewModel.LocalDeviceAlias, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 LostFocus="LocalDeviceAlias_LostFocus" />
+                    </controls:SettingsRowCard>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_HostVideo_MaxResolution_Title" loc:LiveLocalization.Key="Xaml_HostVideo_MaxResolution_Title"
                                                       IsGrouped="True" Glyph="&#xF66F;">
-                                <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                                <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                           SelectedIndex="{x:Bind ViewModel.HostResolutionIndex, Mode=TwoWay}">
                                     <ComboBoxItem x:Uid="Xaml_HostVideo_NativeResolution_Content" loc:LiveLocalization.Key="Xaml_HostVideo_NativeResolution_Content" />
                                 <ComboBoxItem Content="7680x4320 - 8K" />
@@ -350,14 +356,14 @@
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title" loc:LiveLocalization.Key="Xaml_Host_LimitVideoRates_Title"
                                                       IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                               IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <StackPanel Visibility="{x:Bind ViewModel.HostVideoRateLimitsVisibility, Mode=OneWay}">
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_HostVideo_MaxFps_Title" loc:LiveLocalization.Key="Xaml_HostVideo_MaxFps_Title"
                                                           IsGrouped="True" ShowIcon="False">
-                                    <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                                    <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                               SelectedIndex="{x:Bind ViewModel.HostFrameRateIndex, Mode=TwoWay}">
                                     <ComboBoxItem Content="30 FPS" />
                                     <ComboBoxItem Content="60 FPS" />
@@ -382,7 +388,7 @@
                                     </controls:SettingsRowCard.ActionContent>
                                     <controls:SettingsRowCard.FooterContent>
                                         <Slider Minimum="2000" Maximum="500000" StepFrequency="1000"
-                                                IsEnabled="{x:Bind ViewModel.HostVideoSettingsEnabled, Mode=OneWay}"
+                                                IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                                 Value="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay}" />
                                     </controls:SettingsRowCard.FooterContent>
                                 </controls:SettingsRowCard>

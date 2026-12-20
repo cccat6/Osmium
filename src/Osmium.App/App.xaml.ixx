@@ -395,6 +395,7 @@ export namespace winrt::Osmium::implementation
         void UpdateLocalDeviceCard(::Osmium::Core::LocalProfile const& profile);
         void RegenerateAccessCode();
         void SaveDeviceName();
+        void SaveLocalDeviceAlias();
         void Refresh();
         void StartLtokenRefresh();
         void RefreshSignalingAuthIfNeeded();

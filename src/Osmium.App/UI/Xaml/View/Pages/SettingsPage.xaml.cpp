@@ -125,6 +125,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         }
     }
 
+    void SettingsPage::LocalDeviceAlias_LostFocus(::winrt::Windows::Foundation::IInspectable const&,
+        RoutedEventArgs const&)
+    {
+        m_viewModel.RequestNamedAction(L"SaveLocalDeviceAlias");
+    }
+
     void SettingsPage::BackgroundSource_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
     {
         const MenuFlyoutItem item = sender.try_as<MenuFlyoutItem>();

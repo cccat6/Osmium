@@ -198,7 +198,7 @@ namespace winrt::Osmium::implementation
                                         self->m_window.UpdateLocalPresence(self->m_signaling && self->m_signaling->IsConnected(), hostStreaming, false);
                                     self->m_settingsViewModel.HostDisplayBehaviorEnabled(
                                         ::Osmium::Core::SupportsVirtualDisplay() && !hostStreaming);
-                                    self->m_settingsViewModel.HostVideoSettingsEnabled(!hostStreaming);
+                                    self->m_settingsViewModel.HostSettingsEnabled(!hostStreaming);
                                     self->RefreshHomeActions();
                                     self->RefreshHomeHostPresentation();
                                     self->RefreshExtendedDisplays();
@@ -1272,6 +1272,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"RemoveBackground") RemoveWindowBackground();
         else if (action == L"SaveAccent") SaveManualWindowAccent();
         else if (action == L"ResetAccent") ResetWindowAccent();
+        else if (action == L"SaveLocalDeviceAlias") SaveLocalDeviceAlias();
         else if (action == L"SavePreferences") SavePreferences();
         else if (action == L"SaveLanguagePreference") SaveLanguagePreference();
         else if (action == L"SaveThemePreference") SaveThemePreference();

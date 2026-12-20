@@ -193,6 +193,13 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UiDisplayModeIndex"});
     }
 
+    void SettingsViewModel::LocalDeviceAlias(hstring const& value)
+    {
+        if (m_localDeviceAlias == value) return;
+        m_localDeviceAlias = value;
+        Notify(L"LocalDeviceAlias");
+    }
+
     void SettingsViewModel::HostCodecIndex(int32_t value)
     {
         if (value < 0 || value > 3) return;
@@ -217,11 +224,11 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorIndex"});
     }
 
-    void SettingsViewModel::HostVideoSettingsEnabled(bool value)
+    void SettingsViewModel::HostSettingsEnabled(bool value)
     {
-        if (m_hostVideoSettingsEnabled == value) return;
-        m_hostVideoSettingsEnabled = value;
-        Notify(L"HostVideoSettingsEnabled");
+        if (m_hostSettingsEnabled == value) return;
+        m_hostSettingsEnabled = value;
+        Notify(L"HostSettingsEnabled");
     }
 
     void SettingsViewModel::HostDisplayBehaviorEnabled(bool value)

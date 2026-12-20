@@ -194,6 +194,7 @@ namespace winrt::Osmium::implementation
     void App::OnSettingsOpened()
     {
         RefreshShellCredentialList();
+        m_settingsViewModel.LocalDeviceAlias(m_overviewViewModel.DeviceName());
         RefreshVideoDisplayOptions();
         RefreshGpuOptions();
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
@@ -374,6 +375,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
         m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
         m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
+        m_settingsViewModel.LocalDeviceAlias(profile.deviceName);
         m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(m_settingsModel.HostCodec));
         m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(m_settingsModel.HostEncoderMode));
         m_settingsViewModel.HostMaxBitrate(m_settingsModel.HostMaxBitrateKbps);
