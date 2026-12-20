@@ -129,7 +129,7 @@
                 <NavigationViewItemHeader x:Name="NavHeaderRemote" x:Uid="Xaml_Nav_SectionRemoteAssist_Content" loc:LiveLocalization.Key="Xaml_Nav_SectionRemoteAssist_Content" />
                 <NavigationViewItem x:Uid="Xaml_Nav_LanDevices_Content" loc:LiveLocalization.Key="Xaml_Nav_LanDevices_Content" Tag="Lan">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xE774;" />
+                        <SymbolIcon Symbol="Add" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Uid="Xaml_Nav_ConnectWorkspace_Content" loc:LiveLocalization.Key="Xaml_Nav_ConnectWorkspace_Content" Tag="RemoteConnect">
@@ -139,12 +139,14 @@
                 </NavigationViewItem>
                 <NavigationViewItem x:Uid="Xaml_Nav_QuickLaunch_Content" loc:LiveLocalization.Key="Xaml_Nav_QuickLaunch_Content" Tag="QuickLaunch">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF13E;" />
+                        <PathIcon Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                  Data="M2.5,1 H6.5 A1.5,1.5 0 0 1 8,2.5 V6.5 A1.5,1.5 0 0 1 6.5,8 H2.5 A1.5,1.5 0 0 1 1,6.5 V2.5 A1.5,1.5 0 0 1 2.5,1 Z M11.5,1 H15.5 A1.5,1.5 0 0 1 17,2.5 V6.5 A1.5,1.5 0 0 1 15.5,8 H11.5 A1.5,1.5 0 0 1 10,6.5 V2.5 A1.5,1.5 0 0 1 11.5,1 Z M2.5,10 H6.5 A1.5,1.5 0 0 1 8,11.5 V15.5 A1.5,1.5 0 0 1 6.5,17 H2.5 A1.5,1.5 0 0 1 1,15.5 V11.5 A1.5,1.5 0 0 1 2.5,10 Z M11.5,10 H15.5 A1.5,1.5 0 0 1 17,11.5 V15.5 A1.5,1.5 0 0 1 15.5,17 H11.5 A1.5,1.5 0 0 1 10,15.5 V11.5 A1.5,1.5 0 0 1 11.5,10 Z" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Uid="Xaml_Nav_PortMapping_Content" loc:LiveLocalization.Key="Xaml_Nav_PortMapping_Content" Tag="PortMapping">
                     <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xEABB;" />
+                        <PathIcon Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                  Data="M1,3 H7 V7 H1 Z M13,11 H19 V15 H13 Z M7,5 H12 Q16,5 16,9 V11 M13,13 H8 Q4,13 4,9 V7" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem x:Uid="Xaml_FileTransfer_Title_Content" loc:LiveLocalization.Key="Xaml_FileTransfer_Title_Content" Tag="FileTransfer">
