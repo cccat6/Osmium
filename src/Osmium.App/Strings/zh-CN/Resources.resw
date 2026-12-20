@@ -6824,4 +6824,5 @@
   <data name="Xaml_Video_UnlockBitrate_Title.Description" xml:space="preserve"><value>高码率建议在千兆或万兆局域网环境下使用</value></data>
   <data name="Xaml_Gpu_Encoder_Title.Title" xml:space="preserve"><value>编码GPU</value></data>
   <data name="Xaml_Gpu_Decoder_Title.Title" xml:space="preserve"><value>解码GPU</value></data>
+  <data name="Xaml_About_CheckUpdate_Title.Title" xml:space="preserve"><value>检查更新</value></data>
 </root>

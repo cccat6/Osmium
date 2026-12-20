@@ -981,19 +981,22 @@
                         </StackPanel>
                     </Border>
                     <TextBlock x:Uid="Xaml_Updates_Text" loc:LiveLocalization.Key="Xaml_Updates_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                        <StackPanel Spacing="10">
-                            <Button x:Uid="Xaml_About_RowCheckUpdate_Content" loc:LiveLocalization.Key="Xaml_About_RowCheckUpdate_Content" x:Name="checkUpdateButton"
-                                    Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}" />
-                            <TextBlock x:Name="updateStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <HyperlinkButton x:Uid="Xaml_Update_DownloadInstaller_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadInstaller_Content"
-                                    Visibility="{x:Bind ViewModel.UpdateInstallerLinkVisibility, Mode=OneWay}" />
-                                <HyperlinkButton x:Uid="Xaml_Download_portable_package_Content" loc:LiveLocalization.Key="Xaml_Download_portable_package_Content"
-                                    Visibility="{x:Bind ViewModel.UpdatePortableLinkVisibility, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.UpdatePortableLinkUri, Mode=OneWay}" />
+                    <StackPanel Spacing="10">
+                        <controls:SettingsRowCard x:Uid="Xaml_About_CheckUpdate_Title" loc:LiveLocalization.Key="Xaml_About_CheckUpdate_Title" Glyph="&#xE895;">
+                            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <TextBlock x:Name="updateStatus_" FontSize="12" MaxWidth="240" TextWrapping="Wrap"
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
+                                <Button x:Uid="Xaml_About_RowCheckUpdate_Content" loc:LiveLocalization.Key="Xaml_About_RowCheckUpdate_Content" x:Name="checkUpdateButton"
+                                        Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}" />
                             </StackPanel>
+                        </controls:SettingsRowCard>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <HyperlinkButton x:Uid="Xaml_Update_DownloadInstaller_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadInstaller_Content"
+                                Visibility="{x:Bind ViewModel.UpdateInstallerLinkVisibility, Mode=OneWay}" />
+                            <HyperlinkButton x:Uid="Xaml_Download_portable_package_Content" loc:LiveLocalization.Key="Xaml_Download_portable_package_Content"
+                                Visibility="{x:Bind ViewModel.UpdatePortableLinkVisibility, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.UpdatePortableLinkUri, Mode=OneWay}" />
                         </StackPanel>
-                    </Border>
+                    </StackPanel>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}" Padding="18,14">
                         <StackPanel Spacing="10">
                             <TextBlock x:Uid="Xaml_About_Platforms_Text" loc:LiveLocalization.Key="Xaml_About_Platforms_Text"
