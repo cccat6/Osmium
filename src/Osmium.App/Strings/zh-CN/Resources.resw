@@ -6887,4 +6887,7 @@
   <data name="Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title.Description" xml:space="preserve"><value>作为Windows系统服务在开机时自动后台运行被控端，无需登录系统桌面即可远程连接、锁屏解锁或配合远程开机使用</value></data>
   <data name="Xaml_Gpu_Encoder_Title.Description" xml:space="preserve"><value>指定作为被控端时的硬件编码显卡，不可用或不满足规范时自动回退</value></data>
   <data name="Xaml_Gpu_Decoder_Title.Description" xml:space="preserve"><value>指定作为控制端时的硬件解码与渲染显卡，不可用或不满足规范时自动回退</value></data>
+  <data name="Xaml_AccountRowRecovery.Description" xml:space="preserve"><value>无法登录时可用于重置密码或登录</value></data>
+  <data name="Xaml_AccountRowTwoFa.Description" xml:space="preserve"><value>使用邮箱密码登录时需额外校验6位动态验证码</value></data>
+  <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>创建高强度登录密钥，在各端免密快速登录账号</value></data>
 </root>

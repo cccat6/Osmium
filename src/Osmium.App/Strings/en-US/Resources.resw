@@ -6887,4 +6887,7 @@ is controlling {1}</value></data>
   <data name="Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title.Description" xml:space="preserve"><value>Run Osmium host automatically at boot via Windows Service before signing in, enabling lock-screen remote access and Wake-on-LAN readiness</value></data>
   <data name="Xaml_Gpu_Encoder_Title.Description" xml:space="preserve"><value>Select the GPU used for host hardware encoding; automatically falls back if unavailable or unsupported</value></data>
   <data name="Xaml_Gpu_Decoder_Title.Description" xml:space="preserve"><value>Select the GPU used for client hardware decoding and rendering; automatically falls back if unavailable or unsupported</value></data>
+  <data name="Xaml_AccountRowRecovery.Description" xml:space="preserve"><value>Reset password or sign in when locked out</value></data>
+  <data name="Xaml_AccountRowTwoFa.Description" xml:space="preserve"><value>Require a 6-digit authenticator code when signing in with email and password</value></data>
+  <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>Create high-entropy keys for quick passwordless sign-in across devices</value></data>
 </root>
