@@ -815,7 +815,6 @@ namespace winrt::Osmium::implementation
                 RequestServiceAutoStart(m_settingsViewModel.ServiceAutoStart(), settings);
             ApplyThemeToManagedWindows();
             if (!m_settingsViewModel.LanguageRestartRequired()) m_window.NavigateTo(L"Overview");
-            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Settings_StateSaved"));
         }
         catch (winrt::hresult_error const& error)
         {

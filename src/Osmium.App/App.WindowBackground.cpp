@@ -160,7 +160,12 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error) { failure = winrt::to_string(error.message()); }
         catch (std::exception const& error) { failure = error.what(); }
-        co_await uiThread;
+        try { co_await uiThread; }
+        catch (winrt::hresult_error const& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
         if (m_exiting || revision != m_backgroundRevision) co_return;
         m_windowBackgroundAccent.reset();
         UpdateWindowBackgroundPresentation(exists ? ::winrt::Osmium::ViewModels::WindowBackgroundState::Unreadable :
@@ -246,7 +251,12 @@ namespace winrt::Osmium::implementation
                 }
                 catch (winrt::hresult_error const& error) { failure = winrt::to_string(error.message()); }
                 catch (std::exception const& error) { failure = error.what(); }
-                co_await uiThread;
+                try { co_await uiThread; }
+                catch (winrt::hresult_error const& error)
+                {
+                    OutputDebugStringW(error.message().c_str());
+                    co_return;
+                }
                 if (!m_exiting && !cancellation.stop_requested() && revision == m_backgroundRevision)
                 {
                     if (background.png.empty())
@@ -260,7 +270,6 @@ namespace winrt::Osmium::implementation
                         m_windowBackgroundAccent.reset();
                         UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Unreadable);
                         co_await DisplayWindowBackground(std::move(background), revision);
-                        m_overviewViewModel.Status(LocalizationService::GetString(L"WindowBackground_Saved"));
                     }
                 }
             }
@@ -292,7 +301,6 @@ namespace winrt::Osmium::implementation
             m_windowBackgroundAccent.reset();
             UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
             ApplyWindowAccent();
-            m_overviewViewModel.Status(LocalizationService::GetString(L"WindowBackground_Removed"));
         }
         catch (winrt::hresult_error const& error)
         {

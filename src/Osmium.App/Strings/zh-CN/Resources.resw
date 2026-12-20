@@ -6655,7 +6655,6 @@
   <data name="Acc_StateTwoFaSecretFmt" xml:space="preserve"><value>密钥：{0}&#xA;{1}</value></data>
   <data name="Acc_StateTwoFaFailedFmt" xml:space="preserve"><value>双重验证设置失败，代码 {0}</value></data>
   <data name="Acc_StateLoginKeyFailedFmt" xml:space="preserve"><value>登录密钥创建失败，代码 {0}</value></data>
-  <data name="Settings_StateSaved" xml:space="preserve"><value>设置已保存。</value></data>
   <data name="Ui_StateQrCreating" xml:space="preserve"><value>正在创建登录二维码…</value></data>
   <data name="Ui_StateQrIncomplete" xml:space="preserve"><value>二维码登录响应不完整。</value></data>
   <data name="Ui_StateQrScan" xml:space="preserve"><value>请用手机扫描此二维码登录。</value></data>
@@ -6752,8 +6751,6 @@
   <data name="WindowBackground_ImportFailed" xml:space="preserve"><value>无法导入背景图片，请检查图片或网址后重试。</value></data>
   <data name="WindowBackground_RemoveFailed" xml:space="preserve"><value>无法移除背景图片。</value></data>
   <data name="WindowBackground_Importing" xml:space="preserve"><value>正在导入背景…</value></data>
-  <data name="WindowBackground_Saved" xml:space="preserve"><value>背景已保存。</value></data>
-  <data name="WindowBackground_Removed" xml:space="preserve"><value>背景已移除。</value></data>
   <data name="Xaml_BackgroundAccent_Title.Title" xml:space="preserve"><value>使用背景色彩</value></data>
   <data name="Xaml_AccentColor_Title.Title" xml:space="preserve"><value>主题色</value></data>
   <data name="Xaml_AccentChoose_Content.Content" xml:space="preserve"><value>选择颜色</value></data>
