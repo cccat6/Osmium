@@ -485,17 +485,20 @@ namespace winrt::Osmium::implementation
         try
         {
             const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
-            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
-            bool changed = ApplyMediaPreferences(settings);
-            if (performanceOverlay && settings.ShowPerformanceOverlay != m_settingsViewModel.ShowPerformanceOverlay())
+            if (performanceOverlay)
             {
-                settings.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
-                changed = true;
+                const bool enabled = m_settingsViewModel.ShowPerformanceOverlay();
+                if (m_settingsModel.ShowPerformanceOverlay != enabled)
+                {
+                    service.SavePerformanceOverlay(enabled);
+                    m_settingsModel.ShowPerformanceOverlay = enabled;
+                }
+                return;
             }
-            if (!changed) return;
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            if (!ApplyMediaPreferences(settings)) return;
             service.SaveSettings(settings);
             ApplyMediaPreferences(m_settingsModel);
-            if (performanceOverlay) m_settingsModel.ShowPerformanceOverlay = settings.ShowPerformanceOverlay;
             if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
         }
         catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }

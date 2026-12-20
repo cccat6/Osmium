@@ -173,7 +173,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/Views/ShellAssistanceWindow.Terminal.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Views/ShellAssistanceWindow.cs` | `src/Osmium.App/UI/Xaml/View/Windows/ShellAssistanceWindow.xaml(.cpp/.h/.idl)` | The host-key trust prompt shell and localized title/buttons/message now come from XAML; fingerprint calculation, cancellation/deadline, trust persistence and connection lifecycle remain in C++. Other SSH login methods remain method-audit items. Static review only. |
 | `src/Osmium.App/Views/TouchLayoutManager.cs` | — | Unreviewed; manual mapping required |
-| `src/Osmium.App/Views/UpdateAnnouncementWindow.cs` | — | Unreviewed; manual mapping required |
+| `src/Osmium.App/Views/UpdateAnnouncementWindow.cs` | `src/Osmium.App/UI/Xaml/View/Windows/UpdateAnnouncementWindow.xaml(.cpp/.h)` | Partial static comparison: title, version, close action, sizing, theme and download link are present. The current signed WindowsRelease model supplies build information without release notes or separate installer/portable links, so the C# announcement content is not fully matched. Runtime unverified. |
 | `src/Osmium.Core/Helpers/DpapiStorageHelper.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.Core/Helpers/QrCodeEncoder.cs` | `src/Osmium.App/Core/QrCodeEncoder.cpp`<br>`src/Osmium.App/Core/QrCodeEncoder.ixx` | Candidate only; method audit pending |
 | `src/Osmium.Core/Interop/NativeMethods.cs` | — | Unreviewed; manual mapping required |
