@@ -3820,10 +3820,15 @@ namespace winrt::Osmium::implementation
             UpdateAvatarReview();
             UpdateAccountSecurityState();
             m_accountViewModel.IsSignedIn(m_account->IsLoggedIn());
-            m_accountViewModel.AccountStatus(m_account->IsLoggedIn()
-                ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",
-                    std::array{m_account->Username().empty() ? m_account->Email() : m_account->Username()})
-                : ::Osmium::Core::LocalizationService::GetString(L"Acc_StateNotSignedIn"));
+            if (m_account->IsLoggedIn())
+            {
+                const std::wstring username = m_account->Username();
+                m_accountViewModel.SetLocalizedAccountStatusFormat(L"Acc_StateSignedInFmt",
+                    ::winrt::hstring{username.empty() ? m_account->Email() : username},
+                    ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
+            }
+            else m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateNotSignedIn",
+                ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
             UpdateProfilePresentation(ProfileDisplayState::Ready);
         }
         catch (winrt::hresult_error const& error)

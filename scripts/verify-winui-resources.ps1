@@ -173,7 +173,7 @@ foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
     }
 }
 # Check literal keys and both branches of simple conditional expressions.
-$literalKey = [regex]::new('(?:LocalizationService::(?:GetString|Format)|SetLocalizedAccountStatus)\(\s*L"([^"]+)"\s*(?=[,)])')
+$literalKey = [regex]::new('(?:LocalizationService::(?:GetString|Format)|SetLocalizedAccountStatus(?:Format)?)\(\s*L"([^"]+)"\s*(?=[,)])')
 $conditionalKeys = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*[^();]*?\?\s*L"([^"]+)"\s*:\s*L"([^"]+)"')
 # Session status keys also appear in lookup tables and local variables.
 $sessionKey = [regex]::new('L"((?:Session_|Ui_State)[A-Za-z0-9_]+)"')

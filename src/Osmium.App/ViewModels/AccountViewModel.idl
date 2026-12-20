@@ -126,6 +126,7 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Controls.InfoBarSeverity AccountStatusSeverity { get; };
         void SetAccountStatus(String value, Microsoft.UI.Xaml.Controls.InfoBarSeverity severity);
         void SetLocalizedAccountStatus(String key, Microsoft.UI.Xaml.Controls.InfoBarSeverity severity);
+        void SetLocalizedAccountStatusFormat(String key, String argument, Microsoft.UI.Xaml.Controls.InfoBarSeverity severity);
         Boolean IsSignedIn;
         String QrStatus;
         Microsoft.UI.Xaml.Media.ImageSource QrImageSource;

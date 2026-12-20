@@ -477,7 +477,12 @@ namespace winrt::Osmium::ViewModels::implementation
     void AccountViewModel::RefreshAccountLocalization()
     {
         if (!m_accountStatusKey.empty())
-            SetLocalizedAccountStatus(m_accountStatusKey, m_accountStatusSeverity);
+        {
+            const hstring key = m_accountStatusKey;
+            const ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity = m_accountStatusSeverity;
+            if (m_accountStatusArgument) SetLocalizedAccountStatusFormat(key, *m_accountStatusArgument, severity);
+            else SetLocalizedAccountStatus(key, severity);
+        }
         m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteMessage"});
         if (m_registrationCooldown)
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
@@ -674,9 +679,21 @@ namespace winrt::Osmium::ViewModels::implementation
         m_accountStatusKey = resourceKey;
     }
 
+    void AccountViewModel::SetLocalizedAccountStatusFormat(hstring const& key, hstring const& argument,
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
+    {
+        const hstring resourceKey = key;
+        const hstring formatArgument = argument;
+        const std::array arguments{std::wstring(formatArgument)};
+        SetAccountStatus(hstring{::Osmium::Core::LocalizationService::Format(std::wstring_view(resourceKey), arguments)}, severity);
+        m_accountStatusKey = resourceKey;
+        m_accountStatusArgument = formatArgument;
+    }
+
     void AccountViewModel::SetAccountStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
     {
         m_accountStatusKey = {};
+        m_accountStatusArgument.reset();
         const bool textChanged = m_accountStatus != value;
         const bool severityChanged = m_accountStatusSeverity != severity;
         if (!textChanged && !severityChanged) return;
