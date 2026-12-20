@@ -67,7 +67,9 @@ namespace winrt::Osmium::implementation
             SaveMediaPreferences(name == L"ShowPerformanceOverlay");
             return;
         }
-        if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
+        if (m_mediaSettingsInitialized && (name == L"HostCodecIndex" || name == L"HostEncoderIndex"))
+            SaveHostVideoPreferences();
+        else if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
             SaveSidebarPreference(name);
         else if (name == L"HostDisplayBehaviorIndex")
             SaveHostDisplayBehavior();
@@ -364,6 +366,8 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
         m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
         m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
+        m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(m_settingsModel.HostCodec));
+        m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(m_settingsModel.HostEncoderMode));
         m_settingsViewModel.HostMaxBitrate(std::to_wstring(m_settingsModel.HostMaxBitrateKbps));
         m_settingsViewModel.FixedAccessCode(profile.fixedAccessCode);
         m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
@@ -559,6 +563,51 @@ namespace winrt::Osmium::implementation
         catch (winrt::hresult_error const& error)
         {
             ShowErrorDialog(error.message());
+        }
+    }
+
+    void App::SaveHostVideoPreferences()
+    {
+        if (m_exiting) return;
+        const ::Osmium::Core::VideoCodecPreference codec = static_cast<::Osmium::Core::VideoCodecPreference>(m_settingsViewModel.HostCodecIndex());
+        const ::Osmium::Core::HardwarePreference encoder = static_cast<::Osmium::Core::HardwarePreference>(m_settingsViewModel.HostEncoderIndex());
+        const auto previousCodec = m_settingsModel.HostCodec;
+        const auto previousEncoder = m_settingsModel.HostEncoderMode;
+        if (codec == previousCodec && encoder == previousEncoder) return;
+        const auto restore = [this, previousCodec, previousEncoder]
+        {
+            m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(previousCodec));
+            m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(previousEncoder));
+        };
+        if ((m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
+        {
+            restore();
+            return;
+        }
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            settings.HostCodec = codec;
+            settings.HostEncoderMode = encoder;
+            service.SaveSettings(settings);
+            m_settingsModel.HostCodec = codec;
+            m_settingsModel.HostEncoderMode = encoder;
+            if (m_remoteSessions)
+            {
+                try { m_remoteSessions->UpdateSettings(settings); }
+                catch (...) { if (m_logging) m_logging->Warn("Could not update host video preferences"); }
+            }
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            restore();
+            ShowErrorDialog(error.message());
+        }
+        catch (const std::exception& error)
+        {
+            restore();
+            ShowErrorDialog(::winrt::to_hstring(error.what()));
         }
     }
 

@@ -298,6 +298,23 @@
                     </controls:SettingsRowCard>
                 </StackPanel>
                 <StackPanel x:Name="CaptureSecurityPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_HostVideo_Codec_Title" loc:LiveLocalization.Key="Xaml_HostVideo_Codec_Title" Glyph="&#xE950;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind ViewModel.HostCodecIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_AutoCodec_Content" loc:LiveLocalization.Key="Xaml_HostVideo_AutoCodec_Content" />
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_H264_Content" loc:LiveLocalization.Key="Xaml_HostVideo_H264_Content" />
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_Hevc_Content" loc:LiveLocalization.Key="Xaml_HostVideo_Hevc_Content" />
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_Av1_Content" loc:LiveLocalization.Key="Xaml_HostVideo_Av1_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_HostVideo_Encoder_Title" loc:LiveLocalization.Key="Xaml_HostVideo_Encoder_Title" Glyph="&#xE950;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind ViewModel.HostEncoderIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_AutoEncoder_Content" loc:LiveLocalization.Key="Xaml_HostVideo_AutoEncoder_Content" />
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_HwEncoder_Content" loc:LiveLocalization.Key="Xaml_HostVideo_HwEncoder_Content" />
+                            <ComboBoxItem x:Uid="Xaml_HostVideo_SwEncoder_Content" loc:LiveLocalization.Key="Xaml_HostVideo_SwEncoder_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title" loc:LiveLocalization.Key="Xaml_Host_LimitVideoRates_Title">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                       IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />
@@ -308,7 +325,7 @@
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
-                                  IsEnabled="{x:Bind ViewModel.HostDisplayBehaviorEnabled, Mode=OneWay}"
+                                  IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.HostDisplayBehaviorIndex, Mode=TwoWay}">
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorUnchanged_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorUnchanged_Content" />
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorExtend_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorExtend_Content" />

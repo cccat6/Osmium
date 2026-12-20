@@ -39,7 +39,9 @@ namespace Osmium.ViewModels
         Int32 ConnectionModeIndex;
         Int32 UiDisplayModeIndex;
         Int32 HostDisplayBehaviorIndex;
-        Boolean HostDisplayBehaviorEnabled;
+        Int32 HostCodecIndex;
+        Int32 HostEncoderIndex;
+        Boolean HostSettingsEnabled;
         Boolean AdvancedSettingsUnlocked;
         Double AdvancedSettingsControlOpacity { get; };
         Boolean AdvancedSettingsControlHitTestVisible { get; };

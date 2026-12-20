@@ -193,6 +193,22 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UiDisplayModeIndex"});
     }
 
+    void SettingsViewModel::HostCodecIndex(int32_t value)
+    {
+        if (value < 0 || value > 3) return;
+        if (m_hostCodecIndex == value) return;
+        m_hostCodecIndex = value;
+        Notify(L"HostCodecIndex");
+    }
+
+    void SettingsViewModel::HostEncoderIndex(int32_t value)
+    {
+        if (value < 0 || value > 2) return;
+        if (m_hostEncoderIndex == value) return;
+        m_hostEncoderIndex = value;
+        Notify(L"HostEncoderIndex");
+    }
+
     void SettingsViewModel::HostDisplayBehaviorIndex(int32_t value)
     {
         value = std::clamp(value, 0, 3);
@@ -201,11 +217,11 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorIndex"});
     }
 
-    void SettingsViewModel::HostDisplayBehaviorEnabled(bool value)
+    void SettingsViewModel::HostSettingsEnabled(bool value)
     {
-        if (m_hostDisplayBehaviorEnabled == value) return;
-        m_hostDisplayBehaviorEnabled = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorEnabled"});
+        if (m_hostSettingsEnabled == value) return;
+        m_hostSettingsEnabled = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostSettingsEnabled"});
     }
 
     void SettingsViewModel::AdvancedSettingsUnlocked(bool value)

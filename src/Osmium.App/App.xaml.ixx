@@ -237,6 +237,7 @@ export namespace winrt::Osmium::implementation
         void SetDeviceSidebarVisibility(winrt::Osmium::ViewModels::RemoteDeviceEntry const& device, bool visible);
         void HandleSettingsPropertyChanged(hstring const& propertyName);
         void SaveHostDisplayBehavior();
+        void SaveHostVideoPreferences();
         void ConfigureHostDriverApproval();
         void RefreshPeerActions();
         void HandlePeerAction(hstring const& action);

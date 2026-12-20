@@ -196,7 +196,7 @@ namespace winrt::Osmium::implementation
                                     if (wasHosting != hostStreaming) self->UpdateAccountSecurityState();
                                     if (self->m_window)
                                         self->m_window.UpdateLocalPresence(self->m_signaling && self->m_signaling->IsConnected(), hostStreaming, false);
-                                    self->m_settingsViewModel.HostDisplayBehaviorEnabled(
+                                    self->m_settingsViewModel.HostSettingsEnabled(
                                         ::Osmium::Core::SupportsVirtualDisplay() && !hostStreaming);
                                     self->RefreshHomeActions();
                                     self->RefreshHomeHostPresentation();
