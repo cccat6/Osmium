@@ -19,6 +19,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void BackgroundSource_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void WindowAccent_Opened(::winrt::Windows::Foundation::IInspectable const& sender,

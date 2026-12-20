@@ -133,10 +133,21 @@
                     <controls:SettingsRowCard x:Uid="Xaml_BackgroundImage_Title" loc:LiveLocalization.Key="Xaml_BackgroundImage_Title" Glyph="&#xE91B;"
                         Description="{x:Bind ViewModel.WindowBackgroundDescription, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button loc:LiveLocalization.Key="{x:Bind ViewModel.BackgroundFileActionKey, Mode=OneWay}"
-                                    Tag="ChooseBackgroundFile" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
-                            <Button x:Uid="Xaml_BackgroundUrl_Content" loc:LiveLocalization.Key="Xaml_BackgroundUrl_Content"
-                                    Tag="ChooseBackgroundUrl" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
+                            <DropDownButton loc:LiveLocalization.Key="{x:Bind ViewModel.BackgroundFileActionKey, Mode=OneWay}"
+                                            IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}">
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem x:Uid="Xaml_BackgroundFile_Text" loc:LiveLocalization.Key="Xaml_BackgroundFile_Text"
+                                                        Tag="ChooseBackgroundFile" Click="BackgroundSource_Click">
+                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Pictures" /></MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                        <MenuFlyoutItem x:Uid="Xaml_BackgroundUrl_Text" loc:LiveLocalization.Key="Xaml_BackgroundUrl_Text"
+                                                        Tag="ChooseBackgroundUrl" Click="BackgroundSource_Click">
+                                            <MenuFlyoutItem.Icon><SymbolIcon Symbol="Link" /></MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
                             <Button x:Uid="Xaml_BackgroundRemove_Content" loc:LiveLocalization.Key="Xaml_BackgroundRemove_Content"
                                     Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanRemoveWindowBackground, Mode=OneWay}"
                                     Visibility="{x:Bind ViewModel.BackgroundRemoveVisibility, Mode=OneWay}" />

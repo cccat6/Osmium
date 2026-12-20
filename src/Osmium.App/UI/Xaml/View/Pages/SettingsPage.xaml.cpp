@@ -71,6 +71,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         else if (action == L"Next") account.RequestNextManagedDevicePage();
     }
 
+    void SettingsPage::BackgroundSource_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const MenuFlyoutItem item = sender.try_as<MenuFlyoutItem>();
+        if (item && item.Tag()) m_viewModel.RequestNamedAction(unbox_value<hstring>(item.Tag()));
+    }
+
     void SettingsPage::AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
     {
         const Button button = sender.try_as<Button>();

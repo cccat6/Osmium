@@ -6772,4 +6772,6 @@ is controlling {1}</value></data>
   <data name="Xaml_Acc_TabRemoteHistory_Text.Text" xml:space="preserve"><value>Remote history (past year)</value></data>
   <data name="Xaml_Acc_TabRemoteHistory_Content.Content" xml:space="preserve"><value>Remote history (past year)</value></data>
   <data name="Xaml_AccentPresets_Text.Text" xml:space="preserve"><value>Presets</value></data>
+  <data name="Xaml_BackgroundFile_Text.Text" xml:space="preserve"><value>Choose image</value></data>
+  <data name="Xaml_BackgroundUrl_Text.Text" xml:space="preserve"><value>Image URL</value></data>
 </root>
