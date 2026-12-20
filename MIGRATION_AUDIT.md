@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Message center interaction follow-up
+
+Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text is regenerated when the language changes. Windows interaction and build verification remain pending.
+
 ## Message center rows
 
 Message rows now display localized publication time, a separate unread indicator, accessible unread titles and bounded previews. Refresh replaces changed entries and retains unchanged rows. Windows rendering and interaction remain unverified.

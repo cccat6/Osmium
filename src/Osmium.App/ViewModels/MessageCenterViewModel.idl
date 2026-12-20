@@ -9,6 +9,8 @@ namespace Osmium.ViewModels
         Windows.Foundation.Collections.IObservableVector<MessageCenterEntry> Messages { get; };
         String Status;
         Boolean HasMore;
+        Boolean IsLoading;
+        Boolean CanLoadMore { get; };
         Boolean CanMarkAllRead;
         Boolean HasNew;
         Microsoft.UI.Xaml.Visibility NewBadgeVisibility { get; };

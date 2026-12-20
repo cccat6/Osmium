@@ -28,6 +28,15 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_hasMore == value) return;
         m_hasMore = value;
         Notify(L"HasMore");
+        Notify(L"CanLoadMore");
+    }
+
+    void MessageCenterViewModel::IsLoading(bool value)
+    {
+        if (m_isLoading == value) return;
+        m_isLoading = value;
+        Notify(L"IsLoading");
+        Notify(L"CanLoadMore");
     }
 
     void MessageCenterViewModel::CanMarkAllRead(bool value)

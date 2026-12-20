@@ -48,6 +48,6 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <Button Grid.Row="3" x:Uid="Xaml_MessageCenter_More" loc:LiveLocalization.Key="Xaml_MessageCenter_More" Tag="More" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind MoreVisibility(ViewModel.HasMore), Mode=OneWay}" />
+        <Button Grid.Row="3" IsEnabled="{x:Bind ViewModel.CanLoadMore, Mode=OneWay}" x:Uid="Xaml_MessageCenter_More" loc:LiveLocalization.Key="Xaml_MessageCenter_More" Tag="More" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind MoreVisibility(ViewModel.HasMore), Mode=OneWay}" />
     </Grid>
 </Page>

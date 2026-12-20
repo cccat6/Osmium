@@ -1,6 +1,7 @@
 module;
 
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/Control/MessageDocumentContent.xaml.h"
 #include "UI/Xaml/View/Windows/MessagePreviewWindow.xaml.h"
 #include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
@@ -44,6 +45,27 @@ namespace winrt::Osmium::implementation
             }
         }
 
+    }
+
+    void App::SetMessageCenterStatus(MessageCenterStatus status)
+    {
+        m_messageCenterStatus = status;
+        RefreshMessageCenterStatus();
+    }
+
+    void App::RefreshMessageCenterStatus()
+    {
+        if (!m_messageCenterViewModel) return;
+        switch (m_messageCenterStatus)
+        {
+        case MessageCenterStatus::None: m_messageCenterViewModel.Status(L""); break;
+        case MessageCenterStatus::Loading:
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Loading"))); break;
+        case MessageCenterStatus::Empty:
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Empty"))); break;
+        case MessageCenterStatus::Failed:
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed"))); break;
+        }
     }
 
     void App::RenderMessageCenter()
@@ -119,13 +141,15 @@ namespace winrt::Osmium::implementation
         const auto lifetime = get_strong();
         if (m_exiting || !m_messageCenter) co_return;
         const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        const std::wstring cursor = append ? m_messageCenter->Cursor() : std::wstring{};
+        if (append && (scope != m_messageCenterScope || cursor.empty() || m_messageCenterViewModel.IsLoading())) co_return;
+        if (scope != m_messageCenterScope) SetMessageCenterStatus(MessageCenterStatus::None);
         m_messageCenterScope = scope;
         m_nextMessageCenterRefresh = std::chrono::steady_clock::now() + std::chrono::minutes(5);
-        const std::wstring cursor = append ? m_messageCenter->Cursor() : std::wstring{};
-        if (append && cursor.empty()) co_return;
         const std::uint64_t request = ++m_messageCenterRequest;
+        m_messageCenterViewModel.IsLoading(true);
         const bool chinese = LocalizationService::ActiveLanguage().starts_with(L"zh");
-        if (acknowledge) m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Loading")));
+        if (acknowledge && !append) SetMessageCenterStatus(MessageCenterStatus::Loading);
         RenderMessageCenter();
         const winrt::apartment_context uiThread;
         std::optional<::Osmium::Core::CenterPage> page;
@@ -143,12 +167,14 @@ namespace winrt::Osmium::implementation
             OutputDebugStringW((L"Could not resume message refresh on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
             co_return;
         }
-        if (m_exiting || request != m_messageCenterRequest || !m_messageCenter->IsCurrent(scope)) co_return;
+        if (request != m_messageCenterRequest) co_return;
+        m_messageCenterViewModel.IsLoading(false);
+        if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
         try
         {
             if (!page)
             {
-                if (acknowledge) m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed")));
+                if (acknowledge) SetMessageCenterStatus(MessageCenterStatus::Failed);
                 co_return;
             }
             m_messageCenter->ApplyPage(scope, std::move(*page), append, acknowledge);
@@ -160,18 +186,18 @@ namespace winrt::Osmium::implementation
                         ->ShowNotification(hstring(notification->title), hstring(notification->preview));
             }
             RenderMessageCenter();
-            m_messageCenterViewModel.Status(m_messageCenter->Messages().empty()
-                ? hstring(LocalizationService::GetString(L"MessageCenter_Empty")) : hstring{});
+            SetMessageCenterStatus(m_messageCenter->Messages().empty() ? MessageCenterStatus::Empty : MessageCenterStatus::None);
             SyncMessageCenterReads();
         }
         catch (std::exception const& error)
         {
-            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed")));
+            SetMessageCenterStatus(MessageCenterStatus::Failed);
             if (m_logging) m_logging->Warn(error.what());
         }
         catch (winrt::hresult_error const& error)
         {
-            m_messageCenterViewModel.Status(error.message());
+            SetMessageCenterStatus(MessageCenterStatus::Failed);
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
         }
     }
 
@@ -433,7 +459,7 @@ namespace winrt::Osmium::implementation
     winrt::fire_and_forget App::DeleteMessageCenterMessage(std::int64_t id)
     {
         const auto lifetime = get_strong();
-        if (m_exiting || !m_messageCenter) co_return;
+        if (m_exiting || !m_messageCenter || m_messageCenterDeleteDialogOpen) co_return;
         const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
         if (std::ranges::none_of(m_messageCenter->Messages(), [id](const ::Osmium::Core::CenterMessage& item) { return item.id == id; }))
         {
@@ -459,7 +485,14 @@ namespace winrt::Osmium::implementation
             dialog.PrimaryButtonText(hstring(LocalizationService::GetString(L"MessageCenter_Delete")));
             dialog.CloseButtonText(hstring(LocalizationService::GetString(L"Dialog_Cancel")));
             dialog.DefaultButton(ContentDialogButton::Close);
-            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || !m_messageCenter->IsCurrent(scope)) co_return;
+            ContentDialogResult result;
+            {
+                m_messageCenterDeleteDialogOpen = true;
+                const auto resetDialog = wil::scope_exit([this] { m_messageCenterDeleteDialogOpen = false; });
+                result = co_await dialog.ShowAsync();
+            }
+            if (result != ContentDialogResult::Primary || !m_messageCenter->IsCurrent(scope) ||
+                std::ranges::none_of(m_messageCenter->Messages(), [id](const ::Osmium::Core::CenterMessage& item) { return item.id == id; })) co_return;
             const winrt::apartment_context uiThread;
             bool deleted = false;
             co_await winrt::resume_background();

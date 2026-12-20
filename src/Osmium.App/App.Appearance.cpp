@@ -99,6 +99,7 @@ namespace winrt::Osmium::implementation
             RefreshManagedDeviceLabels();
             RefreshAccountHistoryLanguage();
             RefreshMessagePreviews();
+        RefreshMessageCenterStatus();
             RenderMessageCenter();
             if (m_window) RefreshSidebarNavigation();
             if (m_announcementWindow) m_announcementWindow.RefreshLocalizedLabels();

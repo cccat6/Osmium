@@ -61,6 +61,9 @@ export namespace winrt::Osmium::implementation
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
 
     private:
+        enum class MessageCenterStatus { None, Loading, Empty, Failed };
+        void SetMessageCenterStatus(MessageCenterStatus status);
+        void RefreshMessageCenterStatus();
         enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
         void RefreshUpdateStatus();
         enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed, OpenFailed };
@@ -465,6 +468,8 @@ export namespace winrt::Osmium::implementation
         winrt::Microsoft::UI::Xaml::ResourceDictionary m_accentResources{nullptr};
         ::Osmium::Core::MessageCenterScope m_messageCenterScope;
         bool m_messageCenterSyncing{};
+        bool m_messageCenterDeleteDialogOpen{};
+        MessageCenterStatus m_messageCenterStatus{MessageCenterStatus::None};
         ::Osmium::Core::MessageCenterScope m_messageCenterReadScope;
         std::chrono::steady_clock::time_point m_messageCenterReadRetryAt{};
         int m_messageCenterReadRetrySeconds{3};

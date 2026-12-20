@@ -16,6 +16,9 @@ namespace winrt::Osmium::ViewModels::implementation
         void Status(hstring const& value);
         bool HasMore() const noexcept { return m_hasMore; }
         void HasMore(bool value);
+        bool IsLoading() const noexcept { return m_isLoading; }
+        void IsLoading(bool value);
+        bool CanLoadMore() const noexcept { return m_hasMore && !m_isLoading; }
         bool CanMarkAllRead() const noexcept { return m_canMarkAllRead; }
         void CanMarkAllRead(bool value);
         bool HasNew() const noexcept { return m_hasNew; }
@@ -36,7 +39,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void Notify(hstring const& name);
         Windows::Foundation::Collections::IObservableVector<Entry> m_messages{single_threaded_observable_vector<Entry>()};
         hstring m_status;
-        bool m_hasMore{}, m_canMarkAllRead{}, m_hasNew{};
+        bool m_hasMore{}, m_isLoading{}, m_canMarkAllRead{}, m_hasNew{};
         event<Windows::Foundation::EventHandler<Windows::Foundation::IInspectable>> m_actionRequested;
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
     };
