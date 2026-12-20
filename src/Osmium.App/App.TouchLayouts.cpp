@@ -22,6 +22,24 @@ namespace winrt::Osmium::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
+    winrt::fire_and_forget App::ShowTouchLayoutsDialog()
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        try
+        {
+            while (!m_exiting && m_account && m_account->IsLoggedIn() && !m_account->IsLocked())
+            {
+                const winrt::hstring action = co_await m_window.ShowTouchLayoutsDialog();
+                if (m_exiting || action.empty()) co_return;
+                if (action == L"RenameSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
+                else if (action == L"DeleteSelectedTouchLayout") co_await ChangeSelectedTouchLayout(true);
+                else co_return;
+            }
+        }
+        catch (const winrt::hresult_error& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+    }
+
     winrt::fire_and_forget App::LoadTouchLayouts(bool reset, bool next)
     {
         auto lifetime = get_strong();
@@ -182,7 +200,15 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    winrt::fire_and_forget App::ChangeSelectedTouchLayout(bool remove)
+    winrt::fire_and_forget App::RunTouchLayoutChange(bool remove)
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        try { co_await ChangeSelectedTouchLayout(remove); }
+        catch (const winrt::hresult_error& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+    }
+
+    winrt::Windows::Foundation::IAsyncAction App::ChangeSelectedTouchLayout(bool remove)
     {
         auto lifetime = get_strong();
         if (m_exiting || m_touchLayoutMutationBusy || !m_account || !m_account->IsLoggedIn() ||

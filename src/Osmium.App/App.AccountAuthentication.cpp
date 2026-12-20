@@ -178,6 +178,11 @@ namespace winrt::Osmium::implementation
         else if (action == L"RefreshOAuthBindings") RefreshOAuthBindings();
         else if (action == L"UnbindOAuthProvider") UnbindOAuthProvider();
         else if (action == L"NavigateSettings") m_window.NavigateTo(L"Settings");
+        else if (action == L"ManageTouchLayouts" && m_account && m_account->IsLoggedIn())
+        {
+            LoadTouchLayouts(true);
+            ShowTouchLayoutsDialog();
+        }
         else if (action == L"OAuth:google") SignInWithOAuth(L"google");
         else if (action == L"OAuth:qq") SignInWithOAuth(L"qq");
         else if (action == L"OAuth:wechat") SignInWithOAuth(L"wechat");

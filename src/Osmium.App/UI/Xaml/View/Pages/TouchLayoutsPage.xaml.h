@@ -9,8 +9,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct TouchLayoutsPage : TouchLayoutsPageT<TouchLayoutsPage>
     {
         TouchLayoutsPage();
-        winrt::Microsoft::UI::Xaml::Visibility OwnedLayoutActionsVisibility(int32_t mode) const noexcept;
-        winrt::Microsoft::UI::Xaml::Visibility SharedLayoutActionsVisibility(int32_t mode) const noexcept;
         winrt::Osmium::ViewModels::TouchLayoutsViewModel ViewModel() const { return m_viewModel; }
 
     private:

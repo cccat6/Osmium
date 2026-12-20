@@ -18,6 +18,14 @@ namespace winrt::Osmium::ViewModels::implementation
         TouchLayoutsViewModel() = default;
         int32_t TouchLayoutModeIndex() const { return m_touchLayoutModeIndex; }
         void TouchLayoutModeIndex(int32_t value);
+        Microsoft::UI::Xaml::Visibility OwnedActionsVisibility() const noexcept
+        {
+            return m_touchLayoutModeIndex == 0 ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        Microsoft::UI::Xaml::Visibility SharedActionsVisibility() const noexcept
+        {
+            return m_touchLayoutModeIndex == 0 ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible;
+        }
         hstring TouchLayoutSearch() const { return m_touchLayoutSearch; }
         void TouchLayoutSearch(hstring const& value);
         hstring TouchLayoutStatus() const { return m_touchLayoutStatus; }

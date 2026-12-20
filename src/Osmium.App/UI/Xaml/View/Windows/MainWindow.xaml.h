@@ -68,6 +68,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::Osmium::ViewModels::SettingsViewModel SettingsViewModel();
         winrt::Osmium::ViewModels::FileTransferViewModel FileTransferViewModel();
         winrt::Osmium::ViewModels::TouchLayoutsViewModel TouchLayoutsViewModel();
+        winrt::Windows::Foundation::IAsyncOperation<hstring> ShowTouchLayoutsDialog();
+        bool DeferTouchLayoutsAction(hstring const& action);
         winrt::Osmium::ViewModels::PortMappingViewModel PortMappingViewModel();
         void SidebarContentViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::SizeChangedEventArgs const& args);
@@ -105,6 +107,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_peerDeviceSelected;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_deviceAnnotationRequested;
         bool m_initialized{};
+        winrt::Microsoft::UI::Xaml::Controls::ContentDialog m_touchLayoutsDialog{nullptr};
+        hstring m_touchLayoutsPendingAction;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_launchSplashTimer{ nullptr };
         std::chrono::steady_clock::time_point m_launchSplashStarted{};
         int m_launchSplashFrame{ -1 };

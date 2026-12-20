@@ -8,6 +8,8 @@ namespace Osmium.ViewModels
     {
         TouchLayoutsViewModel();
         Int32 TouchLayoutModeIndex;
+        Microsoft.UI.Xaml.Visibility OwnedActionsVisibility { get; };
+        Microsoft.UI.Xaml.Visibility SharedActionsVisibility { get; };
         String TouchLayoutSearch;
         String TouchLayoutStatus;
         String TouchLayoutName;

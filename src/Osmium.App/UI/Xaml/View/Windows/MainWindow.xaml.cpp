@@ -555,6 +555,38 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         return FileTransferPage().ViewModel();
     }
+    bool MainWindow::DeferTouchLayoutsAction(hstring const& action)
+    {
+        if (!m_touchLayoutsDialog) return false;
+        m_touchLayoutsPendingAction = action;
+        m_touchLayoutsDialog.Hide();
+        return true;
+    }
+
+    ::winrt::Windows::Foundation::IAsyncOperation<hstring> MainWindow::ShowTouchLayoutsDialog()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<MainWindow> lifetime = get_strong();
+        if (m_touchLayoutsDialog || !Root().XamlRoot()) co_return hstring{};
+        m_touchLayoutsPendingAction = nullptr;
+        try
+        {
+            ContentDialog dialog;
+            dialog.XamlRoot(Root().XamlRoot());
+            dialog.RequestedTheme(Root().ActualTheme());
+            dialog.Title(box_value(hstring{LocalizationService::GetString(L"Layouts_Title")}));
+            dialog.CloseButtonText(hstring{LocalizationService::GetString(L"Dialog_Close")});
+            dialog.DefaultButton(ContentDialogButton::Close);
+            dialog.Content(TouchLayoutsPage().ViewModel());
+            dialog.ContentTemplate(Application::Current().Resources().Lookup(box_value(L"TouchLayoutsContentTemplate")).as<DataTemplate>());
+            m_touchLayoutsDialog = dialog;
+            co_await dialog.ShowAsync();
+        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception& error) { OutputDebugStringA(error.what()); }
+        m_touchLayoutsDialog = nullptr;
+        co_return std::exchange(m_touchLayoutsPendingAction, hstring{});
+    }
+
     winrt::Osmium::ViewModels::TouchLayoutsViewModel MainWindow::TouchLayoutsViewModel()
     {
         return TouchLayoutsPage().ViewModel();

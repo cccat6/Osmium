@@ -12,15 +12,4 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         InitializeComponent();
     }
 
-    Microsoft::UI::Xaml::Visibility TouchLayoutsPage::OwnedLayoutActionsVisibility(int32_t mode) const noexcept
-    {
-        using Microsoft::UI::Xaml::Visibility;
-        return mode == 0 ? Visibility::Visible : Visibility::Collapsed;
-    }
-
-    Microsoft::UI::Xaml::Visibility TouchLayoutsPage::SharedLayoutActionsVisibility(int32_t mode) const noexcept
-    {
-        using Microsoft::UI::Xaml::Visibility;
-        return mode == 0 ? Visibility::Collapsed : Visibility::Visible;
-    }
 }

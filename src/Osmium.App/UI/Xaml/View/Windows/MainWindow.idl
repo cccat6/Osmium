@@ -44,6 +44,8 @@ namespace Osmium.UI.Xaml.View.Windows
         Osmium.ViewModels.SettingsViewModel SettingsViewModel { get; };
         Osmium.ViewModels.FileTransferViewModel FileTransferViewModel { get; };
         Osmium.ViewModels.TouchLayoutsViewModel TouchLayoutsViewModel { get; };
+        Windows.Foundation.IAsyncOperation<String> ShowTouchLayoutsDialog();
+        Boolean DeferTouchLayoutsAction(String action);
         Osmium.ViewModels.PortMappingViewModel PortMappingViewModel { get; };
         event Windows.Foundation.EventHandler<Object> GamepadSettingsChanged;
         event Windows.Foundation.EventHandler<Object> SettingsOpened;

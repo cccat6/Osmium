@@ -129,7 +129,8 @@ namespace winrt::Osmium::implementation
         using ::Osmium::Core::LocalizationService;
         const auto session = m_remoteSessions ? m_remoteSessions->ReadActiveHostSession() : std::nullopt;
         const bool serviceStreaming = ::Osmium::Core::IsServiceHostStreaming();
-        std::wstring headline = LocalizationService::GetString(L"Home_HostControllingOverlay");
+        std::wstring headline = LocalizationService::GetString(L"Title_HostStreaming");
+        std::wstring overlayHeadline = LocalizationService::GetString(L"Home_HostControllingOverlay");
         std::wstring detail, duration;
         bool canBlacklist{};
         if (session)
@@ -152,6 +153,7 @@ namespace winrt::Osmium::implementation
             }
             const std::array args{name, localName};
             headline = LocalizationService::Format(L"Session_WhoControllingWhomFmt", args);
+            overlayHeadline = LocalizationService::Format(L"Session_ControllingOverlayFmt", args);
             detail = name + L" · " + ::Osmium::Core::DeviceIdentity::FormatDeviceId(session->ClientDeviceId);
             const auto seconds = std::max<int64_t>(0, std::chrono::duration_cast<std::chrono::seconds>(
                 std::chrono::steady_clock::now() - session->StartedAt).count());
@@ -161,7 +163,7 @@ namespace winrt::Osmium::implementation
         else if (serviceStreaming)
             detail = LocalizationService::GetString(L"Home_ServiceHostActive");
 
-        m_overviewViewModel.UpdateHostPresentation(headline, detail, duration, !m_homeHostActionBusy && (session.has_value() || serviceStreaming),
+        m_overviewViewModel.UpdateHostPresentation(headline, overlayHeadline, detail, duration, !m_homeHostActionBusy && (session.has_value() || serviceStreaming),
             !m_homeHostActionBusy && canBlacklist);
     }
 

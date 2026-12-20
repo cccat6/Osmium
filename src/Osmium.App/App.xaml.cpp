@@ -1307,12 +1307,17 @@ namespace winrt::Osmium::implementation
 
     void App::HandleTouchLayoutsAction(winrt::hstring const& action)
     {
+        if (action == L"RenameSelectedTouchLayout" || action == L"DeleteSelectedTouchLayout")
+        {
+            if (!m_touchLayoutsViewModel.SelectedLayouts()) return;
+            if (m_window.DeferTouchLayoutsAction(action)) return;
+        }
         if (action == L"RefreshTouchLayouts") LoadTouchLayouts(true);
         else if (action == L"PreviousTouchLayouts") LoadTouchLayouts(false, false);
         else if (action == L"NextTouchLayouts") LoadTouchLayouts(false, true);
         else if (action == L"ImportSelectedTouchLayout") ImportSelectedTouchLayout();
-        else if (action == L"RenameSelectedTouchLayout") ChangeSelectedTouchLayout(false);
-        else if (action == L"DeleteSelectedTouchLayout") ChangeSelectedTouchLayout(true);
+        else if (action == L"RenameSelectedTouchLayout") RunTouchLayoutChange(false);
+        else if (action == L"DeleteSelectedTouchLayout") RunTouchLayoutChange(true);
     }
 
     void App::HandleQuickLaunchAction(winrt::hstring const& action)

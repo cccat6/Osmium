@@ -442,6 +442,11 @@
                                             Click="OpenSecurityDialog_Click" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowTouchLayouts" loc:LiveLocalization.Key="Xaml_AccountRowTouchLayouts" IsGrouped="True" ShowIcon="False">
+                                    <Button x:Uid="Xaml_AccountManageTouchLayouts" loc:LiveLocalization.Key="Xaml_AccountManageTouchLayouts"
+                                            Tag="ManageTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_AccountRowOAuth" loc:LiveLocalization.Key="Xaml_AccountRowOAuth" IsGrouped="True" ShowIcon="False">
                                     <Button x:Uid="Xaml_AccountOpenOAuth" loc:LiveLocalization.Key="Xaml_AccountOpenOAuth"
                                             Tag="OAuth" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}"

@@ -293,9 +293,11 @@ export namespace winrt::Osmium::implementation
             AccountHistoryDisplay display{AccountHistoryDisplay::None};
             int errorCode{};
         };
+        winrt::fire_and_forget ShowTouchLayoutsDialog();
         winrt::fire_and_forget LoadTouchLayouts(bool reset, bool next = false);
         winrt::fire_and_forget ImportSelectedTouchLayout();
-        winrt::fire_and_forget ChangeSelectedTouchLayout(bool remove);
+        winrt::Windows::Foundation::IAsyncAction ChangeSelectedTouchLayout(bool remove);
+        winrt::fire_and_forget RunTouchLayoutChange(bool remove);
         void RenameAccountDevice();
         void RemoveAccountDevice();
         template <typename Mutation>

@@ -11,6 +11,8 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_touchLayoutModeIndex == value) return;
         m_touchLayoutModeIndex = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutModeIndex"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OwnedActionsVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"SharedActionsVisibility"});
     }
 
     void TouchLayoutsViewModel::TouchLayoutSearch(hstring const& value)
