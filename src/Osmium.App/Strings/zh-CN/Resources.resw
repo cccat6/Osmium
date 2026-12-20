@@ -6632,4 +6632,20 @@
   <data name="Xaml_AccentChoose_Content.Content" xml:space="preserve"><value>选择颜色</value></data>
   <data name="Xaml_AccentReset_Content.Content" xml:space="preserve"><value>重置</value></data>
   <data name="WindowBackground_AccentTitle" xml:space="preserve"><value>选择主题色</value></data>
+  <data name="Xaml_About_ProductFamily_Text.Text" xml:space="preserve"><value>OsmiumRemote</value></data>
+  <data name="Xaml_About_Version_Title.Title" xml:space="preserve"><value>软件版本</value></data>
+  <data name="Xaml_About_Build_Title.Title" xml:space="preserve"><value>构建信息</value></data>
+  <data name="Xaml_About_Project_Title.Title" xml:space="preserve"><value>Osmium</value></data>
+  <data name="Xaml_About_Web_Title.Title" xml:space="preserve"><value>Osmium Web</value></data>
+  <data name="Xaml_About_ProjectLink_Content.Content" xml:space="preserve"><value>OsmiumRemote/Osmium</value></data>
+  <data name="Xaml_About_WebLink_Content.Content" xml:space="preserve"><value>OsmiumRemote/OsmiumWeb</value></data>
+  <data name="Xaml_About_Platforms_Text.Text" xml:space="preserve"><value>现已支持</value></data>
+  <data name="Xaml_About_WebPlatform_Text.Text" xml:space="preserve"><value>Web</value></data>
+  <data name="Xaml_About_Windows_Text.Text" xml:space="preserve"><value>Windows</value></data>
+  <data name="Xaml_About_Android_Text.Text" xml:space="preserve"><value>Android</value></data>
+  <data name="Xaml_About_Mac_Text.Text" xml:space="preserve"><value>macOS</value></data>
+  <data name="Xaml_About_Ios_Text.Text" xml:space="preserve"><value>iOS</value></data>
+  <data name="Xaml_About_Linux_Text.Text" xml:space="preserve"><value>Linux（Ubuntu、Debian等）</value></data>
+  <data name="Xaml_About_Copyright_Text.Text" xml:space="preserve"><value>Osmium开发团队与CodeCubist项目 © 保留所有权利。</value></data>
+  <data name="Set_LocalLogsClearFailed" xml:space="preserve"><value>无法清理本地日志文件。</value></data>
 </root>

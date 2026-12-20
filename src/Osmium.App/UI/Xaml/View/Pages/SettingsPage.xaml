@@ -546,10 +546,45 @@
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="AboutPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="24,24,24,34">
+                        <StackPanel HorizontalAlignment="Center" Spacing="12">
+                            <controls:OsmiumLogoControl Width="112" Height="112" HorizontalAlignment="Center" />
+                            <TextBlock x:Uid="Xaml_About_ProductFamily_Text" loc:LiveLocalization.Key="Xaml_About_ProductFamily_Text"
+                                       FontSize="28" FontWeight="SemiBold" TextAlignment="Center" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_About_Version_Title" loc:LiveLocalization.Key="Xaml_About_Version_Title"
+                                                      Glyph="&#xF4A4;" IsGrouped="True">
+                                <TextBlock Text="{x:Bind ViewModel.ApplicationVersion, Mode=OneWay}" IsTextSelectionEnabled="True"
+                                           VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_About_Build_Title" loc:LiveLocalization.Key="Xaml_About_Build_Title"
+                                                      Glyph="&#xF1FB;" IsGrouped="True">
+                                <TextBlock Text="{x:Bind ViewModel.ApplicationBuild, Mode=OneWay}" IsTextSelectionEnabled="True"
+                                           TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_About_Project_Title" loc:LiveLocalization.Key="Xaml_About_Project_Title"
+                                                      Glyph="&#xE943;" IsGrouped="True">
+                                <HyperlinkButton x:Uid="Xaml_About_ProjectLink_Content" loc:LiveLocalization.Key="Xaml_About_ProjectLink_Content"
+                                                 NavigateUri="https://github.com/OsmiumRemote/Osmium" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_About_Web_Title" loc:LiveLocalization.Key="Xaml_About_Web_Title"
+                                                      Glyph="&#xE774;" IsGrouped="True">
+                                <HyperlinkButton x:Uid="Xaml_About_WebLink_Content" loc:LiveLocalization.Key="Xaml_About_WebLink_Content"
+                                                 NavigateUri="https://github.com/OsmiumRemote/OsmiumWeb" />
+                            </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
                     <TextBlock x:Uid="Xaml_Updates_Text" loc:LiveLocalization.Key="Xaml_Updates_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                     <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                         <StackPanel Spacing="10">
-                            <Button x:Uid="Xaml_About_RowCheckUpdate_Content" loc:LiveLocalization.Key="Xaml_About_RowCheckUpdate_Content" x:Name="checkUpdateButton"  Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_About_RowCheckUpdate_Content" loc:LiveLocalization.Key="Xaml_About_RowCheckUpdate_Content" x:Name="checkUpdateButton"
+                                    Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}" />
                             <TextBlock x:Name="updateStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <HyperlinkButton x:Uid="Xaml_Update_DownloadInstaller_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadInstaller_Content"
@@ -559,6 +594,24 @@
                             </StackPanel>
                         </StackPanel>
                     </Border>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}" Padding="18,14">
+                        <StackPanel Spacing="10">
+                            <TextBlock x:Uid="Xaml_About_Platforms_Text" loc:LiveLocalization.Key="Xaml_About_Platforms_Text"
+                                       FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                                <TextBlock x:Uid="Xaml_About_WebPlatform_Text" loc:LiveLocalization.Key="Xaml_About_WebPlatform_Text" />
+                                <TextBlock Grid.Column="1" x:Uid="Xaml_About_Windows_Text" loc:LiveLocalization.Key="Xaml_About_Windows_Text" />
+                                <TextBlock Grid.Row="1" x:Uid="Xaml_About_Android_Text" loc:LiveLocalization.Key="Xaml_About_Android_Text" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" x:Uid="Xaml_About_Mac_Text" loc:LiveLocalization.Key="Xaml_About_Mac_Text" />
+                                <TextBlock Grid.Row="2" x:Uid="Xaml_About_Ios_Text" loc:LiveLocalization.Key="Xaml_About_Ios_Text" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" x:Uid="Xaml_About_Linux_Text" loc:LiveLocalization.Key="Xaml_About_Linux_Text"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock x:Uid="Xaml_About_Copyright_Text" loc:LiveLocalization.Key="Xaml_About_Copyright_Text"
+                               FontSize="12" TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

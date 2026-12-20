@@ -69,11 +69,36 @@ namespace winrt::Osmium::implementation
         catch (winrt::hresult_error const&) { OutputDebugStringW(L"Could not close update announcement.\r\n"); }
     }
 
+    void App::RefreshUpdateStatus()
+    {
+        using ::Osmium::Core::LocalizationService;
+        m_settingsViewModel.CanCheckForUpdates(m_updateCheckState != UpdateCheckState::Checking);
+        switch (m_updateCheckState)
+        {
+        case UpdateCheckState::Idle:
+            return;
+        case UpdateCheckState::Checking:
+            m_settingsViewModel.UpdateStatus(LocalizationService::GetString(L"Ui_StateCheckingUpdates"));
+            return;
+        case UpdateCheckState::UpToDate:
+            m_settingsViewModel.UpdateStatus(LocalizationService::GetString(L"Ui_StateUpToDate"));
+            return;
+        case UpdateCheckState::Failed:
+            m_settingsViewModel.UpdateStatus(LocalizationService::GetString(L"About_CheckUpdateFailed"));
+            return;
+        case UpdateCheckState::Available:
+            std::wstring status = LocalizationService::Format(L"Ui_StateUpdateAvailableFmt", std::array{m_availableUpdateVersion});
+            if (!m_availableUpdateBuild.empty()) status += L"\n" + m_availableUpdateBuild;
+            m_settingsViewModel.UpdateStatus(status);
+            return;
+        }
+    }
+
     void App::CheckForUpdates()
     {
-        if (m_checkingForUpdates) return;
-        m_checkingForUpdates = true;
-        m_settingsViewModel.UpdateStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateCheckingUpdates"));
+        if (m_updateCheckState == UpdateCheckState::Checking) return;
+        m_updateCheckState = UpdateCheckState::Checking;
+        RefreshUpdateStatus();
         m_settingsViewModel.UpdateInstallerLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
         m_settingsViewModel.UpdatePortableLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
 
@@ -92,7 +117,7 @@ namespace winrt::Osmium::implementation
         std::thread([weak = get_weak(), dispatcher, endpoint = std::move(endpoint), version, architectureValue]
                     {
                         std::optional<::Osmium::Update::WindowsRelease> release;
-                        std::wstring failure;
+                        std::string failure;
                         try
                         {
                             const auto envelope = ::Osmium::Update::CheckForWindowsUpdate(endpoint, architectureValue, version);
@@ -106,11 +131,11 @@ namespace winrt::Osmium::implementation
                         }
                         catch (std::exception const& error)
                         {
-                            failure = winrt::to_hstring(error.what()).c_str();
+                            failure = error.what();
                         }
                         catch (...)
                         {
-                            failure = L"The update check failed.";
+                            failure = "The update check failed.";
                         }
 
                         if (!dispatcher) return;
@@ -118,21 +143,24 @@ namespace winrt::Osmium::implementation
                                               {
                                                   if (auto self = weak.get())
                                                   {
-                                                      self->m_checkingForUpdates = false;
                                                       if (!failure.empty())
                                                       {
-                                                          self->m_settingsViewModel.UpdateStatus(failure);
+                                                          if (self->m_logging) self->m_logging->Warn(failure);
+                                                          self->m_updateCheckState = UpdateCheckState::Failed;
+                                                          self->RefreshUpdateStatus();
                                                           return;
                                                       }
                                                       if (!release)
                                                       {
-                                                          self->m_settingsViewModel.UpdateStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateUpToDate"));
+                                                          self->m_updateCheckState = UpdateCheckState::UpToDate;
+                                                          self->RefreshUpdateStatus();
                                                           return;
                                                       }
 
-                                                      std::wstring status = ::Osmium::Core::LocalizationService::Format(L"Ui_StateUpdateAvailableFmt", std::array{release->Version});
-                                                      if (!release->Build.empty()) status += L"\n" + release->Build;
-                                                      self->m_settingsViewModel.UpdateStatus(status);
+                                                      self->m_updateCheckState = UpdateCheckState::Available;
+                                                      self->m_availableUpdateVersion = release->Version;
+                                                      self->m_availableUpdateBuild = release->Build;
+                                                      self->RefreshUpdateStatus();
                                                       if (!release->Archive.Urls.empty())
                                                       {
                                                           self->m_settingsViewModel.UpdatePortableLinkUri(winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));

@@ -11,6 +11,7 @@ import winrt.Osmium.UI.Xaml.View.Windows;
 import Osmium.Core.SettingsService;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Core.LocalizationService;
+import Osmium.UI.Xaml.Services.ByteSizeFormatter;
 import Osmium.Core.LoggingService;
 import Osmium.Core.WindowsPowerManagement;
 import Osmium.Core.WakeOnLan;
@@ -29,9 +30,51 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
         if (m_logging)
         {
-            const auto stats = m_logging->StorageStats();
-            m_settingsViewModel.LogStatus(std::to_wstring(stats.first) + L" files · " +
-                                          std::to_wstring(stats.second / 1024) + L" KB");
+            m_localLogResult = m_logging->StorageStats();
+            m_localLogStatus = LocalLogStatus::Statistics;
+            RefreshLocalLogStatus();
+        }
+    }
+
+    void App::RefreshLocalLogStatus()
+    {
+        using ::Osmium::Core::LocalizationService;
+        switch (m_localLogStatus)
+        {
+        case LocalLogStatus::None:
+            return;
+        case LocalLogStatus::Empty:
+            m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsEmpty"));
+            return;
+        case LocalLogStatus::Failed:
+            m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsClearFailed"));
+            return;
+        case LocalLogStatus::Statistics:
+        case LocalLogStatus::Cleared:
+            const std::array arguments{std::to_wstring(m_localLogResult.first),
+                ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogResult.second)};
+            m_settingsViewModel.LogStatus(LocalizationService::Format(
+                m_localLogStatus == LocalLogStatus::Statistics ? L"Set_LocalLogsDescFmt" : L"Set_LocalLogsClearedFmt", arguments));
+            return;
+        }
+    }
+
+    void App::ClearLogs()
+    {
+        try
+        {
+            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+            if (!m_logging) m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
+            m_localLogResult = m_logging->ClearLogs();
+            m_localLogStatus = m_localLogResult.first == 0 && m_localLogResult.second == 0
+                ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
+            RefreshLocalLogStatus();
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            m_localLogStatus = LocalLogStatus::Failed;
+            RefreshLocalLogStatus();
         }
     }
 

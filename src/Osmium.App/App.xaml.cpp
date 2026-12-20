@@ -3833,22 +3833,6 @@ namespace winrt::Osmium::implementation
         m_wallpapers = std::make_unique<::Osmium::Core::DeviceWallpaperStore>(settings.DataDirectory(), m_logging.get());
     }
 
-    void App::ClearLogs()
-    {
-        try
-        {
-            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-            if (!m_logging) m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
-            const auto result = m_logging->ClearLogs();
-            m_settingsViewModel.LogStatus(L"Removed " + std::to_wstring(result.first) + L" files · " +
-                                          std::to_wstring(result.second / 1024) + L" KB freed");
-        }
-        catch (std::exception const& error)
-        {
-            m_settingsViewModel.LogStatus(winrt::to_hstring(error.what()));
-        }
-    }
-
     void App::SaveShellCredential()
     {
         try

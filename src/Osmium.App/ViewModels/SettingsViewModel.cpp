@@ -5,9 +5,20 @@
 #endif
 
 import std;
+import Osmium.Core.AppVersionInfo;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
+    hstring SettingsViewModel::ApplicationVersion() const
+    {
+        return hstring{::Osmium::Core::AppVersionInfo::Current()};
+    }
+
+    hstring SettingsViewModel::ApplicationBuild() const
+    {
+        return hstring{::Osmium::Core::AppVersionInfo::BuildIdentifier()};
+    }
+
     namespace
     {
         double ClampAdvancedNumber(double value, double fallback, double minimum, double maximum) noexcept
@@ -647,6 +658,13 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_wakeResult == value) return;
         m_wakeResult = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WakeResult"});
+    }
+
+    void SettingsViewModel::CanCheckForUpdates(bool value)
+    {
+        if (m_canCheckForUpdates == value) return;
+        m_canCheckForUpdates = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanCheckForUpdates"});
     }
 
     void SettingsViewModel::UpdateStatus(hstring const& value)

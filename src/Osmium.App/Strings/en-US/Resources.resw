@@ -6632,4 +6632,20 @@ is controlling {1}</value></data>
   <data name="Xaml_AccentChoose_Content.Content" xml:space="preserve"><value>Choose color</value></data>
   <data name="Xaml_AccentReset_Content.Content" xml:space="preserve"><value>Reset</value></data>
   <data name="WindowBackground_AccentTitle" xml:space="preserve"><value>Choose accent color</value></data>
+  <data name="Xaml_About_ProductFamily_Text.Text" xml:space="preserve"><value>OsmiumRemote</value></data>
+  <data name="Xaml_About_Version_Title.Title" xml:space="preserve"><value>Version</value></data>
+  <data name="Xaml_About_Build_Title.Title" xml:space="preserve"><value>Build</value></data>
+  <data name="Xaml_About_Project_Title.Title" xml:space="preserve"><value>Osmium</value></data>
+  <data name="Xaml_About_Web_Title.Title" xml:space="preserve"><value>Osmium Web</value></data>
+  <data name="Xaml_About_ProjectLink_Content.Content" xml:space="preserve"><value>OsmiumRemote/Osmium</value></data>
+  <data name="Xaml_About_WebLink_Content.Content" xml:space="preserve"><value>OsmiumRemote/OsmiumWeb</value></data>
+  <data name="Xaml_About_Platforms_Text.Text" xml:space="preserve"><value>Available Now</value></data>
+  <data name="Xaml_About_WebPlatform_Text.Text" xml:space="preserve"><value>Web</value></data>
+  <data name="Xaml_About_Windows_Text.Text" xml:space="preserve"><value>Windows</value></data>
+  <data name="Xaml_About_Android_Text.Text" xml:space="preserve"><value>Android</value></data>
+  <data name="Xaml_About_Mac_Text.Text" xml:space="preserve"><value>macOS</value></data>
+  <data name="Xaml_About_Ios_Text.Text" xml:space="preserve"><value>iOS</value></data>
+  <data name="Xaml_About_Linux_Text.Text" xml:space="preserve"><value>Linux (Ubuntu, Debian, etc.)</value></data>
+  <data name="Xaml_About_Copyright_Text.Text" xml:space="preserve"><value>A project of Osmium Dev Team &amp; CodeCubist © All rights reserved.</value></data>
+  <data name="Set_LocalLogsClearFailed" xml:space="preserve"><value>Could not clear local log files.</value></data>
 </root>

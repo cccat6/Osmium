@@ -11,6 +11,8 @@ namespace winrt::Osmium::ViewModels::implementation
     struct SettingsViewModel : SettingsViewModelT<SettingsViewModel>
     {
         SettingsViewModel() = default;
+        hstring ApplicationVersion() const;
+        hstring ApplicationBuild() const;
         hstring SystemServiceStatus() const { return m_systemServiceStatus; }
         void SystemServiceStatus(hstring const& value);
         int32_t LanguageIndex() const { return m_languageIndex; }
@@ -206,6 +208,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring WakeResult() const { return m_wakeResult; }
         void WakeResult(hstring const& value);
         hstring UpdateStatus() const { return m_updateStatus; }
+        bool CanCheckForUpdates() const noexcept { return m_canCheckForUpdates; }
+        void CanCheckForUpdates(bool value);
         void UpdateStatus(hstring const& value);
         Microsoft::UI::Xaml::Visibility UpdateInstallerLinkVisibility() const { return m_updateInstallerLinkVisibility; }
         void UpdateInstallerLinkVisibility(Microsoft::UI::Xaml::Visibility value);
@@ -326,6 +330,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_wakeBroadcast{};
         hstring m_wakeResult{};
         hstring m_updateStatus{};
+        bool m_canCheckForUpdates{true};
         Microsoft::UI::Xaml::Visibility m_updateInstallerLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         Microsoft::UI::Xaml::Visibility m_updatePortableLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         Windows::Foundation::Uri m_updatePortableLinkUri{nullptr};

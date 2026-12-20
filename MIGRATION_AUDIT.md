@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Settings About and local logs follow-up
+
+The About panel now displays the product logo, version, build identifier, project links, supported platforms and copyright alongside the update check. The check button is disabled while checking, and failures are localized with diagnostic details logged. Local log statistics and clear results use the existing translated format strings and a shared byte-size formatter. Windows build, link navigation, live language switching and runtime behavior remain unverified.
+
 ## Follow-up against master ac438fd3
 
 The C++ branch merged the upstream changes through `ac438fd3`. The merge commits preserve the native per-session callback binding. This section records source changes and remaining verification, without claiming runtime parity.

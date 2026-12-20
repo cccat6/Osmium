@@ -107,6 +107,9 @@ namespace Osmium.ViewModels
         String WakeBroadcast;
         String WakeResult;
         String UpdateStatus;
+        Boolean CanCheckForUpdates;
+        String ApplicationVersion { get; };
+        String ApplicationBuild { get; };
         Microsoft.UI.Xaml.Visibility UpdateInstallerLinkVisibility;
         Microsoft.UI.Xaml.Visibility UpdatePortableLinkVisibility;
         Windows.Foundation.Uri UpdatePortableLinkUri;

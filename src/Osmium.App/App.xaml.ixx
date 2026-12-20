@@ -60,6 +60,10 @@ export namespace winrt::Osmium::implementation
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
 
     private:
+        enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
+        void RefreshUpdateStatus();
+        enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed };
+        void RefreshLocalLogStatus();
         struct MessageImage final
         {
             winrt::Microsoft::UI::Xaml::Controls::Image image;
@@ -466,7 +470,11 @@ export namespace winrt::Osmium::implementation
         std::uint64_t m_lastWsAuthRotateTickMs{};
         bool m_oauthLookupStarted{};
         bool m_accountAgreementPrompt{};
-        bool m_checkingForUpdates{};
+        UpdateCheckState m_updateCheckState{UpdateCheckState::Idle};
+        std::wstring m_availableUpdateVersion;
+        std::wstring m_availableUpdateBuild;
+        LocalLogStatus m_localLogStatus{LocalLogStatus::None};
+        std::pair<int, std::uintmax_t> m_localLogResult{};
         bool m_exiting{};
         bool m_launchAtStartup{};
     };

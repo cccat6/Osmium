@@ -35,6 +35,8 @@ namespace winrt::Osmium::implementation
         m_remoteConnectViewModel.DeviceDetailsButtonText(LocalizationService::GetString(L"Peer_DeviceDetails"));
         m_settingsViewModel.ShowSameAccountDevicesLabel(LocalizationService::GetString(L"Set_ShowSidebarDevices"));
         m_settingsViewModel.ShowLocalDeviceLabel(LocalizationService::GetString(L"Set_ShowLocalDevice"));
+        RefreshUpdateStatus();
+        RefreshLocalLogStatus();
         RefreshConnectCooldown(true);
     }
 
