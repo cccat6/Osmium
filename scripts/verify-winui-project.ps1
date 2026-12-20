@@ -142,8 +142,24 @@ foreach ($entry in $items.GetEnumerator()) {
     $headerPath = Join-Path $project "$path.h"
     if (-not (Test-Path -LiteralPath $headerPath -PathType Leaf)) { continue }
     $header = [IO.File]::ReadAllText($headerPath)
+    $pageIdlPath = Join-Path $project "$basePath.idl"
+    $pageIdl = if (Test-Path -LiteralPath $pageIdlPath -PathType Leaf) { [IO.File]::ReadAllText($pageIdlPath) } else { '' }
     foreach ($node in $xaml.SelectNodes('//*')) {
         foreach ($attribute in $node.Attributes) {
+            $functionBinding = [regex]::Match($attribute.Value, '^\{x:Bind\s+([A-Za-z_]\w*)\s*\(')
+            if ($functionBinding.Success) {
+                $scope = $node
+                while ($scope -and $scope -ne $xaml.DocumentElement -and -not $scope.HasAttribute('DataType', $xamlNamespace)) {
+                    $scope = $scope.ParentNode
+                }
+                if ($scope -eq $xaml.DocumentElement) {
+                    $method = $functionBinding.Groups[1].Value
+                    if ($pageIdl -notmatch "\b$([regex]::Escape($method))\s*\(" -or
+                        $header -notmatch "\b$([regex]::Escape($method))\s*\(") {
+                        $errorsFound.Add("$($path): root x:Bind function $method must be declared in the page IDL and header")
+                    }
+                }
+            }
             if (-not $eventNames.Contains($attribute.LocalName) -or $attribute.Value -notmatch '^[A-Za-z_]\w*$') { continue }
             $eventCount++
             $handler = $attribute.Value
