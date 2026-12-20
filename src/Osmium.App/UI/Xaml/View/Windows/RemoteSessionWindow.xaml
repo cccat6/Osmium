@@ -137,7 +137,11 @@
                 PointerPressed="Osd_PointerPressed" PointerMoved="Osd_PointerMoved" PointerReleased="Osd_PointerReleased"
                 PointerCanceled="Osd_PointerCanceled" PointerCaptureLost="Osd_PointerCanceled" SizeChanged="Osd_SizeChanged">
                 <Border.RenderTransform><TranslateTransform x:Name="PerformanceOsdOffset" /></Border.RenderTransform>
-                <TextBlock Text="{x:Bind ViewModel.StatsText, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap" />
+                <Grid>
+                    <TextBlock Text="{x:Bind ViewModel.StatsText, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap"
+                               Foreground="#E8000000" Margin="1,1,0,0" IsHitTestVisible="False" />
+                    <TextBlock Text="{x:Bind ViewModel.StatsText, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap" />
+                </Grid>
             </Border>
         </Grid>
         <Grid x:Name="SessionToolbar" Grid.Row="0" ColumnDefinitions="Auto,*,Auto" Height="44" Padding="12,0,138,0"

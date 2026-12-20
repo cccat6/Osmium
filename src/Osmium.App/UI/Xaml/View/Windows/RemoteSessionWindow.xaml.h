@@ -9,6 +9,7 @@ import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Controls.Primitives;
 import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Microsoft.UI.Xaml.Shapes;
+import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.Control;
 import Osmium.Core.BossKeyController;
@@ -177,6 +178,16 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void SampleNetworkOsd(::OsmiumClientStats const& stats);
         void SaveNetworkOsd() noexcept;
         void DrawNetworkOsd();
+        void ClearNetworkOsd();
+        struct NetworkOsdRun
+        {
+            ::winrt::Microsoft::UI::Xaml::Media::PathFigure Line{nullptr}, Area{nullptr};
+            ::winrt::Microsoft::UI::Xaml::Media::LineSegment Start{nullptr}, End{nullptr};
+            std::vector<std::pair<::winrt::Microsoft::UI::Xaml::Media::BezierSegment,
+                ::winrt::Microsoft::UI::Xaml::Media::BezierSegment>> Curves;
+            void Resize(std::size_t count);
+        };
+        void DrawNetworkOsdRun(std::size_t index, std::span<const ::winrt::Windows::Foundation::Point> points, float height, bool filled);
         void Resize();
         bool RestoreWindowPlacement(::Osmium::Core::RemoteSessionWindowSize const& placement, bool recenter);
         void CaptureWindowPlacement();
@@ -306,6 +317,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             int Route;
         };
         std::deque<NetworkSample> m_networkSamples;
+        std::vector<::winrt::Windows::Foundation::Point> m_networkPoints;
+        std::vector<NetworkOsdRun> m_networkRuns;
+        ::winrt::Microsoft::UI::Xaml::Media::PathGeometry m_networkGrid{nullptr}, m_networkTrace{nullptr}, m_networkArea{nullptr};
+        float m_networkGridWidth{}, m_networkGridHeight{};
         ::Osmium::Core::RemoteOsdLayout m_osdLayout;
         std::optional<OsdDrag> m_osdDrag;
         Microsoft::UI::Xaml::FrameworkElement m_osdHovered{nullptr};

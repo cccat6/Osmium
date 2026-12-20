@@ -41,6 +41,12 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::InitializeNetworkOsd()
     {
+        m_networkGrid = PathGeometry{};
+        m_networkTrace = PathGeometry{};
+        m_networkArea = PathGeometry{};
+        NetworkOsdGridLines().Data(m_networkGrid);
+        NetworkOsdLine().Data(m_networkTrace);
+        NetworkOsdArea().Data(m_networkArea);
         NetworkOsdTitle().Text(LocalizationService::GetString(L"Session_NetworkOsdTitle"));
         NetworkOsdToggleItem().Text(LocalizationService::GetString(L"Session_NetworkOsd"));
         NetworkOsdSizeMenu().Text(LocalizationService::GetString(L"Session_NetworkOsdSize"));
@@ -77,7 +83,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void RemoteSessionWindow::NetworkOsdToggle_Click(IInspectable const&, RoutedEventArgs const&)
     {
         m_showNetworkOsd = NetworkOsdToggleItem().IsChecked();
-        m_networkSamples.clear();
+        ClearNetworkOsd();
         SaveNetworkOsd();
         UpdateNetworkOsdMenu();
         LayoutNetworkOsd();
@@ -127,72 +133,132 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         DrawNetworkOsd();
     }
 
+    void RemoteSessionWindow::ClearNetworkOsd()
+    {
+        m_networkSamples.clear();
+        m_networkPoints.clear();
+        m_networkRuns.clear();
+        m_networkTrace.Figures().Clear();
+        m_networkArea.Figures().Clear();
+    }
+
+    void RemoteSessionWindow::NetworkOsdRun::Resize(std::size_t count)
+    {
+        while (Curves.size() < count)
+        {
+            const BezierSegment line, area;
+            Line.Segments().Append(line);
+            Area.Segments().InsertAt(static_cast<std::uint32_t>(Curves.size() + 1), area);
+            Curves.emplace_back(line, area);
+        }
+        while (Curves.size() > count)
+        {
+            Line.Segments().RemoveAt(static_cast<std::uint32_t>(Curves.size() - 1));
+            Area.Segments().RemoveAt(static_cast<std::uint32_t>(Curves.size()));
+            Curves.pop_back();
+        }
+    }
+
+    void RemoteSessionWindow::DrawNetworkOsdRun(std::size_t index, std::span<const Point> points, float height, bool filled)
+    {
+        if (index == m_networkRuns.size())
+        {
+            NetworkOsdRun run;
+            run.Line = PathFigure{};
+            run.Line.IsFilled(false);
+            run.Area = PathFigure{};
+            run.Area.IsClosed(true);
+            run.Start = LineSegment{};
+            run.End = LineSegment{};
+            run.Area.Segments().Append(run.Start);
+            run.Area.Segments().Append(run.End);
+            m_networkTrace.Figures().Append(run.Line);
+            m_networkArea.Figures().Append(run.Area);
+            m_networkRuns.push_back(std::move(run));
+        }
+        NetworkOsdRun& run = m_networkRuns[index];
+        run.Resize(points.size() - 1);
+        run.Area.IsFilled(filled);
+        run.Line.StartPoint(points.front());
+        run.Start.Point(points.front());
+        run.Area.StartPoint(Point{points.front().X, height});
+        run.End.Point(Point{points.back().X, height});
+        for (std::size_t i = 1; i < points.size(); ++i)
+        {
+            const Point start = points[i - 1], end = points[i];
+            const float step = (end.X - start.X) / 3;
+            const float low = std::min(start.Y, end.Y), high = std::max(start.Y, end.Y);
+            const float before = points[i > 1 ? i - 2 : 0].Y, after = points[std::min(i + 1, points.size() - 1)].Y;
+            const Point first{start.X + step, std::clamp(start.Y + (end.Y - before) / 6, low, high)};
+            const Point second{end.X - step, std::clamp(end.Y - (after - start.Y) / 6, low, high)};
+            const auto& [line, area] = run.Curves[i - 1];
+            line.Point1(first); area.Point1(first);
+            line.Point2(second); area.Point2(second);
+            line.Point3(end); area.Point3(end);
+        }
+    }
+
     void RemoteSessionWindow::DrawNetworkOsd()
     {
-        const auto width = static_cast<float>(NetworkOsdPlot().ActualWidth());
-        const auto height = static_cast<float>(NetworkOsdPlot().ActualHeight());
+        const float width = static_cast<float>(NetworkOsdPlot().ActualWidth());
+        const float height = static_cast<float>(NetworkOsdPlot().ActualHeight());
         if (!m_showNetworkOsd || width < 2 || height < 2) return;
-        PathGeometry grid, trace, area;
-        for (int i = 1; i < 5; ++i)
+        if (width != m_networkGridWidth || height != m_networkGridHeight)
         {
-            const float x = width * static_cast<float>(i) / 5;
-            AddLine(grid, Point{x, 0}, Point{x, height});
-        }
-        for (int i = 1; i < 4; ++i)
-        {
-            const float y = height * static_cast<float>(i) / 4;
-            AddLine(grid, Point{0, y}, Point{width, y});
-        }
-        NetworkOsdGridLines().Data(grid);
-
-        if (!m_networkSamples.empty())
-        {
-            const auto end = m_networkSamples.back().Time;
-            const auto highest = std::ranges::max(m_networkSamples, {}, &NetworkSample::Rtt).Rtt;
-            const float maximum = std::max(20.0f, static_cast<float>(highest) * 1.15f);
-            std::vector<Point> points;
-            const auto finish = [&]
+            m_networkGridWidth = width;
+            m_networkGridHeight = height;
+            m_networkGrid.Figures().Clear();
+            for (int i = 1; i < 5; ++i)
             {
-                if (points.size() == 1)
-                {
-                    const Point point = points.front();
-                    AddLine(trace, Point{std::max(0.0f, point.X - 1), point.Y}, Point{std::min(width, point.X + 1), point.Y});
-                }
-                if (points.size() > 1)
-                {
-                    PathFigure line, fill;
-                    line.IsFilled(false);
-                    line.StartPoint(points.front());
-                    fill.IsClosed(true);
-                    fill.StartPoint(Point{points.front().X, height});
-                    AddSegment(fill, points.front());
-                    for (const auto point : std::span(points).subspan(1))
-                    {
-                        AddSegment(line, point);
-                        AddSegment(fill, point);
-                    }
-                    AddSegment(fill, Point{points.back().X, height});
-                    trace.Figures().Append(line);
-                    area.Figures().Append(fill);
-                }
-                points.clear();
-            };
-            int route{};
-            for (auto const& sample : m_networkSamples)
-            {
-                if (!sample.Rtt || sample.Route != route) finish();
-                route = sample.Route;
-                if (!sample.Rtt) continue;
-                const float age = std::chrono::duration<float>(end - sample.Time).count();
-                const float x = width * (1 - age / std::chrono::duration<float>(HistoryDuration).count());
-                const float y = height - 1 - (height - 2) * static_cast<float>(sample.Rtt) / maximum;
-                points.emplace_back(x, y);
+                const float x = width * static_cast<float>(i) / 5;
+                AddLine(m_networkGrid, Point{x, 0}, Point{x, height});
             }
-            finish();
+            for (int i = 1; i < 4; ++i)
+            {
+                const float y = height * static_cast<float>(i) / 4;
+                AddLine(m_networkGrid, Point{0, y}, Point{width, y});
+            }
         }
-        NetworkOsdLine().Data(trace);
-        NetworkOsdArea().Data(area);
+        if (m_networkSamples.empty()) return;
+        const auto end = m_networkSamples.back().Time;
+        const std::uint32_t highest = std::ranges::max(m_networkSamples, {}, &NetworkSample::Rtt).Rtt;
+        const float maximum = std::max(20.0f, static_cast<float>(highest) * 1.15f);
+        std::size_t runCount = 0;
+        m_networkPoints.clear();
+        const auto finish = [&]
+        {
+            if (m_networkPoints.empty()) return;
+            const bool filled = m_networkPoints.size() > 1;
+            if (!filled)
+            {
+                const Point marker = m_networkPoints.front();
+                m_networkPoints.front().X = std::max(0.0f, marker.X - 1);
+                m_networkPoints.emplace_back(std::min(width, marker.X + 1), marker.Y);
+            }
+            DrawNetworkOsdRun(runCount++, m_networkPoints, height, filled);
+            m_networkPoints.clear();
+        };
+        int route = 0;
+        for (const NetworkSample& sample : m_networkSamples)
+        {
+            if (!sample.Rtt || sample.Route != route) finish();
+            route = sample.Route;
+            if (!sample.Rtt) continue;
+            const float age = std::chrono::duration<float>(end - sample.Time).count();
+            const float x = width * (1 - age / std::chrono::duration<float>(HistoryDuration).count());
+            const float y = height - 1 - (height - 2) * static_cast<float>(sample.Rtt) / maximum;
+            m_networkPoints.emplace_back(x, y);
+        }
+        finish();
+        while (m_networkRuns.size() > runCount)
+        {
+            const std::uint32_t last = static_cast<std::uint32_t>(m_networkRuns.size() - 1);
+            m_networkTrace.Figures().RemoveAt(last);
+            m_networkArea.Figures().RemoveAt(last);
+            m_networkRuns.pop_back();
+        }
     }
+
     void RemoteSessionWindow::AutomaticRelayFallback_Click(IInspectable const&, RoutedEventArgs const&)
     {
         if (!m_session || m_closed) return;

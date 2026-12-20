@@ -12,6 +12,27 @@ namespace Osmium::Core
 {
     namespace
     {
+        struct StringCache final
+        {
+            std::mutex m_mutex;
+            std::map<std::wstring, std::wstring, std::less<>> m_strings;
+            std::uint64_t m_generation{};
+        };
+
+        StringCache& LocalizedStrings()
+        {
+            static StringCache cache;
+            return cache;
+        }
+
+        void InvalidateLocalizedStrings()
+        {
+            StringCache& cache = LocalizedStrings();
+            const std::scoped_lock lock(cache.m_mutex);
+            cache.m_strings.clear();
+            ++cache.m_generation;
+        }
+
         std::wstring SystemResourceLanguage()
         {
             const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
@@ -38,6 +59,7 @@ namespace Osmium::Core
         // `auto` is represented by leaving the fresh process override unset; the SDK setter rejects an empty tag.
         // 非打包应用每次启动都是新进程；`auto` 保持默认空 override，让 MRT 按系统语言顺序选择资源。
         winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(preferredLanguage));
+        InvalidateLocalizedStrings();
     }
 
     std::wstring LocalizationService::ResolveUiLanguage(std::wstring_view preferredLanguage)
@@ -50,6 +72,7 @@ namespace Osmium::Core
     {
         const std::wstring resolved = ResolveUiLanguage(preferredLanguage);
         winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(resolved));
+        InvalidateLocalizedStrings();
         return resolved;
     }
 
@@ -63,11 +86,24 @@ namespace Osmium::Core
     {
         try
         {
+            StringCache& cache = LocalizedStrings();
+            std::uint64_t generation;
+            {
+                const std::scoped_lock lock(cache.m_mutex);
+                const auto found = cache.m_strings.find(key);
+                if (found != cache.m_strings.end()) return found->second;
+                generation = cache.m_generation;
+            }
             using winrt::Microsoft::Windows::ApplicationModel::Resources::ResourceLoader;
             // Use MRT Core's default resource context, matching the language and PRI selection used by XAML x:Uid.
             // 默认 ResourceLoader 与 XAML 的 x:Uid 共享资源选择规则，避免代码字符串和控件语言分叉。
             ResourceLoader loader;
-            return std::wstring(loader.GetString(winrt::hstring(key)));
+            std::wstring value(loader.GetString(winrt::hstring(key)));
+            {
+                const std::scoped_lock lock(cache.m_mutex);
+                if (generation == cache.m_generation) cache.m_strings.try_emplace(std::wstring(key), value);
+            }
+            return value;
         }
         catch (winrt::hresult_error const& error)
         {
