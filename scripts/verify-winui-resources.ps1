@@ -117,9 +117,17 @@ foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
 # Check literal keys and both branches of simple conditional expressions.
 $literalKey = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*L"([^"]+)"\s*(?=[,)])')
 $conditionalKeys = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*[^();]*?\?\s*L"([^"]+)"\s*:\s*L"([^"]+)"')
+# Session status keys also appear in lookup tables and local variables.
+$sessionKey = [regex]::new('L"((?:Session_|Ui_State)[A-Za-z0-9_]+)"')
 $literalCount = 0
 foreach ($file in $sourceFiles) {
     $source = [IO.File]::ReadAllText($file.FullName)
+    foreach ($match in $sessionKey.Matches($source)) {
+        $key = $match.Groups[1].Value
+        if (-not $resources['en-US'].Contains($key)) {
+            $errorsFound.Add("$($file.FullName): missing session resource $key")
+        }
+    }
     foreach ($match in $conditionalKeys.Matches($source)) {
         foreach ($group in @($match.Groups[1], $match.Groups[2])) {
             $literalCount++

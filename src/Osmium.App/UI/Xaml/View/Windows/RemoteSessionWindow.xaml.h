@@ -13,6 +13,7 @@ import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.Control;
 import Osmium.Core.BossKeyController;
 import Osmium.Core.EmbeddedClientSession;
+import Osmium.Core.AuxTransferTypes;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Core.NativeEngineApi;
 import winrt.Microsoft.UI.Windowing;
@@ -142,6 +143,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void SetPerformanceHudVisible(bool visible);
         void RefreshPerformanceHudResources();
         void UpdateMouseStatus();
+        void RefreshSecureDesktopText();
+        void ShowLocalizedHostNotice(std::wstring_view key, std::span<const std::wstring> arguments = {});
+        void RefreshHostNotice();
+        void RefreshTransferProgressText();
         void UpdatePerformanceHud(::OsmiumClientStats const& stats, std::int64_t elapsedSeconds);
         void LayoutNetworkOsd();
         void InitializeOsdPositions();
@@ -217,7 +222,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void SendSessionVirtualDisplayRequest(int width, int height, int refresh);
         void ObserveSessionVirtualDisplayStatus(::Osmium::Core::HostSessionStatus& status);
         void CheckSessionVirtualDisplayRequestTimeout();
-        void ShowVirtualDisplayNotice(std::wstring_view message);
         void UpdateHostControlState();
         bool CanChangeHostDisplay() const noexcept;
         void SwitchDisplay(int index);
@@ -262,6 +266,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         std::chrono::steady_clock::time_point m_smartMouseReceived{};
         std::uint64_t m_smartMouseSequence{};
         std::uint64_t m_transferRevision{};
+        struct TransferPresentation
+        {
+            std::wstring Name;
+            ::Osmium::Core::AuxTransferState State;
+            double Percent;
+            bool Outgoing;
+        };
+        std::optional<TransferPresentation> m_lastTransferProgress;
         std::chrono::steady_clock::time_point m_transferExpires{};
         std::map<int, winrt::Microsoft::UI::Input::InputCursor> m_cursorCache;
         winrt::Microsoft::UI::Input::InputCursor m_remoteCursorImage{ nullptr };
@@ -280,6 +292,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ::Osmium::Core::HostSessionStatus m_hostStatus;
         std::optional<::Osmium::Core::HostSystemDisplayStatus> m_systemDisplay;
         std::chrono::steady_clock::time_point m_displaySwitchStarted{}, m_noticeExpires{};
+        std::wstring m_hostNoticeKey;
+        std::array<std::wstring, 3> m_hostNoticeArguments;
+        std::size_t m_hostNoticeArgumentCount{};
         int m_pendingDisplayIndex{ -1 }, m_savedDisplayIndex{ -1 };
         std::uint32_t m_nextVirtualDisplayRequest{}, m_pendingVirtualDisplayRequest{};
         std::chrono::steady_clock::time_point m_virtualDisplayRequestAt{};

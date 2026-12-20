@@ -172,6 +172,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             hstring{LocalizationService::GetString(L"Session_MouseSmart")}};
         UpdateMouseStatus();
         RefreshNetworkWarningText();
+        RefreshSecureDesktopText();
+        RefreshHostNotice();
+        RefreshTransferProgressText();
         const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
         const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
         winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenRevealButton(), box_value(showBar));
@@ -184,6 +187,32 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         FullscreenMenuItem().Text(LocalizationService::GetString(m_fullscreen ? L"Session_FullscreenExit" : L"Session_FullscreenEnter"));
         ImmersiveFullscreenMenuItem().Text(LocalizationService::GetString(L"Session_ImmersiveFullscreen"));
         ConnectionCancelButton().Content(box_value(hstring(LocalizationService::GetString(m_connectionFailed ? L"Dialog_Close" : L"Assist_CancelBtn"))));
+    }
+
+    void RemoteSessionWindow::RefreshSecureDesktopText()
+    {
+        using ::Osmium::Core::LocalizationService;
+        m_viewModel.SecureDesktopText(m_hostStatus.ScreenLocked ? hstring{LocalizationService::GetString(L"Session_ScreenLocked")} :
+            m_hostStatus.SecureDesktopActive ? hstring{LocalizationService::GetString(L"Session_SecureDesktop")} : hstring{});
+    }
+
+    void RemoteSessionWindow::RefreshHostNotice()
+    {
+        if (m_hostNoticeKey.empty()) return;
+        using ::Osmium::Core::LocalizationService;
+        if (m_hostNoticeArgumentCount)
+            m_viewModel.HostNotice(LocalizationService::Format(m_hostNoticeKey, std::span{m_hostNoticeArguments}.first(m_hostNoticeArgumentCount)));
+        else m_viewModel.HostNotice(LocalizationService::GetString(m_hostNoticeKey));
+    }
+
+    void RemoteSessionWindow::ShowLocalizedHostNotice(std::wstring_view key, std::span<const std::wstring> arguments)
+    {
+        if (arguments.size() > m_hostNoticeArguments.size()) return;
+        m_hostNoticeKey = key;
+        m_hostNoticeArgumentCount = arguments.size();
+        std::ranges::copy(arguments, m_hostNoticeArguments.begin());
+        RefreshHostNotice();
+        m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     }
 
     void RemoteSessionWindow::ReportConnectionStage(hstring const& stage)
@@ -406,7 +435,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         auto snapshot = m_session->ReadSnapshot();
         if (m_session->StopRequested())
         {
-            m_viewModel.StatusText(snapshot.endReason.empty() ? L"Remote session ended" : to_hstring(snapshot.endReason));
+            m_viewModel.StatusText(snapshot.endReason.empty() ? hstring{Core::LocalizationService::GetString(L"Session_Ended")} : to_hstring(snapshot.endReason));
             Close();
             return;
         }
@@ -500,7 +529,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 SwitchDisplay(m_savedDisplayIndex);
         }
         if (!m_viewModel.HostNotice().empty() && std::chrono::steady_clock::now() >= m_noticeExpires)
+        {
             m_viewModel.HostNotice(L"");
+            m_hostNoticeKey.clear();
+            m_hostNoticeArgumentCount = 0;
+        }
         const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_startTime).count();
         const auto& stats = snapshot.stats;
         UpdateNetworkWarning(stats, now);
@@ -601,7 +634,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         {
             OutputDebugStringW(L"Could not save the remote display mode.\r\n");
         }
-        m_viewModel.HostNotice(Core::LocalizationService::GetString(L"Session_AspectChanged"));
+        ShowLocalizedHostNotice(L"Session_AspectChanged");
         m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(3);
     }
 
@@ -1329,24 +1362,31 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if ((wasAllowed && !m_hostStatus.InputAllowed) || (!wasSecure && m_hostStatus.RequiresSecureDesktopInput())) ReleaseInput();
         m_viewModel.InputEnabled(m_hostStatus.InputAllowed && !m_session->ViewOnly());
         SyncKeyboardCapture();
-        m_viewModel.SecureDesktopText(m_hostStatus.ScreenLocked ? L"Host locked" :
-                                      m_hostStatus.SecureDesktopActive ? L"Secure desktop" : L"");
+        RefreshSecureDesktopText();
         if (actionChanged)
         {
             const auto& action = m_hostStatus.LastAction;
+            static constexpr std::pair<std::wstring_view, std::wstring_view> notices[]{
+                {L"SAS_SENT", L"Session_NoticeSasSent"},
+                {L"SAS_NEEDS_ADMIN", L"Session_NoticeSasNeedsAdmin"},
+                {L"TASKMGR_OPENED", L"Session_NoticeTaskMgrOpened"},
+                {L"PRIVACY_SCREEN_UNAVAILABLE", L"Session_PrivacyScreenUnavailable"},
+                {L"DRIVER_INSTALLED", L"Session_NoticeDriverInstalled"},
+                {L"DRIVER_UNINSTALLED", L"Session_NoticeDriverUninstalled"},
+                {L"DRIVER_INSTALL_FAILED", L"Session_NoticeDriverInstallFailed"},
+                {L"DRIVER_UNINSTALL_FAILED", L"Session_NoticeDriverUninstallFailed"},
+                {L"DRIVER_MGMT_DISABLED", L"Session_NoticeDriverMgmtDisabled"},
+                {L"DRIVER_MGMT_DENIED", L"Session_NoticeDriverMgmtDenied"},
+                {L"DISPLAY_SETTING_UPDATED", L"Session_HostDisplayUpdated"},
+                {L"DISPLAY_SETTING_FAILED", L"Session_HostDisplayFailed"},
+                {L"AUDIO_DRIVER_UNAVAILABLE", L"Session_NoticeAudioDriverUnavailable"},
+                {L"VIRTUAL_AUDIO_ATTACH_FAILED", L"Session_NoticeVirtualAudioAttachFailed"},
+                {L"VIRTUAL_SPEAKER_ROUTE_FAILED", L"Session_NoticeVirtualSpeakerFailed"},
+                {L"VIDEO_ENCODER_RECOVERED", L"Session_NoticeHostVideoEncoderRecovered"}
+            };
             std::wstring_view notice;
-            if (action == L"SAS_SENT") notice = L"Ctrl+Alt+Del sent";
-            else if (action == L"SAS_NEEDS_ADMIN") notice = L"The host needs the system service to send Ctrl+Alt+Del";
-            else if (action == L"TASKMGR_OPENED") notice = L"Task Manager opened";
-            else if (action == L"PRIVACY_SCREEN_UNAVAILABLE") notice = L"Privacy screen is unavailable";
-            else if (action == L"DRIVER_INSTALLED") notice = L"Host drivers installed";
-            else if (action == L"DRIVER_UNINSTALLED") notice = L"Host drivers uninstalled";
-            else if (action == L"DRIVER_INSTALL_FAILED" || action == L"DRIVER_UNINSTALL_FAILED") notice = L"Host driver operation failed";
-            else if (action == L"DRIVER_MGMT_DISABLED" || action == L"DRIVER_MGMT_DENIED") notice = L"Host driver management denied";
-            else if (action == L"DISPLAY_SETTING_UPDATED") notice = L"Host display settings updated";
-            else if (action == L"DISPLAY_SETTING_FAILED") notice = L"Host display settings could not be changed";
-            else if (action == L"AUDIO_DRIVER_UNAVAILABLE" || action == L"VIRTUAL_AUDIO_ATTACH_FAILED" || action == L"VIRTUAL_SPEAKER_ROUTE_FAILED")
-                notice = L"Virtual audio could not be enabled";
+            for (const auto& [code, key] : notices)
+                if (action == code) { notice = key; break; }
             if (action == L"AUDIO_UPDATED" || action == L"AUDIO_DRIVER_UNAVAILABLE" ||
                 action == L"VIRTUAL_AUDIO_ATTACH_FAILED" || action == L"VIRTUAL_SPEAKER_ROUTE_FAILED")
             {
@@ -1355,11 +1395,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 VirtualSpeakerItem().IsChecked(m_profile.enableVirtualSpeaker);
                 VirtualMicItem().IsChecked(m_profile.enableVirtualMic);
             }
-            if (!notice.empty())
-            {
-                m_viewModel.HostNotice(hstring(notice));
-                m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(5);
-            }
+            if (!notice.empty()) ShowLocalizedHostNotice(notice);
         }
         UpdateHostControlState();
     }
@@ -1369,12 +1405,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         return m_session && m_started && !m_closed && !m_session->StopRequested() && !m_session->ViewOnly() &&
             m_hostStatus.InputAllowed && m_hostStatus.SessionVirtualDisplay.has_value() &&
             !m_desktopPairRequested && !m_hostStatus.RequiresSecureDesktopInput() && m_pendingVirtualDisplayRequest == 0;
-    }
-
-    void RemoteSessionWindow::ShowVirtualDisplayNotice(std::wstring_view message)
-    {
-        m_viewModel.HostNotice(hstring(message));
-        m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(5);
     }
 
     void RemoteSessionWindow::SyncSessionVirtualDisplayMenu()
@@ -1411,7 +1441,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         const auto display = *m_hostStatus.SessionVirtualDisplay;
         if (!display.Ready)
         {
-            ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayDriverRequired"));
+            ShowLocalizedHostNotice(L"Session_VirtualDisplayDriverRequired");
             co_return;
         }
         m_virtualDisplayDialogOpen = true;
@@ -1437,7 +1467,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         catch (...)
         {
-            if (!m_closed) ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayFailed"));
+            if (!m_closed) ShowLocalizedHostNotice(L"Session_VirtualDisplayFailed");
         }
         m_virtualDisplayDialogOpen = false;
         if (!m_closed)
@@ -1461,7 +1491,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (!CanUseSessionVirtualDisplay()) return;
         if (width > 0 && !m_hostStatus.SessionVirtualDisplay->Ready)
         {
-            ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayDriverRequired"));
+            ShowLocalizedHostNotice(L"Session_VirtualDisplayDriverRequired");
             return;
         }
         if (++m_nextVirtualDisplayRequest == 0) ++m_nextVirtualDisplayRequest;
@@ -1472,13 +1502,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         catch (...)
         {
-            ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayFailed"));
+            ShowLocalizedHostNotice(L"Session_VirtualDisplayFailed");
             return;
         }
         m_pendingVirtualDisplayRequest = m_nextVirtualDisplayRequest;
         m_virtualDisplayRequestAt = std::chrono::steady_clock::now();
         SyncSessionVirtualDisplayMenu();
-        ShowVirtualDisplayNotice(LocalizationService::GetString(width == 0 ? L"Session_VirtualDisplayRemoving" : L"Session_VirtualDisplayApplying"));
+        ShowLocalizedHostNotice(width == 0 ? L"Session_VirtualDisplayRemoving" : L"Session_VirtualDisplayApplying");
     }
 
     void RemoteSessionWindow::ObserveSessionVirtualDisplayStatus(Core::HostSessionStatus& status)
@@ -1506,13 +1536,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (streamFailed)
         {
             m_pendingDisplayIndex = -1;
-            ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayStreamFailed"));
+            ShowLocalizedHostNotice(L"Session_VirtualDisplayStreamFailed");
         }
         if (m_pendingVirtualDisplayRequest == 0) return;
         if (!display)
         {
             m_pendingVirtualDisplayRequest = 0;
-            ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayRestricted"));
+            ShowLocalizedHostNotice(L"Session_VirtualDisplayRestricted");
             return;
         }
         if (display->RequestId != m_pendingVirtualDisplayRequest) return;
@@ -1524,14 +1554,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 if (!display->StreamFailed)
                 {
                     const std::array arguments{ std::to_wstring(display->Width), std::to_wstring(display->Height), std::to_wstring(display->RefreshRate) };
-                    ShowVirtualDisplayNotice(LocalizationService::Format(L"Session_VirtualDisplayReadyFmt", arguments));
+                    ShowLocalizedHostNotice(L"Session_VirtualDisplayReadyFmt", arguments);
                 }
                 break;
-            case Result::Removed: ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayRemoved")); break;
-            case Result::InvalidMode: ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayInvalidMode")); break;
-            case Result::DriverUnavailable: ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayDriverRequired")); break;
-            case Result::Restricted: ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayRestricted")); break;
-            default: ShowVirtualDisplayNotice(LocalizationService::GetString(L"Session_VirtualDisplayFailed")); break;
+            case Result::Removed: ShowLocalizedHostNotice(L"Session_VirtualDisplayRemoved"); break;
+            case Result::InvalidMode: ShowLocalizedHostNotice(L"Session_VirtualDisplayInvalidMode"); break;
+            case Result::DriverUnavailable: ShowLocalizedHostNotice(L"Session_VirtualDisplayDriverRequired"); break;
+            case Result::Restricted: ShowLocalizedHostNotice(L"Session_VirtualDisplayRestricted"); break;
+            default: ShowLocalizedHostNotice(L"Session_VirtualDisplayFailed"); break;
         }
     }
 
@@ -1540,7 +1570,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (!m_pendingVirtualDisplayRequest || std::chrono::steady_clock::now() - m_virtualDisplayRequestAt < std::chrono::seconds(20)) return;
         m_pendingVirtualDisplayRequest = 0;
         SyncSessionVirtualDisplayMenu();
-        ShowVirtualDisplayNotice(Core::LocalizationService::GetString(L"Session_VirtualDisplayTimedOut"));
+        ShowLocalizedHostNotice(L"Session_VirtualDisplayTimedOut");
     }
 
     void RemoteSessionWindow::UpdateHostControlState()
@@ -1582,7 +1612,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (wasViewingVirtual != (GetViewedSessionVirtualDisplay(m_hostStatus) != nullptr) && m_autoAdjustBitrate)
             ApplyVideoOptions();
         if (rememberDisplay) SaveProfile();
-        m_viewModel.HostNotice(L"Switching remote display " + to_hstring(index + 1));
+        ShowLocalizedHostNotice(L"Session_SwitchingDisplayFmt", std::array{std::to_wstring(index + 1)});
         m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(3);
     }
 
@@ -1692,9 +1722,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_session->SetAuxFeatures(clipboard, files);
         m_viewModel.SharedClipboard(clipboard);
         m_viewModel.FileTransfer(files);
-        if (!files) m_viewModel.TransferStatus(L"");
+        if (!files)
+        {
+            m_lastTransferProgress.reset();
+            m_viewModel.TransferStatus(L"");
+        }
         SaveProfile();
-        m_viewModel.HostNotice(clipboard || files ? L"Session transfer options updated" : L"Clipboard and file transfer disabled");
+        ShowLocalizedHostNotice(clipboard || files ? L"Session_TransferOptionsUpdated" : L"Session_TransferOptionsDisabled");
         m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(3);
     }
 
@@ -1713,29 +1747,46 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 if (progress.TransferType == Core::AuxTransferType::FileBatch || progress.TransferType == Core::AuxTransferType::FileWorkspaceData)
                 {
                     using State = Core::AuxTransferState;
-                    const auto percent = progress.TotalBytes > 0 ?
+                    const double percent = progress.State == State::Completed ? 100.0 : progress.TotalBytes > 0 ?
                         std::clamp(100.0 * progress.TransferredBytes / progress.TotalBytes, 0.0, 100.0) : 0.0;
-                    const auto state = progress.State == State::Completed ? L"Completed" : progress.State == State::Failed ? L"Failed" :
-                        progress.State == State::Rejected ? L"Rejected" : progress.State == State::Cancelled ? L"Cancelled" : L"Transferring";
-                    m_viewModel.TransferStatus(hstring(std::format(L"{}: {} — {} ({:.0f}%)", progress.IsOutgoing ? L"Sending" : L"Receiving",
-                                                                   progress.SummaryName, state, progress.State == State::Completed ? 100.0 : percent)));
+                    m_lastTransferProgress = TransferPresentation{progress.SummaryName, progress.State, percent, progress.IsOutgoing};
+                    RefreshTransferProgressText();
                     m_transferExpires = std::chrono::steady_clock::now() +
                         ((progress.State == State::Started || progress.State == State::Progress) ? std::chrono::seconds(30) : std::chrono::seconds(5));
                 }
                 else if (progress.State == Core::AuxTransferState::Rejected)
                 {
-                    m_viewModel.HostNotice(::Osmium::Core::LocalizationService::GetString(L"Ui_StateClipboardRejected"));
+                    ShowLocalizedHostNotice(L"Ui_StateClipboardRejected");
                     m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(4);
                 }
             }
         }
         if (features->Local.FileTransferEnabled && features->ConfigAcknowledged && !features->HostAllowsFileTransfer)
         {
+            m_lastTransferProgress.reset();
             m_viewModel.TransferStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateFileTransferDisabled"));
             m_transferExpires = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         }
         else if (!m_viewModel.TransferStatus().empty() && std::chrono::steady_clock::now() >= m_transferExpires)
+        {
+            m_lastTransferProgress.reset();
             m_viewModel.TransferStatus(L"");
+        }
+    }
+
+    void RemoteSessionWindow::RefreshTransferProgressText()
+    {
+        if (!m_lastTransferProgress) return;
+        using ::Osmium::Core::LocalizationService;
+        using State = ::Osmium::Core::AuxTransferState;
+        const TransferPresentation& progress = *m_lastTransferProgress;
+        const std::wstring_view stateKey = progress.State == State::Completed ? L"Session_TransferCompleted" :
+            progress.State == State::Failed ? L"Ui_Transfer_failed" :
+            progress.State == State::Rejected ? L"Session_TransferRejected" :
+            progress.State == State::Cancelled ? L"FileTransfer_Cancelled" : L"FileTransfer_Transferring";
+        const std::array arguments{progress.Name, LocalizationService::GetString(stateKey), std::format(L"{:.0f}", progress.Percent)};
+        m_viewModel.TransferStatus(LocalizationService::Format(progress.Outgoing ?
+            L"Session_TransferStatusSendingFmt" : L"Session_TransferStatusReceivingFmt", arguments));
     }
 
     bool RemoteSessionWindow::HasInputFocus()

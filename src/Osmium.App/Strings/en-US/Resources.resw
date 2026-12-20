@@ -6396,6 +6396,14 @@ Pairing code {2}</value></data>
   <data name="Xaml_Osd_PositionLock_Title.Description" xml:space="preserve"><value>When locked, mouse input passes through both overlays. Unlock to drag the performance and network overlays separately.</value></data>
   <data name="Session_MouseCaptured" xml:space="preserve"><value>Mouse captured · Ctrl+Alt+Shift+M</value></data>
   <data name="Session_MouseCapturePaused" xml:space="preserve"><value>Mouse capture paused</value></data>
+  <data name="Session_Ended" xml:space="preserve"><value>Session ended</value></data>
+  <data name="Session_SwitchingDisplayFmt" xml:space="preserve"><value>Switching to display {0}</value></data>
+  <data name="Session_TransferOptionsUpdated" xml:space="preserve"><value>Session transfer options updated</value></data>
+  <data name="Session_TransferOptionsDisabled" xml:space="preserve"><value>Clipboard and file transfer disabled</value></data>
+  <data name="Session_TransferCompleted" xml:space="preserve"><value>Completed</value></data>
+  <data name="Session_TransferRejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Session_TransferStatusSendingFmt" xml:space="preserve"><value>Sending: {0} — {1} ({2}%)</value></data>
+  <data name="Session_TransferStatusReceivingFmt" xml:space="preserve"><value>Receiving: {0} — {1} ({2}%)</value></data>
   <data name="Session_OsdPositionLock" xml:space="preserve"><value>Lock OSD positions</value></data>
   <data name="Session_OsdPositionReset" xml:space="preserve"><value>Reset OSD positions</value></data>
   <data name="Set_OsdPositionLockDesc" xml:space="preserve"><value>When locked, mouse input passes through both overlays. Unlock to drag the performance and network overlays separately.</value></data>

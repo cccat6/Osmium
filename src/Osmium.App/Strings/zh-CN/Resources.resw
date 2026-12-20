@@ -6396,6 +6396,14 @@
   <data name="Xaml_Osd_PositionLock_Title.Description" xml:space="preserve"><value>锁定后鼠标操作可穿透浮窗。解锁后可分别拖动性能和网络屏显。</value></data>
   <data name="Session_MouseCaptured" xml:space="preserve"><value>鼠标已锁定 · Ctrl+Alt+Shift+M</value></data>
   <data name="Session_MouseCapturePaused" xml:space="preserve"><value>鼠标锁定已暂停</value></data>
+  <data name="Session_Ended" xml:space="preserve"><value>会话已结束</value></data>
+  <data name="Session_SwitchingDisplayFmt" xml:space="preserve"><value>正在切换到显示器 {0}</value></data>
+  <data name="Session_TransferOptionsUpdated" xml:space="preserve"><value>会话传输选项已更新</value></data>
+  <data name="Session_TransferOptionsDisabled" xml:space="preserve"><value>剪贴板和文件传输已关闭</value></data>
+  <data name="Session_TransferCompleted" xml:space="preserve"><value>已完成</value></data>
+  <data name="Session_TransferRejected" xml:space="preserve"><value>已拒绝</value></data>
+  <data name="Session_TransferStatusSendingFmt" xml:space="preserve"><value>正在发送：{0} — {1}（{2}%）</value></data>
+  <data name="Session_TransferStatusReceivingFmt" xml:space="preserve"><value>正在接收：{0} — {1}（{2}%）</value></data>
   <data name="Session_OsdPositionLock" xml:space="preserve"><value>锁定OSD位置</value></data>
   <data name="Session_OsdPositionReset" xml:space="preserve"><value>重置OSD位置</value></data>
   <data name="Set_OsdPositionLockDesc" xml:space="preserve"><value>锁定后鼠标操作可穿透浮窗。解锁后可分别拖动性能和网络OSD。</value></data>
