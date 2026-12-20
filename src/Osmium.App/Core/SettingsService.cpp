@@ -895,6 +895,16 @@ namespace Osmium::Core
         WriteFileAtomically(path, Serialize(json));
     }
 
+    void SettingsService::SavePerformanceOverlay(bool enabled) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        json.Insert(L"showPerformanceOverlay", JsonValue::CreateBooleanValue(enabled));
+        WriteFileAtomically(path, Serialize(json));
+    }
+
     std::optional<OsmiumVirtualDisplayPlacement> SettingsService::GetExtendedDisplayPlacement(std::wstring_view deviceId) const
     {
         const auto id = DeviceIdentity::NormalizeDeviceId(deviceId);

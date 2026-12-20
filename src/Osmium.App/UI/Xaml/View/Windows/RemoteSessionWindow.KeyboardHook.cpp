@@ -596,7 +596,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             case 'Q': Close(); break;
             case 'F': Fullscreen_Click(nullptr, nullptr); break;
             case 'I': ImmersiveFullscreen_Click(nullptr, nullptr); break;
-            case 'O': m_viewModel.ShowStats(!m_viewModel.ShowStats()); SaveProfile(); break;
+            case 'O': SetPerformanceHudVisible(!m_viewModel.ShowStats()); break;
         }
     }
 

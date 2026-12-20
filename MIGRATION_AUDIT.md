@@ -4,6 +4,8 @@
 
 The session HUD now supports persisted compact, standard and detailed display levels. Localized format strings refresh with the window language and are reused during statistics updates. The detailed display includes available codec, decode, loss and resolution data. Mouse-mode and peer-endpoint presentation remain unverified and are not included in this change. Windows interaction remains pending.
 
+The HUD visibility toggle now saves immediately from the menu or shortcut and updates the settings page's default without replacing a pending edit. Window profile saves no longer write the HUD default.
+
 ## Audio and input settings
 
 The Audio/Input section now exposes the existing focus-mute preference and the boss-key configuration. Other C# audio and input rows remain unverified or unmapped. Windows interaction remains pending.

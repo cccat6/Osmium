@@ -32,6 +32,17 @@ namespace winrt::Osmium::implementation
             ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window);
         implementation->SetBossKeyController(m_bossKey.get());
         implementation->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        window.PerformanceHudPreferenceChanged([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (const auto app = weak.get())
+            {
+                const bool value = ::winrt::unbox_value<bool>(args);
+                const bool edited = app->m_settingsViewModel &&
+                    app->m_settingsViewModel.ShowPerformanceOverlay() != app->m_settingsModel.ShowPerformanceOverlay;
+                app->m_settingsModel.ShowPerformanceOverlay = value;
+                if (app->m_settingsViewModel && !edited) app->m_settingsViewModel.ShowPerformanceOverlay(value);
+            }
+        });
         window.RemoteTerminalRequested([weak = get_weak()](auto const&, auto const& args)
                                        {
                                            if (auto app = weak.get())

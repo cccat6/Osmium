@@ -261,7 +261,8 @@
                                 <ToggleMenuFlyoutItem x:Uid="Xaml_Shared_clipboard_Text" loc:LiveLocalization.Key="Xaml_Shared_clipboard_Text" x:Name="SharedClipboardItem" IsChecked="{x:Bind ViewModel.SharedClipboard, Mode=OneWay}" Click="AuxFeatures_Click" />
                                 <ToggleMenuFlyoutItem x:Uid="Xaml_FileTransfer_Title_Text" loc:LiveLocalization.Key="Xaml_FileTransfer_Title_Text" x:Name="FileTransferItem" IsChecked="{x:Bind ViewModel.FileTransfer, Mode=OneWay}" Click="AuxFeatures_Click" />
                             </MenuFlyoutSubItem>
-                            <ToggleMenuFlyoutItem x:Uid="Xaml_Performance_overlay_Text" loc:LiveLocalization.Key="Xaml_Performance_overlay_Text" IsChecked="{x:Bind ViewModel.ShowStats, Mode=TwoWay}" />
+                            <ToggleMenuFlyoutItem x:Name="PerformanceHudToggle" x:Uid="Xaml_Performance_overlay_Text" loc:LiveLocalization.Key="Xaml_Performance_overlay_Text"
+                                                  IsChecked="{x:Bind ViewModel.ShowStats, Mode=OneWay}" Click="PerformanceHudToggle_Click" />
                             <MenuFlyoutSubItem x:Uid="Xaml_OsdDetailHeader_Text" loc:LiveLocalization.Key="Xaml_OsdDetailHeader_Text">
                                 <RadioMenuFlyoutItem x:Name="HudCompactItem" x:Uid="Xaml_OsdCompact_Text" loc:LiveLocalization.Key="Xaml_OsdCompact_Text"
                                                      GroupName="HudDetail" Tag="0" Click="PerformanceHudDetail_Click" />

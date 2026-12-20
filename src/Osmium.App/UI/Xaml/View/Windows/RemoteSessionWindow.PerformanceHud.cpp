@@ -86,6 +86,47 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         HudDetailedItem().IsChecked(m_osdDetailLevel == OsdDetailLevel::Detailed);
     }
 
+    winrt::event_token RemoteSessionWindow::PerformanceHudPreferenceChanged(
+        winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler)
+    {
+        return m_performanceHudPreferenceChanged.add(handler);
+    }
+
+    void RemoteSessionWindow::PerformanceHudPreferenceChanged(winrt::event_token const& token)
+    {
+        m_performanceHudPreferenceChanged.remove(token);
+    }
+
+    void RemoteSessionWindow::SetPerformanceHudVisible(bool visible)
+    {
+        const bool previous = m_viewModel.ShowStats();
+        if (previous == visible) return;
+        try
+        {
+            ::Osmium::Core::SettingsService(::Osmium::Core::ExecutableDirectory()).SavePerformanceOverlay(visible);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            PerformanceHudToggle().IsChecked(previous);
+            OutputDebugStringW((L"Could not save performance HUD preference: " + std::wstring(error.message()) + L"\r\n").c_str());
+            return;
+        }
+        catch (const std::exception& error)
+        {
+            PerformanceHudToggle().IsChecked(previous);
+            OutputDebugStringA(error.what());
+            return;
+        }
+        m_viewModel.ShowStats(visible);
+        m_performanceHudPreferenceChanged(*this, box_value(visible));
+    }
+
+    void RemoteSessionWindow::PerformanceHudToggle_Click(
+        ::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        SetPerformanceHudVisible(PerformanceHudToggle().IsChecked());
+    }
+
     void RemoteSessionWindow::PerformanceHudDetail_Click(
         ::winrt::Windows::Foundation::IInspectable const& sender, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
     {

@@ -13,6 +13,7 @@ namespace Osmium.UI.Xaml.View.Windows
         void RefreshLocalizedLabels();
         void SetBossKeyHidden(Boolean hidden);
         event Windows.Foundation.EventHandler<Object> RemoteTerminalRequested;
+        event Windows.Foundation.EventHandler<Object> PerformanceHudPreferenceChanged;
         Osmium.ViewModels.RemoteSessionViewModel ViewModel{ get; };
     }
 }

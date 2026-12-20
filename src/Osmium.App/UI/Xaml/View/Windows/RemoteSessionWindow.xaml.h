@@ -39,6 +39,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::event_token RemoteTerminalRequested(
             winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
         void RemoteTerminalRequested(winrt::event_token const& token);
+        winrt::event_token PerformanceHudPreferenceChanged(
+            winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        void PerformanceHudPreferenceChanged(winrt::event_token const& token);
+        void PerformanceHudToggle_Click(winrt::Windows::Foundation::IInspectable const& sender,
+            Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::RemoteSessionViewModel ViewModel() const
         {
             return m_viewModel;
@@ -118,6 +123,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void InitializeNetworkOsd();
         void UpdateNetworkOsdMenu();
         void UpdatePerformanceHudMenu();
+        void SetPerformanceHudVisible(bool visible);
         void RefreshPerformanceHudResources();
         void UpdatePerformanceHud(::OsmiumClientStats const& stats, std::int64_t elapsedSeconds);
         void LayoutNetworkOsd();
@@ -204,6 +210,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         // App owns the controller; Stop joins the hook thread before clearing this borrowed pointer.
         ::Osmium::Core::BossKeyController* m_bossKeyController{};
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_remoteTerminalRequested;
+        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_performanceHudPreferenceChanged;
         std::shared_ptr<::Osmium::Core::EmbeddedClientSession> m_session;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_timer{ nullptr };
         ::Osmium::Core::Engine::ClientProfile m_profile;

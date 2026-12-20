@@ -1232,9 +1232,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             auto settings = service.ReadSettings();
             settings.DisplayMode = static_cast<Core::RemoteDisplayMode>(m_displayMode);
             settings.ClientOutputVolume = static_cast<int>(m_viewModel.Volume());
-            const bool performanceOverlayChanged = m_viewModel.ShowStats() != m_profile.showPerformanceOverlay;
-            if (performanceOverlayChanged)
-                settings.ShowPerformanceOverlay = m_viewModel.ShowStats();
             auto& saved = settings.RemoteSessionProfiles[m_session->DeviceId()];
             saved.TargetWidth = m_profile.targetWidth;
             saved.TargetHeight = m_profile.targetHeight;
@@ -1259,7 +1256,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (m_lastWindowPlacement) settings.RemoteSessionWindowSizes[m_session->DeviceId()] = *m_lastWindowPlacement;
             settings.PreferredMouseMode = static_cast<Core::RemoteMouseMode>(m_profile.mouseMode);
             service.SaveSettings(settings);
-            if (performanceOverlayChanged) m_profile.showPerformanceOverlay = m_viewModel.ShowStats();
         }
         catch (...)
         {
