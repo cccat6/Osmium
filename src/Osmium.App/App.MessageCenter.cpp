@@ -266,55 +266,110 @@ namespace winrt::Osmium::implementation
             SyncMessageCenterReads();
     }
 
-    winrt::fire_and_forget App::LoadMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation)
+    void App::QueueMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation)
     {
-        const auto lifetime = get_strong();
-        const winrt::apartment_context uiThread;
-        for (const MessageImage& item : images)
+        if (m_exiting || cancellation.stop_requested()) return;
+        for (MessageImage& image : images)
+            m_messageImageQueue.push_back({std::move(image), cancellation});
+        PumpMessageCenterImages();
+    }
+
+    void App::DiscardQueuedMessageImages(std::stop_token cancellation)
+    {
+        std::erase_if(m_messageImageQueue, [cancellation](const MessageImageRequest& request)
         {
-            if (m_exiting || cancellation.stop_requested() || !m_messageCenter) co_return;
-            std::vector<std::uint8_t> bytes;
-            co_await winrt::resume_background();
-            try
+            return request.m_cancellation == cancellation;
+        });
+    }
+
+    void App::PumpMessageCenterImages()
+    {
+        constexpr std::size_t maxConcurrentImages = 3;
+        if (m_exiting)
+        {
+            m_messageImageQueue.clear();
+            return;
+        }
+        while (m_messageImagesLoading < maxConcurrentImages && !m_messageImageQueue.empty())
+        {
+            MessageImageRequest request = std::move(m_messageImageQueue.front());
+            m_messageImageQueue.pop_front();
+            if (request.m_cancellation.stop_requested()) continue;
+            ++m_messageImagesLoading;
+            try { LoadMessageCenterImage(std::move(request)); }
+            catch (const std::exception& error)
             {
-                const WorkerApartment apartment;
-                bytes = ::Osmium::Core::DownloadImage(item.m_url, 16 * 1024 * 1024, false, cancellation);
-            }
-            catch (winrt::hresult_error const&) { bytes.clear(); }
-            catch (std::exception const&) { bytes.clear(); }
-            try { co_await uiThread; }
-            catch (const winrt::hresult_error& error)
-            {
-                OutputDebugStringW((L"Could not resume message images on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
-                co_return;
-            }
-            if (m_exiting || cancellation.stop_requested()) co_return;
-            if (bytes.empty())
-            {
-                item.m_preview.ShowFailure();
-                continue;
-            }
-            try
-            {
-                winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
-                winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
-                writer.WriteBytes(bytes);
-                co_await writer.StoreAsync();
-                writer.DetachStream();
-                co_await stream.FlushAsync();
-                stream.Seek(0);
-                winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
-                bitmap.DecodePixelWidth(1280);
-                co_await bitmap.SetSourceAsync(stream);
-                if (cancellation.stop_requested()) co_return;
-                item.m_preview.SetImage(bitmap);
-            }
-            catch (winrt::hresult_error const& error)
-            {
-                if (m_logging) m_logging->Warn("Message image could not be decoded: " + winrt::to_string(error.message()));
-                item.m_preview.ShowFailure();
+                --m_messageImagesLoading;
+                OutputDebugStringA(error.what());
             }
         }
+    }
+
+    winrt::fire_and_forget App::LoadMessageCenterImage(MessageImageRequest request)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        const ::winrt::apartment_context uiThread;
+        std::vector<std::uint8_t> bytes;
+        try
+        {
+            co_await ::winrt::resume_background();
+            const WorkerApartment apartment;
+            bytes = ::Osmium::Core::DownloadImage(request.m_image.m_url, 16 * 1024 * 1024, false, request.m_cancellation);
+        }
+        catch (const ::winrt::hresult_error&) {}
+        catch (const std::exception&) {}
+        catch (...) { OutputDebugStringW(L"Could not download message image.\r\n"); }
+
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW((L"Could not resume message image on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+            co_return;
+        }
+
+        if (!m_exiting && !request.m_cancellation.stop_requested())
+        {
+            bool failed = bytes.empty();
+            if (!failed)
+            {
+                try
+                {
+                    ::winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
+                    ::winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
+                    writer.WriteBytes(bytes);
+                    co_await writer.StoreAsync();
+                    writer.DetachStream();
+                    co_await stream.FlushAsync();
+                    stream.Seek(0);
+                    ::winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
+                    bitmap.DecodePixelWidth(1280);
+                    co_await bitmap.SetSourceAsync(stream);
+                    if (!m_exiting && !request.m_cancellation.stop_requested()) request.m_image.m_preview.SetImage(bitmap);
+                }
+                catch (const ::winrt::hresult_error& error)
+                {
+                    failed = true;
+                    if (m_logging) m_logging->Warn("Message image could not be decoded: " + ::winrt::to_string(error.message()));
+                }
+                catch (const std::exception& error)
+                {
+                    failed = true;
+                    if (m_logging) m_logging->Warn(error.what());
+                }
+                catch (...)
+                {
+                    failed = true;
+                    OutputDebugStringW(L"Could not decode message image.\r\n");
+                }
+            }
+            if (failed && !m_exiting && !request.m_cancellation.stop_requested())
+            {
+                try { request.m_image.m_preview.ShowFailure(); }
+                catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            }
+        }
+        --m_messageImagesLoading;
+        PumpMessageCenterImages();
     }
 
     void App::CloseMessagePreview(std::int64_t id)
@@ -323,6 +378,7 @@ namespace winrt::Osmium::implementation
         if (found == m_messagePreviews.end()) return;
         const auto window = found->second.window;
         found->second.cancellation.request_stop();
+        DiscardQueuedMessageImages(found->second.cancellation.get_token());
         m_messagePreviews.erase(found);
         try { if (window) window.Close(); }
         catch (const ::winrt::hresult_error& error)
@@ -401,6 +457,7 @@ namespace winrt::Osmium::implementation
                     if (closed && found->second.window == closed)
                     {
                         found->second.cancellation.request_stop();
+                        app->DiscardQueuedMessageImages(found->second.cancellation.get_token());
                         app->m_messagePreviews.erase(found);
                     }
                 }
@@ -438,7 +495,7 @@ namespace winrt::Osmium::implementation
             std::vector<MessageImage> images =
                 ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(window)
                     ->SetDocument(*document, hstring{previewText}, cancellation);
-            if (!images.empty()) LoadMessageCenterImages(std::move(images), cancellation);
+            if (!images.empty()) QueueMessageCenterImages(std::move(images), cancellation);
         }
         catch (const ::winrt::hresult_error& error)
         {

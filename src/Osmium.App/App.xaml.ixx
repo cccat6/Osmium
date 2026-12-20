@@ -74,6 +74,11 @@ export namespace winrt::Osmium::implementation
         void UpdateProfilePresentation(ProfileDisplayState state);
         void LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile);
         using MessageImage = ::Osmium::UI::Xaml::Services::MessageImage;
+        struct MessageImageRequest final
+        {
+            MessageImage m_image;
+            std::stop_token m_cancellation;
+        };
         struct MessagePreview final
         {
             winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{nullptr};
@@ -160,7 +165,10 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget RefreshMessageCenter(bool append, bool acknowledge = true);
         winrt::fire_and_forget SyncMessageCenterReads();
         winrt::fire_and_forget OpenMessageCenterMessage(std::int64_t id);
-        winrt::fire_and_forget LoadMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation);
+        void QueueMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation);
+        void PumpMessageCenterImages();
+        void DiscardQueuedMessageImages(std::stop_token cancellation);
+        winrt::fire_and_forget LoadMessageCenterImage(MessageImageRequest request);
         winrt::fire_and_forget DeleteMessageCenterMessage(std::int64_t id);
         void HandleSettingsAction(winrt::hstring const& action);
         void HandleFileTransferAction(winrt::hstring const& action);
@@ -461,6 +469,8 @@ export namespace winrt::Osmium::implementation
         winrt::Osmium::ViewModels::MessageCenterViewModel m_messageCenterViewModel{ nullptr };
         std::unique_ptr<::Osmium::Core::MessageCenterService> m_messageCenter;
         std::map<std::int64_t, MessagePreview> m_messagePreviews;
+        std::deque<MessageImageRequest> m_messageImageQueue;
+        std::size_t m_messageImagesLoading{};
         AccountHistoryPager m_loginHistoryPager, m_remoteHistoryPager;
         std::uint64_t m_messageCenterRequest{};
         std::uint64_t m_backgroundRevision{};

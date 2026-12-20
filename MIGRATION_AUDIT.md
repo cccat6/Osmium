@@ -10,7 +10,7 @@ Pagination is disabled while a request is in flight, and a refresh supersedes ol
 
 ## Message image presentation
 
-Message images now use a XAML control for the loading placeholder, system-aware pulse, fade-in and failure text. The control stops its animation on completion or unload. Shared-message descriptions remain selectable. Windows rendering and cancellation behavior remain unverified.
+Message images now use a XAML control for the loading placeholder, system-aware pulse, fade-in and failure text. The UI-owned queue allows up to three concurrent image loads across previews and removes queued work when a preview closes. The control stops its animation on completion or unload. Shared-message descriptions remain selectable. Windows rendering and cancellation behavior remain unverified.
 
 ## Message center rows
 
