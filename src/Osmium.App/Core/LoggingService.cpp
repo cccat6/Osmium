@@ -47,18 +47,23 @@ namespace Osmium::Core
 
     std::pair<int, std::uintmax_t> LoggingService::StorageStats()
     {
-        std::lock_guard lock(mutex_);
-        if (writer_.is_open()) writer_.flush();
+        {
+            std::lock_guard lock(mutex_);
+            if (writer_.is_open()) writer_.flush();
+        }
         int count = 0;
         std::uintmax_t size = 0;
         std::error_code error;
-        if (!std::filesystem::exists(directory_, error)) return {0, 0};
-        for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
+        for (std::filesystem::recursive_directory_iterator item(directory_,
+            std::filesystem::directory_options::skip_permission_denied, error), end;
             !error && item != end; item.increment(error))
         {
-            if (!item->is_regular_file(error)) continue;
-            size += item->file_size(error);
-            if (!error) ++count;
+            std::error_code fileError;
+            if (!item->is_regular_file(fileError) || fileError) continue;
+            const std::uintmax_t bytes = item->file_size(fileError);
+            if (fileError) continue;
+            size += bytes;
+            ++count;
         }
         return {count, size};
     }
@@ -111,15 +116,19 @@ namespace Osmium::Core
     void LoggingService::PruneOldLogs()
     {
         std::error_code error;
-        std::vector<std::filesystem::directory_entry> files;
+        using LogFile = std::pair<std::filesystem::file_time_type, std::filesystem::path>;
+        std::vector<LogFile> files;
         for (std::filesystem::directory_iterator item(directory_, error), end;
             !error && item != end; item.increment(error))
         {
-            if (item->is_regular_file(error) && item->path().filename().native().starts_with(L"Osmium-") &&
-                item->path().extension() == L".log") files.push_back(*item);
+            std::error_code fileError;
+            if (!item->is_regular_file(fileError) || fileError ||
+                !item->path().filename().native().starts_with(L"Osmium-") || item->path().extension() != L".log") continue;
+            const std::filesystem::file_time_type time = item->last_write_time(fileError);
+            if (!fileError) files.emplace_back(time, item->path());
         }
-        std::sort(files.begin(), files.end(), [](auto const& left, auto const& right)
-            { return left.last_write_time() > right.last_write_time(); });
-        for (std::size_t i = 9; i < files.size(); ++i) std::filesystem::remove(files[i].path(), error);
+        std::sort(files.begin(), files.end(), [](LogFile const& left, LogFile const& right)
+            { return left.first > right.first; });
+        for (std::size_t i = 9; i < files.size(); ++i) std::filesystem::remove(files[i].second, error);
     }
 }
