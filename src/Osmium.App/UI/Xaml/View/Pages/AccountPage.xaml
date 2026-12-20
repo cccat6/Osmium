@@ -417,24 +417,29 @@
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                    <Grid Width="{x:Bind ViewModel.AvatarSize, Mode=OneWay}" Height="{x:Bind ViewModel.AvatarSize, Mode=OneWay}" HorizontalAlignment="Left">
-                                        <Ellipse Fill="{ThemeResource ControlFillColorSecondaryBrush}" />
-                                        <FontIcon Glyph="&#xF5BE;" FontFamily="{StaticResource FluentIconsFont}" FontSize="22"
-                                                  Visibility="{x:Bind ViewModel.AvatarFallbackVisibility, Mode=OneWay}" />
-                                        <Ellipse Visibility="{x:Bind ViewModel.AvatarVisibility, Mode=OneWay}">
-                                            <Ellipse.Fill>
-                                                <ImageBrush ImageSource="{x:Bind ViewModel.AvatarSource, Mode=OneWay}" Stretch="UniformToFill" />
-                                            </Ellipse.Fill>
-                                        </Ellipse>
-                                        <Border CornerRadius="32" Background="#A8000000" Visibility="{x:Bind ViewModel.AvatarReviewVisibility, Mode=OneWay}">
-                                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock x:Uid="Xaml_AvatarReviewPending" loc:LiveLocalization.Key="Xaml_AvatarReviewPending"
-                                                           FontSize="11" Foreground="White" TextAlignment="Center" />
-                                                <TextBlock Text="{x:Bind ViewModel.AvatarReviewElapsed, Mode=OneWay}"
-                                                           FontSize="12" Foreground="White" TextAlignment="Center" />
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
+                                    <Border Width="{x:Bind ViewModel.AvatarSize, Mode=OneWay}" Height="{x:Bind ViewModel.AvatarSize, Mode=OneWay}"
+                                            Background="{ThemeResource OsmiumSubtlePillBrush}" BorderBrush="{ThemeResource OsmiumCardBorderBrush}"
+                                            BorderThickness="1" CornerRadius="32" HorizontalAlignment="Left">
+                                        <Grid>
+                                            <FontIcon Glyph="&#xF5BE;" FontFamily="{StaticResource FluentIconsFont}" FontSize="18"
+                                                      Visibility="{x:Bind ViewModel.AvatarFallbackVisibility, Mode=OneWay}" />
+                                            <Ellipse Visibility="{x:Bind ViewModel.AvatarVisibility, Mode=OneWay}">
+                                                <Ellipse.Fill>
+                                                    <ImageBrush ImageSource="{x:Bind ViewModel.AvatarSource, Mode=OneWay}" Stretch="UniformToFill" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <Border CornerRadius="32" Background="#A8000000" Visibility="{x:Bind ViewModel.AvatarReviewVisibility, Mode=OneWay}">
+                                                <Viewbox Stretch="Uniform" Margin="6">
+                                                    <StackPanel>
+                                                        <TextBlock x:Uid="Xaml_AvatarReviewPending" loc:LiveLocalization.Key="Xaml_AvatarReviewPending"
+                                                                   FontSize="11" Foreground="White" TextAlignment="Center" />
+                                                        <TextBlock Text="{x:Bind ViewModel.AvatarReviewElapsed, Mode=OneWay}"
+                                                                   FontSize="14" FontWeight="SemiBold" Foreground="White" TextAlignment="Center" />
+                                                    </StackPanel>
+                                                </Viewbox>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
                                     <Button x:Uid="Xaml_AccountChangeAvatar" loc:LiveLocalization.Key="Xaml_AccountChangeAvatar"
                                             Tag="ChangeAccountAvatar" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
                                 </StackPanel>

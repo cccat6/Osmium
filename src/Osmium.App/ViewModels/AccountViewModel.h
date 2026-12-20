@@ -188,7 +188,7 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::Microsoft::UI::Xaml::Media::ImageSource AvatarSource() const { return m_avatarSource; }
         ::winrt::Microsoft::UI::Xaml::Visibility AvatarVisibility() const noexcept;
         ::winrt::Microsoft::UI::Xaml::Visibility AvatarFallbackVisibility() const noexcept;
-        double AvatarSize() const noexcept { return m_avatarReviewPending ? 62 : 48; }
+        double AvatarSize() const noexcept { return m_avatarReviewPending ? 62 : 38; }
         ::winrt::Microsoft::UI::Xaml::Visibility AvatarReviewVisibility() const noexcept;
         hstring AvatarReviewElapsed() const { return m_avatarReviewElapsed; }
         void SetAvatarReview(bool pending, hstring const& elapsed);
