@@ -115,6 +115,7 @@ foreach ($name in ('Click Loaded Unloaded SelectionChanged Toggled TextChanged V
 
 $xamlNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
 $viewModelMembers = @{}
+$viewModelSources = @{}
 $bindingRoot = [regex]::new('^\{x:Bind\s+([A-Za-z_]\w*)')
 $viewModelMember = [regex]::new('(?m)^\s*(?:static\s+|event\s+)?[\w.<> ,]+\s+(\w+)\s*(?=[;{(])')
 
@@ -227,6 +228,33 @@ foreach ($entry in $items.GetEnumerator()) {
     }
     foreach ($node in $xaml.SelectNodes('//*')) {
         foreach ($attribute in $node.Attributes) {
+            if ($pageViewModel -and $attribute.Value.StartsWith('{x:Bind')) {
+                $scope = $node
+                while ($scope -and $scope -ne $xaml.DocumentElement -and -not $scope.HasAttribute('DataType', $xamlNamespace)) {
+                    $scope = $scope.ParentNode
+                }
+                if ($scope -eq $xaml.DocumentElement) {
+                    foreach ($nested in [regex]::Matches($attribute.Value, '\bViewModel(?:\.[A-Za-z_]\w*){2,}')) {
+                        $segments = $nested.Value.Split('.')
+                        $type = $pageViewModel
+                        for ($index = 1; $index -lt $segments.Length; $index++) {
+                            $typePath = Join-Path $project "ViewModels/$type.idl"
+                            if (-not (Test-Path -LiteralPath $typePath -PathType Leaf)) { break }
+                            if (-not $viewModelSources.ContainsKey($type)) {
+                                $viewModelSources[$type] = [regex]::Replace([IO.File]::ReadAllText($typePath), '(?s)/\*.*?\*/|//[^\r\n]*', '')
+                            }
+                            $member = $segments[$index]
+                            $declaration = [regex]::Match($viewModelSources[$type],
+                                "(?m)^[ \t]*([\w.]+)[ \t]+$([regex]::Escape($member))[ \t]*(?=[;{])")
+                            if (-not $declaration.Success) {
+                                $errorsFound.Add("$($path): $type has no binding property $member in $($nested.Value)")
+                                break
+                            }
+                            $type = $declaration.Groups[1].Value.Split('.')[-1]
+                        }
+                    }
+                }
+            }
             $viewModelBinding = [regex]::Match($attribute.Value, '^\{x:Bind\s+ViewModel\.([A-Za-z_]\w*)')
             if ($viewModelBinding.Success -and $pageViewModel -and $viewModelMembers.ContainsKey($pageViewModel)) {
                 $scope = $node
