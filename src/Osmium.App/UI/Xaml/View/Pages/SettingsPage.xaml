@@ -82,8 +82,7 @@
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Set_Language_Title" loc:LiveLocalization.Key="Xaml_Set_Language_Title" IsGrouped="True" Glyph="&#xF834;">
                                 <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                          SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
-                                          SelectionChanged="LanguagePreference_SelectionChanged">
+                                          SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}">
                                     <ComboBoxItem x:Uid="Xaml_Set_LangAuto_Content" loc:LiveLocalization.Key="Xaml_Set_LangAuto_Content" />
                                     <ComboBoxItem x:Uid="Xaml_Set_LangZh_Content" loc:LiveLocalization.Key="Xaml_Set_LangZh_Content" />
                                     <ComboBoxItem x:Uid="Xaml_Set_LangEn_Content" loc:LiveLocalization.Key="Xaml_Set_LangEn_Content" />
@@ -92,8 +91,7 @@
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_Theme_Title" loc:LiveLocalization.Key="Xaml_Set_Theme_Title" IsGrouped="True" ShowIcon="False">
                                 <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                          SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}"
-                                          SelectionChanged="ThemePreference_SelectionChanged">
+                                          SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}">
                                     <ComboBoxItem x:Uid="Xaml_Set_ThemeLight_Content" loc:LiveLocalization.Key="Xaml_Set_ThemeLight_Content" />
                                     <ComboBoxItem x:Uid="Xaml_Set_ThemeDark_Content" loc:LiveLocalization.Key="Xaml_Set_ThemeDark_Content" />
                                     <ComboBoxItem x:Uid="Xaml_System_Content" loc:LiveLocalization.Key="Xaml_System_Content" />

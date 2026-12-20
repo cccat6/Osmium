@@ -37,10 +37,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             ::winrt::Microsoft::UI::Xaml::SizeChangedEventArgs const& args);
         void SettingsNavigation_SelectionChanged(Microsoft::UI::Xaml::Controls::NavigationView const&,
             Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const& args);
-        void LanguagePreference_SelectionChanged(winrt::Windows::Foundation::IInspectable const& sender,
-            Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const& args);
-        void ThemePreference_SelectionChanged(winrt::Windows::Foundation::IInspectable const& sender,
-            Microsoft::UI::Xaml::Controls::SelectionChangedEventArgs const& args);
         winrt::Osmium::ViewModels::SettingsViewModel ViewModel() const { return m_viewModel; }
 
     private:

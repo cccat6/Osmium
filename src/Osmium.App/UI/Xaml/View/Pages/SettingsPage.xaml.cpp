@@ -255,23 +255,4 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         }
     }
 
-    void SettingsPage::LanguagePreference_SelectionChanged(
-        winrt::Windows::Foundation::IInspectable const& sender, SelectionChangedEventArgs const&)
-    {
-        const auto combo = sender.try_as<ComboBox>();
-        if (!combo) return;
-        m_viewModel.LanguageIndex(combo.SelectedIndex());
-        // The app ignores the initial binding pass; subsequent user selections persist `auto` or an explicit locale.
-        m_viewModel.RequestNamedAction(L"SaveLanguagePreference");
-    }
-
-    void SettingsPage::ThemePreference_SelectionChanged(
-        winrt::Windows::Foundation::IInspectable const& sender, SelectionChangedEventArgs const&)
-    {
-        const auto combo = sender.try_as<ComboBox>();
-        if (!combo) return;
-        m_viewModel.ThemeIndex(combo.SelectedIndex());
-        // Theme changes apply immediately so the page and every tracked window remain visually consistent.
-        m_viewModel.RequestNamedAction(L"SaveThemePreference");
-    }
 }

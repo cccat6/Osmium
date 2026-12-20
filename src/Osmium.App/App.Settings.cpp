@@ -48,8 +48,6 @@ namespace winrt::Osmium::implementation
         else if (action == L"ResetAccent") ResetWindowAccent();
         else if (action == L"SaveLocalDeviceAlias") SaveLocalDeviceAlias();
         else if (action == L"SavePreferences") SavePreferences();
-        else if (action == L"SaveLanguagePreference") SaveLanguagePreference();
-        else if (action == L"SaveThemePreference") SaveThemePreference();
         else if (action == L"RestartForLanguage") RestartForLanguage();
         else if (action == L"ResetAdvancedDefaults") ResetAdvancedSettings();
         else if (action == L"ShowCachedWallpaper") ShowCachedWallpaper();
