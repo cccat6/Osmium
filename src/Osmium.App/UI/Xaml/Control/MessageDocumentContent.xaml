@@ -14,7 +14,7 @@
             <Setter Property="Background" Value="{ThemeResource OsmiumSubtlePillBrush}" />
         </Style>
     </UserControl.Resources>
-    <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="10">
             <Grid x:Name="SenderPanel" ColumnDefinitions="Auto,*" ColumnSpacing="12" Visibility="Collapsed">
                 <PersonPicture x:Name="SenderPicture" Width="48" Height="48" />

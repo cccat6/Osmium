@@ -60,6 +60,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         if (m_hasSender && !document.senderAvatar.empty()) LoadSenderAvatar(document.senderAvatar, cancellation);
 
         std::vector<MessageImage> images;
+        // Shared-layout messages display the sender card and guidance instead of body blocks.
+        if (m_hasSender) return images;
         for (const ::Osmium::Core::CenterBlock& block : document.blocks)
         {
             if (block.kind == L"rule")
@@ -174,6 +176,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             if (cancellation.stop_requested()) co_return;
             stream.Seek(0);
             ::winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
+            image.DecodePixelWidth(144);
             co_await image.SetSourceAsync(stream);
             if (!cancellation.stop_requested()) SenderPicture().ProfilePicture(image);
         }
