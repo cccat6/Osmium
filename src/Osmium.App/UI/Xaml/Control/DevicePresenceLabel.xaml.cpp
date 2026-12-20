@@ -33,6 +33,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         m_controlled = controlled;
         m_tagColor = tagColor;
         DeviceName().Text(name);
+        DeviceIcon().Opacity(online || local ? 1.0 : 0.55);
         VisualStateManager::GoToState(*this, controlled ? L"Controlled" : online ? L"Online" : L"Offline", false);
         DeviceBadge().Visibility(local || controlled ? Visibility::Visible : Visibility::Collapsed);
         using ::Osmium::Core::LocalizationService;

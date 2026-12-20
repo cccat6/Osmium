@@ -14,7 +14,7 @@
             Width="7"
             Height="7"
             VerticalAlignment="Center" />
-        <FontIcon
+        <FontIcon x:Name="DeviceIcon"
             Grid.Column="1"
             VerticalAlignment="Center"
             FontFamily="{StaticResource FluentIconsFont}"
