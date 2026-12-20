@@ -63,6 +63,7 @@ import Osmium.Core.LocalizationService;
 import Osmium.Helpers.ThemeHelper;
 import Osmium.Helpers.WindowHelper;
 import Osmium.UI.Xaml.Services.WindowThemeService;
+import Osmium.UI.Xaml.Services.DeviceSummaryFormatter;
 import Osmium.Core.WindowManagerService;
 import Osmium.Core.QrCodeBitmap;
 import Osmium.Update.UpdateDownloadClient;
@@ -4464,7 +4465,7 @@ namespace winrt::Osmium::implementation
         try
         {
             if (!m_engine) m_engine = std::make_unique<::Osmium::Core::Engine>(&LogNative);
-            m_overviewViewModel.Status(m_engine->DeviceSummary());
+            m_overviewViewModel.Status(::Osmium::UI::Xaml::Services::FormatDeviceSummary(m_engine->ReadDeviceInventory()));
             m_settingsViewModel.SystemServiceStatus(m_engine->IsSystemServiceRunning()
                                                     ? L"Windows service is installed and running" : L"Windows service is not running");
         }

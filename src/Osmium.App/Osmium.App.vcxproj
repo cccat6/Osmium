@@ -259,6 +259,10 @@
     <ClCompile Include="Core\StaggeredTcpConnect.cpp" />
     <ClCompile Include="Core\LocalizationService.ixx" />
     <ClCompile Include="Core\LocalizationService.cpp" />
+    <ClCompile Include="Core\TextEncoding.ixx" />
+    <ClCompile Include="Core\TextEncoding.cpp" />
+    <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.ixx" />
+    <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.cpp" />
     <ClCompile Include="Core\QrCodeEncoder.ixx" />
     <ClCompile Include="Core\QrCodeEncoder.cpp" />
     <ClCompile Include="Core\QrCodeBitmap.ixx" />

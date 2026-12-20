@@ -5,6 +5,7 @@ module Osmium.Core.DisplayService;
 
 import std;
 import Osmium.Core.LocalizationService;
+import Osmium.Core.TextEncoding;
 import Osmium.Core.NativeEngineApi;
 
 namespace Osmium::Core
@@ -17,18 +18,6 @@ namespace Osmium::Core
             for (std::size_t i = 0; i < a.size(); ++i)
                 if (std::towlower(a[i]) != std::towlower(b[i])) return false;
             return true;
-        }
-
-        std::wstring DecodeUtf8(char const* value, std::size_t capacity)
-        {
-            const auto end = std::find(value, value + capacity, '\0');
-            if (end == value) return {};
-            const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value,
-                static_cast<int>(end - value), nullptr, 0);
-            if (!length) return std::wstring(value, value + (end - value));
-            std::wstring result(static_cast<std::size_t>(length), L'\0');
-            MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value, static_cast<int>(end - value), result.data(), length);
-            return result;
         }
 
         std::wstring ExtractGdiDeviceName(std::wstring_view displayName)
@@ -83,7 +72,7 @@ namespace Osmium::Core
 
     std::wstring FormatDisplayOption(OsmiumDisplayInfo const& display, FriendlyMonitorNames const& friendlyNames)
     {
-        std::wstring name = DecodeUtf8(display.name, sizeof(display.name));
+        std::wstring name = DecodeUtf8(display.name);
         const auto gdiName = ExtractGdiDeviceName(name);
         std::wstring friendly;
         for (auto const& [device, value] : friendlyNames)

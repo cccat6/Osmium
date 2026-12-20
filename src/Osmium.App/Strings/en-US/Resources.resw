@@ -6598,4 +6598,22 @@ is controlling {1}</value></data>
   <data name="Ui_StateUnblockFailedFmt" xml:space="preserve"><value>Could not unblock account ({0}).</value></data>
   <data name="Ui_StateDeviceUpdated" xml:space="preserve"><value>Device updated.</value></data>
   <data name="Ui_StateDeviceUpdateFailedFmt" xml:space="preserve"><value>Device request failed ({0}).</value></data>
+  <data name="DeviceSummary_Displays" xml:space="preserve"><value>Displays</value></data>
+  <data name="DeviceSummary_Graphics" xml:space="preserve"><value>Graphics adapters</value></data>
+  <data name="DeviceSummary_NoGraphics" xml:space="preserve"><value>No graphics adapters detected</value></data>
+  <data name="DeviceSummary_Default" xml:space="preserve"><value>Default</value></data>
+  <data name="DeviceSummary_VramFmt" xml:space="preserve"><value>{0} MB VRAM</value></data>
+  <data name="DeviceSummary_Microphones" xml:space="preserve"><value>Microphones</value></data>
+  <data name="DeviceSummary_NoMicrophones" xml:space="preserve"><value>No microphones detected</value></data>
+  <data name="DeviceSummary_Controllers" xml:space="preserve"><value>Game controllers</value></data>
+  <data name="DeviceSummary_NoControllers" xml:space="preserve"><value>No controllers detected</value></data>
+  <data name="DeviceSummary_ButtonFmt" xml:space="preserve"><value>Button {0}</value></data>
+  <data name="DeviceSummary_AxisFmt" xml:space="preserve"><value>Axis {0}</value></data>
+  <data name="DeviceSummary_Drivers" xml:space="preserve"><value>Drivers</value></data>
+  <data name="DeviceSummary_UsbInstalled" xml:space="preserve"><value>USB/IP driver installed</value></data>
+  <data name="DeviceSummary_UsbMissing" xml:space="preserve"><value>USB/IP driver not installed</value></data>
+  <data name="DeviceSummary_DisplayReady" xml:space="preserve"><value>Virtual display driver ready</value></data>
+  <data name="DeviceSummary_DisplayInstalled" xml:space="preserve"><value>Virtual display driver installed</value></data>
+  <data name="DeviceSummary_DisplayMissing" xml:space="preserve"><value>Virtual display driver not installed</value></data>
+  <data name="DeviceSummary_ActiveDisplaysFmt" xml:space="preserve"><value>{0} active virtual displays</value></data>
 </root>

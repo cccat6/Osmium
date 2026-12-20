@@ -10,7 +10,6 @@ import Osmium.Core.NativeEngineApi;
 import Osmium.Core.SettingsService;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Core.WindowsWallpaper;
-import Osmium.Core.DisplayService;
 import Osmium.Core.WindowsCompatibility;
 
 export namespace Osmium::Core
@@ -28,6 +27,15 @@ export namespace Osmium::Core
     class Engine final
     {
     public:
+        struct DeviceInventory final
+        {
+            std::vector<OsmiumDisplayInfo> displays;
+            std::vector<OsmiumGpuInfo> graphics;
+            std::vector<OsmiumAudioDeviceInfo> microphones;
+            std::vector<std::pair<OsmiumGamepadInfo, std::optional<OsmiumGamepadLiveState>>> controllers;
+            bool usbIpInstalled{}, virtualDisplayInstalled{}, virtualDisplayReady{};
+            int activeVirtualDisplays{};
+        };
         using AuxDataHandler = std::function<void(std::span<std::uint8_t const>)>;
         struct Transport
         {
@@ -249,74 +257,38 @@ export namespace Osmium::Core
                 host, data.data(), static_cast<int>(data.size())) != 0;
         }
 
-        winrt::hstring DeviceSummary() const
+        DeviceInventory ReadDeviceInventory() const
         {
-            const auto friendlyMonitorNames = GetFriendlyMonitorNamesByGdiDevice();
-            std::array<OsmiumDisplayInfo, 32> displays{};
-            const auto displayLimit = static_cast<int>(displays.size());
-            const auto displayCount = std::clamp(displays_(displays.data(), displayLimit), 0, displayLimit);
-            std::wstring summary = L"Displays";
-            if (!displayCount) summary += L"\nNo displays detected";
-            for (int i = 0; i < displayCount; ++i)
-            {
-                const auto& display = displays[i];
-                summary += L"\n" + FormatDisplayOption(display, friendlyMonitorNames);
-            }
+            DeviceInventory inventory;
+            inventory.displays.resize(32);
+            const int displayCount = std::clamp(displays_(inventory.displays.data(), static_cast<int>(inventory.displays.size())),
+                0, static_cast<int>(inventory.displays.size()));
+            inventory.displays.resize(static_cast<std::size_t>(displayCount));
 
-            std::array<OsmiumGpuInfo, 16> adapters{};
-            const auto adapterCount = std::clamp(gpus_(adapters.data(), static_cast<int>(adapters.size())), 0, static_cast<int>(adapters.size()));
-            summary += L"\n\nGraphics adapters";
-            if (!adapterCount) summary += L"\nNo graphics adapters detected";
-            for (int i = 0; i < adapterCount; ++i)
-            {
-                const auto& gpu = adapters[i];
-                summary += L"\n" + Utf8(gpu.name, sizeof(gpu.name));
-                if (gpu.isDefault) summary += L" · Default";
-                summary += L" · " + std::to_wstring(gpu.dedicatedVideoMemoryMb) + L" MB VRAM";
-            }
+            inventory.graphics.resize(16);
+            const int graphicsCount = std::clamp(gpus_(inventory.graphics.data(), static_cast<int>(inventory.graphics.size())),
+                0, static_cast<int>(inventory.graphics.size()));
+            inventory.graphics.resize(static_cast<std::size_t>(graphicsCount));
+            inventory.microphones = EnumerateMicrophones();
 
-            const auto microphones = EnumerateMicrophones();
-            summary += L"\n\nMicrophones";
-            if (microphones.empty()) summary += L"\nNo microphones detected";
-            for (auto const& microphone : microphones)
+            const std::vector<OsmiumGamepadInfo> gamepads = EnumerateGamepads();
+            inventory.controllers.reserve(gamepads.size());
+            for (const OsmiumGamepadInfo& gamepad : gamepads)
             {
-                summary += L"\n" + Utf8(microphone.name, sizeof(microphone.name));
-                if (microphone.isDefault) summary += L" · Default";
-            }
-
-            std::array<OsmiumGamepadInfo, 32> gamepads{};
-            const auto gamepadLimit = static_cast<int>(gamepads.size());
-            const auto gamepadCount = std::clamp(gamepads_(gamepads.data(), gamepadLimit), 0, gamepadLimit);
-            summary += L"\n\nGame controllers";
-            if (!gamepadCount) summary += L"\nNo controllers detected";
-            for (int i = 0; i < gamepadCount; ++i)
-            {
-                const auto& name = gamepads[i].name;
-                const auto end = std::find(std::begin(name), std::end(name), '\0');
-                summary += L"\n";
-                summary += winrt::to_hstring(std::string_view(name, end)).c_str();
                 OsmiumGamepadLiveState state{};
-                if (pollGamepad_(gamepads[i].joystickIndex, &state) && state.connected)
-                {
-                    if (state.lastPressedButton >= 0)
-                        summary += L" · Button " + std::to_wstring(state.lastPressedButton + 1);
-                    if (state.lastMovedAxis >= 0)
-                    {
-                        summary += L" · Axis " + std::to_wstring(state.lastMovedAxis + 1);
-                        summary += state.lastMovedAxisDirection < 0 ? L" −" : L" +";
-                    }
-                }
+                inventory.controllers.emplace_back(gamepad, PollGamepadState(gamepad.joystickIndex, state)
+                    ? std::optional{state} : std::nullopt);
             }
-            int hasUsbIp = 0, elevated = 0, system = 0;
-            driverStatus_(&hasUsbIp, &elevated, &system);
-            int installed = 0, ready = 0, activeDisplays = 0;
-            virtualDisplayStatus_(&installed, &ready, &activeDisplays);
-            summary += L"\n\nDrivers";
-            summary += hasUsbIp ? L"\nUSB/IP driver installed" : L"\nUSB/IP driver not installed";
-            summary += L"\nVirtual display driver ";
-            summary += ready ? L"ready" : installed ? L"installed" : L"not installed";
-            summary += L" · " + std::to_wstring(activeDisplays) + L" active virtual displays";
-            return winrt::hstring(summary);
+
+            int usbIp{}, elevated{}, system{};
+            driverStatus_(&usbIp, &elevated, &system);
+            int installed{}, ready{}, active{};
+            virtualDisplayStatus_(&installed, &ready, &active);
+            inventory.usbIpInstalled = usbIp != 0;
+            inventory.virtualDisplayInstalled = installed != 0;
+            inventory.virtualDisplayReady = ready != 0;
+            inventory.activeVirtualDisplays = active;
+            return inventory;
         }
 
         VirtualDisplayDriverState ReadVirtualDisplayDriverState() const
@@ -872,19 +844,6 @@ export namespace Osmium::Core
             config.localMicDeviceId = profile.localMicDeviceId.empty() ? nullptr : profile.localMicDeviceId.c_str();
             config.preferredDecoderGpuId = profile.preferredDecoderGpuId.c_str();
             return config;
-        }
-
-        static std::wstring Utf8(char const* value, std::size_t capacity)
-        {
-            const auto end = std::find(value, value + capacity, '\0');
-            if (end == value) return {};
-            const auto length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value,
-                                                    static_cast<int>(end - value), nullptr, 0);
-            if (!length) return std::wstring(value, value + (end - value));
-            std::wstring result(static_cast<std::size_t>(length), L'\0');
-            MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, value, static_cast<int>(end - value),
-                                result.data(), length);
-            return result;
         }
 
         template <typename Function>

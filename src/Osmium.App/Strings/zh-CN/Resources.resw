@@ -6598,4 +6598,22 @@
   <data name="Ui_StateUnblockFailedFmt" xml:space="preserve"><value>无法解除账号屏蔽（{0}）。</value></data>
   <data name="Ui_StateDeviceUpdated" xml:space="preserve"><value>设备已更新。</value></data>
   <data name="Ui_StateDeviceUpdateFailedFmt" xml:space="preserve"><value>设备请求失败（{0}）。</value></data>
+  <data name="DeviceSummary_Displays" xml:space="preserve"><value>显示器</value></data>
+  <data name="DeviceSummary_Graphics" xml:space="preserve"><value>图形适配器</value></data>
+  <data name="DeviceSummary_NoGraphics" xml:space="preserve"><value>未检测到图形适配器</value></data>
+  <data name="DeviceSummary_Default" xml:space="preserve"><value>默认</value></data>
+  <data name="DeviceSummary_VramFmt" xml:space="preserve"><value>{0} MB 显存</value></data>
+  <data name="DeviceSummary_Microphones" xml:space="preserve"><value>麦克风</value></data>
+  <data name="DeviceSummary_NoMicrophones" xml:space="preserve"><value>未检测到麦克风</value></data>
+  <data name="DeviceSummary_Controllers" xml:space="preserve"><value>游戏控制器</value></data>
+  <data name="DeviceSummary_NoControllers" xml:space="preserve"><value>未检测到游戏控制器</value></data>
+  <data name="DeviceSummary_ButtonFmt" xml:space="preserve"><value>按键 {0}</value></data>
+  <data name="DeviceSummary_AxisFmt" xml:space="preserve"><value>轴 {0}</value></data>
+  <data name="DeviceSummary_Drivers" xml:space="preserve"><value>驱动程序</value></data>
+  <data name="DeviceSummary_UsbInstalled" xml:space="preserve"><value>USB/IP 驱动已安装</value></data>
+  <data name="DeviceSummary_UsbMissing" xml:space="preserve"><value>USB/IP 驱动未安装</value></data>
+  <data name="DeviceSummary_DisplayReady" xml:space="preserve"><value>虚拟显示驱动已就绪</value></data>
+  <data name="DeviceSummary_DisplayInstalled" xml:space="preserve"><value>虚拟显示驱动已安装</value></data>
+  <data name="DeviceSummary_DisplayMissing" xml:space="preserve"><value>虚拟显示驱动未安装</value></data>
+  <data name="DeviceSummary_ActiveDisplaysFmt" xml:space="preserve"><value>{0} 个活动虚拟显示器</value></data>
 </root>

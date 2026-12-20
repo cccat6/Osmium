@@ -21,6 +21,8 @@ import Osmium.Core.SettingsService;
 import Osmium.Helpers.ThemeHelper;
 import Osmium.Helpers.WindowHelper;
 import Osmium.UI.Xaml.Services.WindowThemeService;
+import Osmium.UI.Xaml.Services.DeviceSummaryFormatter;
+import Osmium.Core.Engine;
 import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
 
 namespace winrt::Osmium::implementation
@@ -77,6 +79,8 @@ namespace winrt::Osmium::implementation
             const std::wstring resolved = ::Osmium::Core::LocalizationService::ApplyUiLanguage(language);
             m_activeUiLanguage = resolved;
             m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
+            if (m_engine && m_overviewViewModel)
+                m_overviewViewModel.Status(::Osmium::UI::Xaml::Services::FormatDeviceSummary(m_engine->ReadDeviceInventory()));
             if (m_window) RefreshSidebarNavigation();
             if (m_announcementWindow) m_announcementWindow.RefreshLocalizedLabels();
             if (m_updateAnnouncementWindow) m_updateAnnouncementWindow.RefreshLocalizedLabels();
