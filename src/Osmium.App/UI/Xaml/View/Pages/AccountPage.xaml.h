@@ -3,6 +3,7 @@
 import winrt.Osmium.ViewModels;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Microsoft.UI.Xaml.Data;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
 #include "UI/Xaml/View/Pages/AccountPage.g.h"
@@ -12,6 +13,10 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct AccountPage : AccountPageT<AccountPage>
     {
         AccountPage();
+        void AuthInput_KeyDown(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);
+        void AuthAdvance_Click(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void AuthSubmit_Click(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void AccountStatus_Closing(::winrt::Microsoft::UI::Xaml::Controls::InfoBar const& sender,
             ::winrt::Microsoft::UI::Xaml::Controls::InfoBarClosingEventArgs const& args);
         void AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,

@@ -97,8 +97,8 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility RecoveryVisibility { get; };
         Microsoft.UI.Xaml.Visibility AuthBackVisibility { get; };
         void SelectAuthMode(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
-        void AdvanceAuthStep(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
-        void SubmitAuth(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
+        void AdvanceAuthStep();
+        void SubmitAuth();
         void UseExistingRegistrationCode(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         void RegistrationPrepared(String email, String username, Boolean requiresCode);
         Microsoft.UI.Xaml.Visibility AuthWizardVisibility { get; };

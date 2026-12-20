@@ -146,8 +146,8 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Visibility RecoveryVisibility() const noexcept { return AuthModeVisibility(AuthMode::Recovery); }
         Microsoft::UI::Xaml::Visibility AuthBackVisibility() const noexcept;
         void SelectAuthMode(::winrt::Windows::Foundation::IInspectable const& sender, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
-        void AdvanceAuthStep(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void SubmitAuth(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void AdvanceAuthStep();
+        void SubmitAuth();
         void UseExistingRegistrationCode(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void RegistrationPrepared(hstring const& email, hstring const& username, bool requiresCode);
         ::winrt::Microsoft::UI::Xaml::Visibility AuthWizardVisibility() const noexcept;

@@ -429,8 +429,7 @@ namespace winrt::Osmium::ViewModels::implementation
         NotifyAuthVisibility();
     }
 
-    void AccountViewModel::AdvanceAuthStep(::winrt::Windows::Foundation::IInspectable const&,
-        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    void AccountViewModel::AdvanceAuthStep()
     {
         if (m_authStep == AuthStep::Identity && (m_authMode == AuthMode::Password || m_authMode == AuthMode::Register))
         {
@@ -490,8 +489,7 @@ namespace winrt::Osmium::ViewModels::implementation
         SetAuthStep(AuthStep::Verification);
     }
 
-    void AccountViewModel::SubmitAuth(::winrt::Windows::Foundation::IInspectable const&,
-        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    void AccountViewModel::SubmitAuth()
     {
         if (m_authStep != AuthStep::Password || (m_authMode != AuthMode::Password && m_authMode != AuthMode::Register)) return;
         if (m_accountPassword.size() < 8 || m_accountPassword.size() > 128)

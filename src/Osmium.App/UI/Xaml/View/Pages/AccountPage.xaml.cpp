@@ -8,6 +8,8 @@
 #endif
 
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Input;
+import winrt.Windows.System;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
 import winrt.Windows.UI.ViewManagement;
@@ -25,6 +27,28 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         AccountNavigation().SelectedItem(AccountNavigation().MenuItems().GetAt(0));
         m_authChanged = m_viewModel.PropertyChanged(::winrt::auto_revoke,
             {get_weak(), &AccountPage::AuthViewModel_PropertyChanged});
+    }
+
+    void AccountPage::AuthInput_KeyDown(::winrt::Windows::Foundation::IInspectable const& sender,
+        ::winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args)
+    {
+        if (args.Key() != ::winrt::Windows::System::VirtualKey::Enter) return;
+        const FrameworkElement input = sender.as<FrameworkElement>();
+        const hstring action = unbox_value<hstring>(input.Tag());
+        args.Handled(true);
+        if (action == L"Advance") m_viewModel.AdvanceAuthStep();
+        else if (action == L"Submit" && (m_viewModel.PasswordSignInVisibility() == Visibility::Visible || m_viewModel.CanCompleteRegistration()))
+            m_viewModel.SubmitAuth();
+    }
+
+    void AccountPage::AuthAdvance_Click(::winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        m_viewModel.AdvanceAuthStep();
+    }
+
+    void AccountPage::AuthSubmit_Click(::winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        m_viewModel.SubmitAuth();
     }
 
     void AccountPage::AccountStatus_Closing(::winrt::Microsoft::UI::Xaml::Controls::InfoBar const&,

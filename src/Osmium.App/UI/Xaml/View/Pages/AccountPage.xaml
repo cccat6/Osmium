@@ -334,17 +334,17 @@
                             <StackPanel.RenderTransform>
                                 <TranslateTransform />
                             </StackPanel.RenderTransform>
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" x:Name="AuthEmailInput" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" x:Name="AuthEmailInput" Tag="Advance" KeyDown="AuthInput_KeyDown" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header"
+                                        <controls:VerticallyAlignedTextBox Tag="Advance" KeyDown="AuthInput_KeyDown" x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header"
                                             Width="182" MaxLength="32" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                         <Button x:Uid="Xaml_RandomRegistrationUsername_Content" loc:LiveLocalization.Key="Xaml_RandomRegistrationUsername_Content"
                                                 VerticalAlignment="Bottom" Tag="RandomRegistrationUsername" Click="{x:Bind ViewModel.RequestAction}" />
                                     </StackPanel>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
+                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="AuthAdvance_Click" />
                                     <Button x:Uid="Xaml_AccountWizardHaveCode" loc:LiveLocalization.Key="Xaml_AccountWizardHaveCode"
                                             Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.UseExistingRegistrationCode}" />
                                 </StackPanel>
@@ -353,31 +353,31 @@
                             <StackPanel.RenderTransform>
                                 <TranslateTransform />
                             </StackPanel.RenderTransform>
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" x:Name="AuthOtpInput" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" x:Name="AuthOtpInput" Tag="Advance" KeyDown="AuthInput_KeyDown" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content"
                                         Tag="SendRegistrationCode" IsEnabled="{x:Bind ViewModel.CanResendRegistrationCode, Mode=OneWay}"
                                         Click="{x:Bind ViewModel.RequestAction}" />
                                 <TextBlock Text="{x:Bind ViewModel.RegistrationCooldownText, Mode=OneWay}" VerticalAlignment="Center" />
-                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
+                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="AuthAdvance_Click" />
                                 </StackPanel>
                             </StackPanel>
                             <StackPanel x:Name="AuthPasswordPanel" Spacing="10" Visibility="{x:Bind ViewModel.AuthPasswordVisibility, Mode=OneWay}">
                             <StackPanel.RenderTransform>
                                 <TranslateTransform />
                             </StackPanel.RenderTransform>
-                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" x:Name="AuthPasswordInput" loc:LiveLocalization.Key="Xaml_Account_password_Header"
+                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" x:Name="AuthPasswordInput" Tag="Submit" KeyDown="AuthInput_KeyDown" loc:LiveLocalization.Key="Xaml_Account_password_Header"
                                         MaxLength="128" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
                                 <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
-                                    <controls:TogglePasswordBox x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"
+                                    <controls:TogglePasswordBox Tag="Submit" KeyDown="AuthInput_KeyDown" x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"
                                             MaxLength="128" Password="{x:Bind ViewModel.RegistrationPasswordConfirmation, Mode=TwoWay}" />
                                     <TextBlock x:Uid="Xaml_AccountPasswordMismatch" loc:LiveLocalization.Key="Xaml_AccountPasswordMismatch"
                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind ViewModel.RegistrationPasswordMismatchVisibility, Mode=OneWay}" />
                                 </StackPanel>
                                 <Button x:Uid="Xaml_Acc_ModeLogin_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLogin_Content"
-                                        Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.SubmitAuth}" />
+                                        Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" Click="AuthSubmit_Click" />
                                 <Button x:Uid="Xaml_Acc_ModeRegister_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeRegister_Content"
-                                        Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CanCompleteRegistration, Mode=OneWay}" Click="{x:Bind ViewModel.SubmitAuth}" />
+                                        Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CanCompleteRegistration, Mode=OneWay}" Click="AuthSubmit_Click" />
                             </StackPanel>
                         </StackPanel>
                     </Border>
