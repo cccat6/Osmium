@@ -32,21 +32,34 @@ namespace winrt::Osmium::implementation
 
     void App::ApplyWindowAccent()
     {
-        const std::optional<std::uint32_t> selected = m_settingsModel.UseBackgroundAccent && m_windowBackgroundAccent
-            ? m_windowBackgroundAccent : m_settingsModel.ThemeAccentArgb;
-        const std::uint32_t pickerColor = selected ? *selected : ::Osmium::UI::Xaml::Services::AccentArgb(
-            winrt::Windows::UI::ViewManagement::UISettings().GetColorValue(winrt::Windows::UI::ViewManagement::UIColorType::Accent));
-        m_settingsViewModel.WindowAccentArgb(pickerColor);
-        if (selected == m_appliedAccent) return;
-        const winrt::Microsoft::UI::Xaml::ResourceDictionary replacement = selected
-            ? ::Osmium::UI::Xaml::Services::CreateAccentResources(*selected) : nullptr;
-        const auto dictionaries = winrt::Microsoft::UI::Xaml::Application::Current().Resources().MergedDictionaries();
-        std::uint32_t index{};
-        if (m_accentResources && dictionaries.IndexOf(m_accentResources, index)) dictionaries.RemoveAt(index);
-        if (replacement) dictionaries.Append(replacement);
-        m_accentResources = replacement;
-        m_appliedAccent = selected;
-        if (m_window) m_window.RefreshAccent();
+        try
+        {
+            const std::optional<std::uint32_t> selected = m_settingsModel.UseBackgroundAccent && m_windowBackgroundAccent
+                ? m_windowBackgroundAccent : m_settingsModel.ThemeAccentArgb;
+            const std::uint32_t pickerColor = selected ? *selected : ::Osmium::UI::Xaml::Services::AccentArgb(
+                winrt::Windows::UI::ViewManagement::UISettings().GetColorValue(winrt::Windows::UI::ViewManagement::UIColorType::Accent));
+            m_settingsViewModel.WindowAccentArgb(pickerColor);
+            if (selected == m_appliedAccent) return;
+            const winrt::Microsoft::UI::Xaml::ResourceDictionary replacement = selected
+                ? ::Osmium::UI::Xaml::Services::CreateAccentResources(*selected) : nullptr;
+            const auto dictionaries = winrt::Microsoft::UI::Xaml::Application::Current().Resources().MergedDictionaries();
+            std::uint32_t index{};
+            if (m_accentResources && dictionaries.IndexOf(m_accentResources, index)) dictionaries.RemoveAt(index);
+            if (replacement) dictionaries.Append(replacement);
+            m_accentResources = replacement;
+            m_appliedAccent = selected;
+            if (m_window) m_window.RefreshAccent();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            if (m_logging) m_logging->Warn("Could not refresh the window accent: " + winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            OutputDebugStringA(error.what());
+            if (m_logging) m_logging->Warn(error.what());
+        }
     }
 
     void App::SaveWindowAccent(bool useBackground, std::optional<std::uint32_t> manual)
@@ -67,11 +80,13 @@ namespace winrt::Osmium::implementation
         catch (winrt::hresult_error const& error)
         {
             m_settingsViewModel.UseBackgroundAccent(m_settingsModel.UseBackgroundAccent);
+            ApplyWindowAccent();
             ShowErrorDialog(error.message());
         }
         catch (std::exception const& error)
         {
             m_settingsViewModel.UseBackgroundAccent(m_settingsModel.UseBackgroundAccent);
+            ApplyWindowAccent();
             ShowErrorDialog(winrt::to_hstring(error.what()));
         }
     }
@@ -85,11 +100,7 @@ namespace winrt::Osmium::implementation
 
     void App::SaveManualWindowAccent()
     {
-        if (!m_exiting)
-        {
-            SaveWindowAccent(false, m_settingsViewModel.WindowAccentArgb());
-            ApplyWindowAccent();
-        }
+        if (!m_exiting) SaveWindowAccent(false, m_settingsViewModel.WindowAccentArgb());
     }
 
     void App::ResetWindowAccent()
