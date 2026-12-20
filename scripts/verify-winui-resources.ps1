@@ -50,6 +50,19 @@ foreach ($key in $resources['en-US']) {
 $liveProperties = @('Text', 'Content', 'Title', 'Header', 'Description', 'CloseButtonText',
     'PrimaryButtonText', 'PlaceholderText', 'Message', 'Label',
     '[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name')
+$controlProperties = @{
+    AppBarButton = @('Label'); Button = @('Content'); CheckBox = @('Content')
+    ComboBox = @('Header'); ComboBoxItem = @('Content'); HyperlinkButton = @('Content')
+    ContentDialog = @('Title', 'Content', 'PrimaryButtonText', 'CloseButtonText', 'SecondaryButtonText')
+    InfoBar = @('Message', 'Title'); MenuFlyoutItem = @('Text'); MenuFlyoutSubItem = @('Text')
+    ToggleMenuFlyoutItem = @('Text'); RadioMenuFlyoutItem = @('Text'); VolumeSliderMenuItem = @('Text')
+    NavigationViewItem = @('Content'); NavigationViewItemHeader = @('Content')
+    NumberBox = @('Header', 'PlaceholderText'); PasswordBox = @('Header', 'PlaceholderText')
+    Run = @('Text'); TextBlock = @('Text'); TextBox = @('Header', 'PlaceholderText', 'Text')
+    SettingsRowCard = @('Title', 'Description'); TogglePasswordBox = @('Header', 'PlaceholderText')
+    VerticallyAlignedTextBox = @('Header', 'PlaceholderText', 'Text')
+    ToggleSwitch = @('Header', 'Content'); Window = @('Title')
+}
 $files = @(Get-Item -LiteralPath (Join-Path $project 'App.xaml'))
 foreach ($directory in @('UI', 'Styles', 'Themes')) {
     $files += Get-ChildItem -LiteralPath (Join-Path $project $directory) -Filter '*.xaml' -File -Recurse
@@ -63,6 +76,14 @@ foreach ($file in $files) {
             $liveKey = $node.GetAttribute('LiveLocalization.Key', 'using:Osmium.UI.Xaml.Control')
             if ($liveKey -cne $uid) {
                 $errorsFound.Add("$($file.FullName): $uid is missing its matching live localization key")
+            }
+        }
+        if ($controlProperties.ContainsKey($node.LocalName)) {
+            foreach ($property in $propertiesByUid[$uid]) {
+                if ($property -in $liveProperties -and $property -notlike '[[]using:*' -and
+                    $property -notin $controlProperties[$node.LocalName]) {
+                    $errorsFound.Add("$($file.FullName): $uid.$property is invalid for $($node.LocalName)")
+                }
             }
         }
         # Flyout items expose Text, not Content. XAML localization applies the

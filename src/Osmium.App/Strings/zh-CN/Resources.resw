@@ -6531,4 +6531,54 @@
   <data name="Acc_StateTwoFaFailedFmt" xml:space="preserve"><value>双重验证设置失败，代码 {0}</value></data>
   <data name="Acc_StateLoginKeyFailedFmt" xml:space="preserve"><value>登录密钥创建失败，代码 {0}</value></data>
   <data name="Settings_StateSaved" xml:space="preserve"><value>设置已保存。</value></data>
+  <data name="Ui_StateQrCreating" xml:space="preserve"><value>正在创建登录二维码…</value></data>
+  <data name="Ui_StateQrIncomplete" xml:space="preserve"><value>二维码登录响应不完整。</value></data>
+  <data name="Ui_StateQrScan" xml:space="preserve"><value>请用手机扫描此二维码登录。</value></data>
+  <data name="Ui_StateQrNetworkExpired" xml:space="preserve"><value>多次网络错误后，二维码登录已过期。</value></data>
+  <data name="Ui_StateQrCancelledOrExpired" xml:space="preserve"><value>二维码登录已取消或过期。</value></data>
+  <data name="Ui_StateQrExpired" xml:space="preserve"><value>二维码登录已过期。</value></data>
+  <data name="Ui_StateQrCancelled" xml:space="preserve"><value>二维码登录已取消。</value></data>
+  <data name="Ui_StateLoadingDevices" xml:space="preserve"><value>正在加载账号设备…</value></data>
+  <data name="Ui_StateUpdatingProfile" xml:space="preserve"><value>正在更新账号资料…</value></data>
+  <data name="Ui_StateSelectDevice" xml:space="preserve"><value>请先选择设备。</value></data>
+  <data name="Ui_StateCheckingUpdates" xml:space="preserve"><value>正在检查更新…</value></data>
+  <data name="Ui_StateUpToDate" xml:space="preserve"><value>Osmium 已是最新版本。</value></data>
+  <data name="Ui_StateUpdateAvailableFmt" xml:space="preserve"><value>版本 {0} 已发布。</value></data>
+  <data name="Ui_StateCreatingFolder" xml:space="preserve"><value>正在创建远程文件夹…</value></data>
+  <data name="Ui_StateSelectOnlineDevice" xml:space="preserve"><value>请先登录并选择在线设备。</value></data>
+  <data name="Ui_StateTunnelIdFailed" xml:space="preserve"><value>无法创建 SSH 隧道标识。</value></data>
+  <data name="Ui_StateRequestingTunnel" xml:space="preserve"><value>正在请求 SSH 隧道…</value></data>
+  <data name="Ui_StateSelectReachableDevice" xml:space="preserve"><value>请登录并选择可连接的设备。</value></data>
+  <data name="Ui_StateDirectoryLoaded" xml:space="preserve"><value>目录已加载。</value></data>
+  <data name="Ui_StateBrowsingDevice" xml:space="preserve"><value>正在浏览远程设备…</value></data>
+  <data name="Ui_StateExecutableValidated" xml:space="preserve"><value>可执行文件已验证。</value></data>
+  <data name="Ui_StateValidateExecutableFirst" xml:space="preserve"><value>请选择并验证可执行文件。</value></data>
+  <data name="Ui_StateValidatingExecutable" xml:space="preserve"><value>正在验证远程可执行文件…</value></data>
+  <data name="Ui_StateSelectExecutableDevice" xml:space="preserve"><value>请选择可执行文件和设备。</value></data>
+  <data name="Ui_StateApplicationLaunched" xml:space="preserve"><value>应用已启动。</value></data>
+  <data name="Ui_StateSessionUnavailable" xml:space="preserve"><value>远程会话服务尚未就绪。</value></data>
+  <data name="Ui_StateConnectionBusy" xml:space="preserve"><value>另一项连接正在进行。</value></data>
+  <data name="Ui_StateWaitingApplication" xml:space="preserve"><value>正在等待远程应用…</value></data>
+  <data name="Ui_StateWaitingReady" xml:space="preserve"><value>正在等待应用就绪…</value></data>
+  <data name="Ui_StateSignalingUnavailable" xml:space="preserve"><value>信令服务尚未就绪。</value></data>
+  <data name="Ui_StateInvalidDeviceId" xml:space="preserve"><value>请输入有效的设备 ID。</value></data>
+  <data name="Ui_StatePreparingConnection" xml:space="preserve"><value>正在准备远程连接…</value></data>
+  <data name="Ui_StateCancellingConnection" xml:space="preserve"><value>正在取消连接…</value></data>
+  <data name="Ui_StateRecentSaveFailed" xml:space="preserve"><value>无法保存最近会话。</value></data>
+  <data name="Ui_StateStageIdentityFailed" xml:space="preserve"><value>无法为后台主机准备账号身份。</value></data>
+  <data name="Ui_StateValidateBeforeSave" xml:space="preserve"><value>请先在目标设备上验证此可执行文件。</value></data>
+  <data name="Ui_StateEnterLaunchDetails" xml:space="preserve"><value>请输入设备 ID、应用名称和可执行文件路径。</value></data>
+  <data name="Ui_StateSavingLaunch" xml:space="preserve"><value>正在保存快捷启动应用…</value></data>
+  <data name="Ui_StateLoadingHistory" xml:space="preserve"><value>正在加载账号历史记录…</value></data>
+  <data name="Ui_StateWallpaperDecodeFailed" xml:space="preserve"><value>无法解码所选隐私壁纸。</value></data>
+  <data name="Ui_StateWallpaperSaved" xml:space="preserve"><value>隐私壁纸已保存。</value></data>
+  <data name="Ui_StateWallpaperReset" xml:space="preserve"><value>隐私壁纸已重置。</value></data>
+  <data name="Ui_StateSignalingConnected" xml:space="preserve"><value>已连接信令服务器。</value></data>
+  <data name="Ui_StateAuthenticationUpdated" xml:space="preserve"><value>账号验证已更新。</value></data>
+  <data name="Ui_StateIncomingChallenge" xml:space="preserve"><value>收到远程连接验证请求</value></data>
+  <data name="Ui_StateConnectionRejected" xml:space="preserve"><value>远程连接已被拒绝。</value></data>
+  <data name="Ui_StateBridgeReady" xml:space="preserve"><value>远程传输桥接已就绪。</value></data>
+  <data name="Ui_StateVideoInitFailed" xml:space="preserve"><value>无法初始化远程视频管线。</value></data>
+  <data name="Ui_StateClipboardRejected" xml:space="preserve"><value>对端拒绝了剪贴板传输。</value></data>
+  <data name="Ui_StateFileTransferDisabled" xml:space="preserve"><value>主机已禁用文件传输。</value></data>
 </root>

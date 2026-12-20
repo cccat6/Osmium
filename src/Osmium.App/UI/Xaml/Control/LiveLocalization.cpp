@@ -1,13 +1,12 @@
+#include "XamlWorkaround.h"
 #include "LiveLocalization.h"
 #if __has_include("UI/Xaml/Control/LiveLocalization.g.cpp")
 #include "UI/Xaml/Control/LiveLocalization.g.cpp"
 #endif
 
-import std;
 import winrt.Microsoft.UI.Xaml.Markup;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.UI.Xaml.Automation;
-import winrt.Windows.Foundation.Collections;
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {

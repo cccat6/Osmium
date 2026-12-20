@@ -496,7 +496,7 @@ namespace winrt::Osmium::implementation
             co_return;
         }
         const auto path = WorkspaceChildPath(m_workspaceListedPath, name);
-        m_fileTransferViewModel.WorkspaceStatus(L"Creating remote folder…");
+        m_fileTransferViewModel.WorkspaceStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateCreatingFolder"));
         const winrt::apartment_context uiThread;
         co_await winrt::resume_background();
 

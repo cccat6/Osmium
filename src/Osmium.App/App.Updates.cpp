@@ -12,6 +12,7 @@ import winrt.Windows.Foundation;
 import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.View.Windows;
 import Osmium.Core.AppVersionInfo;
+import Osmium.Core.LocalizationService;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Update.ReleaseIndex;
 import Osmium.Update.Models;
@@ -72,7 +73,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_checkingForUpdates) return;
         m_checkingForUpdates = true;
-        m_settingsViewModel.UpdateStatus(L"Checking for updates…");
+        m_settingsViewModel.UpdateStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateCheckingUpdates"));
         m_settingsViewModel.UpdateInstallerLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
         m_settingsViewModel.UpdatePortableLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
 
@@ -125,11 +126,11 @@ namespace winrt::Osmium::implementation
                                                       }
                                                       if (!release)
                                                       {
-                                                          self->m_settingsViewModel.UpdateStatus(L"Osmium is up to date.");
+                                                          self->m_settingsViewModel.UpdateStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateUpToDate"));
                                                           return;
                                                       }
 
-                                                      std::wstring status = L"Version " + release->Version + L" is available.";
+                                                      std::wstring status = ::Osmium::Core::LocalizationService::Format(L"Ui_StateUpdateAvailableFmt", std::array{release->Version});
                                                       if (!release->Build.empty()) status += L"\n" + release->Build;
                                                       self->m_settingsViewModel.UpdateStatus(status);
                                                       if (!release->Archive.Urls.empty())

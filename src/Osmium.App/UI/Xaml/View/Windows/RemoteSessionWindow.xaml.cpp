@@ -325,7 +325,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ConnectionProgressRing().IsActive(true);
         if (!m_session->Start(get_abi(VideoPanel()), width, height, scale))
         {
-            m_viewModel.StatusText(L"Could not initialize the remote video pipeline");
+            m_viewModel.StatusText(::Osmium::Core::LocalizationService::GetString(L"Ui_StateVideoInitFailed"));
             m_viewModel.Waiting(false);
             m_session->Finish();
             Close();
@@ -1722,14 +1722,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 }
                 else if (progress.State == Core::AuxTransferState::Rejected)
                 {
-                    m_viewModel.HostNotice(L"Clipboard transfer was rejected by the peer");
+                    m_viewModel.HostNotice(::Osmium::Core::LocalizationService::GetString(L"Ui_StateClipboardRejected"));
                     m_noticeExpires = std::chrono::steady_clock::now() + std::chrono::seconds(4);
                 }
             }
         }
         if (features->Local.FileTransferEnabled && features->ConfigAcknowledged && !features->HostAllowsFileTransfer)
         {
-            m_viewModel.TransferStatus(L"The host has disabled file transfer");
+            m_viewModel.TransferStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateFileTransferDisabled"));
             m_transferExpires = std::chrono::steady_clock::now() + std::chrono::seconds(1);
         }
         else if (!m_viewModel.TransferStatus().empty() && std::chrono::steady_clock::now() >= m_transferExpires)

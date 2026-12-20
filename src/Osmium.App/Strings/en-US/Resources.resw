@@ -6531,4 +6531,54 @@ is controlling {1}</value></data>
   <data name="Acc_StateTwoFaFailedFmt" xml:space="preserve"><value>2FA setup failed with code {0}</value></data>
   <data name="Acc_StateLoginKeyFailedFmt" xml:space="preserve"><value>Login-key creation failed with code {0}</value></data>
   <data name="Settings_StateSaved" xml:space="preserve"><value>Settings saved.</value></data>
+  <data name="Ui_StateQrCreating" xml:space="preserve"><value>Creating a sign-in QR code…</value></data>
+  <data name="Ui_StateQrIncomplete" xml:space="preserve"><value>The QR sign-in response was incomplete.</value></data>
+  <data name="Ui_StateQrScan" xml:space="preserve"><value>Scan this code with your phone to sign in.</value></data>
+  <data name="Ui_StateQrNetworkExpired" xml:space="preserve"><value>QR sign-in expired after repeated network errors.</value></data>
+  <data name="Ui_StateQrCancelledOrExpired" xml:space="preserve"><value>QR sign-in was cancelled or expired.</value></data>
+  <data name="Ui_StateQrExpired" xml:space="preserve"><value>QR sign-in expired.</value></data>
+  <data name="Ui_StateQrCancelled" xml:space="preserve"><value>QR sign-in cancelled.</value></data>
+  <data name="Ui_StateLoadingDevices" xml:space="preserve"><value>Loading account devices…</value></data>
+  <data name="Ui_StateUpdatingProfile" xml:space="preserve"><value>Updating account profile…</value></data>
+  <data name="Ui_StateSelectDevice" xml:space="preserve"><value>Select a device first.</value></data>
+  <data name="Ui_StateCheckingUpdates" xml:space="preserve"><value>Checking for updates…</value></data>
+  <data name="Ui_StateUpToDate" xml:space="preserve"><value>Osmium is up to date.</value></data>
+  <data name="Ui_StateUpdateAvailableFmt" xml:space="preserve"><value>Version {0} is available.</value></data>
+  <data name="Ui_StateCreatingFolder" xml:space="preserve"><value>Creating remote folder…</value></data>
+  <data name="Ui_StateSelectOnlineDevice" xml:space="preserve"><value>Sign in and select an online device first.</value></data>
+  <data name="Ui_StateTunnelIdFailed" xml:space="preserve"><value>Could not create an SSH tunnel identifier.</value></data>
+  <data name="Ui_StateRequestingTunnel" xml:space="preserve"><value>Requesting an SSH tunnel…</value></data>
+  <data name="Ui_StateSelectReachableDevice" xml:space="preserve"><value>Sign in and choose a reachable device.</value></data>
+  <data name="Ui_StateDirectoryLoaded" xml:space="preserve"><value>Directory loaded.</value></data>
+  <data name="Ui_StateBrowsingDevice" xml:space="preserve"><value>Browsing remote device…</value></data>
+  <data name="Ui_StateExecutableValidated" xml:space="preserve"><value>Executable validated.</value></data>
+  <data name="Ui_StateValidateExecutableFirst" xml:space="preserve"><value>Choose an executable and validate it.</value></data>
+  <data name="Ui_StateValidatingExecutable" xml:space="preserve"><value>Validating remote executable…</value></data>
+  <data name="Ui_StateSelectExecutableDevice" xml:space="preserve"><value>Choose an executable and device.</value></data>
+  <data name="Ui_StateApplicationLaunched" xml:space="preserve"><value>Application launched.</value></data>
+  <data name="Ui_StateSessionUnavailable" xml:space="preserve"><value>The remote session service is not ready.</value></data>
+  <data name="Ui_StateConnectionBusy" xml:space="preserve"><value>Another connection is in progress.</value></data>
+  <data name="Ui_StateWaitingApplication" xml:space="preserve"><value>Waiting for remote application…</value></data>
+  <data name="Ui_StateWaitingReady" xml:space="preserve"><value>Waiting for application readiness…</value></data>
+  <data name="Ui_StateSignalingUnavailable" xml:space="preserve"><value>The signaling service is not ready.</value></data>
+  <data name="Ui_StateInvalidDeviceId" xml:space="preserve"><value>Enter a valid device ID.</value></data>
+  <data name="Ui_StatePreparingConnection" xml:space="preserve"><value>Preparing remote connection…</value></data>
+  <data name="Ui_StateCancellingConnection" xml:space="preserve"><value>Cancelling connection…</value></data>
+  <data name="Ui_StateRecentSaveFailed" xml:space="preserve"><value>Could not save recent sessions.</value></data>
+  <data name="Ui_StateStageIdentityFailed" xml:space="preserve"><value>Could not stage the account identity for the background host.</value></data>
+  <data name="Ui_StateValidateBeforeSave" xml:space="preserve"><value>Validate this executable on the target device before saving.</value></data>
+  <data name="Ui_StateEnterLaunchDetails" xml:space="preserve"><value>Enter a device ID, app name, and executable path.</value></data>
+  <data name="Ui_StateSavingLaunch" xml:space="preserve"><value>Saving quick-launch app…</value></data>
+  <data name="Ui_StateLoadingHistory" xml:space="preserve"><value>Loading account history…</value></data>
+  <data name="Ui_StateWallpaperDecodeFailed" xml:space="preserve"><value>The selected privacy wallpaper could not be decoded.</value></data>
+  <data name="Ui_StateWallpaperSaved" xml:space="preserve"><value>Privacy wallpaper saved.</value></data>
+  <data name="Ui_StateWallpaperReset" xml:space="preserve"><value>Privacy wallpaper reset.</value></data>
+  <data name="Ui_StateSignalingConnected" xml:space="preserve"><value>Connected to signaling server.</value></data>
+  <data name="Ui_StateAuthenticationUpdated" xml:space="preserve"><value>Account authentication updated.</value></data>
+  <data name="Ui_StateIncomingChallenge" xml:space="preserve"><value>Incoming remote connection challenge</value></data>
+  <data name="Ui_StateConnectionRejected" xml:space="preserve"><value>Remote connection rejected.</value></data>
+  <data name="Ui_StateBridgeReady" xml:space="preserve"><value>Remote transport bridge ready.</value></data>
+  <data name="Ui_StateVideoInitFailed" xml:space="preserve"><value>Could not initialize the remote video pipeline</value></data>
+  <data name="Ui_StateClipboardRejected" xml:space="preserve"><value>Clipboard transfer was rejected by the peer</value></data>
+  <data name="Ui_StateFileTransferDisabled" xml:space="preserve"><value>The host has disabled file transfer</value></data>
 </root>

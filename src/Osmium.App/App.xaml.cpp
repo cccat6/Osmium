@@ -931,13 +931,13 @@ namespace winrt::Osmium::implementation
         if (target.empty()) target = m_selectedAccountDevice;
         if (!m_remoteSessions || target.empty())
         {
-            m_portMappingViewModel.Status(L"Sign in and select an online device first.");
+            m_portMappingViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSelectOnlineDevice"));
             return;
         }
         GUID ruleId{};
         if (FAILED(CoCreateGuid(&ruleId)))
         {
-            m_portMappingViewModel.Status(L"Could not create an SSH tunnel identifier."); return;
+            m_portMappingViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateTunnelIdFailed")); return;
         }
         ::Osmium::Core::PortMappingRule rule;
         rule.Id = ruleId;
@@ -946,7 +946,7 @@ namespace winrt::Osmium::implementation
         rule.LocalPort = 0;
         rule.TargetAddress = L"127.0.0.1";
         rule.TargetPort = 22;
-        m_portMappingViewModel.Status(L"Requesting an SSH tunnel…");
+        m_portMappingViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateRequestingTunnel"));
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         m_portMappingWorkers.emplace_back([weak = get_weak(), dispatcher, rule](std::stop_token stop)
                                           {
@@ -1002,7 +1002,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_pendingQuickLaunch || !m_signaling || !m_signaling->IsConnected() || target.empty())
         {
-            m_quickLaunchViewModel.Status(L"Sign in and choose a reachable device.");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSelectReachableDevice"));
             return false;
         }
         GUID guid{};
@@ -1073,7 +1073,7 @@ namespace winrt::Osmium::implementation
             ShowQuickLaunchEntries(target, result.Directories, result.Executables);
             m_quickLaunchViewModel.Path(result.CurrentPath);
             m_quickLaunchViewModel.ParentPath(result.ParentPath);
-            m_quickLaunchViewModel.Status(L"Directory loaded.");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateDirectoryLoaded"));
             return;
         }
         if (!BeginQuickLaunch(QuickLaunchOperation::Browse, target)) return;
@@ -1098,7 +1098,7 @@ namespace winrt::Osmium::implementation
         m_quickLaunchViewModel.AppName(name);
         // Only a successful local or remote validation advances to review; unvalidated paths never reach Save.
         m_quickLaunchViewModel.WizardStep(2);
-        m_quickLaunchViewModel.Status(L"Executable validated.");
+        m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateExecutableValidated"));
     }
 
     void App::ValidateQuickLaunchPath()
@@ -1116,7 +1116,7 @@ namespace winrt::Osmium::implementation
             if (result.NeedsExeSelection)
             {
                 ShowQuickLaunchEntries(target, {}, result.Candidates);
-                m_quickLaunchViewModel.Status(L"Choose an executable and validate it.");
+                m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateValidateExecutableFirst"));
             }
             else AcceptQuickLaunchValidation(target, result.ResolvedExePath, result.SuggestedName, result.IconData.value_or(L""));
             return;
@@ -1201,7 +1201,7 @@ namespace winrt::Osmium::implementation
         if (!appId.empty() && (!m_account || !m_account->IsLoggedIn() || m_account->IsLocked() || m_quickLaunchSigningOut)) co_return;
         if (path.empty() || target.empty())
         {
-            m_quickLaunchViewModel.Status(L"Choose an executable and device.");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSelectExecutableDevice"));
             co_return;
         }
         if (IsLocalQuickLaunchTarget(target))
@@ -1226,14 +1226,14 @@ namespace winrt::Osmium::implementation
                 if (!app || app->m_exiting) co_return;
                 std::wstring error;
                 if (::Osmium::Core::LaunchLocalExecutable(path, nullptr, nullptr, &error))
-                    app->m_quickLaunchViewModel.Status(L"Application launched.");
+                    app->m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateApplicationLaunched"));
                 else
                     app->ShowErrorDialog(error);
                 co_return;
             }
             std::wstring error;
             if (::Osmium::Core::LaunchLocalExecutable(path, nullptr, nullptr, &error))
-                m_quickLaunchViewModel.Status(L"Application launched.");
+                m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateApplicationLaunched"));
             else
                 ShowErrorDialog(error);
             co_return;
@@ -1245,7 +1245,7 @@ namespace winrt::Osmium::implementation
         }
         if (!m_remoteSessions)
         {
-            m_quickLaunchViewModel.Status(L"The remote session service is not ready.");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSessionUnavailable"));
             co_return;
         }
         if (m_remoteSessions->IsControlledByDevice(target))
@@ -1296,7 +1296,7 @@ namespace winrt::Osmium::implementation
         }
         if (m_remoteConnectViewModel.IsConnecting())
         {
-            m_quickLaunchViewModel.Status(L"Another connection is in progress.");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateConnectionBusy"));
             co_return;
         }
         if (!BeginQuickLaunch(QuickLaunchOperation::Launch, target)) co_return;
@@ -1487,13 +1487,13 @@ namespace winrt::Osmium::implementation
         if (!m_remoteConnectViewModel.CanConnect()) return;
         if (!m_remoteSessions)
         {
-            m_remoteConnectViewModel.Status(L"The signaling service is not ready.");
+            m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSignalingUnavailable"));
             return;
         }
         const auto target = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(m_remoteConnectViewModel.TargetDeviceId());
         if (target.empty())
         {
-            m_remoteConnectViewModel.Status(L"Enter a valid device ID.");
+            m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateInvalidDeviceId"));
             return;
         }
         if (m_pendingRemoteConnectionWindow && !m_remoteConnectionWindowPending)
@@ -1680,7 +1680,7 @@ namespace winrt::Osmium::implementation
         }
         catch (...)
         {
-            m_remoteConnectViewModel.Status(L"Could not save recent sessions.");
+            m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateRecentSaveFailed"));
         }
     }
 
@@ -1917,7 +1917,7 @@ namespace winrt::Osmium::implementation
         catch (...)
         {
             m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
-            m_accountViewModel.AccountStatus(L"Could not stage the account identity for the background host.");
+            m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateStageIdentityFailed"));
             return;
         }
         const auto dataDirectory = settings.DataDirectory();
@@ -1963,7 +1963,7 @@ namespace winrt::Osmium::implementation
         m_qrPollSecret.clear();
         m_accountViewModel.QrImageSource(nullptr);
         m_accountViewModel.QrImageVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-        m_accountViewModel.QrStatus(L"Creating a sign-in QR code…");
+        m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrCreating"));
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         m_qrWorker = std::jthread([weak = get_weak(), dispatcher](std::stop_token stopToken)
                                   {
@@ -1994,7 +1994,7 @@ namespace winrt::Osmium::implementation
                                           {
                                               if (dispatcher) dispatcher.TryEnqueue([weak]
                                                                                     {
-                                                                                        if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"The QR sign-in response was incomplete.");
+                                                                                        if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrIncomplete"));
                                                                                     });
                                               return;
                                           }
@@ -2006,7 +2006,7 @@ namespace winrt::Osmium::implementation
                                                                                         target->m_qrPollSecret = pollSecret;
                                                                                         target->m_accountViewModel.QrImageSource(::Osmium::Core::CreateQrCodeBitmap(qrUrl, 416));
                                                                                         target->m_accountViewModel.QrImageVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                                                        target->m_accountViewModel.QrStatus(L"Scan this code with your phone to sign in.");
+                                                                                        target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrScan"));
                                                                                     }
                                                                                 });
                                           const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(std::clamp(expiresIn, 15, 600));
@@ -2024,7 +2024,7 @@ namespace winrt::Osmium::implementation
                                                   {
                                                       if (dispatcher) dispatcher.TryEnqueue([weak]
                                                                                             {
-                                                                                                if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"QR sign-in expired after repeated network errors.");
+                                                                                                if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrNetworkExpired"));
                                                                                             });
                                                       return;
                                                   }
@@ -2071,14 +2071,14 @@ namespace winrt::Osmium::implementation
                                               {
                                                   if (dispatcher) dispatcher.TryEnqueue([weak]
                                                                                         {
-                                                                                            if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"QR sign-in was cancelled or expired.");
+                                                                                            if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrCancelledOrExpired"));
                                                                                         });
                                                   return;
                                               }
                                           }
                                           if (!stopToken.stop_requested() && dispatcher) dispatcher.TryEnqueue([weak]
                                                                                                                {
-                                                                                                                   if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"QR sign-in expired.");
+                                                                                                                   if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrExpired"));
                                                                                                                });
                                       }
                                       catch (std::exception const& error)
@@ -2109,7 +2109,7 @@ namespace winrt::Osmium::implementation
         m_qrPollSecret.clear();
         m_accountViewModel.QrImageSource(nullptr);
         m_accountViewModel.QrImageVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-        m_accountViewModel.QrStatus(L"QR sign-in cancelled.");
+        m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrCancelled"));
     }
 
     void App::RunServiceInstaller(bool install)
@@ -3036,8 +3036,8 @@ namespace winrt::Osmium::implementation
         if (m_quickLaunchSigningOut || !m_account->IsLoggedIn()) return;
         const auto revision = ++m_deviceListRevision;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Loading account devices…");
-        if (!m_window.SelectedPeerDeviceId().empty()) m_window.PeerDetails().SetStatus(L"Loading account devices…");
+        m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateLoadingDevices"));
+        if (!m_window.SelectedPeerDeviceId().empty()) m_window.PeerDetails().SetStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateLoadingDevices"));
         std::thread([weak = get_weak(), dispatcher, revision]
                     {
                         int errorCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -3074,7 +3074,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring username(m_accountViewModel.AccountUsername());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Updating account profile…");
+        m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
         std::thread([weak = get_weak(), dispatcher, username]
                     {
                         bool ok = false;
@@ -3107,7 +3107,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_selectedAccountDevice.empty())
         {
-            m_accountViewModel.AccountStatus(L"Select a device first.");
+            m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSelectDevice"));
             return;
         }
         const auto deviceId = std::wstring(m_selectedAccountDevice);
@@ -3360,13 +3360,13 @@ namespace winrt::Osmium::implementation
         const auto path = std::wstring(m_quickLaunchViewModel.Path());
         if (deviceId != m_validatedQuickLaunchTarget || path != m_validatedQuickLaunchPath || path.empty())
         {
-            m_quickLaunchViewModel.SavedStatus(L"Validate this executable on the target device before saving.");
+            m_quickLaunchViewModel.SavedStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateValidateBeforeSave"));
             return;
         }
         const auto icon = m_validatedQuickLaunchIcon;
         if (deviceId.empty() || name.empty() || path.empty())
         {
-            m_quickLaunchViewModel.SavedStatus(L"Enter a device ID, app name, and executable path.");
+            m_quickLaunchViewModel.SavedStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateEnterLaunchDetails"));
             return;
         }
         try
@@ -3380,7 +3380,7 @@ namespace winrt::Osmium::implementation
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         const auto user = m_account->UserId();
         m_quickLaunchViewModel.IsSaving(true);
-        m_quickLaunchViewModel.SavedStatus(L"Saving quick-launch app…");
+        m_quickLaunchViewModel.SavedStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSavingLaunch"));
         std::thread([weak = get_weak(), dispatcher, deviceId, name, path, icon, user]
                     {
                         bool ok{};
@@ -3664,7 +3664,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_selectedAccountDevice.empty())
         {
-            m_accountViewModel.AccountStatus(L"Select a device first.");
+            m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateSelectDevice"));
             return;
         }
         const auto id = std::wstring(m_selectedAccountDevice);
@@ -3737,7 +3737,7 @@ namespace winrt::Osmium::implementation
                 std::filesystem::path(file.Path().c_str()));
             if (jpeg.empty())
             {
-                self->m_overviewViewModel.Status(L"The selected privacy wallpaper could not be decoded.");
+                self->m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateWallpaperDecodeFailed"));
                 co_return;
             }
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
@@ -3748,7 +3748,7 @@ namespace winrt::Osmium::implementation
             settings.SaveSettings(self->m_settingsModel);
             self->m_settingsViewModel.HostUsePrivacyWallpaper(true);
             if (self->m_remoteSessions) self->m_remoteSessions->UpdateProfile(settings.ReadLocalProfile());
-            self->m_overviewViewModel.Status(L"Privacy wallpaper saved.");
+            self->m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateWallpaperSaved"));
         }
         catch (winrt::hresult_error const& error)
         {
@@ -3778,7 +3778,7 @@ namespace winrt::Osmium::implementation
             settings.SaveSettings(m_settingsModel);
             m_settingsViewModel.HostUsePrivacyWallpaper(false);
             if (m_remoteSessions) m_remoteSessions->UpdateProfile(settings.ReadLocalProfile());
-            m_overviewViewModel.Status(L"Privacy wallpaper reset.");
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateWallpaperReset"));
         }
         catch (std::exception const& error)
         {
@@ -4012,7 +4012,7 @@ namespace winrt::Osmium::implementation
                                                               ::Osmium::Core::LocalizationService::GetString(L"Acc_ErrAuthRequired"));
                                                           if (app->m_logging) app->m_logging->Warn("Signaling account was revoked by the server");
                                                       }
-                                                      else if (type == L"connect_challenge") app->m_accountViewModel.AccountStatus(L"Incoming remote connection challenge");
+                                                      else if (type == L"connect_challenge") app->m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateIncomingChallenge"));
                                                       else if (type == L"connect_reject") app->m_accountViewModel.AccountStatus(L"Remote connection rejected");
                                                       else if (type == L"bridge_ready") app->m_accountViewModel.AccountStatus(L"Remote transport bridge ready");
                                                       else if (type == L"quick_launch_start_res") app->HandleQuickLaunchStartResponse(message);
