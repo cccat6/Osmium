@@ -27,6 +27,20 @@ foreach ($idl in Get-ChildItem -LiteralPath $controlDirectory -Filter '*.idl' -F
     $include = '#include "{0}"' -f $relativeHeader
     if (-not (Test-Path -LiteralPath $header -PathType Leaf) -or -not $generatedWorkaround.Contains($include)) {
         $errorsFound.Add("XamlGeneratedWorkaround.h must include the standalone control header: $relativeHeader")
+        continue
+    }
+    # Generated XamlTypeInfo activates the implementation, not the projected type.
+    $idlText = [IO.File]::ReadAllText($idl.FullName)
+    $namespaceMatch = [regex]::Match($idlText, '\bnamespace\s+([\w.]+)')
+    if (-not $namespaceMatch.Success) {
+        $errorsFound.Add("Missing namespace in $($idl.FullName)")
+        continue
+    }
+    $namespace = [regex]::Escape($namespaceMatch.Groups[1].Value.Replace('.', '::'))
+    $type = [regex]::Escape($idl.BaseName)
+    $implementationPattern = "namespace\s+winrt::${namespace}::implementation\s*\{\s*struct\s+${type}\b"
+    if (-not [regex]::IsMatch([IO.File]::ReadAllText($header), $implementationPattern)) {
+        $errorsFound.Add("Missing implementation declaration for $($idl.BaseName) in $relativeHeader")
     }
 }
 # The generated metadata source activates local types before it can see code-behind headers.

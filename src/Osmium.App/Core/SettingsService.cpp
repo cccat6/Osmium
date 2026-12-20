@@ -683,6 +683,8 @@ namespace Osmium::Core
 
     void SettingsService::SaveSettings(OsmiumSettings const& settings) const
     {
+        // HUD detail and network overlay preferences are saved by the window.
+        // Preserve those values when the settings page saves an older snapshot.
         using namespace winrt::Windows::Data::Json;
         auto json = Parse(ReadFile(dataDirectory_ / L"settings.json"));
         if (!json) json = JsonObject{};
@@ -818,8 +820,6 @@ namespace Osmium::Core
             {{L"Auto", VideoCodecPreference::Auto}, {L"H264", VideoCodecPreference::H264}, {L"Hevc", VideoCodecPreference::Hevc}, {L"Av1", VideoCodecPreference::Av1}})));
         json.Insert(L"videoDecoderMode", JsonValue::CreateStringValue(WriteEnum(settings.VideoDecoderMode,
             {{L"Auto", HardwarePreference::Auto}, {L"ForceHardware", HardwarePreference::ForceHardware}, {L"ForceSoftware", HardwarePreference::ForceSoftware}})));
-        json.Insert(L"osdDetailLevel", JsonValue::CreateStringValue(WriteEnum(settings.OsdDetailLevel,
-            {{L"Compact", OsdDetailLevel::Compact}, {L"Standard", OsdDetailLevel::Standard}, {L"Detailed", OsdDetailLevel::Detailed}})));
         json.Insert(L"audioChannels", JsonValue::CreateStringValue(WriteEnum(settings.AudioChannels,
             {{L"Stereo", AudioChannelConfig::Stereo}, {L"Surround51", AudioChannelConfig::Surround51}, {L"Surround71", AudioChannelConfig::Surround71}})));
         json.Insert(L"preferredMouseMode", JsonValue::CreateStringValue(WriteEnum(settings.PreferredMouseMode,
