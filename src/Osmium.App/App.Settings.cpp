@@ -143,7 +143,16 @@ namespace winrt::Osmium::implementation
         {
             if (m_engine)
             {
-                const std::vector<::OsmiumDisplayInfo> displays = m_engine->ReadDisplays();
+                std::vector<::OsmiumDisplayInfo> displays;
+                {
+                    // The native enumeration changes the calling thread's DPI context.
+                    const DPI_AWARENESS_CONTEXT context = GetThreadDpiAwarenessContext();
+                    const auto restoreDpi = wil::scope_exit([context]
+                    {
+                        if (context) SetThreadDpiAwarenessContext(context);
+                    });
+                    displays = m_engine->ReadDisplays();
+                }
                 modes.reserve(displays.size());
                 for (const ::OsmiumDisplayInfo& display : displays)
                     modes.push_back({display.index, display.width, display.height, display.refreshRate});
