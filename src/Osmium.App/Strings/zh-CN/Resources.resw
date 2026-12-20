@@ -6440,6 +6440,12 @@
   <data name="Acc_AgreementsTitle" xml:space="preserve"><value>确认账号协议</value></data>
   <data name="Xaml_Nav_MessageCenter_Content.Content" xml:space="preserve"><value>消息中心</value></data>
   <data name="Xaml_Nav_MessageCenter_Text.Text" xml:space="preserve"><value>消息中心</value></data>
+  <data name="Xaml_Dock_InteractiveOn_Text.Text" xml:space="preserve"><value>键鼠可控</value></data>
+  <data name="Xaml_Dock_ViewOnlyOn_Text.Text" xml:space="preserve"><value>观看模式</value></data>
+  <data name="Xaml_Dock_AudioOn_Text.Text" xml:space="preserve"><value>声音开启</value></data>
+  <data name="Xaml_Dock_AudioMuted_Text.Text" xml:space="preserve"><value>声音关闭</value></data>
+  <data name="Xaml_Home_DisableRemote_Text.Text" xml:space="preserve"><value>禁止远程控制</value></data>
+  <data name="Xaml_Home_EnableRemote_Text.Text" xml:space="preserve"><value>允许远程控制</value></data>
   <data name="Xaml_Peer_UploadFilesAction.Text" xml:space="preserve"><value>上传文件</value></data>
   <data name="Xaml_Peer_ConnectAction.Text" xml:space="preserve"><value>远程控制</value></data>
   <data name="Xaml_Peer_ViewOnlyAction.Text" xml:space="preserve"><value>仅观看</value></data>

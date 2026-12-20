@@ -7,9 +7,9 @@ namespace Osmium.UI.Xaml.View.Pages
     {
         RemoteHomePage();
         Osmium.ViewModels.RemoteHomeViewModel ViewModel { get; };
-        String InputLabel(Boolean enabled);
-        String AudioLabel(Boolean enabled);
-        String RemoteAccessLabel(Boolean enabled);
+        String InputLocalizationKey(Boolean enabled);
+        String AudioLocalizationKey(Boolean enabled);
+        String RemoteAccessLocalizationKey(Boolean enabled);
         Microsoft.UI.Xaml.Visibility BadgeVisibility(Int32 state, Boolean connected, Boolean hosting);
         Microsoft.UI.Xaml.Visibility HostingVisibility(Boolean hosting);
         Boolean CanChangeHost(Boolean hosting);

@@ -14,9 +14,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         RemoteHomePage();
         winrt::Osmium::ViewModels::RemoteHomeViewModel ViewModel() const { return m_viewModel; }
-        hstring InputLabel(bool enabled) const;
-        hstring AudioLabel(bool enabled) const;
-        hstring RemoteAccessLabel(bool enabled) const;
+        hstring InputLocalizationKey(bool enabled) const;
+        hstring AudioLocalizationKey(bool enabled) const;
+        hstring RemoteAccessLocalizationKey(bool enabled) const;
         Microsoft::UI::Xaml::Visibility BadgeVisibility(int32_t state, bool connected, bool hosting) const noexcept;
         Microsoft::UI::Xaml::Visibility HostingVisibility(bool hosting) const noexcept;
         bool CanChangeHost(bool hosting) const noexcept { return !hosting; }

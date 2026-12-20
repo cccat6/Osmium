@@ -7,14 +7,12 @@
 
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Storage.Streams;
-import Osmium.Core.LocalizationService;
 import Osmium.Core.WindowsWallpaper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     using winrt::Windows::Foundation::IInspectable;
     using namespace Microsoft::UI::Xaml;
-    using ::Osmium::Core::LocalizationService;
 
     RemoteHomePage::RemoteHomePage()
     {
@@ -42,19 +40,19 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         });
     }
 
-    hstring RemoteHomePage::InputLabel(bool enabled) const
+    hstring RemoteHomePage::InputLocalizationKey(bool enabled) const
     {
-        return hstring{ ::Osmium::Core::LocalizationService::GetString(enabled ? L"Dock_InteractiveOn" : L"Dock_ViewOnlyOn") };
+        return enabled ? L"Xaml_Dock_InteractiveOn_Text" : L"Xaml_Dock_ViewOnlyOn_Text";
     }
 
-    hstring RemoteHomePage::AudioLabel(bool enabled) const
+    hstring RemoteHomePage::AudioLocalizationKey(bool enabled) const
     {
-        return hstring{ ::Osmium::Core::LocalizationService::GetString(enabled ? L"Dock_AudioOn" : L"Dock_AudioMuted") };
+        return enabled ? L"Xaml_Dock_AudioOn_Text" : L"Xaml_Dock_AudioMuted_Text";
     }
 
-    hstring RemoteHomePage::RemoteAccessLabel(bool enabled) const
+    hstring RemoteHomePage::RemoteAccessLocalizationKey(bool enabled) const
     {
-        return hstring{ ::Osmium::Core::LocalizationService::GetString(enabled ? L"Home_MenuDisableRemote" : L"Home_MenuEnableRemote") };
+        return enabled ? L"Xaml_Home_DisableRemote_Text" : L"Xaml_Home_EnableRemote_Text";
     }
 
     Visibility RemoteHomePage::BadgeVisibility(int32_t state, bool connected, bool hosting) const noexcept
