@@ -1048,6 +1048,15 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"EnableSharedClipboard"});
     }
 
+    void SettingsViewModel::SharedClipboardMaxSizeMb(double value)
+    {
+        if (!std::isfinite(value)) return;
+        value = std::clamp(std::round(value), 1.0, 64.0);
+        if (m_sharedClipboardMaxSizeMb == value) return;
+        m_sharedClipboardMaxSizeMb = value;
+        Notify(L"SharedClipboardMaxSizeMb");
+    }
+
     void SettingsViewModel::SharedClipboardImages(bool value)
     {
         if (m_sharedClipboardImages == value) return;

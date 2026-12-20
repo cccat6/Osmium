@@ -285,6 +285,9 @@ $requiredSettingsPanels = @{
         Xaml_Set_ConnectionMode_Title = 'ConnectionModeIndex'
         Xaml_Session_AutomaticRelayFallback_Title = 'AutomaticRelayFallback'
     }
+    AdvancedPanel = @{
+        Xaml_SharedClipboardMaxSize_Title = 'SharedClipboardMaxSizeMb'
+    }
     AboutPanel = @{
         Xaml_About_Version_Title = 'ApplicationVersion'
         Xaml_About_Build_Title = 'ApplicationBuild'

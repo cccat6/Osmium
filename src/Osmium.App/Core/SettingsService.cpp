@@ -489,6 +489,7 @@ namespace Osmium::Core
         READ_BOOL(HostPopupWindowOnConnect); READ_BOOL(HostPopupWindowOnlyNonSameAccount);
         READ_BOOL(HostAllowFileTransfer); READ_BOOL(HostAllowRemotePower); READ_BOOL(HostAllowQuickLaunch);
         READ_BOOL(EnableSharedClipboard); READ_BOOL(SharedClipboardSyncImages); READ_INT(SharedClipboardMaxSizeMb);
+        settings.SharedClipboardMaxSizeMb = std::clamp(settings.SharedClipboardMaxSizeMb, 1, 64);
         READ_BOOL(EnableFileTransfer); READ_INT(FileTransferMaxSizeMb); READ_BOOL(AdvancedSettingsUnlocked);
         READ_INT(AdvStunProbeTimeoutMs); READ_INT(AdvP2pPunchTimeoutMs); READ_INT(AdvP2pMaxAttempts);
         READ_INT(AdvKcpMode); READ_INT(AdvKcpIntervalMs); READ_INT(AdvKcpMinRtoMs); READ_INT(AdvKcpWndSize);

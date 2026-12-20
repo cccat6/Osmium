@@ -152,6 +152,7 @@ namespace Osmium.ViewModels
         Boolean HostUsePrivacyWallpaper;
         Boolean EnableSharedClipboard;
         Boolean SharedClipboardImages;
+        Double SharedClipboardMaxSizeMb;
         Boolean HostAllowPrivacyScreen;
         Int32 HostMaxWidth { get; };
         Int32 HostMaxHeight { get; };

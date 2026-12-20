@@ -2226,6 +2226,8 @@ Allow connection?</value>
     <value>Sync clipboard images</value>
   </data>
   <data name="Set_SharedClipboardImagesDesc" xml:space="preserve"><value>Sync screenshots and images when shared clipboard is active</value></data>
+  <data name="Xaml_SharedClipboardMaxSize_Title.Title" xml:space="preserve"><value>Clipboard sync limit (MiB)</value></data>
+  <data name="Xaml_SharedClipboardMaxSize_Title.Description" xml:space="preserve"><value>Applies to text, rich text, and images. Content over the limit cannot be pasted.</value></data>
   <data name="Set_SharedClipboardMaxSize" xml:space="preserve"><value>Clipboard sync limit (MiB)</value></data>
   <data name="Set_FileTransferDefault" xml:space="preserve"><value>Enable clipboard file pasting by default</value></data>
   <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>Requires shared clipboard. Change this in the session’s Clipboard menu. Standalone file transfer has its own setting.</value></data>

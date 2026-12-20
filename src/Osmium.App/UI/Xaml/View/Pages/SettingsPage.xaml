@@ -991,6 +991,11 @@
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.SharedClipboardImages, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_SharedClipboardMaxSize_Title" loc:LiveLocalization.Key="Xaml_SharedClipboardMaxSize_Title" IsGrouped="True" ShowIcon="False">
+                                <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="1" Maximum="64" SmallChange="1"
+                                           SpinButtonPlacementMode="Inline" Value="{x:Bind ViewModel.SharedClipboardMaxSizeMb, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Allow_host_file_transfer_Title" loc:LiveLocalization.Key="Xaml_Allow_host_file_transfer_Title" IsGrouped="True" ShowIcon="False">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostAllowFileTransfer, Mode=TwoWay}" />
                             </controls:SettingsRowCard>

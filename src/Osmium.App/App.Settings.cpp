@@ -60,6 +60,11 @@ namespace winrt::Osmium::implementation
             L"EnableHdr", L"EnableYuv444", L"ShowConnectionWarnings", L"ShowConfigurationWarnings",
             L"ShowPerformanceOverlay", L"MuteOnFocusLoss", L"MuteHostSpeakers", L"AbsoluteMouseMode",
             L"AbsoluteTouchMode", L"SwapMouseButtons", L"ReverseScrollDirection", L"MultiController"};
+        if (m_settingsViewModelInitialized && !m_exiting && name == L"SharedClipboardMaxSizeMb")
+        {
+            SaveSharedClipboardLimit();
+            return;
+        }
         if (m_settingsViewModelInitialized && !m_exiting && name == L"OsdPositionLocked")
         {
             SaveOsdPositionPreference();
@@ -375,6 +380,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.HostUsePrivacyWallpaper(m_settingsModel.HostUsePrivacyWallpaper);
         m_settingsViewModel.EnableSharedClipboard(m_settingsModel.EnableSharedClipboard);
         m_settingsViewModel.SharedClipboardImages(m_settingsModel.SharedClipboardSyncImages);
+        m_settingsViewModel.SharedClipboardMaxSizeMb(m_settingsModel.SharedClipboardMaxSizeMb);
         m_settingsViewModel.HostAllowPrivacyScreen(m_settingsModel.HostAllowPrivacyScreen);
         m_settingsViewModel.SetHostResolution(m_settingsModel.HostMaxWidth, m_settingsModel.HostMaxHeight);
         m_settingsViewModel.HostMaxFps(m_settingsModel.HostMaxFps);
@@ -390,6 +396,39 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
                                                profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
         m_settingsViewModelInitialized = true;
+    }
+
+    void App::SaveSharedClipboardLimit()
+    {
+        const int limit = static_cast<int>(m_settingsViewModel.SharedClipboardMaxSizeMb());
+        if (limit == m_settingsModel.SharedClipboardMaxSizeMb) return;
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            settings.SharedClipboardMaxSizeMb = limit;
+            service.SaveSettings(settings);
+            m_settingsModel.SharedClipboardMaxSizeMb = limit;
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_settingsViewModel.SharedClipboardMaxSizeMb(m_settingsModel.SharedClipboardMaxSizeMb);
+            ShowErrorDialog(error.message());
+            return;
+        }
+        catch (const std::exception& error)
+        {
+            m_settingsViewModel.SharedClipboardMaxSizeMb(m_settingsModel.SharedClipboardMaxSizeMb);
+            ShowErrorDialog(::winrt::to_hstring(error.what()));
+            return;
+        }
+        if (!m_remoteSessions) return;
+        try { m_remoteSessions->UpdateSettings(m_settingsModel); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
     }
 
     void App::ApplyOsdPositionLock(bool locked)
@@ -596,6 +635,7 @@ namespace winrt::Osmium::implementation
             }
             m_settingsModel.EnableSharedClipboard = m_settingsViewModel.EnableSharedClipboard();
             m_settingsModel.SharedClipboardSyncImages = m_settingsViewModel.SharedClipboardImages();
+            m_settingsModel.SharedClipboardMaxSizeMb = static_cast<int>(m_settingsViewModel.SharedClipboardMaxSizeMb());
             if (!hostSettingsLocked)
             {
                 m_settingsModel.HostAllowPrivacyScreen = m_settingsViewModel.HostAllowPrivacyScreen();

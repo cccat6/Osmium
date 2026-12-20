@@ -274,6 +274,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void EnableSharedClipboard(bool value);
         bool SharedClipboardImages() const { return m_sharedClipboardImages; }
         void SharedClipboardImages(bool value);
+        double SharedClipboardMaxSizeMb() const noexcept { return m_sharedClipboardMaxSizeMb; }
+        void SharedClipboardMaxSizeMb(double value);
         bool HostAllowPrivacyScreen() const { return m_hostAllowPrivacyScreen; }
         void HostAllowPrivacyScreen(bool value);
         int32_t HostMaxWidth() const noexcept { return m_hostMaxWidth; }
@@ -489,6 +491,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_hostUsePrivacyWallpaper{};
         bool m_enableSharedClipboard{};
         bool m_sharedClipboardImages{};
+        double m_sharedClipboardMaxSizeMb{8};
         bool m_hostAllowPrivacyScreen{};
         int32_t m_hostMaxWidth{0};
         int32_t m_hostMaxHeight{0};

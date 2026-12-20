@@ -2224,6 +2224,8 @@
   <data name="Set_SharedClipboardDefaultDesc" xml:space="preserve"><value>在设备之间双向同步剪贴板内容，可在远控窗口菜单中调整本次会话设置。</value></data>
   <data name="Set_SharedClipboardImages" xml:space="preserve"><value>同步剪贴板图片</value></data>
   <data name="Set_SharedClipboardImagesDesc" xml:space="preserve"><value>共享剪贴板开启时同步截图和图片</value></data>
+  <data name="Xaml_SharedClipboardMaxSize_Title.Title" xml:space="preserve"><value>剪贴板同步上限（MiB）</value></data>
+  <data name="Xaml_SharedClipboardMaxSize_Title.Description" xml:space="preserve"><value>适用于文本、富文本和图片，超过上限的内容无法粘贴。</value></data>
   <data name="Set_SharedClipboardMaxSize" xml:space="preserve"><value>剪贴板同步上限（MiB）</value></data>
   <data name="Set_FileTransferDefault" xml:space="preserve"><value>默认开启剪贴板文件粘贴</value></data>
   <data name="Set_FileTransferDefaultDesc" xml:space="preserve"><value>需开启共享剪贴板。可在远控窗口的剪贴板菜单中调整。独立文件传输单独设置。</value></data>

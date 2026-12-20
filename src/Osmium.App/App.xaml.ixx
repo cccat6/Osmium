@@ -377,6 +377,7 @@ export namespace winrt::Osmium::implementation
         void SaveMediaPreferences(bool performanceOverlay);
         void SaveGeneralPreferences();
         void SaveOsdPositionPreference();
+        void SaveSharedClipboardLimit();
         void ApplyOsdPositionLock(bool locked);
         void LoadAdvancedSettingsViewModel();
         void SaveAdvancedSettings();
