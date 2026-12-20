@@ -21,10 +21,16 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void MessageImagePreview::SetDescription(hstring const& description)
     {
-        FailureText().Text(description.empty()
-            ? hstring{::Osmium::Core::LocalizationService::GetString(L"MessageCenter_ImageFailed")} : description);
-        if (!description.empty())
-            ::winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(PreviewImage(), description);
+        m_description = description;
+        RefreshLocalizedLabels();
+    }
+
+    void MessageImagePreview::RefreshLocalizedLabels()
+    {
+        FailureText().Text(m_description.empty()
+            ? hstring{::Osmium::Core::LocalizationService::GetString(L"MessageCenter_ImageFailed")} : m_description);
+        if (!m_description.empty())
+            ::winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(PreviewImage(), m_description);
     }
 
     void MessageImagePreview::Preview_Loaded(::winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&)

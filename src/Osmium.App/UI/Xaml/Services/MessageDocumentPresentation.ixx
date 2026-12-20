@@ -7,7 +7,7 @@ export namespace Osmium::UI::Xaml::Services
 {
     struct MessageImage final
     {
-        ::winrt::Osmium::UI::Xaml::Control::MessageImagePreview preview;
-        std::wstring url;
+        ::winrt::Osmium::UI::Xaml::Control::MessageImagePreview m_preview;
+        std::wstring m_url;
     };
 }

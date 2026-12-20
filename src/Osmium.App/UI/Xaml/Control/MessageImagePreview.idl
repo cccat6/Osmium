@@ -7,5 +7,6 @@ namespace Osmium.UI.Xaml.Control
         void SetDescription(String description);
         void SetImage(Microsoft.UI.Xaml.Media.Imaging.BitmapImage image);
         void ShowFailure();
+        void RefreshLocalizedLabels();
     }
 }

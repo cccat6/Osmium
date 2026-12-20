@@ -126,6 +126,10 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void MessageDocumentContent::RefreshLocalizedLabels()
     {
+        for (const ::winrt::Microsoft::UI::Xaml::UIElement& child : DocumentBlocks().Children())
+            if (const ::winrt::Osmium::UI::Xaml::Control::MessageImagePreview preview =
+                child.try_as<::winrt::Osmium::UI::Xaml::Control::MessageImagePreview>())
+                preview.RefreshLocalizedLabels();
         SenderPanel().Visibility(m_hasSender ? Visibility::Visible : Visibility::Collapsed);
         const std::wstring name = m_sender.empty() ? LocalizationService::GetString(L"MessageCenter_ShareSender") : m_sender;
         SenderPicture().DisplayName(hstring{name});

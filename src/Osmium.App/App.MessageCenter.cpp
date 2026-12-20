@@ -278,7 +278,7 @@ namespace winrt::Osmium::implementation
             try
             {
                 const WorkerApartment apartment;
-                bytes = ::Osmium::Core::DownloadImage(item.url, 16 * 1024 * 1024, false, cancellation);
+                bytes = ::Osmium::Core::DownloadImage(item.m_url, 16 * 1024 * 1024, false, cancellation);
             }
             catch (winrt::hresult_error const&) { bytes.clear(); }
             catch (std::exception const&) { bytes.clear(); }
@@ -291,7 +291,7 @@ namespace winrt::Osmium::implementation
             if (m_exiting || cancellation.stop_requested()) co_return;
             if (bytes.empty())
             {
-                item.preview.ShowFailure();
+                item.m_preview.ShowFailure();
                 continue;
             }
             try
@@ -307,12 +307,12 @@ namespace winrt::Osmium::implementation
                 bitmap.DecodePixelWidth(1280);
                 co_await bitmap.SetSourceAsync(stream);
                 if (cancellation.stop_requested()) co_return;
-                item.preview.SetImage(bitmap);
+                item.m_preview.SetImage(bitmap);
             }
             catch (winrt::hresult_error const& error)
             {
                 if (m_logging) m_logging->Warn("Message image could not be decoded: " + winrt::to_string(error.message()));
-                item.preview.ShowFailure();
+                item.m_preview.ShowFailure();
             }
         }
     }
