@@ -114,11 +114,11 @@
                     <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                     <Grid ColumnDefinitions="*,Auto">
                         <TextBlock x:Uid="Xaml_Assist_RecentTitle_Text" loc:LiveLocalization.Key="Xaml_Assist_RecentTitle_Text" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" />
-                        <Button x:Uid="Xaml_Assist_ClearHistory_Content" loc:LiveLocalization.Key="Xaml_Assist_ClearHistory_Content" Grid.Column="1" Background="Transparent" BorderThickness="0"
+                        <Button x:Name="ClearRecentButton" x:Uid="Xaml_Assist_ClearHistory_Content" loc:LiveLocalization.Key="Xaml_Assist_ClearHistory_Content" Grid.Column="1" Background="Transparent" BorderThickness="0"
                                 Click="{x:Bind ViewModel.RequestClearRecent}" />
                     </Grid>
                     <TextBlock x:Uid="Xaml_Assist_NoRecent_Text" loc:LiveLocalization.Key="Xaml_Assist_NoRecent_Text" x:Name="NoRecentText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <GridView MaxHeight="180" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="RecentSession_ItemClick" IsEnabled="{x:Bind ViewModel.CanInitiateRemote, Mode=OneWay}"
+                    <GridView x:Name="RecentSessionsGrid" MaxHeight="180" SelectionMode="Single" IsItemClickEnabled="True" ItemClick="RecentSession_ItemClick" IsEnabled="{x:Bind ViewModel.CanInitiateRemote, Mode=OneWay}"
                               ItemsSource="{x:Bind ViewModel.RecentSessions}" SelectedItem="{x:Bind ViewModel.SelectedRecentSession, Mode=TwoWay}">
                         <GridView.ItemsPanel>
                             <ItemsPanelTemplate><ItemsWrapGrid Orientation="Horizontal" /></ItemsPanelTemplate>

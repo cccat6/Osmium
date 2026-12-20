@@ -7,10 +7,11 @@ module Osmium.App;
 import std;
 import winrt_base;
 import winrt.Osmium.ViewModels;
-import winrt.Microsoft.UI.Xaml;
+import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import Osmium.Core.OsmiumSettings;
+import Osmium.Core.DeviceIdentity;
 import Osmium.Core.SettingsService;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.LoggingService;
@@ -19,12 +20,54 @@ namespace winrt::Osmium::implementation
 {
     void App::RefreshRecentSessions()
     {
-        auto entries = m_remoteConnectViewModel.RecentSessions();
+        using ::Osmium::Core::DeviceIdentity;
+        using ::Osmium::Core::RecentSessionRecord;
+        using ::winrt::Osmium::ViewModels::RemoteDeviceEntry;
+        const ::winrt::Windows::Foundation::Collections::IObservableVector<RemoteDeviceEntry> entries =
+            m_remoteConnectViewModel.RecentSessions();
+        const std::wstring localId = DeviceIdentity::NormalizeDeviceId(std::wstring_view(m_deviceId));
+        std::set<std::wstring, std::less<>> accountIds;
+        if (m_account && m_account->IsLoggedIn())
+        {
+            for (const RemoteDeviceEntry& device : m_remoteConnectViewModel.AccountDevices())
+            {
+                const std::wstring id = DeviceIdentity::NormalizeDeviceId(std::wstring_view(device.DeviceId()));
+                if (!id.empty()) accountIds.insert(id);
+            }
+        }
+
+        std::vector<const RecentSessionRecord*> visible;
+        for (const RecentSessionRecord& session : m_settingsModel.RecentSessions)
+        {
+            const std::wstring id = DeviceIdentity::NormalizeDeviceId(session.DeviceId);
+            if (id.empty() || id == localId || accountIds.contains(id)) continue;
+            visible.push_back(&session);
+        }
+
+        bool unchanged = entries.Size() == visible.size();
+        for (std::size_t i = 0; unchanged && i < visible.size(); ++i)
+        {
+            const RemoteDeviceEntry current = entries.GetAt(static_cast<std::uint32_t>(i));
+            const RecentSessionRecord& session = *visible[i];
+            unchanged = current.DeviceId() == session.DeviceId && current.DisplayText() == session.DisplayName() &&
+                current.Name() == session.Remark.value_or(L"");
+        }
+        if (unchanged) return;
+
+        const RemoteDeviceEntry selected = m_remoteConnectViewModel.SelectedRecentSession();
+        const ::winrt::hstring selectedId = selected ? selected.DeviceId() : ::winrt::hstring{};
+        std::vector<RemoteDeviceEntry> next;
+        next.reserve(visible.size());
+        RemoteDeviceEntry nextSelected{nullptr};
+        for (const RecentSessionRecord* session : visible)
+        {
+            RemoteDeviceEntry entry{session->DeviceId, session->DisplayName(), session->Remark.value_or(L""), false};
+            if (entry.DeviceId() == selectedId) nextSelected = entry;
+            next.push_back(std::move(entry));
+        }
         m_remoteConnectViewModel.SelectedRecentSession(nullptr);
-        entries.Clear();
-        for (auto const& session : m_settingsModel.RecentSessions)
-            entries.Append(winrt::Osmium::ViewModels::RemoteDeviceEntry(session.DeviceId,
-                                                                        session.DisplayName() + L" · " + session.FormattedId(), session.Remark.value_or(L""), false));
+        entries.ReplaceAll(next);
+        if (nextSelected) m_remoteConnectViewModel.SelectedRecentSession(nextSelected);
     }
 
     void App::RememberRemoteSession(std::wstring const& id)

@@ -32,7 +32,10 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     void RemoteConnectPage::UpdateRecentEmptyState()
     {
-        NoRecentText().Visibility(SelectionVisibility(m_viewModel.RecentSessions().Size() == 0));
+        const bool hasRecent = m_viewModel.RecentSessions().Size() > 0;
+        RecentSessionsGrid().Visibility(SelectionVisibility(hasRecent));
+        ClearRecentButton().Visibility(SelectionVisibility(hasRecent));
+        NoRecentText().Visibility(SelectionVisibility(!hasRecent));
     }
 
     void RemoteConnectPage::AllowRemote_Toggled(IInspectable const& sender, RoutedEventArgs const&)

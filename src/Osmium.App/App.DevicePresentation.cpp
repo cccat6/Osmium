@@ -109,6 +109,7 @@ namespace winrt::Osmium::implementation
                 }
             }
         }
+        RefreshRecentSessions();
         RefreshSidebarNavigation();
         RefreshPeerDetails();
         RefreshQuickLaunchEligibleHosts();
