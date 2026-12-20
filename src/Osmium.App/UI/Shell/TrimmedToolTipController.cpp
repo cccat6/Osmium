@@ -28,34 +28,27 @@ namespace Osmium::UI::Shell
             {
                 Update();
             });
-        m_loadedToken = m_textBlock.Loaded([this](auto&&, auto&&)
-                                         {
-                                             Update();
-                                         });
-        m_sizeChangedToken = m_textBlock.SizeChanged([this](auto&&, auto&&)
-                                                   {
-                                                       Update();
-                                                   });
+        m_loaded = m_textBlock.Loaded(winrt::auto_revoke, [this](auto&&, auto&&) { Update(); });
+        m_sizeChanged = m_textBlock.SizeChanged(winrt::auto_revoke, [this](auto&&, auto&&) { Update(); });
         Update();
     }
 
     void TrimmedToolTipController::Disable() noexcept
     {
-        if (!m_textBlock) return;
-        try
+        m_loaded.revoke();
+        m_sizeChanged.revoke();
+        if (m_textBlock)
         {
-            if (m_textChangedToken) m_textBlock.UnregisterPropertyChangedCallback(
-                winrt::Microsoft::UI::Xaml::Controls::TextBlock::TextProperty(), m_textChangedToken);
-            if (m_loadedToken.value) m_textBlock.Loaded(m_loadedToken);
-            if (m_sizeChangedToken.value) m_textBlock.SizeChanged(m_sizeChangedToken);
-            winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(m_textBlock, nullptr);
-        }
-        catch (...)
-        {
+            try
+            {
+                if (m_textChangedToken) m_textBlock.UnregisterPropertyChangedCallback(
+                    winrt::Microsoft::UI::Xaml::Controls::TextBlock::TextProperty(), m_textChangedToken);
+            }
+            catch (const winrt::hresult_error&) {}
+            try { winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(m_textBlock, nullptr); }
+            catch (const winrt::hresult_error&) {}
         }
         m_textChangedToken = 0;
-        m_loadedToken = {};
-        m_sizeChangedToken = {};
         m_textBlock = nullptr;
     }
 

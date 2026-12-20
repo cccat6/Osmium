@@ -26,6 +26,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         InitializeComponent();
         m_titleToolTip.Enable(PeerDeviceNameText());
+        m_bannerToolTip.Enable(ActivePeerBannerTitle());
+        m_transferToolTip.Enable(FileTransferButtonLabel());
         ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
         {
             if (auto self = weak.get())

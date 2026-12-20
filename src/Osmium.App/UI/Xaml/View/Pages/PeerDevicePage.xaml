@@ -376,7 +376,8 @@
             <Button x:Name="FileTransferButton" Click="FileTransfer_Click" HorizontalAlignment="Left" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <SymbolIcon Symbol="Upload" />
-                    <TextBlock x:Name="FileTransferButtonLabel" x:Uid="Xaml_Peer_UploadFilesAction" loc:LiveLocalization.Key="Xaml_Peer_UploadFilesAction" VerticalAlignment="Center" />
+                    <TextBlock x:Name="FileTransferButtonLabel" x:Uid="Xaml_Peer_UploadFilesAction" loc:LiveLocalization.Key="Xaml_Peer_UploadFilesAction"
+                               TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <TextBlock x:Name="ActionStatus" TextWrapping="Wrap" IsTextSelectionEnabled="True" />

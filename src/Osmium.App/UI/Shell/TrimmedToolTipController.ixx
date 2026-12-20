@@ -20,8 +20,8 @@ export namespace Osmium::UI::Shell
     private:
         void Update();
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_textBlock{ nullptr };
-        winrt::event_token m_loadedToken{};
-        winrt::event_token m_sizeChangedToken{};
+        winrt::Microsoft::UI::Xaml::FrameworkElement::Loaded_revoker m_loaded;
+        winrt::Microsoft::UI::Xaml::FrameworkElement::SizeChanged_revoker m_sizeChanged;
         std::int64_t m_textChangedToken{};
     };
 }

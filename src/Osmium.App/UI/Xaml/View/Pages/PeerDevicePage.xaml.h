@@ -58,6 +58,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         Microsoft::UI::Composition::CompositionRoundedRectangleGeometry m_heroClip{nullptr};
         ::Osmium::UI::Shell::HeroCardShadowController m_shadow;
         ::Osmium::UI::Shell::TrimmedToolTipController m_titleToolTip;
+        ::Osmium::UI::Shell::TrimmedToolTipController m_bannerToolTip;
+        ::Osmium::UI::Shell::TrimmedToolTipController m_transferToolTip;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_actionRequested;
     };
 }
