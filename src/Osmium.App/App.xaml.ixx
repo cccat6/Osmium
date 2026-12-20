@@ -177,7 +177,7 @@ export namespace winrt::Osmium::implementation
         void HandleFileTransferAction(winrt::hstring const& action);
         void HandleTouchLayoutsAction(winrt::hstring const& action);
         void HandleQuickLaunchAction(winrt::hstring const& action);
-        void CheckForUpdates(bool manual = true);
+        ::winrt::fire_and_forget CheckForUpdates(bool manual = true);
         void TryShowUpdateAnnouncement();
         bool ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release);
         void CloseUpdateAnnouncement() noexcept;

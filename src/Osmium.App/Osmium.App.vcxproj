@@ -300,8 +300,6 @@
     <ClCompile Include="Core\UpdateHandoff.cpp" />
     <ClCompile Include="Core\WindowsUpdateLocation.ixx" />
     <ClCompile Include="Core\WindowsUpdateLocation.cpp" />
-    <ClCompile Include="Core\UpdateService.ixx" />
-    <ClCompile Include="Core\UpdateService.cpp" />
     <ClCompile Include="Core\ReleaseIndex.ixx" />
     <ClCompile Include="Core\ReleaseIndex.cpp" />
     <ClCompile Include="Core\UpdateDownloadClient.ixx" />

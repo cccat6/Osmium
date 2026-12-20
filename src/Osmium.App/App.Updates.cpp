@@ -6,7 +6,6 @@ module Osmium.App;
 
 import std;
 import winrt_base;
-import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Windows.Foundation;
 import winrt.Osmium.ViewModels;
@@ -134,16 +133,17 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    void App::CheckForUpdates(bool manual)
+    ::winrt::fire_and_forget App::CheckForUpdates(bool manual)
     {
-        if (m_updateCheckState == UpdateCheckState::Checking) return;
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_updateCheckState == UpdateCheckState::Checking) co_return;
         m_pendingUpdateAnnouncement.reset();
         m_updateAnnouncementManual = manual;
         m_updateCheckState = UpdateCheckState::Checking;
         RefreshUpdateStatus();
-        m_settingsViewModel.UpdateArchiveLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+        m_settingsViewModel.UpdateArchiveLinkVisibility(::winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
 
-        auto endpoint = m_settingsModel.SignalingServerUrl();
+        std::wstring endpoint = m_settingsModel.SignalingServerUrl();
         if (endpoint.starts_with(L"wss://")) endpoint.replace(0, 6, L"https://");
         else if (endpoint.starts_with(L"ws://")) endpoint.replace(0, 5, L"http://");
         while (!endpoint.empty() && endpoint.back() == L'/') endpoint.pop_back();
@@ -152,66 +152,63 @@ namespace winrt::Osmium::implementation
 #else
         constexpr std::wstring_view architecture = L"x64";
 #endif
-        const auto version = ::Osmium::Core::AppVersionInfo::Current();
-        const std::wstring architectureValue(architecture);
-        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        std::thread([weak = get_weak(), dispatcher, endpoint = std::move(endpoint), version, architectureValue]
-                    {
-                        std::optional<::Osmium::Update::WindowsRelease> release;
-                        std::string failure;
-                        try
-                        {
-                            const auto envelope = ::Osmium::Update::CheckForWindowsUpdate(endpoint, architectureValue, version);
-                            if (envelope)
-                            {
-                                release = ::Osmium::Update::VerifyEnvelope(*envelope, architectureValue);
-                                const auto installedVersion = ::Osmium::Core::AppVersionInfo::ParseFourPart(version);
-                                const auto availableVersion = ::Osmium::Core::AppVersionInfo::ParseFourPart(release->Version);
-                                if (!installedVersion || !availableVersion || *availableVersion <= *installedVersion) release.reset();
-                            }
-                        }
-                        catch (std::exception const& error)
-                        {
-                            failure = error.what();
-                        }
-                        catch (...)
-                        {
-                            failure = "The update check failed.";
-                        }
+        const std::wstring version = ::Osmium::Core::AppVersionInfo::Current();
+        const ::winrt::apartment_context uiThread;
+        std::optional<::Osmium::Update::WindowsRelease> release;
+        std::optional<std::string> failure;
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            const std::optional<::Osmium::Update::UpdateEnvelope> envelope =
+                ::Osmium::Update::CheckForWindowsUpdate(endpoint, architecture, version);
+            if (envelope)
+            {
+                release = ::Osmium::Update::VerifyEnvelope(*envelope, architecture);
+                const std::optional<::Osmium::Core::FourPartVersion> installedVersion =
+                    ::Osmium::Core::AppVersionInfo::ParseFourPart(version);
+                const std::optional<::Osmium::Core::FourPartVersion> availableVersion =
+                    ::Osmium::Core::AppVersionInfo::ParseFourPart(release->Version);
+                if (!installedVersion || !availableVersion) throw std::invalid_argument("The update version could not be read.");
+                if (*availableVersion <= *installedVersion) release.reset();
+            }
+        }
+        catch (const ::winrt::hresult_error& error) { failure = ::winrt::to_string(error.message()); }
+        catch (const std::exception& error) { failure = error.what(); }
+        catch (...) { failure = "The update check failed."; }
 
-                        if (!dispatcher) return;
-                        dispatcher.TryEnqueue([weak, release = std::move(release), failure = std::move(failure)]() mutable
-                                              {
-                                                  if (auto self = weak.get())
-                                                  {
-                                                      if (!failure.empty())
-                                                      {
-                                                          if (self->m_logging) self->m_logging->Warn(failure);
-                                                          self->m_updateCheckState = UpdateCheckState::Failed;
-                                                          self->RefreshUpdateStatus();
-                                                          return;
-                                                      }
-                                                      if (!release)
-                                                      {
-                                                          self->m_updateCheckState = UpdateCheckState::UpToDate;
-                                                          self->RefreshUpdateStatus();
-                                                          return;
-                                                      }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        if (m_exiting) co_return;
+        if (failure)
+        {
+            if (m_logging) m_logging->Warn(*failure);
+            m_updateCheckState = UpdateCheckState::Failed;
+            RefreshUpdateStatus();
+            co_return;
+        }
+        if (!release)
+        {
+            m_updateCheckState = UpdateCheckState::UpToDate;
+            RefreshUpdateStatus();
+            co_return;
+        }
 
-                                                      self->m_updateCheckState = UpdateCheckState::Available;
-                                                      self->m_availableUpdateVersion = release->Version;
-                                                      self->m_availableUpdateBuild = release->Build;
-                                                      self->RefreshUpdateStatus();
-                                                      if (!release->Archive.Urls.empty())
-                                                      {
-                                                          self->m_settingsViewModel.UpdateArchiveLinkUri(winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));
-                                                          self->m_settingsViewModel.UpdateArchiveLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                      }
-                                                      self->m_pendingUpdateAnnouncement = std::move(release);
-                                                      self->TryShowUpdateAnnouncement();
-                                                  }
-                                              });
-                    }).detach();
+        m_updateCheckState = UpdateCheckState::Available;
+        m_availableUpdateVersion = release->Version;
+        m_availableUpdateBuild = release->Build;
+        RefreshUpdateStatus();
+        if (!release->Archive.Urls.empty())
+        {
+            m_settingsViewModel.UpdateArchiveLinkUri(::winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));
+            m_settingsViewModel.UpdateArchiveLinkVisibility(::winrt::Microsoft::UI::Xaml::Visibility::Visible);
+        }
+        m_pendingUpdateAnnouncement = std::move(release);
+        TryShowUpdateAnnouncement();
     }
 
 }
