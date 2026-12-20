@@ -15,6 +15,8 @@ import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.Text;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.MessageCenterService;
+import Osmium.Core.LoggingService;
+import winrt.Osmium.ViewModels;
 
 namespace winrt::Osmium::implementation
 {

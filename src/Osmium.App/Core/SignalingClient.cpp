@@ -1039,8 +1039,13 @@ namespace Osmium::Core
                                 m_accountAuthenticated = accountAuthenticated;
                                 connected_ = true;
                                 CloseNativeHandle(std::exchange(m_onlineMarker, nullptr));
-                                const std::pair<std::wstring, std::wstring> identity = DeviceIdentitySnapshot();
-                                m_onlineMarker = CreateDeviceOnlineMarker(identity.second);
+                                std::wstring secret;
+                                {
+                                    const std::scoped_lock lock(mutex_);
+                                    secret = deviceSecret_;
+                                }
+                                m_onlineMarker = CreateDeviceOnlineMarker(secret);
+                                SecureZeroMemory(secret.data(), secret.size() * sizeof(wchar_t));
                                 supportsSessionEndAck_ = json.GetNamedBoolean(L"sessionEndAck", false);
                                 const auto stunHost = json.GetNamedString(L"stunHost", L"");
                                 const auto stunPort = json.GetNamedNumber(L"stunPort", 3478);

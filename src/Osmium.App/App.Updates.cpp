@@ -18,6 +18,8 @@ import Osmium.Update.Models;
 import Osmium.Update.UpdateDownloadClient;
 import Osmium.UI.Xaml.Services.WindowThemeService;
 import Osmium.Core.ServiceAutoStart;
+import Osmium.Core.RemoteSessionCoordinator;
+import Osmium.Core.LoggingService;
 
 namespace winrt::Osmium::implementation
 {
