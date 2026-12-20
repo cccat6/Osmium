@@ -734,11 +734,26 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WallpaperPath"});
     }
 
+    void SettingsViewModel::LogSizeText(hstring const& value)
+    {
+        if (m_logSizeText == value) return;
+        m_logSizeText = value;
+        Notify(L"LogSizeText");
+    }
+
+    void SettingsViewModel::LogDescription(hstring const& value)
+    {
+        if (m_logDescription == value) return;
+        m_logDescription = value;
+        Notify(L"LogDescription");
+    }
+
     void SettingsViewModel::LogStatus(hstring const& value)
     {
         if (m_logStatus == value) return;
         m_logStatus = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"LogStatus"});
+        Notify(L"LogStatus");
+        Notify(L"LogStatusVisibility");
     }
 
     void SettingsViewModel::WakeMac(hstring const& value)

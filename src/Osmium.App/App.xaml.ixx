@@ -548,6 +548,7 @@ export namespace winrt::Osmium::implementation
         SystemServiceStatus m_systemServiceStatus{SystemServiceStatus::Unknown};
         ProfileDisplayState m_profileDisplayState{ProfileDisplayState::Unknown};
         std::pair<int, std::uintmax_t> m_localLogResult{};
+        std::pair<int, std::uintmax_t> m_localLogStats{};
         bool m_exiting{};
         bool m_launchAtStartup{};
     };

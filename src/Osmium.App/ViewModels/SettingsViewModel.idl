@@ -124,6 +124,9 @@ namespace Osmium.ViewModels
         String WallpaperDeviceId;
         String WallpaperPath;
         String LogStatus;
+        String LogSizeText;
+        String LogDescription;
+        Microsoft.UI.Xaml.Visibility LogStatusVisibility { get; };
         String WakeMac;
         String WakeBroadcast;
         String WakeResult;

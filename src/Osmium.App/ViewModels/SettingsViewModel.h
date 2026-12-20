@@ -227,6 +227,12 @@ namespace winrt::Osmium::ViewModels::implementation
         void WallpaperDeviceId(hstring const& value);
         hstring WallpaperPath() const { return m_wallpaperPath; }
         void WallpaperPath(hstring const& value);
+        hstring LogSizeText() const { return m_logSizeText; }
+        void LogSizeText(hstring const& value);
+        hstring LogDescription() const { return m_logDescription; }
+        void LogDescription(hstring const& value);
+        ::winrt::Microsoft::UI::Xaml::Visibility LogStatusVisibility() const noexcept
+        { return m_logStatus.empty() ? ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed : ::winrt::Microsoft::UI::Xaml::Visibility::Visible; }
         hstring LogStatus() const { return m_logStatus; }
         void LogStatus(hstring const& value);
         hstring WakeMac() const { return m_wakeMac; }
@@ -360,6 +366,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_wallpaperDeviceId{};
         hstring m_wallpaperPath{};
         hstring m_logStatus{};
+        hstring m_logSizeText{};
+        hstring m_logDescription{};
         hstring m_wakeMac{};
         hstring m_wakeBroadcast{};
         hstring m_wakeResult{};

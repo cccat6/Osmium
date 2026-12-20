@@ -746,17 +746,20 @@
                         </StackPanel>
                     </Border>
                     <TextBlock x:Uid="Xaml_Set_SecLocalLogs_Text" loc:LiveLocalization.Key="Xaml_Set_SecLocalLogs_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                        <StackPanel Spacing="10">
-                            <TextBlock x:Name="logStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.LogStatus, Mode=OneWay}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="Xaml_Set_OpenLogDirBtn_Content" loc:LiveLocalization.Key="Xaml_Set_OpenLogDirBtn_Content"
-                                        Tag="OpenLogDirectory" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Set_ClearLogsBtn_Content" loc:LiveLocalization.Key="Xaml_Set_ClearLogsBtn_Content"
-                                        x:Name="clearLogsButton" Tag="ClearLogs" Click="{x:Bind ViewModel.RequestAction}" />
-                            </StackPanel>
+                    <controls:SettingsRowCard x:Uid="Xaml_Set_LocalLogs_Title" loc:LiveLocalization.Key="Xaml_Set_LocalLogs_Title"
+                                              Description="{x:Bind ViewModel.LogDescription, Mode=OneWay}" Glyph="&#xF4C8;">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Border Background="{ThemeResource OsmiumSubtlePillBrush}" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                                <TextBlock Text="{x:Bind ViewModel.LogSizeText, Mode=OneWay}" FontSize="13" FontWeight="SemiBold" />
+                            </Border>
+                            <Button x:Uid="Xaml_Set_OpenLogDirBtn_Content" loc:LiveLocalization.Key="Xaml_Set_OpenLogDirBtn_Content"
+                                    Tag="OpenLogDirectory" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_Set_ClearLogsBtn_Content" loc:LiveLocalization.Key="Xaml_Set_ClearLogsBtn_Content"
+                                    x:Name="clearLogsButton" Tag="ClearLogs" Click="{x:Bind ViewModel.RequestAction}" />
                         </StackPanel>
-                    </Border>
+                    </controls:SettingsRowCard>
+                    <TextBlock x:Name="logStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.LogStatus, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.LogStatusVisibility, Mode=OneWay}" />
                 </StackPanel>
                 <StackPanel x:Name="SponsorPanel" Padding="0,4,4,12" Visibility="Collapsed">
                     <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="20">

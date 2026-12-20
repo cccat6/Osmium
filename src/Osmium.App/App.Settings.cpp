@@ -70,7 +70,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
         if (m_logging)
         {
-            m_localLogResult = m_logging->StorageStats();
+            m_localLogStats = m_logging->StorageStats();
             m_localLogStatus = LocalLogStatus::Statistics;
             RefreshLocalLogStatus();
         }
@@ -79,9 +79,17 @@ namespace winrt::Osmium::implementation
     void App::RefreshLocalLogStatus()
     {
         using ::Osmium::Core::LocalizationService;
+        if (m_localLogStatus == LocalLogStatus::None) return;
+        const std::wstring size = ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogStats.second);
+        m_settingsViewModel.LogSizeText(size);
+        m_settingsViewModel.LogDescription(LocalizationService::Format(L"Set_LocalLogsDescFmt",
+            std::array{std::to_wstring(m_localLogStats.first), size}));
         switch (m_localLogStatus)
         {
         case LocalLogStatus::None:
+            return;
+        case LocalLogStatus::Statistics:
+            m_settingsViewModel.LogStatus(L"");
             return;
         case LocalLogStatus::Empty:
             m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsEmpty"));
@@ -92,12 +100,11 @@ namespace winrt::Osmium::implementation
         case LocalLogStatus::OpenFailed:
             m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsOpenFailed"));
             return;
-        case LocalLogStatus::Statistics:
         case LocalLogStatus::Cleared:
             const std::array arguments{std::to_wstring(m_localLogResult.first),
                 ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogResult.second)};
             m_settingsViewModel.LogStatus(LocalizationService::Format(
-                m_localLogStatus == LocalLogStatus::Statistics ? L"Set_LocalLogsDescFmt" : L"Set_LocalLogsClearedFmt", arguments));
+                L"Set_LocalLogsClearedFmt", arguments));
             return;
         }
     }
@@ -141,7 +148,7 @@ namespace winrt::Osmium::implementation
         }
         else if (m_localLogStatus == LocalLogStatus::OpenFailed && m_logging)
         {
-            m_localLogResult = m_logging->StorageStats();
+            m_localLogStats = m_logging->StorageStats();
             m_localLogStatus = LocalLogStatus::Statistics;
             RefreshLocalLogStatus();
         }
@@ -154,6 +161,7 @@ namespace winrt::Osmium::implementation
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
             if (!m_logging) m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
             m_localLogResult = m_logging->ClearLogs();
+            m_localLogStats = m_logging->StorageStats();
             m_localLogStatus = m_localLogResult.first == 0 && m_localLogResult.second == 0
                 ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
             RefreshLocalLogStatus();
