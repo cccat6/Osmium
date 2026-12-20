@@ -567,7 +567,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         [[maybe_unused]] const ::winrt::com_ptr<MainWindow> lifetime = get_strong();
         if (m_touchLayoutsDialog || !Root().XamlRoot()) co_return hstring{};
-        m_touchLayoutsPendingAction = nullptr;
+        m_touchLayoutsPendingAction = hstring{};
         try
         {
             ContentDialog dialog;
