@@ -189,6 +189,8 @@ namespace winrt::Osmium::implementation
             refresh("message previews", [&] { RefreshMessagePreviews(); });
             refresh("message status", [&] { RefreshMessageCenterStatus(); });
             refresh("message list", [&] { RenderMessageCenter(); });
+            // Login alerts are localized by the service when the page is fetched.
+            if (m_messageCenter) refresh("message language", [&] { RefreshMessageCenter(false, false); });
             if (m_window) refresh("sidebar", [&] { RefreshSidebarNavigation(); });
 
             const auto refreshWindow = [&refresh](auto const& window, std::string_view section)

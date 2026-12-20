@@ -56,6 +56,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         RefreshLocalizedLabels();
     }
 
+    void MessagePreviewWindow::SetMessageText(hstring const& title, hstring const& preview, bool rejected)
+    {
+        Title(title);
+        Heading().Text(title);
+        if (rejected && !m_failed) Failure().Text(preview);
+    }
+
     void MessagePreviewWindow::SetPublishedText(hstring const& value)
     {
         Published().Text(value);

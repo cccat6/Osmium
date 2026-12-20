@@ -6,11 +6,18 @@ import Osmium.Core.AccountService;
 
 export namespace Osmium::Core
 {
+    enum class CenterMessageKind { Standard, Share, LayoutIconRejected, AvatarRejected };
+
     struct CenterMessage final
     {
         std::int64_t id{}, publishedAt{};
         std::wstring title, preview;
+        CenterMessageKind kind{CenterMessageKind::Standard};
         bool accepted{};
+
+        bool operator==(CenterMessage const&) const = default;
+        std::wstring LocalizedTitle() const;
+        std::wstring LocalizedPreview() const;
     };
 
     struct CenterReadProgress final

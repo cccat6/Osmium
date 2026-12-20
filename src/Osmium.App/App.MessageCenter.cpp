@@ -109,11 +109,12 @@ namespace winrt::Osmium::implementation
         for (const ::Osmium::Core::CenterMessage& message : messages)
         {
             const hstring id{std::to_wstring(message.id)};
-            const hstring title{message.title};
-            const hstring preview{message.preview};
+            const std::wstring titleText = message.LocalizedTitle();
+            const hstring title{titleText};
+            const hstring preview{message.LocalizedPreview()};
             const hstring published{MessagePublishedText(message.publishedAt, formatter)};
             const bool unread = m_messageCenter->IsUnread(message.id);
-            const hstring accessibleTitle{unread ? LocalizationService::FormatText(unreadFormat, std::array{message.title}) : message.title};
+            const hstring accessibleTitle{unread ? LocalizationService::FormatText(unreadFormat, std::array{titleText}) : titleText};
             if (index < entries.Size())
             {
                 const ::winrt::Osmium::ViewModels::MessageCenterEntry current = entries.GetAt(index);
@@ -216,9 +217,18 @@ namespace winrt::Osmium::implementation
                     const std::optional<::Osmium::Core::CenterMessage> notification = m_messageCenter->TakeNotification();
                     if (notification && m_trayIcon)
                         winrt::get_self<winrt::Osmium::UI::Shell::implementation::NotifyIconXamlHostWindow>(m_trayIcon)
-                            ->ShowNotification(hstring(notification->title), hstring(notification->preview));
+                            ->ShowNotification(hstring{notification->LocalizedTitle()}, hstring{notification->LocalizedPreview()});
                 }
                 RenderMessageCenter();
+                try { RefreshMessagePreviews(); }
+                catch (const ::winrt::hresult_error& error)
+                {
+                    if (m_logging) m_logging->Warn("Could not refresh message previews: " + ::winrt::to_string(error.message()));
+                }
+                catch (const std::exception& error)
+                {
+                    if (m_logging) m_logging->Warn(error.what());
+                }
                 SetMessageCenterStatus(m_messageCenter->Messages().empty() ? MessageCenterStatus::Empty : MessageCenterStatus::None);
                 SyncMessageCenterReads();
             }
@@ -434,12 +444,20 @@ namespace winrt::Osmium::implementation
         const ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter =
             MessageDateFormatter(m_logging.get());
         std::vector<std::int64_t> stale;
-        for (const auto& [id, preview] : m_messagePreviews)
+        for (auto& [id, preview] : m_messagePreviews)
         {
             if (!m_messageCenter->IsCurrent(preview.scope)) { stale.push_back(id); continue; }
-            ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(preview.window)
-                ->SetPublishedText(hstring{MessagePublishedText(preview.publishedAt, formatter)});
+            const ::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow* const window =
+                ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(preview.window);
+            const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
+            const auto message = std::ranges::find(messages, id, &::Osmium::Core::CenterMessage::id);
+            // A preview can outlive the page containing its message.
+            if (message != messages.end() && preview.message != *message) preview.message = *message;
+            window->SetPublishedText(hstring{MessagePublishedText(preview.message.publishedAt, formatter)});
             preview.window.RefreshLocalizedLabels();
+            const bool rejected = preview.message.kind == ::Osmium::Core::CenterMessageKind::LayoutIconRejected ||
+                preview.message.kind == ::Osmium::Core::CenterMessageKind::AvatarRejected;
+            window->SetMessageText(hstring{preview.message.LocalizedTitle()}, hstring{preview.message.LocalizedPreview()}, rejected);
         }
         for (const std::int64_t id : stale) CloseMessagePreview(id);
     }
@@ -454,16 +472,12 @@ namespace winrt::Osmium::implementation
             if (existing->second.scope == scope) { existing->second.window.Activate(); co_return; }
             CloseMessagePreview(id);
         }
-        std::wstring title;
-        std::wstring previewText;
-        std::int64_t publishedAt{};
+        ::Osmium::Core::CenterMessage message;
         {
             const auto messages = m_messageCenter->Messages();
             const auto found = std::ranges::find(messages, id, &::Osmium::Core::CenterMessage::id);
             if (found == messages.end()) { RefreshMessageCenter(false); co_return; }
-            title = found->title;
-            previewText = found->preview;
-            publishedAt = found->publishedAt;
+            message = *found;
         }
         try
         {
@@ -471,7 +485,10 @@ namespace winrt::Osmium::implementation
             ::winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{};
             const ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter =
                 MessageDateFormatter(m_logging.get());
-            const auto inserted = m_messagePreviews.emplace(id, MessagePreview{window, scope, std::stop_source{}, publishedAt});
+            const std::wstring title = message.LocalizedTitle();
+            const std::wstring previewText = message.LocalizedPreview();
+            const std::int64_t publishedAt = message.publishedAt;
+            const auto inserted = m_messagePreviews.emplace(id, MessagePreview{window, scope, std::stop_source{}, std::move(message)});
             const std::stop_token cancellation = inserted.first->second.cancellation.get_token();
             window.Configure(hstring{title}, hstring{MessagePublishedText(publishedAt, formatter)}, root.ActualTheme());
             ApplyThemeToWindow(window);

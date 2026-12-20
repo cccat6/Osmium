@@ -85,6 +85,28 @@ namespace Osmium::Core
         }
     }
 
+    std::wstring CenterMessage::LocalizedTitle() const
+    {
+        switch (kind)
+        {
+        case CenterMessageKind::Share: return LocalizationService::GetString(L"MessageCenter_ShareTitle");
+        case CenterMessageKind::LayoutIconRejected: return LocalizationService::GetString(L"Layouts_IconRejectedTitle");
+        case CenterMessageKind::AvatarRejected: return LocalizationService::GetString(L"Acc_AvatarReviewRejectedTitle");
+        case CenterMessageKind::Standard: return title;
+        }
+        return title;
+    }
+
+    std::wstring CenterMessage::LocalizedPreview() const
+    {
+        switch (kind)
+        {
+        case CenterMessageKind::LayoutIconRejected: return LocalizationService::GetString(L"Layouts_IconRejectedBody");
+        case CenterMessageKind::AvatarRejected: return LocalizationService::GetString(L"Acc_AvatarReviewRejectedBody");
+        default: return preview;
+        }
+    }
+
     MessageCenterService::MessageCenterService(AccountService& account, std::filesystem::path dataDirectory)
         : m_account(account), m_path(std::move(dataDirectory) / L"message-center-read.json"),
           m_origin(account.ResolveServiceUrl(L"/"))
@@ -148,17 +170,17 @@ namespace Osmium::Core
                 const std::wstring kind = Text(entry, L"kind");
                 if (kind == L"layout_icon_rejected")
                 {
-                    message.title = LocalizationService::GetString(L"Layouts_IconRejectedTitle");
-                    message.preview = LocalizationService::GetString(L"Layouts_IconRejectedBody");
+                    message.kind = CenterMessageKind::LayoutIconRejected;
+                    message.accepted = false;
                 }
                 else if (kind == L"avatar_rejected")
                 {
-                    message.title = LocalizationService::GetString(L"Acc_AvatarReviewRejectedTitle");
-                    message.preview = LocalizationService::GetString(L"Acc_AvatarReviewRejectedBody");
+                    message.kind = CenterMessageKind::AvatarRejected;
+                    message.accepted = false;
                 }
                 else if (kind != L"login_ip")
                 {
-                    message.title = LocalizationService::GetString(L"MessageCenter_ShareTitle");
+                    message.kind = CenterMessageKind::Share;
                     message.preview = Text(entry, L"layoutName");
                 }
             }

@@ -85,7 +85,7 @@ export namespace winrt::Osmium::implementation
             winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{nullptr};
             ::Osmium::Core::MessageCenterScope scope;
             std::stop_source cancellation;
-            std::int64_t publishedAt{};
+            ::Osmium::Core::CenterMessage message;
         };
         ::Osmium::Core::AccountApiResult ResolveCaptcha(::Osmium::Core::AccountApiResult result, bool applyLoginSession = false);
         static std::wstring AccountError(int code, std::wstring_view prefix);
