@@ -6933,4 +6933,5 @@
   <data name="Xaml_Acc_AuthUpdateRequired.Message" xml:space="preserve"><value>当前客户端版本已停用，请更新到最新版本后重试</value></data>
   <data name="Xaml_Acc_AuthRetry_Content.Content" xml:space="preserve"><value>重试</value></data>
   <data name="Xaml_Acc_AuthDownloads_Content.Content" xml:space="preserve"><value>打开下载页</value></data>
+  <data name="Xaml_ProfileIncomplete.Title" xml:space="preserve"><value>请完善账号安全信息</value></data>
 </root>

@@ -55,6 +55,8 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility AccountUnlockVisibility { get; };
         Microsoft.UI.Xaml.Visibility UnlockChannelVisibility { get; };
         Boolean CanEditAccountProfile { get; };
+        Microsoft.UI.Xaml.Visibility ProfileIncompleteVisibility { get; };
+        String ProfileIncompleteMessage { get; };
         Boolean CanChangeAccountEmail { get; };
         Boolean CanSetAccountPassword { get; };
         Boolean CanManageAccountSecurity { get; };
@@ -106,7 +108,7 @@ namespace Osmium.ViewModels
         Boolean CanResendRegistrationCode { get; };
         String RegistrationCooldownText { get; };
         void SetRegistrationCooldown(Int32 seconds);
-        void RefreshRegistrationLocalization();
+        void RefreshAccountLocalization();
         void RegistrationCodeRejected(String email);
         String TwoFaPassword;
         String TwoFaSetupCode;

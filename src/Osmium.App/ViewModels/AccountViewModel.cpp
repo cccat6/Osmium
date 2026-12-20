@@ -233,6 +233,12 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_accountHasRecoveryEmail ? Visibility::Visible : Visibility::Collapsed;
     }
 
+    hstring AccountViewModel::ProfileIncompleteMessage() const
+    {
+        return hstring{::Osmium::Core::LocalizationService::GetString(
+            m_accountHasEmail ? L"Acc_ProfileIncompleteNoPasswordDesc" : L"Acc_ProfileIncompleteNoEmailDesc")};
+    }
+
     void AccountViewModel::SetAccountSecurityState(bool locked, bool hasEmail, bool hasPassword, bool hasRecoveryEmail,
         bool profileComplete, bool hostControlled, bool twoFaEnabled)
     {
@@ -263,7 +269,7 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         else if (!hasRecoveryEmail) UnlockChannelIndex(0);
         for (wchar_t const* name : {L"AccountLockVisibility", L"AccountUnlockVisibility", L"UnlockChannelVisibility",
-            L"CanEditAccountProfile", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
+            L"ProfileIncompleteVisibility", L"ProfileIncompleteMessage", L"CanEditAccountProfile", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
             L"CanManageAccountTwoFa", L"CanChangeAccountLock", L"CanManageAccountBlacklist", L"CanBindOAuthProvider", L"CanUnbindOAuthProvider", L"AccountEmailActionKey",
             L"AccountRecoveryActionKey", L"AccountTwoFaActionKey", L"AccountSetPasswordVisibility",
             L"AccountTwoFaSetupVisibility", L"AccountTwoFaRemoveVisibility", L"AccountRecoveryRemoveVisibility", L"AccountEmailPasswordVisibility", L"CanConfirmAccountPassword"})
@@ -461,8 +467,9 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
     }
 
-    void AccountViewModel::RefreshRegistrationLocalization()
+    void AccountViewModel::RefreshAccountLocalization()
     {
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteMessage"});
         if (m_registrationCooldown)
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
     }
@@ -675,6 +682,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (value) RegistrationPasswordConfirmation(L"");
         SetAuthMode(AuthMode::Select);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"IsSignedIn" });
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteVisibility"});
     }
 
     void AccountViewModel::QrStatus(hstring const& value)

@@ -79,7 +79,7 @@ namespace winrt::Osmium::implementation
         if (m_window) m_window.RefreshLanLocalization();
         RefreshTouchLayoutLabels();
         RefreshConnectCooldown(true);
-        m_accountViewModel.RefreshRegistrationLocalization();
+        m_accountViewModel.RefreshAccountLocalization();
         ::winrt::get_self<::winrt::Osmium::ViewModels::implementation::SettingsViewModel>(m_settingsViewModel)->RefreshAboutLocalization();
         m_settingsViewModel.RefreshBackgroundLocalization();
         m_settingsViewModel.RefreshVideoLocalization();

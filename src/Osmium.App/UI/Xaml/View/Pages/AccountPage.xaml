@@ -417,6 +417,10 @@
                 <Grid x:Name="AccountTabViewport" Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
                     <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
                     <StackPanel x:Name="ProfilePanel" Spacing="12">
+                        <InfoBar x:Uid="Xaml_ProfileIncomplete" loc:LiveLocalization.Key="Xaml_ProfileIncomplete"
+                                 IsOpen="True" IsClosable="False" Severity="Warning"
+                                 Visibility="{x:Bind ViewModel.ProfileIncompleteVisibility, Mode=OneWay}"
+                                 Message="{x:Bind ViewModel.ProfileIncompleteMessage, Mode=OneWay}" />
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">
                                 <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">

@@ -87,6 +87,12 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::Microsoft::UI::Xaml::Visibility AccountLockVisibility() const noexcept;
         ::winrt::Microsoft::UI::Xaml::Visibility AccountUnlockVisibility() const noexcept;
         ::winrt::Microsoft::UI::Xaml::Visibility UnlockChannelVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility ProfileIncompleteVisibility() const noexcept
+        {
+            return m_isSignedIn && !m_accountProfileComplete ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
+                ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        hstring ProfileIncompleteMessage() const;
         bool CanEditAccountProfile() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountProfileComplete; }
         bool CanChangeAccountEmail() const noexcept { return !m_accountLocked && !m_accountHostControlled && (!m_accountHasEmail || m_accountProfileComplete); }
         bool CanSetAccountPassword() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountHasEmail && !m_accountHasPassword; }
@@ -151,7 +157,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool CanResendRegistrationCode() const noexcept { return m_registrationCooldown == 0; }
         hstring RegistrationCooldownText() const;
         void SetRegistrationCooldown(std::int32_t seconds);
-        void RefreshRegistrationLocalization();
+        void RefreshAccountLocalization();
         void RegistrationCodeRejected(hstring const& email);
         hstring TwoFaCode() const { return m_twoFaCode; }
         void TwoFaCode(hstring const& value);
