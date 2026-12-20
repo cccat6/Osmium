@@ -32,6 +32,36 @@ import Osmium.Core.StartupService;
 
 namespace winrt::Osmium::implementation
 {
+    void App::HandleSettingsAction(winrt::hstring const& action)
+    {
+        if (action == L"SignIn") m_window.NavigateTo(L"Account");
+        else if (action == L"CheckForUpdates") CheckForUpdates();
+        else if (action == L"RegenerateAccessCode") RegenerateAccessCode();
+        else if (action == L"InstallService") RunServiceInstaller(true);
+        else if (action == L"UninstallService") RunServiceInstaller(false);
+        else if (action == L"ChoosePrivacyWallpaper") ChoosePrivacyWallpaper();
+        else if (action == L"ResetPrivacyWallpaper") ResetPrivacyWallpaper();
+        else if (action == L"ChooseBackgroundFile") ChooseWindowBackground(false);
+        else if (action == L"ChooseBackgroundUrl") ChooseWindowBackground(true);
+        else if (action == L"RemoveBackground") RemoveWindowBackground();
+        else if (action == L"SaveAccent") SaveManualWindowAccent();
+        else if (action == L"ResetAccent") ResetWindowAccent();
+        else if (action == L"SaveLocalDeviceAlias") SaveLocalDeviceAlias();
+        else if (action == L"SavePreferences") SavePreferences();
+        else if (action == L"SaveLanguagePreference") SaveLanguagePreference();
+        else if (action == L"SaveThemePreference") SaveThemePreference();
+        else if (action == L"RestartForLanguage") RestartForLanguage();
+        else if (action == L"ResetAdvancedDefaults") ResetAdvancedSettings();
+        else if (action == L"ShowCachedWallpaper") ShowCachedWallpaper();
+        else if (action == L"DeleteCachedWallpaper") DeleteCachedWallpaper();
+        else if (action == L"SaveShellCredential") SaveShellCredential();
+        else if (action == L"LoadShellCredential") LoadShellCredential();
+        else if (action == L"ClearLogs") ClearLogs();
+        else if (action == L"OpenLogDirectory") OpenLogDirectory();
+        else if (action == L"WakeDevice") WakeDevice();
+        else if (action == L"ConfigureBossKey") ConfigureBossKey();
+    }
+
     void App::UpdateSystemServiceStatus(SystemServiceStatus status)
     {
         m_systemServiceStatus = status;

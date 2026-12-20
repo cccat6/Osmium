@@ -1228,59 +1228,6 @@ namespace winrt::Osmium::implementation
         ConnectSelectedDevice(true);
     }
 
-    void App::HandleSettingsAction(winrt::hstring const& action)
-    {
-        if (action == L"SignIn") m_window.NavigateTo(L"Account");
-        else if (action == L"CheckForUpdates") CheckForUpdates();
-        else if (action == L"RegenerateAccessCode") RegenerateAccessCode();
-        else if (action == L"InstallService") RunServiceInstaller(true);
-        else if (action == L"UninstallService") RunServiceInstaller(false);
-        else if (action == L"ChoosePrivacyWallpaper") ChoosePrivacyWallpaper();
-        else if (action == L"ResetPrivacyWallpaper") ResetPrivacyWallpaper();
-        else if (action == L"ChooseBackgroundFile") ChooseWindowBackground(false);
-        else if (action == L"ChooseBackgroundUrl") ChooseWindowBackground(true);
-        else if (action == L"RemoveBackground") RemoveWindowBackground();
-        else if (action == L"SaveAccent") SaveManualWindowAccent();
-        else if (action == L"ResetAccent") ResetWindowAccent();
-        else if (action == L"SaveLocalDeviceAlias") SaveLocalDeviceAlias();
-        else if (action == L"SavePreferences") SavePreferences();
-        else if (action == L"SaveLanguagePreference") SaveLanguagePreference();
-        else if (action == L"SaveThemePreference") SaveThemePreference();
-        else if (action == L"RestartForLanguage") RestartForLanguage();
-        else if (action == L"ResetAdvancedDefaults") ResetAdvancedSettings();
-        else if (action == L"ShowCachedWallpaper") ShowCachedWallpaper();
-        else if (action == L"DeleteCachedWallpaper") DeleteCachedWallpaper();
-        else if (action == L"SaveShellCredential") SaveShellCredential();
-        else if (action == L"LoadShellCredential") LoadShellCredential();
-        else if (action == L"ClearLogs") ClearLogs();
-        else if (action == L"OpenLogDirectory") OpenLogDirectory();
-        else if (action == L"WakeDevice") WakeDevice();
-        else if (action == L"ConfigureBossKey") ConfigureBossKey();
-    }
-
-    void App::HandleTouchLayoutsAction(winrt::hstring const& action)
-    {
-        if (action == L"PreviewSelectedTouchLayout" || action == L"EditSelectedTouchLayout" || action == L"DeleteSelectedTouchLayout" ||
-            action == L"DeletePublishedTouchLayout")
-        {
-            if (!m_touchLayoutsViewModel.SelectedLayouts()) return;
-            if (m_window.DeferTouchLayoutsAction(action)) return;
-        }
-        if (action == L"LoadTouchLayoutGames") LoadTouchLayoutGames(0);
-        else if (action == L"PreviousTouchLayoutGames") LoadTouchLayoutGames(-1);
-        else if (action == L"NextTouchLayoutGames") LoadTouchLayoutGames(1);
-        else if (action == L"ApplyTouchLayoutGame") ApplyTouchLayoutGame(false);
-        else if (action == L"ClearTouchLayoutGame") ApplyTouchLayoutGame(true);
-        else if (action == L"RefreshTouchLayouts") LoadTouchLayouts(true);
-        else if (action == L"PreviousTouchLayouts") LoadTouchLayouts(false, false);
-        else if (action == L"NextTouchLayouts") LoadTouchLayouts(false, true);
-        else if (action == L"ImportSelectedTouchLayout") ImportSelectedTouchLayout();
-        else if (action == L"PreviewSelectedTouchLayout") RunTouchLayoutPreview();
-        else if (action == L"EditSelectedTouchLayout") RunTouchLayoutChange(false);
-        else if (action == L"DeleteSelectedTouchLayout") RunTouchLayoutChange(true);
-        else if (action == L"DeletePublishedTouchLayout") RunDeletePublishedTouchLayout();
-    }
-
     void App::HandleQuickLaunchAction(winrt::hstring const& action)
     {
         if (action == L"SignIn")
