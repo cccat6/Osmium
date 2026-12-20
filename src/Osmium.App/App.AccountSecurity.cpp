@@ -250,6 +250,7 @@ namespace winrt::Osmium::implementation
                                                                       const std::wstring success = LocalizationService::GetString(resultKey);
                                                                       app->m_accountViewModel.SetAvatarData(app->m_account->IsLoggedIn() ? app->m_account->AvatarData() : std::wstring{});
                                                                       app->UpdateAvatarReview();
+                                                                      app->UpdateAccountSecurityState();
                                                                       if (signingOut)
                                                                       {
                                                                           app->m_quickLaunchSigningOut = false;
@@ -589,9 +590,28 @@ namespace winrt::Osmium::implementation
                          });
     }
 
+    void App::UpdateAccountSecurityState()
+    {
+        const bool signedIn = m_account && m_account->IsLoggedIn();
+        m_accountViewModel.SetAccountSecurityState(signedIn && m_account->IsLocked(), signedIn && m_account->HasEmail(),
+            signedIn && m_account->HasPassword(), signedIn && !m_account->RecoveryEmail().empty(),
+            signedIn && m_account->IsProfileComplete(), m_overviewViewModel.IsHosting());
+    }
+
+    void App::SendAccountUnlockCode()
+    {
+        const std::wstring email(m_accountViewModel.AccountLockEmail());
+        const std::wstring channel = m_accountViewModel.UnlockChannelIndex() == 1 ? L"recovery" : L"primary";
+        RunAccountAction(L"Acc_StateSendingUnlockCode", L"Acc_StateUnlockCodeSent",
+                         [email, channel](::Osmium::Core::AccountService& account)
+                         {
+                             return account.SendUnlockCode(email, channel);
+                         });
+    }
+
     void App::SendAccountLockCode()
     {
-        const std::wstring email(m_accountViewModel.ConfirmEmail());
+        const std::wstring email(m_accountViewModel.AccountLockEmail());
         RunAccountAction(L"Acc_StateSendingLockCode", L"Acc_StateLockCodeSent",
                          [email](::Osmium::Core::AccountService& account)
                          {
@@ -612,10 +632,11 @@ namespace winrt::Osmium::implementation
     void App::UnlockAccount()
     {
         const std::wstring code(m_accountViewModel.AccountLockCode());
+        const std::wstring channel = m_accountViewModel.UnlockChannelIndex() == 1 ? L"recovery" : L"primary";
         RunAccountAction(L"Acc_StateUnlocking", L"Acc_StateUnlocked",
-                         [code](::Osmium::Core::AccountService& account)
+                         [code, channel](::Osmium::Core::AccountService& account)
                          {
-                             return account.ConfirmUnlock(code, L"primary");
+                             return account.ConfirmUnlock(code, channel);
                          });
     }
 

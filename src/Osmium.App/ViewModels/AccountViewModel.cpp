@@ -74,6 +74,67 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RecoveryEmailCode"});
     }
 
+    void AccountViewModel::AccountLockEmail(hstring const& value)
+    {
+        if (m_accountLockEmail == value) return;
+        m_accountLockEmail = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountLockEmail"});
+    }
+
+    void AccountViewModel::UnlockChannelIndex(std::int32_t value)
+    {
+        value = m_accountHasRecoveryEmail && value == 1 ? 1 : 0;
+        if (m_unlockChannelIndex == value) return;
+        m_unlockChannelIndex = value;
+        AccountLockEmail(L"");
+        AccountLockCode(L"");
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UnlockChannelIndex"});
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AccountLockVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return !m_accountLocked && m_accountHasEmail ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AccountUnlockVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_accountLocked ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::UnlockChannelVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_accountLocked && m_accountHasRecoveryEmail ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    void AccountViewModel::SetAccountSecurityState(bool locked, bool hasEmail, bool hasPassword, bool hasRecoveryEmail,
+        bool profileComplete, bool hostControlled)
+    {
+        if (m_accountLocked == locked && m_accountHasEmail == hasEmail && m_accountHasPassword == hasPassword &&
+            m_accountHasRecoveryEmail == hasRecoveryEmail && m_accountProfileComplete == profileComplete &&
+            m_accountHostControlled == hostControlled) return;
+        const bool changedLock = m_accountLocked != locked;
+        m_accountLocked = locked;
+        m_accountHasEmail = hasEmail;
+        m_accountHasPassword = hasPassword;
+        m_accountHasRecoveryEmail = hasRecoveryEmail;
+        m_accountProfileComplete = profileComplete;
+        m_accountHostControlled = hostControlled;
+        if (changedLock || (!hasEmail && !locked))
+        {
+            AccountLockEmail(L"");
+            AccountLockCode(L"");
+            UnlockChannelIndex(0);
+        }
+        else if (!hasRecoveryEmail) UnlockChannelIndex(0);
+        for (wchar_t const* name : {L"AccountLockVisibility", L"AccountUnlockVisibility", L"UnlockChannelVisibility",
+            L"CanEditAccountProfile", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
+            L"CanManageAccountTwoFa", L"CanChangeAccountLock", L"CanManageAccountBlacklist"})
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+    }
+
     void AccountViewModel::AccountLockCode(hstring const& value)
     {
         if (m_accountLockCode == value) return;

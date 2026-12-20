@@ -4723,6 +4723,13 @@
   <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>拖动调整位置，滚轮或滑块缩放</value></data>
   <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>旋转</value></data>
   <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>重置</value></data>
+  <data name="Xaml_AccountLockSection.Text" xml:space="preserve"><value>账户安全锁</value></data>
+  <data name="Xaml_AccountUnlockChannel.Header" xml:space="preserve"><value>验证邮箱</value></data>
+  <data name="Xaml_AccountLockEmail.Header" xml:space="preserve"><value>确认邮箱</value></data>
+  <data name="Xaml_AccountVerificationCode.Header" xml:space="preserve"><value>邮箱验证码</value></data>
+  <data name="Xaml_AccountSendUnlockCode.Content" xml:space="preserve"><value>发送解锁验证码</value></data>
+  <data name="Acc_StateSendingUnlockCode" xml:space="preserve"><value>正在发送账户解锁验证码…</value></data>
+  <data name="Acc_StateUnlockCodeSent" xml:space="preserve"><value>账户解锁验证码已发送。</value></data>
   <data name="Xaml_AccountWizardAccount.Text" xml:space="preserve"><value>账户邮箱</value></data>
   <data name="Xaml_AccountWizardPassword.Text" xml:space="preserve"><value>验证密码</value></data>
   <data name="Xaml_AccountWizardVerify.Text" xml:space="preserve"><value>邮箱验证</value></data>

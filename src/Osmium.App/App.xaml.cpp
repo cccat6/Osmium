@@ -189,8 +189,10 @@ namespace winrt::Osmium::implementation
                                     self->RefreshPortMappings();
                                     const bool hostStreaming = (self->m_remoteSessions && self->m_remoteSessions->IsHostStreaming()) ||
                                         ::Osmium::Core::IsServiceHostStreaming();
+                                    const bool wasHosting = self->m_overviewViewModel.IsHosting();
                                     self->m_overviewViewModel.UpdateHostState(self->m_signaling && self->m_signaling->IsConnected(),
                                                                               hostStreaming);
+                                    if (wasHosting != hostStreaming) self->UpdateAccountSecurityState();
                                     if (self->m_window)
                                         self->m_window.UpdateLocalPresence(self->m_signaling && self->m_signaling->IsConnected(), hostStreaming, false);
                                     self->m_settingsViewModel.HostDisplayBehaviorEnabled(
@@ -1579,6 +1581,7 @@ namespace winrt::Osmium::implementation
         m_accountViewModel.IsSignedIn(m_account && m_account->IsLoggedIn());
         m_accountViewModel.SetAvatarData(m_account && m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
         UpdateAvatarReview();
+        UpdateAccountSecurityState();
         StartLtokenRefresh();
         RefreshConnectCooldown();
         UpdateQuickLaunchPolicy();
@@ -3984,6 +3987,7 @@ namespace winrt::Osmium::implementation
             m_accountViewModel.AccountUsername(m_account->Username());
             m_accountViewModel.SetAvatarData(m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
             UpdateAvatarReview();
+            UpdateAccountSecurityState();
             m_accountViewModel.IsSignedIn(m_account->IsLoggedIn());
             m_accountViewModel.AccountStatus(m_account->IsLoggedIn()
                 ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",

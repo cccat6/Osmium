@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Account lock and unlock
+
+The lock form now supplies its own confirmation email. Unlocking can request a code through the primary or recovery address and submits the selected channel. Account capabilities and host activity control the enabled actions. Static checks only; server and Windows interactions remain unverified.
+
 ## Account presentation
 
 The signed-out password and registration flows now use a step-based wizard with progress, validation, registration configuration, code resend cooldown and invalid-code recovery. The wizard now animates step changes in both directions, respects the Windows animation preference, and moves keyboard focus to the active input. Windows interaction verification remains open.

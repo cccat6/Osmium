@@ -333,8 +333,10 @@ export namespace winrt::Osmium::implementation
         void ConfirmRecoveryEmail();
         void RemoveRecoveryEmail();
         void SendAccountLockCode();
+        void SendAccountUnlockCode();
         void LockAccount();
         void UnlockAccount();
+        void UpdateAccountSecurityState();
         ::Osmium::Core::ShellCredentialStore CredentialStore() const;
         void RefreshShellCredentialList();
         winrt::fire_and_forget ChoosePrivacyWallpaper();

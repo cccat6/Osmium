@@ -39,6 +39,21 @@ namespace winrt::Osmium::ViewModels::implementation
         void RecoveryEmailCode(hstring const& value);
         hstring AccountLockCode() const { return m_accountLockCode; }
         void AccountLockCode(hstring const& value);
+        hstring AccountLockEmail() const { return m_accountLockEmail; }
+        void AccountLockEmail(hstring const& value);
+        std::int32_t UnlockChannelIndex() const noexcept { return m_unlockChannelIndex; }
+        void UnlockChannelIndex(std::int32_t value);
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountLockVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountUnlockVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility UnlockChannelVisibility() const noexcept;
+        bool CanEditAccountProfile() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountProfileComplete; }
+        bool CanChangeAccountEmail() const noexcept { return !m_accountLocked && !m_accountHostControlled && (!m_accountHasEmail || m_accountProfileComplete); }
+        bool CanSetAccountPassword() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountHasEmail && !m_accountHasPassword; }
+        bool CanManageAccountSecurity() const noexcept { return !m_accountLocked && !m_accountHostControlled; }
+        bool CanManageAccountTwoFa() const noexcept { return CanManageAccountSecurity() && m_accountHasPassword; }
+        bool CanChangeAccountLock() const noexcept { return !m_accountHostControlled && m_accountHasEmail; }
+        bool CanManageAccountBlacklist() const noexcept { return !m_accountHostControlled; }
+        void SetAccountSecurityState(bool locked, bool hasEmail, bool hasPassword, bool hasRecoveryEmail, bool profileComplete, bool hostControlled);
         hstring AccountEmail() const { return m_accountEmail; }
         void AccountEmail(hstring const& value);
         int32_t RecoveryChannelIndex() const { return m_recoveryChannelIndex; }
@@ -216,6 +231,10 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_recoveryEmail{};
         hstring m_recoveryEmailCode{};
         hstring m_accountLockCode{};
+        hstring m_accountLockEmail{};
+        std::int32_t m_unlockChannelIndex{};
+        bool m_accountLocked{}, m_accountHasEmail{}, m_accountHasRecoveryEmail{};
+        bool m_accountHasPassword{}, m_accountProfileComplete{}, m_accountHostControlled{};
         hstring m_accountEmail{};
         int32_t m_recoveryChannelIndex{};
         hstring m_confirmEmail{};

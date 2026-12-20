@@ -164,6 +164,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"ConfirmRecoveryEmail") ConfirmRecoveryEmail();
         else if (action == L"RemoveRecoveryEmail") RemoveRecoveryEmail();
         else if (action == L"SendAccountLockCode") SendAccountLockCode();
+        else if (action == L"SendAccountUnlockCode") SendAccountUnlockCode();
         else if (action == L"LockAccount") LockAccount();
         else if (action == L"UnlockAccount") UnlockAccount();
         else if (action == L"BindOAuthProvider") BindOAuthProvider();

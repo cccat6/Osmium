@@ -4723,6 +4723,13 @@ Pairing code {2}</value></data>
   <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>Drag to reposition, scroll or slide to zoom</value></data>
   <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>Rotate</value></data>
   <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>Reset</value></data>
+  <data name="Xaml_AccountLockSection.Text" xml:space="preserve"><value>Account Security Lock</value></data>
+  <data name="Xaml_AccountUnlockChannel.Header" xml:space="preserve"><value>Verification Email</value></data>
+  <data name="Xaml_AccountLockEmail.Header" xml:space="preserve"><value>Confirm Email</value></data>
+  <data name="Xaml_AccountVerificationCode.Header" xml:space="preserve"><value>Email Verification Code</value></data>
+  <data name="Xaml_AccountSendUnlockCode.Content" xml:space="preserve"><value>Send unlock code</value></data>
+  <data name="Acc_StateSendingUnlockCode" xml:space="preserve"><value>Sending account unlock code…</value></data>
+  <data name="Acc_StateUnlockCodeSent" xml:space="preserve"><value>Account unlock code sent.</value></data>
   <data name="Xaml_AccountWizardAccount.Text" xml:space="preserve"><value>Account Email</value></data>
   <data name="Xaml_AccountWizardPassword.Text" xml:space="preserve"><value>Password</value></data>
   <data name="Xaml_AccountWizardVerify.Text" xml:space="preserve"><value>Verification</value></data>
