@@ -105,9 +105,9 @@ namespace winrt::Osmium::implementation
         if (background.png.empty())
         {
             m_windowBackgroundAccent.reset();
-            m_window.SetBackground(nullptr, 0.5);
             UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
             ApplyWindowAccent();
+            m_window.SetBackground(nullptr, 0.5);
             co_return;
         }
         try
@@ -122,10 +122,11 @@ namespace winrt::Osmium::implementation
             winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
             co_await image.SetSourceAsync(stream);
             if (m_exiting || !m_window || revision != m_backgroundRevision) co_return;
-            m_window.SetBackground(image, background.brightness);
             m_windowBackgroundAccent = background.accent;
             UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Ready);
             ApplyWindowAccent();
+            // Applying the accent can refresh the window theme and stop an in-flight transition.
+            m_window.SetBackground(image, background.brightness);
         }
         catch (...)
         {
@@ -297,10 +298,10 @@ namespace winrt::Osmium::implementation
             ::Osmium::Core::WindowBackgroundStore(settings.DataDirectory()).Remove();
             m_backgroundCancellation.request_stop();
             ++m_backgroundRevision;
-            m_window.SetBackground(nullptr, 0.5);
             m_windowBackgroundAccent.reset();
             UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
             ApplyWindowAccent();
+            m_window.SetBackground(nullptr, 0.5);
         }
         catch (winrt::hresult_error const& error)
         {
