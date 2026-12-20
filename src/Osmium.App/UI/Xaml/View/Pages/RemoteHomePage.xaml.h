@@ -6,6 +6,8 @@ import Osmium.UI.Shell.TrimmedToolTipController;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
 #include "UI/Xaml/View/Pages/RemoteHomePage.g.h"
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -31,12 +33,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void UpdateHeroShadow();
         void RefreshExtendedDisplays();
         void RefreshHeroWallpaper();
+        void ApplyHeroWallpaper(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         winrt::fire_and_forget LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision);
         ::Osmium::UI::Shell::HeroCardShadowController m_heroShadow;
         ::Osmium::UI::Shell::TrimmedToolTipController m_titleToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_profileToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_statusToolTip;
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_viewModel;
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_wallpaperFade{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_wallpaperFadeCompleted;
         uint64_t m_wallpaperRevision{};
     };
 }

@@ -5,8 +5,11 @@
 #include "UI/Xaml/View/Pages/RemoteHomePage.g.cpp"
 #endif
 
+import std;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Storage.Streams;
+import winrt.Windows.UI.ViewManagement;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
 import Osmium.Core.WindowsWallpaper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -85,6 +88,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void RemoteHomePage::Page_Unloaded(IInspectable const&, RoutedEventArgs const&)
     {
         ++m_wallpaperRevision;
+        m_wallpaperFadeCompleted.revoke();
+        if (m_wallpaperFade) m_wallpaperFade.Stop();
+        m_wallpaperFade = nullptr;
     }
 
     void RemoteHomePage::HeroCard_SizeChanged(IInspectable const&, SizeChangedEventArgs const&)
@@ -120,6 +126,69 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         LoadHeroWallpaper(ActualTheme() == ElementTheme::Dark, !m_viewModel.IsConnected(), m_viewModel.IsHosting(), ++m_wallpaperRevision);
     }
 
+    void RemoteHomePage::ApplyHeroWallpaper(
+        ::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source)
+    {
+        using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
+        const bool first = !HeroWallpaper().Source();
+        const bool keepFront = !m_wallpaperFade || HeroWallpaper().Opacity() >= 0.45;
+        m_wallpaperFadeCompleted.revoke();
+        if (m_wallpaperFade) m_wallpaperFade.Stop();
+        m_wallpaperFade = nullptr;
+        if (!source)
+        {
+            HeroWallpaper().Source(nullptr);
+            HeroWallpaper().Opacity(0);
+            HeroWallpaperBack().Source(nullptr);
+            HeroWallpaperBack().Opacity(0);
+            return;
+        }
+        if (first)
+        {
+            HeroWallpaperBack().Source(nullptr);
+            HeroWallpaperBack().Opacity(0);
+        }
+        else
+        {
+            if (keepFront) HeroWallpaperBack().Source(HeroWallpaper().Source());
+            HeroWallpaperBack().Opacity(1);
+        }
+        HeroWallpaper().Source(source);
+        HeroWallpaper().Opacity(1);
+        try
+        {
+            if (!::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+            {
+                HeroWallpaperBack().Source(nullptr);
+                HeroWallpaperBack().Opacity(0);
+                return;
+            }
+            m_wallpaperFade = Resources().Lookup(box_value(hstring{first ? L"HeroWallpaperFirstFade" : L"HeroWallpaperCrossFade"})).as<Storyboard>();
+            const Timeline animation = m_wallpaperFade.Children().GetAt(0);
+            Storyboard::SetTarget(animation, HeroWallpaper());
+            m_wallpaperFadeCompleted = m_wallpaperFade.as<Timeline>().Completed(::winrt::auto_revoke,
+                [weak = get_weak()](::winrt::Windows::Foundation::IInspectable const& sender,
+                    ::winrt::Windows::Foundation::IInspectable const&)
+                {
+                    const ::winrt::com_ptr<RemoteHomePage> page = weak.get();
+                    if (!page || !page->m_wallpaperFade || page->m_wallpaperFade != sender.try_as<Storyboard>()) return;
+                    page->m_wallpaperFadeCompleted.revoke();
+                    page->HeroWallpaperBack().Source(nullptr);
+                    page->HeroWallpaperBack().Opacity(0);
+                    page->m_wallpaperFade = nullptr;
+                });
+            m_wallpaperFade.Begin();
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_wallpaperFadeCompleted.revoke();
+            m_wallpaperFade = nullptr;
+            HeroWallpaperBack().Source(nullptr);
+            HeroWallpaperBack().Opacity(0);
+            OutputDebugStringW(error.message().c_str());
+        }
+    }
+
     winrt::fire_and_forget RemoteHomePage::LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision)
     {
         auto lifetime = get_strong();
@@ -127,17 +196,27 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         co_await winrt::resume_background();
         using ::Osmium::Core::WindowsWallpaper;
         std::vector<std::uint8_t> png;
-        if (const auto path = WindowsWallpaper::ResolveCurrentDesktopWallpaperPath())
-            png = WindowsWallpaper::ReadHeroWallpaperPng(*path, offline, hosting);
-        if (png.empty())
-            if (const auto fallback = WindowsWallpaper::ResolveDefaultWindowsWallpaperPath(dark, false))
-                png = WindowsWallpaper::ReadHeroWallpaperPng(*fallback, offline, hosting);
+        try
+        {
+            if (const std::optional<std::filesystem::path> path = WindowsWallpaper::ResolveCurrentDesktopWallpaperPath())
+                png = WindowsWallpaper::ReadHeroWallpaperPng(*path, offline, hosting);
+            if (png.empty())
+                if (const std::optional<std::filesystem::path> fallback = WindowsWallpaper::ResolveDefaultWindowsWallpaperPath(dark, false))
+                    png = WindowsWallpaper::ReadHeroWallpaperPng(*fallback, offline, hosting);
+        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception& error) { OutputDebugStringA(error.what()); }
 
-        co_await uiThread;
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
         if (revision != m_wallpaperRevision) co_return;
         if (png.empty())
         {
-            HeroWallpaper().Source(nullptr);
+            ApplyHeroWallpaper(nullptr);
             co_return;
         }
         try
@@ -151,11 +230,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             stream.Seek(0);
             Media::Imaging::BitmapImage bitmap;
             co_await bitmap.SetSourceAsync(stream);
-            if (revision == m_wallpaperRevision) HeroWallpaper().Source(bitmap);
+            if (revision == m_wallpaperRevision) ApplyHeroWallpaper(bitmap);
         }
         catch (hresult_error const&)
         {
-            if (revision == m_wallpaperRevision) HeroWallpaper().Source(nullptr);
+            if (revision == m_wallpaperRevision) ApplyHeroWallpaper(nullptr);
         }
     }
 }

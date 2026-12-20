@@ -6,6 +6,18 @@
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded">
 
+    <Page.Resources>
+        <Storyboard x:Key="HeroWallpaperFirstFade">
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.38" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+        <Storyboard x:Key="HeroWallpaperCrossFade">
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.42" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseInOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Page.Resources>
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="24,16,24,24" Spacing="18">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
@@ -81,7 +93,10 @@
                         Background="{ThemeResource OsmiumCardBrush}">
                     <Grid x:Name="HeroCard" RowDefinitions="240,50" SizeChanged="HeroCard_SizeChanged">
                         <Grid Background="{ThemeResource OsmiumCardSubtleBrush}">
-                            <Image x:Name="HeroWallpaper" Stretch="UniformToFill" AutomationProperties.AccessibilityView="Raw" />
+                            <Image x:Name="HeroWallpaperBack" Opacity="0" Stretch="UniformToFill"
+                                   AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False" />
+                            <Image x:Name="HeroWallpaper" Opacity="0" Stretch="UniformToFill"
+                                   AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False" />
                             <Border Visibility="{x:Bind HostingVisibility(ViewModel.IsHosting), Mode=OneWay}"
                                     Background="#59000000" IsHitTestVisible="False">
                                 <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16">
