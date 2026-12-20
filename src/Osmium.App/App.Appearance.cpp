@@ -31,6 +31,30 @@ import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
 
 namespace winrt::Osmium::implementation
 {
+    namespace
+    {
+        // Independent UI sections can be unloaded while their labels are refreshed.
+        template<typename F>
+            requires std::invocable<F>
+        void RefreshLocalization(bool& incomplete, ::Osmium::Core::LoggingService* logging, std::string_view section, F&& action)
+        {
+            try
+            {
+                std::invoke(std::forward<F>(action));
+            }
+            catch (::winrt::hresult_error const& error)
+            {
+                incomplete = true;
+                if (logging) logging->Warn(std::format("Could not refresh {} localization: {}", section, ::winrt::to_string(error.message())));
+            }
+            catch (std::exception const& error)
+            {
+                incomplete = true;
+                if (logging) logging->Warn(std::format("Could not refresh {} localization: {}", section, error.what()));
+            }
+        }
+    }
+
     void App::ApplyUiDisplayMode()
     {
         if (!m_window) return;
@@ -64,23 +88,36 @@ namespace winrt::Osmium::implementation
     void App::RefreshLocalizedState()
     {
         using ::Osmium::Core::LocalizationService;
-        m_settingsViewModel.LanguageRestartRequired(m_localizationRefreshIncomplete ||
-            m_settingsModel.Language != m_appliedLanguagePreference);
-        m_remoteConnectViewModel.DeviceDetailsButtonText(LocalizationService::GetString(L"Peer_DeviceDetails"));
-        RefreshUpdateStatus();
-        RefreshLocalLogStatus();
-        UpdateAccountHistoryPresentation(false);
-        UpdateAccountHistoryPresentation(true);
-        UpdateSystemServiceStatus(m_systemServiceStatus);
-        UpdateProfilePresentation(m_profileDisplayState);
-        if (m_overviewViewModel) RefreshHomeHostPresentation();
-        if (m_window) m_window.RefreshLanLocalization();
-        RefreshTouchLayoutLabels();
-        RefreshConnectCooldown(true);
-        m_accountViewModel.RefreshAccountLocalization();
-        ::winrt::get_self<::winrt::Osmium::ViewModels::implementation::SettingsViewModel>(m_settingsViewModel)->RefreshAboutLocalization();
-        m_settingsViewModel.RefreshBackgroundLocalization();
-        m_settingsViewModel.RefreshVideoLocalization();
+        const auto refresh = [this](std::string_view section, auto&& action)
+        {
+            RefreshLocalization(m_localizationRefreshIncomplete, m_logging.get(), section, std::forward<decltype(action)>(action));
+        };
+        refresh("connection labels", [&]
+        {
+            m_remoteConnectViewModel.DeviceDetailsButtonText(LocalizationService::GetString(L"Peer_DeviceDetails"));
+        });
+        refresh("update status", [&] { RefreshUpdateStatus(); });
+        refresh("log status", [&] { RefreshLocalLogStatus(); });
+        refresh("login history", [&] { UpdateAccountHistoryPresentation(false); });
+        refresh("remote history", [&] { UpdateAccountHistoryPresentation(true); });
+        refresh("service status", [&] { UpdateSystemServiceStatus(m_systemServiceStatus); });
+        refresh("profile", [&] { UpdateProfilePresentation(m_profileDisplayState); });
+        if (m_overviewViewModel) refresh("home", [&] { RefreshHomeHostPresentation(); });
+        if (m_window) refresh("LAN page", [&] { m_window.RefreshLanLocalization(); });
+        refresh("touch layouts", [&] { RefreshTouchLayoutLabels(); });
+        refresh("connection status", [&] { RefreshConnectCooldown(true); });
+        refresh("account", [&] { m_accountViewModel.RefreshAccountLocalization(); });
+        refresh("about", [&]
+        {
+            ::winrt::get_self<::winrt::Osmium::ViewModels::implementation::SettingsViewModel>(m_settingsViewModel)->RefreshAboutLocalization();
+        });
+        refresh("background settings", [&] { m_settingsViewModel.RefreshBackgroundLocalization(); });
+        refresh("video settings", [&] { m_settingsViewModel.RefreshVideoLocalization(); });
+        refresh("language status", [&]
+        {
+            m_settingsViewModel.LanguageRestartRequired(m_localizationRefreshIncomplete ||
+                m_settingsModel.Language != m_appliedLanguagePreference);
+        });
     }
 
     void App::SaveLanguagePreference()
@@ -119,51 +156,44 @@ namespace winrt::Osmium::implementation
 
     void App::ApplyLanguagePreference(std::wstring_view language)
     {
+        m_localizationRefreshIncomplete = false;
         bool languageApplied = false;
-        try
+        const auto refresh = [this](std::string_view section, auto&& action)
         {
-            const std::wstring resolved = ::Osmium::Core::LocalizationService::ApplyUiLanguage(language);
-            m_activeUiLanguage = resolved;
+            RefreshLocalization(m_localizationRefreshIncomplete, m_logging.get(), section, std::forward<decltype(action)>(action));
+        };
+        refresh("UI language", [&]
+        {
+            m_activeUiLanguage = ::Osmium::Core::LocalizationService::ApplyUiLanguage(language);
             languageApplied = true;
-            m_localizationRefreshIncomplete = !::winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(::winrt::hstring{resolved});
-            RefreshDeviceSummary();
-            if (m_settingsViewModel && m_settingsViewModel.EncoderGpuOptions().Size()) RefreshGpuOptions();
-            if (m_account && m_account->IsLoggedIn()) ApplyAccountDeviceList(m_account->Devices());
-            RefreshManagedDeviceLabels();
-            RefreshAccountHistoryLanguage();
-            RefreshMessagePreviews();
-            RefreshMessageCenterStatus();
-            RenderMessageCenter();
-            if (m_window) RefreshSidebarNavigation();
-        }
-        catch (const ::winrt::hresult_error& error)
-        {
-            m_localizationRefreshIncomplete = true;
-            if (m_logging) m_logging->Warn("Could not refresh localized controls: " + ::winrt::to_string(error.message()));
-        }
-        catch (const std::exception& error)
-        {
-            m_localizationRefreshIncomplete = true;
-            if (m_logging) m_logging->Warn(error.what());
-        }
+        });
 
         if (languageApplied)
         {
-            // A window may have closed while its labels were being refreshed.
-            const auto refreshWindow = [this](const auto& window, std::string_view name)
+            refresh("XAML", [&]
             {
-                if (!window) return;
-                try { window.RefreshLocalizedLabels(); }
-                catch (const ::winrt::hresult_error& error)
-                {
+                if (!::winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(::winrt::hstring{m_activeUiLanguage}))
                     m_localizationRefreshIncomplete = true;
-                    if (m_logging) m_logging->Warn(std::format("Could not refresh {} localization: {}", name, ::winrt::to_string(error.message())));
-                }
-                catch (const std::exception& error)
-                {
-                    m_localizationRefreshIncomplete = true;
-                    if (m_logging) m_logging->Warn(std::format("Could not refresh {} localization: {}", name, error.what()));
-                }
+            });
+            refresh("device summary", [&] { RefreshDeviceSummary(); });
+            refresh("GPU options", [&]
+            {
+                if (m_settingsViewModel && m_settingsViewModel.EncoderGpuOptions().Size()) RefreshGpuOptions();
+            });
+            refresh("account devices", [&]
+            {
+                if (m_account && m_account->IsLoggedIn()) ApplyAccountDeviceList(m_account->Devices());
+            });
+            refresh("managed device labels", [&] { RefreshManagedDeviceLabels(); });
+            refresh("account history", [&] { RefreshAccountHistoryLanguage(); });
+            refresh("message previews", [&] { RefreshMessagePreviews(); });
+            refresh("message status", [&] { RefreshMessageCenterStatus(); });
+            refresh("message list", [&] { RenderMessageCenter(); });
+            if (m_window) refresh("sidebar", [&] { RefreshSidebarNavigation(); });
+
+            const auto refreshWindow = [&refresh](auto const& window, std::string_view section)
+            {
+                if (window) refresh(section, [&] { window.RefreshLocalizedLabels(); });
             };
             refreshWindow(m_announcementWindow, "announcement");
             refreshWindow(m_updateAnnouncementWindow, "update announcement");
@@ -174,20 +204,8 @@ namespace winrt::Osmium::implementation
             for (const auto& [id, window] : m_clientSessionWindows) refreshWindow(window, "client session");
         }
 
-        if (!m_localizationRefreshIncomplete) m_appliedLanguagePreference = language;
-        try { RefreshLocalizedState(); }
-        catch (const ::winrt::hresult_error& error)
-        {
-            m_localizationRefreshIncomplete = true;
-            if (m_settingsViewModel) m_settingsViewModel.LanguageRestartRequired(true);
-            if (m_logging) m_logging->Warn("Could not refresh localized view models: " + ::winrt::to_string(error.message()));
-        }
-        catch (const std::exception& error)
-        {
-            m_localizationRefreshIncomplete = true;
-            if (m_settingsViewModel) m_settingsViewModel.LanguageRestartRequired(true);
-            if (m_logging) m_logging->Warn(error.what());
-        }
+        if (languageApplied && !m_localizationRefreshIncomplete) m_appliedLanguagePreference = language;
+        RefreshLocalizedState();
     }
 
     void App::SaveThemePreference()
