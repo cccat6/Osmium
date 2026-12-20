@@ -154,16 +154,61 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         return AccountVisibility(!signedIn);
     }
 
+    void AccountPage::SelectTab(hstring const& tab)
+    {
+        const hstring target = tab == L"Devices" || tab == L"History" || tab == L"RemoteHistory" ? tab : hstring{L"Profile"};
+        for (const ::winrt::Windows::Foundation::IInspectable& entry : AccountNavigation().MenuItems())
+        {
+            const NavigationViewItem item = entry.try_as<NavigationViewItem>();
+            if (!item || unbox_value_or<hstring>(item.Tag(), L"") != target) continue;
+            if (AccountNavigation().SelectedItem() == item) ApplyAccountTab(target);
+            else AccountNavigation().SelectedItem(item);
+            return;
+        }
+    }
+
     void AccountPage::AccountNavigation_SelectionChanged(NavigationView const&, NavigationViewSelectionChangedEventArgs const& args)
     {
-        const auto item = args.SelectedItem().try_as<NavigationViewItem>();
-        if (!item) return;
-        const auto tag = unbox_value<hstring>(item.Tag());
-        ProfilePanel().Visibility(AccountVisibility(tag == L"Profile"));
-        DevicesPanel().Visibility(AccountVisibility(tag == L"Devices"));
-        HistoryPanel().Visibility(AccountVisibility(tag == L"History"));
-        RemoteHistoryPanel().Visibility(AccountVisibility(tag == L"RemoteHistory"));
-        AccountScroll().ChangeView(nullptr, box_value(0.0).as<winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
+        const NavigationViewItem item = args.SelectedItem().try_as<NavigationViewItem>();
+        if (item && item.Tag()) ApplyAccountTab(unbox_value<hstring>(item.Tag()));
+    }
+
+    void AccountPage::ApplyAccountTab(hstring const& tag)
+    {
+        const int index = tag == L"Profile" ? 0 : tag == L"Devices" ? 1 : tag == L"History" ? 2 : tag == L"RemoteHistory" ? 3 : -1;
+        if (index < 0) return;
+        const int previous = std::exchange(m_currentTabIndex, index);
+        ProfilePanel().Visibility(AccountVisibility(index == 0));
+        DevicesPanel().Visibility(AccountVisibility(index == 1));
+        HistoryPanel().Visibility(AccountVisibility(index == 2));
+        RemoteHistoryPanel().Visibility(AccountVisibility(index == 3));
+
+        try
+        {
+            using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
+            if (m_tabAnimation) m_tabAnimation.Stop();
+            const ::winrt::Microsoft::UI::Xaml::Media::TranslateTransform transform =
+                AccountTabViewport().RenderTransform().as<::winrt::Microsoft::UI::Xaml::Media::TranslateTransform>();
+            transform.X(0);
+            if (previous >= 0 && previous != index && IsLoaded() && m_viewModel.IsSignedIn() &&
+                ::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+            {
+                m_tabAnimation = Resources().Lookup(box_value(L"AccountTabEntrance")).as<Storyboard>();
+                const Timeline slide = m_tabAnimation.Children().GetAt(0);
+                const Timeline fade = m_tabAnimation.Children().GetAt(1);
+                slide.as<DoubleAnimation>().From(box_value(index > previous ? 36.0 : -36.0)
+                    .as<::winrt::Windows::Foundation::IReference<double>>());
+                Storyboard::SetTarget(slide, transform);
+                Storyboard::SetTarget(fade, AccountTabViewport());
+                m_tabAnimation.Begin();
+            }
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+        }
+
+        AccountScroll().ChangeView(nullptr, box_value(0.0).as<::winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
         if (tag == L"Devices") m_viewModel.RequestRefreshManagedDevices();
         if (tag == L"History" || tag == L"RemoteHistory")
             m_viewModel.RequestHistoryPage(tag == L"RemoteHistory", 0);

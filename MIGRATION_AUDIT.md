@@ -8,6 +8,10 @@ The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` aff
 
 Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text is regenerated when the language changes. Windows interaction and build verification remain pending.
 
+## Account navigation
+
+Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab when navigating to Account. Windows navigation and rendering remain unverified.
+
 ## Message image presentation
 
 Message images now use a XAML control for the loading placeholder, system-aware pulse, fade-in and failure text. The UI-owned queue allows up to three concurrent image loads across previews and removes queued work when a preview closes. The control stops its animation on completion or unload. Shared-message descriptions remain selectable. Windows rendering and cancellation behavior remain unverified.

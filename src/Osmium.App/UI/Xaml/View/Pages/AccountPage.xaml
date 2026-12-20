@@ -186,6 +186,14 @@
                 </DoubleAnimation.EasingFunction>
             </DoubleAnimation>
         </Storyboard>
+        <Storyboard x:Key="AccountTabEntrance">
+            <DoubleAnimation Storyboard.TargetProperty="X" From="36" To="0" Duration="0:0:0.26" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction><ExponentialEase Exponent="5" EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.21" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
     </Page.Resources>
 
     <Grid Padding="24,16,24,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
@@ -203,7 +211,8 @@
             </NavigationView.MenuItems>
         </NavigationView>
 
-        <ScrollViewer x:Name="AccountScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer x:Name="AccountScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
             <Grid Padding="0,4,4,12">
                 <StackPanel Spacing="12" Visibility="{x:Bind SignInVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
                     <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14"
@@ -355,7 +364,8 @@
                         <Button x:Uid="Xaml_Verify_2FA_code_Content" loc:LiveLocalization.Key="Xaml_Verify_2FA_code_Content" x:Name="verifyTwoFaButton" Tag="VerifyTwoFa" Click="{x:Bind ViewModel.RequestAction}" />
                     </StackPanel>
                 </StackPanel>
-                <Grid Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                <Grid x:Name="AccountTabViewport" Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                    <Grid.RenderTransform><TranslateTransform /></Grid.RenderTransform>
                     <StackPanel x:Name="ProfilePanel" Spacing="12">
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">

@@ -13,6 +13,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct AccountPage : AccountPageT<AccountPage>
     {
         AccountPage();
+        void SelectTab(hstring const& tab);
         void OpenSecurityDialog_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::AccountViewModel ViewModel() const { return m_viewModel; }
@@ -31,10 +32,13 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args);
         void PresentAuthStep();
+        void ApplyAccountTab(hstring const& tag);
         ::winrt::fire_and_forget ShowSecurityDialog(::winrt::hstring kind);
         bool m_securityDialogOpen{};
         ::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged::PropertyChanged_revoker m_authChanged;
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_authAnimation{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_tabAnimation{nullptr};
+        int m_currentTabIndex{-1};
         double m_lastAuthStep{};
         winrt::Osmium::ViewModels::AccountViewModel m_viewModel;
     };
