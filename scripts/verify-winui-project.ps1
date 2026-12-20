@@ -145,6 +145,7 @@ foreach ($name in @('App.xaml.ixx', 'App.xaml.cpp')) {
 }
 $eventCount = 0
 $pageCount = 0
+$viewModelBindingCount = 0
 foreach ($entry in $items.GetEnumerator()) {
     if ($entry.Value.LocalName -ne 'Page' -or -not $entry.Key.EndsWith('.xaml', [StringComparison]::OrdinalIgnoreCase)) { continue }
     $path = $entry.Key
@@ -212,8 +213,34 @@ foreach ($entry in $items.GetEnumerator()) {
     }
     $pageIdlPath = Join-Path $project "$basePath.idl"
     $pageIdl = if (Test-Path -LiteralPath $pageIdlPath -PathType Leaf) { [IO.File]::ReadAllText($pageIdlPath) } else { '' }
+    $viewModelDeclaration = [regex]::Match($pageIdl, '\b([\w.]+ViewModel)\s+ViewModel\s*\{')
+    $pageViewModel = if ($viewModelDeclaration.Success) { $viewModelDeclaration.Groups[1].Value.Split('.')[-1] }
+    $pageViewModelPath = if ($pageViewModel) { Join-Path $project "ViewModels/$pageViewModel.idl" }
+    if ($pageViewModel -and -not (Test-Path -LiteralPath $pageViewModelPath -PathType Leaf)) {
+        $errorsFound.Add("$($path): missing IDL for $pageViewModel")
+    }
+    elseif ($pageViewModel -and -not $viewModelMembers.ContainsKey($pageViewModel)) {
+        $members = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        $source = [regex]::Replace([IO.File]::ReadAllText($pageViewModelPath), '(?s)/\*.*?\*/|//[^\r\n]*', '')
+        foreach ($match in $viewModelMember.Matches($source)) { [void] $members.Add($match.Groups[1].Value) }
+        $viewModelMembers[$pageViewModel] = $members
+    }
     foreach ($node in $xaml.SelectNodes('//*')) {
         foreach ($attribute in $node.Attributes) {
+            $viewModelBinding = [regex]::Match($attribute.Value, '^\{x:Bind\s+ViewModel\.([A-Za-z_]\w*)')
+            if ($viewModelBinding.Success -and $pageViewModel -and $viewModelMembers.ContainsKey($pageViewModel)) {
+                $scope = $node
+                while ($scope -and $scope -ne $xaml.DocumentElement -and -not $scope.HasAttribute('DataType', $xamlNamespace)) {
+                    $scope = $scope.ParentNode
+                }
+                if ($scope -eq $xaml.DocumentElement) {
+                    $viewModelBindingCount++
+                    $member = $viewModelBinding.Groups[1].Value
+                    if (-not $viewModelMembers[$pageViewModel].Contains($member)) {
+                        $errorsFound.Add("$($path): $pageViewModel has no binding member $member")
+                    }
+                }
+            }
             if ($attribute.Value -match '^\{x:Bind\s+\w+\([^)]*\b(?:true|false)\s*[,)]') {
                 $errorsFound.Add("$($path): x:Bind function arguments must use properties or single-argument helpers instead of boolean literals")
             }
@@ -496,4 +523,4 @@ foreach ($entry in $items.GetEnumerator()) {
 }
 
 if ($errorsFound.Count) { throw ($errorsFound -join [Environment]::NewLine) }
-Write-Output "Verified $pageCount XAML classes, $eventCount event handlers, $contractCount IDL properties/events and $methodCount IDL methods."
+Write-Output "Verified $pageCount XAML classes, $eventCount event handlers, $contractCount IDL properties/events, $methodCount IDL methods and $viewModelBindingCount ViewModel bindings."
