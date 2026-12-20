@@ -109,7 +109,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/Helpers/RemotePowerDialogHelper.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Helpers/StartupHelper.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Helpers/SystemServiceHelper.cs` | — | Unreviewed; manual mapping required |
-| `src/Osmium.App/Helpers/TaskbarFlashHelper.cs` | — | Unreviewed; manual mapping required |
+| `src/Osmium.App/Helpers/TaskbarFlashHelper.cs` | `src/Osmium.App/Core/TaskbarFlashController.*` | Static comparison: red progress state, activation delay, clearing and COM lifetime are mapped. The taskbar COM interface is owned by a WinRT COM pointer. Windows taskbar rendering and activation remain unverified. |
 | `src/Osmium.App/Helpers/TrayIconHelper.cs` | `src/Osmium.App/App.Tray.cpp`<br>`src/Osmium.App/UI/Shell/NotifyIconXamlHostWindow.*` | Partial: WinUIEssential owns the tray icon and menu. The menu refreshes auto-start state and host-disconnect visibility on opening. Exit visibility, tooltip and notification behavior still need Windows verification and comparison. |
 | `src/Osmium.App/Helpers/TrimmedToolTip.cs` | `src/Osmium.App/UI/Shell/TrimmedToolTipController.cpp/.ixx` | Static comparison: text, load and size changes refresh the tooltip only for trimmed text. The controller revokes UI events and unregisters its property callback. Peer banner and file button labels now use it. Runtime verification remains pending. |
 | `src/Osmium.App/Helpers/WallpaperHelper.cs` | — | Unreviewed; manual mapping required |

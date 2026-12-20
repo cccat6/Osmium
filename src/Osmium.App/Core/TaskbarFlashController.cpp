@@ -4,72 +4,72 @@ module;
 module Osmium.Core.TaskbarFlashController;
 
 import std;
+import winrt_base;
 
 namespace Osmium::Core
 {
     struct TaskbarFlashController::Impl final
     {
-        explicit Impl(std::uintptr_t hwnd) : activeWindow(reinterpret_cast<HWND>(hwnd)) { }
-        ~Impl() { Clear(activeWindow); if (taskbar) taskbar->Release(); }
+        explicit Impl(std::uintptr_t hwnd) : m_activeWindow(reinterpret_cast<HWND>(hwnd)) { }
+        ~Impl() { Clear(m_activeWindow); }
 
         void EnsureTaskbar() noexcept
         {
-            if (taskbar || taskbarTried) return;
-            taskbarTried = true;
-            ITaskbarList3* value{};
-            if (SUCCEEDED(CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&value))) &&
-                SUCCEEDED(value->HrInit())) taskbar = value;
-            else if (value) value->Release();
+            if (m_taskbar || m_taskbarTried) return;
+            m_taskbarTried = true;
+            ::winrt::com_ptr<ITaskbarList3> value;
+            if (SUCCEEDED(CoCreateInstance(CLSID_TaskbarList, nullptr, CLSCTX_INPROC_SERVER,
+                __uuidof(ITaskbarList3), value.put_void())) && SUCCEEDED(value->HrInit()))
+                m_taskbar = std::move(value);
         }
 
         void SetRed(HWND hwnd) noexcept
         {
-            if (!hwnd || disposed) return;
-            activeWindow = hwnd;
-            redActive = true;
-            ignoreCodeUntil = GetTickCount64() + 600;
+            if (!hwnd) return;
+            m_activeWindow = hwnd;
+            m_redActive = true;
+            m_ignoreCodeUntil = GetTickCount64() + 600;
             EnsureTaskbar();
-            if (taskbar)
+            if (m_taskbar)
             {
-                taskbar->SetProgressState(hwnd, TBPF_ERROR);
-                taskbar->SetProgressValue(hwnd, 100, 100);
+                m_taskbar->SetProgressState(hwnd, TBPF_ERROR);
+                m_taskbar->SetProgressValue(hwnd, 100, 100);
             }
         }
 
         void Clear(HWND hwnd) noexcept
         {
-            HWND target = hwnd ? hwnd : activeWindow;
-            if (!redActive && !target) return;
-            redActive = false;
-            ignoreCodeUntil = 0;
-            if (target && taskbar) taskbar->SetProgressState(target, TBPF_NOPROGRESS);
-            activeWindow = nullptr;
+            HWND target = hwnd ? hwnd : m_activeWindow;
+            if (!m_redActive && !target) return;
+            m_redActive = false;
+            m_ignoreCodeUntil = 0;
+            if (target && m_taskbar) m_taskbar->SetProgressState(target, TBPF_NOPROGRESS);
+            m_activeWindow = nullptr;
         }
 
-        ITaskbarList3* taskbar{};
-        HWND activeWindow{};
-        ULONGLONG ignoreCodeUntil{};
-        bool taskbarTried{};
-        bool redActive{};
-        bool disposed{};
+        ::winrt::com_ptr<ITaskbarList3> m_taskbar;
+        HWND m_activeWindow{};
+        ULONGLONG m_ignoreCodeUntil{};
+        bool m_taskbarTried{};
+        bool m_redActive{};
     };
 
     TaskbarFlashController::TaskbarFlashController(std::uintptr_t windowHandle)
-        : impl_(std::make_unique<Impl>(windowHandle)) { }
+        : m_impl(std::make_unique<Impl>(windowHandle)) { }
     TaskbarFlashController::~TaskbarFlashController() = default;
-    bool TaskbarFlashController::IsRedActive() const noexcept { return impl_ && impl_->redActive; }
+    bool TaskbarFlashController::IsRedActive() const noexcept { return m_impl && m_impl->m_redActive; }
     void TaskbarFlashController::SetSolidRed(std::uintptr_t windowHandle) noexcept
     {
-        if (impl_) impl_->SetRed(reinterpret_cast<HWND>(windowHandle));
+        if (m_impl) m_impl->SetRed(reinterpret_cast<HWND>(windowHandle));
     }
     void TaskbarFlashController::NotifyWindowActivated(std::uintptr_t windowHandle, bool pointerActivated) noexcept
     {
-        if (!impl_ || !impl_->redActive) return;
-        if (!pointerActivated && GetTickCount64() < impl_->ignoreCodeUntil) return;
-        impl_->Clear(reinterpret_cast<HWND>(windowHandle));
+        if (!m_impl || !m_impl->m_redActive) return;
+        if (!pointerActivated && GetTickCount64() < m_impl->m_ignoreCodeUntil) return;
+        m_impl->Clear(reinterpret_cast<HWND>(windowHandle));
     }
     void TaskbarFlashController::Clear(std::uintptr_t windowHandle) noexcept
     {
-        if (impl_) impl_->Clear(reinterpret_cast<HWND>(windowHandle));
+        if (m_impl) m_impl->Clear(reinterpret_cast<HWND>(windowHandle));
     }
 }
