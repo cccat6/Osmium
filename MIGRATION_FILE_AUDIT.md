@@ -314,7 +314,7 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/App.RemoteConnections.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Controls/ColorPickerButton.xaml.cs` | `src/Osmium.App/UI/Xaml/Control/ColorPickerButton.xaml.cpp`<br>`src/Osmium.App/UI/Xaml/Control/ColorPickerButton.xaml` | Static comparison: preset palette, spectrum, hue, hex input, keyboard interaction and commit-on-close are mapped to the XAML control. Windows rendering and interaction remain unverified |
 | `src/Osmium.App/Controls/DevicePresenceLabel.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/DevicePresenceLabel.xaml.cpp`; method and runtime review pending |
-| `src/Osmium.App/Controls/DeviceTagColorPicker.xaml.cs` | Candidate: `src/Osmium.App/Styles/AppResources.xaml`, `src/Osmium.App/ViewModels/DeviceAnnotationDialogViewModel.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/DeviceTagColorPicker.xaml.cs` | `src/Osmium.App/Styles/AppResources.xaml`<br>`src/Osmium.App/ViewModels/DeviceAnnotationDialogViewModel.cpp` | Static comparison: item content templates carry the theme-aware label brushes into both the dropdown and selected display. Windows rendering remains unverified |
 | `src/Osmium.App/Controls/LaunchSplashControl.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/LaunchSplashControl.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Controls/SessionClipboardStatus.xaml.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Helpers/AvatarCropDialogHelper.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/Dialog/AvatarCropContent.xaml.cpp`, `src/Osmium.App/App.AccountSecurity.cpp`; method and runtime review pending |
