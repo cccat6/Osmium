@@ -5078,6 +5078,8 @@ Pairing code {2}</value></data>
   <data name="Xaml_Layouts_Market_Content.Content" xml:space="preserve">
     <value>Marketplace</value>
   </data>
+  <data name="Xaml_TouchLayouts_Rename.Content" xml:space="preserve"><value>Rename layout</value></data>
+  <data name="Xaml_TouchLayouts_Delete.Content" xml:space="preserve"><value>Delete layout</value></data>
   <data name="Xaml_Layouts_My_Content.Content" xml:space="preserve">
     <value>My layouts</value>
   </data>

@@ -28,10 +28,10 @@
                 <Button x:Uid="Xaml_Add_selected_layout_Content" loc:LiveLocalization.Key="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
                         Visibility="{x:Bind SharedLayoutActionsVisibility(ViewModel.TouchLayoutModeIndex), Mode=OneWay}"
                         Click="{x:Bind ViewModel.RequestAction}" />
-                <Button x:Name="RenameTouchLayoutButton" Tag="RenameSelectedTouchLayout"
+                <Button x:Uid="Xaml_TouchLayouts_Rename" loc:LiveLocalization.Key="Xaml_TouchLayouts_Rename" Tag="RenameSelectedTouchLayout"
                         Visibility="{x:Bind OwnedLayoutActionsVisibility(ViewModel.TouchLayoutModeIndex), Mode=OneWay}"
                         Click="{x:Bind ViewModel.RequestAction}" />
-                <Button x:Name="DeleteTouchLayoutButton" Tag="DeleteSelectedTouchLayout"
+                <Button x:Uid="Xaml_TouchLayouts_Delete" loc:LiveLocalization.Key="Xaml_TouchLayouts_Delete" Tag="DeleteSelectedTouchLayout"
                         Visibility="{x:Bind OwnedLayoutActionsVisibility(ViewModel.TouchLayoutModeIndex), Mode=OneWay}"
                         Click="{x:Bind ViewModel.RequestAction}" />
             </StackPanel>

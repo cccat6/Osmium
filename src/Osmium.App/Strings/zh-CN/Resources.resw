@@ -5078,6 +5078,8 @@
   <data name="Xaml_Layouts_Market_Content.Content" xml:space="preserve">
     <value>模板商城</value>
   </data>
+  <data name="Xaml_TouchLayouts_Rename.Content" xml:space="preserve"><value>重命名布局</value></data>
+  <data name="Xaml_TouchLayouts_Delete.Content" xml:space="preserve"><value>删除模板</value></data>
   <data name="Xaml_Layouts_My_Content.Content" xml:space="preserve">
     <value>我的模板</value>
   </data>

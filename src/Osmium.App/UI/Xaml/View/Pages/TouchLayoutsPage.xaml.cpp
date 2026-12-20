@@ -5,16 +5,11 @@
 #include "UI/Xaml/View/Pages/TouchLayoutsPage.g.cpp"
 #endif
 
-import Osmium.Core.LocalizationService;
-
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     TouchLayoutsPage::TouchLayoutsPage()
     {
         InitializeComponent();
-        using ::Osmium::Core::LocalizationService;
-        RenameTouchLayoutButton().Content(box_value(hstring(LocalizationService::GetString(L"Layouts_Rename"))));
-        DeleteTouchLayoutButton().Content(box_value(hstring(LocalizationService::GetString(L"Layouts_Delete"))));
     }
 
     Microsoft::UI::Xaml::Visibility TouchLayoutsPage::OwnedLayoutActionsVisibility(int32_t mode) const noexcept
