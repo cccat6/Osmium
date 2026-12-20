@@ -1,4 +1,4 @@
-<Page
+<Page xmlns:loc="using:Osmium.UI.Xaml.Control"
     x:Class="Osmium.UI.Xaml.View.Pages.TouchLayoutsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -13,19 +13,19 @@
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="24" Spacing="12">
-            <TextBlock x:Uid="Xaml_Nav_TouchLayouts_Text" FontSize="22" />
-            <ComboBox x:Uid="Xaml_Layout_collection_Header"
+            <TextBlock x:Uid="Xaml_Nav_TouchLayouts_Text" loc:LiveLocalization.Key="Xaml_Nav_TouchLayouts_Text" FontSize="22" />
+            <ComboBox x:Uid="Xaml_Layout_collection_Header" loc:LiveLocalization.Key="Xaml_Layout_collection_Header"
                 SelectedIndex="{x:Bind ViewModel.TouchLayoutModeIndex, Mode=TwoWay}">
-                <ComboBoxItem x:Uid="Xaml_Layouts_My_Content" />
-                <ComboBoxItem x:Uid="Xaml_Layouts_Inbox_Content" />
-                <ComboBoxItem x:Uid="Xaml_Layouts_Market_Content" />
+                <ComboBoxItem x:Uid="Xaml_Layouts_My_Content" loc:LiveLocalization.Key="Xaml_Layouts_My_Content" />
+                <ComboBoxItem x:Uid="Xaml_Layouts_Inbox_Content" loc:LiveLocalization.Key="Xaml_Layouts_Inbox_Content" />
+                <ComboBoxItem x:Uid="Xaml_Layouts_Market_Content" loc:LiveLocalization.Key="Xaml_Layouts_Market_Content" />
             </ComboBox>
-            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Search_marketplace_Header" Text="{x:Bind ViewModel.TouchLayoutSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Search_marketplace_Header" loc:LiveLocalization.Key="Xaml_Search_marketplace_Header" Text="{x:Bind ViewModel.TouchLayoutSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Uid="Xaml_Load_layouts_Content" x:Name="refreshTouchLayoutsButton"  Tag="RefreshTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
-                <Button x:Uid="Xaml_Acc_PreviousPage_Content" x:Name="previousTouchLayoutsButton"  Tag="PreviousTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
-                <Button x:Uid="Xaml_Acc_NextPage_Content" x:Name="nextTouchLayoutsButton"  Tag="NextTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
-                <Button x:Uid="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
+                <Button x:Uid="Xaml_Load_layouts_Content" loc:LiveLocalization.Key="Xaml_Load_layouts_Content" x:Name="refreshTouchLayoutsButton"  Tag="RefreshTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
+                <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" x:Name="previousTouchLayoutsButton"  Tag="PreviousTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
+                <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content" x:Name="nextTouchLayoutsButton"  Tag="NextTouchLayouts" Click="{x:Bind ViewModel.RequestAction}" />
+                <Button x:Uid="Xaml_Add_selected_layout_Content" loc:LiveLocalization.Key="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
                         Visibility="{x:Bind SharedLayoutActionsVisibility(ViewModel.TouchLayoutModeIndex), Mode=OneWay}"
                         Click="{x:Bind ViewModel.RequestAction}" />
                 <Button x:Name="RenameTouchLayoutButton" Tag="RenameSelectedTouchLayout"

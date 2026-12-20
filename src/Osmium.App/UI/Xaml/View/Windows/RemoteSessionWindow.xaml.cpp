@@ -115,18 +115,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             SetTitleBar(SessionToolbar());
         }
         InitializeNetworkOsd();
-        using Core::LocalizationService;
-        const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
-        const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
-        winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenRevealButton(), box_value(showBar));
-        winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenCollapseButton(), box_value(hideBar));
-        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(FullscreenRevealButton(), showBar);
-        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(FullscreenCollapseButton(), hideBar);
-        FullscreenCornerMenu().Text(LocalizationService::GetString(L"Session_FullscreenBarCorner"));
-        FullscreenLeftItem().Text(LocalizationService::GetString(L"Session_FullscreenBarLeft"));
-        FullscreenRightItem().Text(LocalizationService::GetString(L"Session_FullscreenBarRight"));
-        FullscreenMenuItem().Text(LocalizationService::GetString(L"Session_FullscreenEnter"));
-        ImmersiveFullscreenMenuItem().Text(LocalizationService::GetString(L"Session_ImmersiveFullscreen"));
+        RefreshLocalizedLabels();
         Closed([weak = get_weak()](auto const&, auto const&)
                {
                    if (auto self = weak.get()) self->Stop();
@@ -180,6 +169,23 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ConnectionCancelButton().Content(box_value(hstring(Core::LocalizationService::GetString(L"Assist_CancelBtn"))));
         ConnectionCancelButton().Visibility(Visibility::Visible);
         Title(L"Osmium · " + m_viewModel.HostTitle());
+    }
+
+    void RemoteSessionWindow::RefreshLocalizedLabels()
+    {
+        using Core::LocalizationService;
+        const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
+        const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
+        winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenRevealButton(), box_value(showBar));
+        winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenCollapseButton(), box_value(hideBar));
+        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(FullscreenRevealButton(), showBar);
+        winrt::Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(FullscreenCollapseButton(), hideBar);
+        FullscreenCornerMenu().Text(LocalizationService::GetString(L"Session_FullscreenBarCorner"));
+        FullscreenLeftItem().Text(LocalizationService::GetString(L"Session_FullscreenBarLeft"));
+        FullscreenRightItem().Text(LocalizationService::GetString(L"Session_FullscreenBarRight"));
+        FullscreenMenuItem().Text(LocalizationService::GetString(m_fullscreen ? L"Session_FullscreenExit" : L"Session_FullscreenEnter"));
+        ImmersiveFullscreenMenuItem().Text(LocalizationService::GetString(L"Session_ImmersiveFullscreen"));
+        ConnectionCancelButton().Content(box_value(hstring(LocalizationService::GetString(m_connectionFailed ? L"Dialog_Close" : L"Assist_CancelBtn"))));
     }
 
     void RemoteSessionWindow::ReportConnectionStage(hstring const& stage)

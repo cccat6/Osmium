@@ -11,8 +11,10 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.Windows.AppLifecycle;
 import winrt.WinUI3Package;
 import winrt.Osmium.UI.Xaml.View.Windows;
+import winrt.Osmium.UI.Xaml.Control;
 import winrt.Osmium.UI.Shell;
 import Osmium.Core.LocalizationService;
+import Osmium.Core.LoggingService;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Core.RemoteSessionCoordinator;
 import Osmium.Core.SettingsService;
@@ -26,10 +28,8 @@ namespace winrt::Osmium::implementation
     void App::RefreshLocalizedState()
     {
         using ::Osmium::Core::LocalizationService;
-        // Compare the saved preference with the one applied before XAML loaded. Comparing resolved languages would
-        // hide meaningful changes such as `auto` -> `zh-CN` when the current system language is already Chinese.
-        // restart 提示比较偏好本身；即使当前显示语言相同，auto 与显式语言的后续行为也不同。
-        m_settingsViewModel.LanguageRestartRequired(m_settingsModel.Language != m_languagePreferenceAtStartup);
+        m_settingsViewModel.LanguageRestartRequired(m_localizationRefreshIncomplete ||
+            m_settingsModel.Language != m_appliedLanguagePreference);
         m_remoteConnectViewModel.DeviceDetailsButtonText(LocalizationService::GetString(L"Peer_DeviceDetails"));
         m_settingsViewModel.ShowSameAccountDevicesLabel(LocalizationService::GetString(L"Set_ShowSidebarDevices"));
         m_settingsViewModel.ShowLocalDeviceLabel(LocalizationService::GetString(L"Set_ShowLocalDevice"));
@@ -47,10 +47,6 @@ namespace winrt::Osmium::implementation
             return;
         }
 
-        // Osmium is unpackaged: apply PrimaryLanguageOverride in wWinMain before XAML starts so x:Uid and
-        // ResourceLoader share one qualifier. Persist a changed preference here and let a restart create
-        // the consistently localized visual tree instead of mixing old and new controls in this process.
-        // 非打包应用在重启后的 wWinMain 中设置语言，避免已创建控件和新控件显示不同语言。
         try
         {
             ::Osmium::Core::SettingsService(::Osmium::Core::ExecutableDirectory()).SaveLanguagePreference(winrt::hstring{ language });
@@ -71,6 +67,39 @@ namespace winrt::Osmium::implementation
         }
 
         m_settingsModel.Language = language;
+        ApplyLanguagePreference(language);
+    }
+
+    void App::ApplyLanguagePreference(std::wstring_view language)
+    {
+        try
+        {
+            const std::wstring resolved = ::Osmium::Core::LocalizationService::ApplyUiLanguage(language);
+            m_activeUiLanguage = resolved;
+            m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
+            if (m_window) RefreshSidebarNavigation();
+            if (m_announcementWindow) m_announcementWindow.RefreshLocalizedLabels();
+            if (m_updateAnnouncementWindow) m_updateAnnouncementWindow.RefreshLocalizedLabels();
+            for (const auto& [id, window] : m_shellWindows)
+                if (window) window.RefreshLocalizedLabels();
+            for (const auto& [id, window] : m_remoteTerminalWindows)
+                if (window) window.RefreshLocalizedLabels();
+            if (m_remoteSessionWindow) m_remoteSessionWindow.RefreshLocalizedLabels();
+            if (m_pendingRemoteConnectionWindow) m_pendingRemoteConnectionWindow.RefreshLocalizedLabels();
+            for (const auto& [id, window] : m_clientSessionWindows)
+                if (window) window.RefreshLocalizedLabels();
+            if (!m_localizationRefreshIncomplete) m_appliedLanguagePreference = language;
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_localizationRefreshIncomplete = true;
+            if (m_logging) m_logging->Warn("Could not refresh localized controls: " + winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            m_localizationRefreshIncomplete = true;
+            if (m_logging) m_logging->Warn(error.what());
+        }
         RefreshLocalizedState();
     }
 

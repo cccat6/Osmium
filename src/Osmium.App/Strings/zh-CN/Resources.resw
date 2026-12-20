@@ -807,7 +807,7 @@
     <value>语言设置已保存，正在重启软件以应用更改...</value>
   </data>
   <data name="Settings_LanguageRestartPrompt" xml:space="preserve">
-    <value>重启 Osmium 以应用所选语言。</value>
+    <value>部分文字未能刷新，请重启 Osmium 以完成语言切换。</value>
   </data>
   <data name="Settings_LanguageRestartButton" xml:space="preserve">
     <value>重启</value>
@@ -5652,7 +5652,7 @@
     <value>重启</value>
   </data>
   <data name="Xaml_Settings_LanguageRestartPrompt_Message.Message" xml:space="preserve">
-    <value>重启 Osmium 以应用所选语言。</value>
+    <value>部分文字未能刷新，请重启 Osmium 以完成语言切换。</value>
   </data>
   <data name="Xaml_Share_clipboard_Title.Title" xml:space="preserve">
     <value>共享剪贴板</value>
@@ -6444,4 +6444,91 @@
   <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>下载便携版</value></data>
   <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>关闭</value></data>
   <data name="Update_BuildFmt" xml:space="preserve"><value>构建 {0}</value></data>
+  <data name="Shell_WindowTitle" xml:space="preserve"><value>安全终端</value></data>
+  <data name="Acc_StateSigningIn" xml:space="preserve"><value>正在登录…</value></data>
+  <data name="Acc_StateSignedInFmt" xml:space="preserve"><value>已登录为 {0}</value></data>
+  <data name="Acc_StateTwoFaPrompt" xml:space="preserve"><value>请输入双重验证代码。</value></data>
+  <data name="Acc_StateLookingUpRecovery" xml:space="preserve"><value>正在查询恢复方式…</value></data>
+  <data name="Acc_StateFindRecoveryFirst" xml:space="preserve"><value>请先查询恢复方式。</value></data>
+  <data name="Acc_StateSendingRecoveryCode" xml:space="preserve"><value>正在发送恢复代码…</value></data>
+  <data name="Acc_StateRecoveryCodeSent" xml:space="preserve"><value>恢复代码已发送。</value></data>
+  <data name="Acc_StateRecoveryCodeFailedFmt" xml:space="preserve"><value>发送恢复代码失败（{0}）。</value></data>
+  <data name="Acc_StatePasswordReset" xml:space="preserve"><value>密码已重置。</value></data>
+  <data name="Acc_StatePasswordResetFailedFmt" xml:space="preserve"><value>密码重置失败（{0}）。</value></data>
+  <data name="Acc_StateRecoveryLoginSucceeded" xml:space="preserve"><value>恢复登录成功。</value></data>
+  <data name="Acc_StateRequestingCode" xml:space="preserve"><value>正在请求验证码…</value></data>
+  <data name="Acc_StateVerificationCodeSent" xml:space="preserve"><value>验证码已发送。</value></data>
+  <data name="Acc_StateCreatingAccount" xml:space="preserve"><value>正在创建账号…</value></data>
+  <data name="Acc_StateAccountCreatedFmt" xml:space="preserve"><value>账号已创建并登录为 {0}</value></data>
+  <data name="Acc_StateStartSignInFirst" xml:space="preserve"><value>请先开始登录。</value></data>
+  <data name="Acc_StateVerifyingCode" xml:space="preserve"><value>正在验证代码…</value></data>
+  <data name="Acc_StateTwoFaVerified" xml:space="preserve"><value>双重验证成功。</value></data>
+  <data name="Acc_StateSigningInKey" xml:space="preserve"><value>正在使用登录密钥登录…</value></data>
+  <data name="Acc_StateWaitingProviderFmt" xml:space="preserve"><value>正在等待浏览器中的 {0} 授权…</value></data>
+  <data name="Acc_StateCompleteProvider" xml:space="preserve"><value>请在浏览器中完成第三方授权…</value></data>
+  <data name="Acc_StateProviderLinked" xml:space="preserve"><value>第三方账号已绑定。</value></data>
+  <data name="Acc_StateProviderUnlinked" xml:space="preserve"><value>第三方账号已解绑。</value></data>
+  <data name="Acc_StateProviderLinkFailedFmt" xml:space="preserve"><value>绑定第三方账号失败（{0}）。</value></data>
+  <data name="Acc_StateProviderUnlinkFailedFmt" xml:space="preserve"><value>解绑第三方账号失败（{0}）。</value></data>
+  <data name="Acc_StateSigningOut" xml:space="preserve"><value>正在退出登录…</value></data>
+  <data name="Acc_StateSignedOut" xml:space="preserve"><value>已退出登录。</value></data>
+  <data name="Acc_StateNotSignedIn" xml:space="preserve"><value>未登录</value></data>
+  <data name="Acc_StateStartingTwoFa" xml:space="preserve"><value>正在启动双重验证设置…</value></data>
+  <data name="Acc_StateTwoFaSetupFirst" xml:space="preserve"><value>请先开始双重验证设置。</value></data>
+  <data name="Acc_StateTwoFaSetupHint" xml:space="preserve"><value>请扫描身份验证器链接并输入当前验证码。</value></data>
+  <data name="Acc_StateTwoFaSetupFailed" xml:space="preserve"><value>双重验证设置失败。</value></data>
+  <data name="Acc_StateConfirmingTwoFa" xml:space="preserve"><value>正在确认双重验证…</value></data>
+  <data name="Acc_StateTwoFaEnabled" xml:space="preserve"><value>双重验证已启用。</value></data>
+  <data name="Acc_StateRemovingTwoFa" xml:space="preserve"><value>正在移除双重验证…</value></data>
+  <data name="Acc_StateTwoFaRemoved" xml:space="preserve"><value>双重验证已移除。</value></data>
+  <data name="Acc_StateSendingKeyCode" xml:space="preserve"><value>正在发送登录密钥验证码…</value></data>
+  <data name="Acc_StateKeyCodeSent" xml:space="preserve"><value>登录密钥验证码已发送。</value></data>
+  <data name="Acc_StateAccountUnavailable" xml:space="preserve"><value>无法初始化账号服务。</value></data>
+  <data name="Acc_StateCreatingKey" xml:space="preserve"><value>正在创建登录密钥…</value></data>
+  <data name="Acc_StateCopyKeyFmt" xml:space="preserve"><value>请立即复制此密钥：{0}</value></data>
+  <data name="Acc_StateKeyCreated" xml:space="preserve"><value>登录密钥已创建。</value></data>
+  <data name="Acc_StateKeyCreateFailed" xml:space="preserve"><value>创建登录密钥失败。</value></data>
+  <data name="Acc_StateKeyDeleteFailedFmt" xml:space="preserve"><value>删除登录密钥失败（{0}）。</value></data>
+  <data name="Acc_StateKeyDeleted" xml:space="preserve"><value>登录密钥已删除。</value></data>
+  <data name="Acc_StateDeletingKey" xml:space="preserve"><value>正在删除登录密钥…</value></data>
+  <data name="Acc_StateKeyLoadFailedFmt" xml:space="preserve"><value>加载登录密钥失败（{0}）。</value></data>
+  <data name="Acc_StateLoadingProfile" xml:space="preserve"><value>正在加载账号资料…</value></data>
+  <data name="Acc_StateProfileRefreshed" xml:space="preserve"><value>账号资料已刷新。</value></data>
+  <data name="Acc_StateSendingEmailCode" xml:space="preserve"><value>正在发送邮箱验证码…</value></data>
+  <data name="Acc_StateEmailCodeSent" xml:space="preserve"><value>邮箱验证码已发送。</value></data>
+  <data name="Acc_StateUpdatingEmail" xml:space="preserve"><value>正在更新账号邮箱…</value></data>
+  <data name="Acc_StateEmailUpdated" xml:space="preserve"><value>账号邮箱已更新。</value></data>
+  <data name="Acc_StateSendingPasswordCode" xml:space="preserve"><value>正在发送密码设置验证码…</value></data>
+  <data name="Acc_StatePasswordCodeSent" xml:space="preserve"><value>密码设置验证码已发送。</value></data>
+  <data name="Acc_StateSettingPassword" xml:space="preserve"><value>正在设置账号密码…</value></data>
+  <data name="Acc_StatePasswordSet" xml:space="preserve"><value>账号密码已设置。</value></data>
+  <data name="Acc_StateSendingRecoveryEmailCode" xml:space="preserve"><value>正在发送恢复邮箱验证码…</value></data>
+  <data name="Acc_StateRecoveryEmailCodeSent" xml:space="preserve"><value>恢复邮箱验证码已发送。</value></data>
+  <data name="Acc_StateSavingRecoveryEmail" xml:space="preserve"><value>正在保存恢复邮箱…</value></data>
+  <data name="Acc_StateRecoveryEmailSaved" xml:space="preserve"><value>恢复邮箱已保存。</value></data>
+  <data name="Acc_StateRemovingRecoveryEmail" xml:space="preserve"><value>正在移除恢复邮箱…</value></data>
+  <data name="Acc_StateRecoveryEmailRemoved" xml:space="preserve"><value>恢复邮箱已移除。</value></data>
+  <data name="Acc_StateSendingLockCode" xml:space="preserve"><value>正在发送账号锁定验证码…</value></data>
+  <data name="Acc_StateLockCodeSent" xml:space="preserve"><value>账号锁定验证码已发送。</value></data>
+  <data name="Acc_StateLocking" xml:space="preserve"><value>正在锁定账号…</value></data>
+  <data name="Acc_StateLocked" xml:space="preserve"><value>账号已锁定。</value></data>
+  <data name="Acc_StateUnlocking" xml:space="preserve"><value>正在解锁账号…</value></data>
+  <data name="Acc_StateUnlocked" xml:space="preserve"><value>账号已解锁。</value></data>
+  <data name="Acc_StateSecuritySummaryFmt" xml:space="preserve"><value>{0} · 邮箱{1} · 密码{2} · 双重验证{3} · 恢复邮箱{4}</value></data>
+  <data name="Acc_StateSet" xml:space="preserve"><value>已设置</value></data>
+  <data name="Acc_StateMissing" xml:space="preserve"><value>未设置</value></data>
+  <data name="Acc_StateEnabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Acc_StateDisabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="Acc_StateNotSet" xml:space="preserve"><value>未设置</value></data>
+  <data name="Acc_StateRequestFailedPrefix" xml:space="preserve"><value>请求失败，代码 </value></data>
+  <data name="Acc_StateSignInFailedPrefix" xml:space="preserve"><value>登录失败，代码 </value></data>
+  <data name="Acc_StateRecoveryLoginFailedPrefix" xml:space="preserve"><value>恢复登录失败，代码 </value></data>
+  <data name="Acc_StateRegistrationFailedPrefix" xml:space="preserve"><value>注册失败，代码 </value></data>
+  <data name="Acc_StateVerificationFailedPrefix" xml:space="preserve"><value>验证失败，代码 </value></data>
+  <data name="Acc_StateNoRecoveryFmt" xml:space="preserve"><value>未返回恢复方式。错误 {0}</value></data>
+  <data name="Acc_StateOAuthFailedFmt" xml:space="preserve"><value>第三方登录失败（{0}）。</value></data>
+  <data name="Acc_StateTwoFaSecretFmt" xml:space="preserve"><value>密钥：{0}&#xA;{1}</value></data>
+  <data name="Acc_StateTwoFaFailedFmt" xml:space="preserve"><value>双重验证设置失败，代码 {0}</value></data>
+  <data name="Acc_StateLoginKeyFailedFmt" xml:space="preserve"><value>登录密钥创建失败，代码 {0}</value></data>
+  <data name="Settings_StateSaved" xml:space="preserve"><value>设置已保存。</value></data>
 </root>

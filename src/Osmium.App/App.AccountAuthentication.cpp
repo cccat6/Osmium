@@ -19,6 +19,7 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::implementation
 {
+    using ::Osmium::Core::LocalizationService;
     winrt::fire_and_forget App::ConfirmAccountAgreements(winrt::hstring action)
     {
         const auto lifetime = get_strong();
@@ -176,7 +177,7 @@ namespace winrt::Osmium::implementation
         const std::wstring email(m_accountViewModel.AccountEmail());
         const std::wstring password(m_accountViewModel.AccountPassword());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Signing in…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSigningIn"));
         std::thread([weak = get_weak(), dispatcher, email, password]
                     {
                         bool succeeded = false;
@@ -210,11 +211,11 @@ namespace winrt::Osmium::implementation
                                                           {
                                                               self->m_twoFaToken = twoFaToken;
                                                               self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                              self->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                              self->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
                                                               return;
                                                           }
-                                                          self->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
-                                                                                                 AccountError(code, L"Sign-in failed with code "));
+                                                          self->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
+                                                                                                 AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")));
                                                           if (succeeded) self->OnAccountAuthenticated();
                                                           if (succeeded)
                                                           {
@@ -239,7 +240,7 @@ namespace winrt::Osmium::implementation
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Looking up recovery options…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateLookingUpRecovery"));
         std::thread([weak = get_weak(), dispatcher, email]
                     {
                         std::wstring token;
@@ -276,7 +277,7 @@ namespace winrt::Osmium::implementation
                                                                   {
                                                                       app->m_recoveryToken = token;
                                                                       app->m_accountViewModel.RecoveryTokenStatus(token.empty() ?
-                                                                                                                  L"No recovery options returned. Error " + std::to_wstring(code) : options);
+                                                                                                                  LocalizationService::Format(L"Acc_StateNoRecoveryFmt", std::array{std::to_wstring(code)}) : options);
                                                                   }
                                                               });
                     }).detach();
@@ -291,7 +292,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_recoveryToken.empty())
         {
-            m_accountViewModel.AccountStatus(L"Find recovery options first."); return;
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateFindRecoveryFirst")); return;
         }
         SendRecoveryAction(false);
     }
@@ -300,7 +301,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_recoveryToken.empty())
         {
-            m_accountViewModel.AccountStatus(L"Find recovery options first."); return;
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateFindRecoveryFirst")); return;
         }
         SendRecoveryAction(true);
     }
@@ -311,7 +312,7 @@ namespace winrt::Osmium::implementation
         const auto email = std::wstring(m_accountViewModel.ConfirmEmail());
         const auto channel = std::wstring(SelectedRecoveryChannel());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Sending recovery code…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSendingRecoveryCode"));
         std::thread([weak = get_weak(), dispatcher, token, email, channel, login]
                     {
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -332,8 +333,8 @@ namespace winrt::Osmium::implementation
                         }
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Recovery code sent" :
-                                                                                                                                   L"Could not send recovery code (" + std::to_wstring(code) + L")");
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateRecoveryCodeSent") :
+                                                                                                                                   LocalizationService::Format(L"Acc_StateRecoveryCodeFailedFmt", std::array{std::to_wstring(code)}));
                                                               });
                     }).detach();
     }
@@ -367,8 +368,8 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Password reset" :
-                                                                                                            L"Password reset failed (" + std::to_wstring(resultCode) + L")");
+                                                                      app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StatePasswordReset") :
+                                                                                                            LocalizationService::Format(L"Acc_StatePasswordResetFailedFmt", std::array{std::to_wstring(resultCode)}));
                                                                       if (ok) app->m_accountViewModel.NewPassword(L"");
                                                                   }
                                                               });
@@ -403,7 +404,7 @@ namespace winrt::Osmium::implementation
                                                                   if (auto app = weak.get())
                                                                   {
                                                                       if (ok) app->OnAccountAuthenticated();
-                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Recovery login succeeded" : AccountError(resultCode, L"Recovery login failed with code "));
+                                                                      app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateRecoveryLoginSucceeded") : AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRecoveryLoginFailedPrefix")));
                                                                   }
                                                               });
                     }).detach();
@@ -422,7 +423,7 @@ namespace winrt::Osmium::implementation
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Requesting verification code…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));
         std::thread([weak = get_weak(), dispatcher, email]
                     {
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -443,7 +444,7 @@ namespace winrt::Osmium::implementation
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
                                                                   if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ?
-                                                                                                                                   L"Verification code sent" : AccountError(code, L"Request failed with code "));
+                                                                                                                                   LocalizationService::GetString(L"Acc_StateVerificationCodeSent") : AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
                                                               });
                     }).detach();
     }
@@ -464,7 +465,7 @@ namespace winrt::Osmium::implementation
         const std::wstring password(m_accountViewModel.AccountPassword());
         const std::wstring code(m_accountViewModel.RegistrationCode());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Creating account…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateCreatingAccount"));
         std::thread([weak = get_weak(), dispatcher, email, username, password, code]
                     {
                         int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -489,8 +490,8 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Account created and signed in as " + accountName :
-                                                                                                            AccountError(resultCode, L"Registration failed with code "));
+                                                                      app->m_accountViewModel.AccountStatus(ok ? LocalizationService::Format(L"Acc_StateAccountCreatedFmt", std::array{accountName}) :
+                                                                                                            AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRegistrationFailedPrefix")));
                                                                       if (ok)
                                                                       {
                                                                           app->OnAccountAuthenticated();
@@ -506,13 +507,13 @@ namespace winrt::Osmium::implementation
     {
         if (m_twoFaToken.empty())
         {
-            m_accountViewModel.AccountStatus(L"Start sign-in first.");
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateStartSignInFirst"));
             return;
         }
         const std::wstring token(m_twoFaToken);
         const std::wstring code(m_accountViewModel.TwoFaCode());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Verifying code…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateVerifyingCode"));
         std::thread([weak = get_weak(), dispatcher, token, code]
                     {
                         bool succeeded = false;
@@ -540,8 +541,8 @@ namespace winrt::Osmium::implementation
                                                                           self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
                                                                       }
                                                                       if (succeeded) self->OnAccountAuthenticated();
-                                                                      self->m_accountViewModel.AccountStatus(succeeded ? L"Two-factor verification succeeded" :
-                                                                                                             AccountError(resultCode, L"Verification failed with code "));
+                                                                      self->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::GetString(L"Acc_StateTwoFaVerified") :
+                                                                                                             AccountError(resultCode, LocalizationService::GetString(L"Acc_StateVerificationFailedPrefix")));
                                                                   }
                                                               });
                     }).detach();
@@ -560,7 +561,7 @@ namespace winrt::Osmium::implementation
         }
         const std::wstring key(m_accountViewModel.LoginKey());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Signing in with login key…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSigningInKey"));
         std::thread([weak = get_weak(), dispatcher, key]
                     {
                         bool succeeded = false;
@@ -591,12 +592,12 @@ namespace winrt::Osmium::implementation
                                                                       {
                                                                           app->m_twoFaToken = twoFaToken;
                                                                           app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                                          app->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                                          app->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
                                                                           app->m_accountViewModel.LoginKey(L"");
                                                                           return;
                                                                       }
-                                                                      app->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
-                                                                                                            AccountError(code, L"Sign-in failed with code "));
+                                                                      app->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
+                                                                                                            AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")));
                                                                       if (succeeded) app->OnAccountAuthenticated();
                                                                       if (succeeded) app->m_accountViewModel.LoginKey(L"");
                                                                   }
@@ -616,7 +617,7 @@ namespace winrt::Osmium::implementation
             return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Waiting for " + provider + L" authorization in your browser…");
+        m_accountViewModel.AccountStatus(LocalizationService::Format(L"Acc_StateWaitingProviderFmt", std::array{provider}));
         std::thread([weak = get_weak(), dispatcher, provider]
                     {
                         bool succeeded = false;
@@ -649,13 +650,13 @@ namespace winrt::Osmium::implementation
                                                                       {
                                                                           app->m_twoFaToken = token;
                                                                           app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                                          app->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                                          app->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
                                                                       }
                                                                       else
                                                                       {
                                                                           if (succeeded) app->OnAccountAuthenticated();
-                                                                          app->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
-                                                                                                                L"OAuth sign-in failed (" + std::to_wstring(code) + L")");
+                                                                          app->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
+                                                                                                                LocalizationService::Format(L"Acc_StateOAuthFailedFmt", std::array{std::to_wstring(code)}));
                                                                       }
                                                                   }
                                                               });
@@ -676,7 +677,7 @@ namespace winrt::Osmium::implementation
     {
         const auto provider = SelectedOAuthProvider();
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(L"Complete provider authorization in your browser…");
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateCompleteProvider"));
         std::thread([weak = get_weak(), dispatcher, provider]
                     {
                         bool ok = false;
@@ -695,8 +696,8 @@ namespace winrt::Osmium::implementation
                         }
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Provider linked" :
-                                                                                                                                   L"Provider link failed (" + std::to_wstring(code) + L")");
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderLinked") :
+                                                                                                                                   LocalizationService::Format(L"Acc_StateProviderLinkFailedFmt", std::array{std::to_wstring(code)}));
                                                               });
                     }).detach();
     }
@@ -723,8 +724,8 @@ namespace winrt::Osmium::implementation
                         }
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Provider unlinked" :
-                                                                                                                                   L"Provider unlink failed (" + std::to_wstring(code) + L")");
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderUnlinked") :
+                                                                                                                                   LocalizationService::Format(L"Acc_StateProviderUnlinkFailedFmt", std::array{std::to_wstring(code)}));
                                                               });
                     }).detach();
     }

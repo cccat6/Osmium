@@ -381,6 +381,9 @@
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Page Include="UI\Xaml\Control\SettingsRowCard.xaml" />
+    <Midl Include="UI\Xaml\Control\LiveLocalization.idl" />
+    <ClInclude Include="UI\Xaml\Control\LiveLocalization.h" />
+    <ClCompile Include="UI\Xaml\Control\LiveLocalization.cpp" />
     <Midl Include="UI\Xaml\Control\SettingsRowCard.idl">
       <DependentUpon>UI\Xaml\Control\SettingsRowCard.xaml</DependentUpon>
     </Midl>

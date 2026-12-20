@@ -19,14 +19,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         Microsoft::UI::Xaml::ElementTheme theme)
     {
         InitializeComponent();
-        using ::Osmium::Core::LocalizationService;
-        const std::array arguments{std::wstring(version)};
-        Title(LocalizationService::GetString(L"Update_WindowTitle"));
+        m_version = version;
+        m_build = build;
+        RefreshLocalizedLabels();
         Root().RequestedTheme(theme);
-        Heading().Text(LocalizationService::Format(L"Update_TitleFmt", arguments));
-        const std::array buildArguments{std::wstring(build)};
-        Notes().Text(build.empty() ? hstring(LocalizationService::GetString(L"Update_NoNotes")) :
-            hstring(LocalizationService::Format(L"Update_BuildFmt", buildArguments)));
         DownloadLink().Visibility(downloadUrl.empty() ? Microsoft::UI::Xaml::Visibility::Collapsed :
             Microsoft::UI::Xaml::Visibility::Visible);
         if (!downloadUrl.empty()) DownloadLink().NavigateUri(::winrt::Windows::Foundation::Uri(downloadUrl));
@@ -41,6 +37,17 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ::Osmium::Core::CenterWindowOnScreen(window, 480, 380);
         ::Osmium::Core::ApplyImmersiveWindowFrame(Microsoft::UI::GetWindowFromWindowId(window.Id()),
             theme == Microsoft::UI::Xaml::ElementTheme::Dark);
+    }
+
+    void UpdateAnnouncementWindow::RefreshLocalizedLabels()
+    {
+        using ::Osmium::Core::LocalizationService;
+        const std::array arguments{std::wstring(m_version)};
+        Title(LocalizationService::GetString(L"Update_WindowTitle"));
+        Heading().Text(LocalizationService::Format(L"Update_TitleFmt", arguments));
+        const std::array buildArguments{std::wstring(m_build)};
+        Notes().Text(m_build.empty() ? hstring(LocalizationService::GetString(L"Update_NoNotes")) :
+            hstring(LocalizationService::Format(L"Update_BuildFmt", buildArguments)));
     }
 
     void UpdateAnnouncementWindow::Close_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&)

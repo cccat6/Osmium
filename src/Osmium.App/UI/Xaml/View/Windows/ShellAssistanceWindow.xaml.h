@@ -20,6 +20,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ShellAssistanceWindow(std::shared_ptr<::Osmium::Core::PortMappingBridge> bridge, std::wstring deviceName);
         ~ShellAssistanceWindow();
         void SetTunnel(std::int32_t localPort, winrt::hstring const& deviceId);
+        void RefreshLocalizedLabels();
         void UnlockCredentialButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SaveCredentialButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void DeleteCredentialButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);

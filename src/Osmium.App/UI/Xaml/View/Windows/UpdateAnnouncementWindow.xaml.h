@@ -11,7 +11,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         void Configure(hstring const& version, hstring const& build, hstring const& downloadUrl,
             Microsoft::UI::Xaml::ElementTheme theme);
+        void RefreshLocalizedLabels();
         void Close_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    private:
+        hstring m_version, m_build;
     };
 }
 

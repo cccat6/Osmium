@@ -10,6 +10,7 @@ namespace Osmium.UI.Xaml.View.Windows
         void BeginConnection(String targetName);
         void ReportConnectionStage(String stage);
         void ShowConnectionFailure(String message);
+        void RefreshLocalizedLabels();
         void SetBossKeyHidden(Boolean hidden);
         event Windows.Foundation.EventHandler<Object> RemoteTerminalRequested;
         Osmium.ViewModels.RemoteSessionViewModel ViewModel{ get; };

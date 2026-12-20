@@ -6,6 +6,7 @@ import std;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.Windows.Globalization;
+import winrt.Windows.System.UserProfile;
 
 namespace Osmium::Core
 {
@@ -13,7 +14,7 @@ namespace Osmium::Core
     {
         std::wstring SystemResourceLanguage()
         {
-            const auto languages = winrt::Microsoft::Windows::Globalization::ApplicationLanguages::Languages();
+            const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
             // The embedded shell shares the app's two locales; this reports its best supported system choice without
             // setting a process override or changing MRT's own qualifier fallback.
             // 内嵌终端只带中英文；这里只给它选匹配语言，不改 MRT 的自动资源选择。
@@ -37,6 +38,19 @@ namespace Osmium::Core
         // `auto` is represented by leaving the fresh process override unset; the SDK setter rejects an empty tag.
         // 非打包应用每次启动都是新进程；`auto` 保持默认空 override，让 MRT 按系统语言顺序选择资源。
         winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(preferredLanguage));
+    }
+
+    std::wstring LocalizationService::ResolveUiLanguage(std::wstring_view preferredLanguage)
+    {
+        return preferredLanguage == L"en-US" || preferredLanguage == L"zh-CN"
+            ? std::wstring(preferredLanguage) : SystemResourceLanguage();
+    }
+
+    std::wstring LocalizationService::ApplyUiLanguage(std::wstring_view preferredLanguage)
+    {
+        const std::wstring resolved = ResolveUiLanguage(preferredLanguage);
+        winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(resolved));
+        return resolved;
     }
 
     std::wstring LocalizationService::ActiveLanguage()

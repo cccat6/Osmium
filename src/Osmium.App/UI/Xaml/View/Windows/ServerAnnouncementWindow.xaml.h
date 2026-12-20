@@ -15,6 +15,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void Configure(hstring const& title, hstring const& message, bool important, int32_t closeDelaySeconds, Microsoft::UI::Xaml::ElementTheme theme);
         bool CompletedByUser() const noexcept;
         void ForceClose();
+        void RefreshLocalizedLabels();
         void CloseButton_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
 
     private:

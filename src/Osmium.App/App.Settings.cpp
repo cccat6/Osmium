@@ -44,7 +44,6 @@ namespace winrt::Osmium::implementation
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
             m_settingsModel = settings.ReadSettings();
             m_settingsModel.Language = std::wstring(language);
-            RefreshLocalizedState();
             m_settingsModel.UiTheme = m_settingsViewModel.ThemeIndex() == 1 ? ::Osmium::Core::AppThemePreference::Dark :
                 m_settingsViewModel.ThemeIndex() == 2 ? ::Osmium::Core::AppThemePreference::System : ::Osmium::Core::AppThemePreference::Light;
             m_settingsModel.UiDisplayMode = static_cast<::Osmium::Core::UiWindowDisplayMode>(
@@ -99,6 +98,10 @@ namespace winrt::Osmium::implementation
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
             m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
             settings.SaveSettings(m_settingsModel);
+            if (m_settingsModel.Language != m_appliedLanguagePreference || m_localizationRefreshIncomplete)
+                ApplyLanguagePreference(m_settingsModel.Language);
+            else
+                RefreshLocalizedState();
             if (m_sleepPrevention) m_sleepPrevention->SetEnabled(m_settingsModel.KeepAwake);
             ApplyUiDisplayMode();
             m_uiDisplayModeInitialized = true;
@@ -124,7 +127,7 @@ namespace winrt::Osmium::implementation
                 RequestServiceAutoStart(m_settingsViewModel.ServiceAutoStart(), settings);
             ApplyThemeToManagedWindows();
             if (!m_settingsViewModel.LanguageRestartRequired()) m_window.NavigateTo(L"Overview");
-            m_overviewViewModel.Status(L"Settings saved");
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Settings_StateSaved"));
         }
         catch (winrt::hresult_error const& error)
         {

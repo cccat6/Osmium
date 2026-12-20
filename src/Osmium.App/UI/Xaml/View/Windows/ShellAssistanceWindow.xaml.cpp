@@ -49,17 +49,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         InitializeWindow();
         LoginPanel().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
         RemoteTerminalPanel().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-        RemoteTerminalTitle().Text(winrt::hstring(::Osmium::Core::LocalizationService::GetString(L"Shell_TerminalLabel")));
         RemoteTerminalDevice().Text(winrt::hstring(m_remoteTerminalDeviceName));
         RemoteTerminalStatus().Text(winrt::hstring(::Osmium::Core::LocalizationService::GetString(L"Shell_WaitingForApproval")));
-        const std::array arguments{ m_remoteTerminalDeviceName };
-        Title(winrt::hstring(::Osmium::Core::LocalizationService::Format(L"Shell_WindowTitleFmt", arguments)));
     }
 
     void ShellAssistanceWindow::InitializeWindow()
     {
         InitializeComponent();
-        if (!m_remoteTerminalMode) Title(L"Secure shell");
+        RefreshLocalizedLabels();
         m_dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         // Keep the trust prompt's fixed visual structure and localized button labels in XAML.
         m_hostKeyDialog = Root().Resources().Lookup(winrt::box_value(L"hostKeyDialog")).as<
@@ -94,6 +91,17 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                        self->m_closed = true; self->StopSession();
                    }
                });
+    }
+
+    void ShellAssistanceWindow::RefreshLocalizedLabels()
+    {
+        using ::Osmium::Core::LocalizationService;
+        if (m_remoteTerminalMode)
+        {
+            RemoteTerminalTitle().Text(winrt::hstring(LocalizationService::GetString(L"Shell_TerminalLabel")));
+            Title(winrt::hstring(LocalizationService::Format(L"Shell_WindowTitleFmt", std::array{m_remoteTerminalDeviceName})));
+        }
+        else Title(winrt::hstring(LocalizationService::GetString(L"Shell_WindowTitle")));
     }
 
     ShellAssistanceWindow::~ShellAssistanceWindow()

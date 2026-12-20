@@ -12,10 +12,12 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.AccountService;
+import Osmium.Core.LocalizationService;
 import Osmium.Core.QuickLaunchHostService;
 
 namespace winrt::Osmium::implementation
 {
+    using ::Osmium::Core::LocalizationService;
     void App::SignOut()
     {
         m_quickLaunchSigningOut = true;
@@ -28,16 +30,16 @@ namespace winrt::Osmium::implementation
         ++m_deviceListRevision;
         ApplyAccountDeviceList({});
         if (m_quickLaunchHost) m_quickLaunchHost->UpdatePolicy({}, std::wstring(m_deviceId), false, false);
-        RunAccountAction(L"Signing out…", L"Signed out",
+        RunAccountAction(L"Acc_StateSigningOut", L"Acc_StateSignedOut",
                          [](::Osmium::Core::AccountService& account)
                          {
                              return account.LogoutRemote();
-                         });
-        m_accountViewModel.AccountStatus(L"Not signed in");
+                         }, true);
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateNotSignedIn"));
     }
 
     template<typename Operation>
-    void App::RunAccountAction(std::wstring const& progress, std::wstring const& success, Operation&& operation)
+    void App::RunAccountAction(std::wstring_view progressKey, std::wstring_view successKey, Operation&& operation, bool signingOut)
     {
         try
         {
@@ -49,8 +51,9 @@ namespace winrt::Osmium::implementation
             return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountSecurityStatus(progress);
-        std::thread([weak = get_weak(), dispatcher, success, operation = std::forward<Operation>(operation)]() mutable
+        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(progressKey));
+        std::wstring resultKey(successKey);
+        std::thread([weak = get_weak(), dispatcher, resultKey = std::move(resultKey), signingOut, operation = std::forward<Operation>(operation)]() mutable
                     {
                         bool ok = false;
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -67,25 +70,28 @@ namespace winrt::Osmium::implementation
                             {
                             }
                         }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code, success]
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code, resultKey = std::move(resultKey), signingOut]
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      if (success == L"Signed out")
+                                                                      const std::wstring success = LocalizationService::GetString(resultKey);
+                                                                      if (signingOut)
                                                                       {
                                                                           app->m_quickLaunchSigningOut = false;
                                                                           app->m_accountViewModel.IsSignedIn(app->m_account->IsLoggedIn());
                                                                       }
                                                                       app->UpdateQuickLaunchPolicy();
                                                                       app->m_accountViewModel.AccountSecurityStatus(ok ? success :
-                                                                                                                    AccountError(code, L"Request failed with code "));
+                                                                                                                    AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
                                                                       if (ok)
                                                                       {
-                                                                          app->m_accountViewModel.AccountSecurityStatus(success + L" · email " +
-                                                                                                                        (app->m_account->HasEmail() ? L"set" : L"missing") + L" · password " +
-                                                                                                                        (app->m_account->HasPassword() ? L"set" : L"missing") + L" · 2FA " +
-                                                                                                                        (app->m_account->TwoFaEnabled() ? L"enabled" : L"disabled") + L" · recovery " +
-                                                                                                                        (app->m_account->RecoveryEmail().empty() ? L"not set" : L"set"));
+                                                                          const std::array details{
+                                                                              success,
+                                                                              LocalizationService::GetString(app->m_account->HasEmail() ? L"Acc_StateSet" : L"Acc_StateMissing"),
+                                                                              LocalizationService::GetString(app->m_account->HasPassword() ? L"Acc_StateSet" : L"Acc_StateMissing"),
+                                                                              LocalizationService::GetString(app->m_account->TwoFaEnabled() ? L"Acc_StateEnabled" : L"Acc_StateDisabled"),
+                                                                              LocalizationService::GetString(app->m_account->RecoveryEmail().empty() ? L"Acc_StateNotSet" : L"Acc_StateSet")};
+                                                                          app->m_accountViewModel.AccountSecurityStatus(LocalizationService::Format(L"Acc_StateSecuritySummaryFmt", details));
                                                                       }
                                                                   }
                                                               });
@@ -104,7 +110,7 @@ namespace winrt::Osmium::implementation
         }
         const auto password = std::wstring(m_accountViewModel.TwoFaPassword());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountSecurityStatus(L"Starting two-factor setup…");
+        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateStartingTwoFa"));
         std::thread([weak = get_weak(), dispatcher, password]
                     {
                         bool ok{};
@@ -134,8 +140,8 @@ namespace winrt::Osmium::implementation
                                                                   if (auto app = weak.get())
                                                                   {
                                                                       app->m_twoFaSetupToken = token;
-                                                                      app->m_accountViewModel.TwoFaSetupInfo(ok ? L"Secret: " + secret + L"\n" + uri : L"2FA setup failed with code " + std::to_wstring(code));
-                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? L"Scan the authenticator URI and enter its current code." : L"Two-factor setup failed.");
+                                                                      app->m_accountViewModel.TwoFaSetupInfo(ok ? LocalizationService::Format(L"Acc_StateTwoFaSecretFmt", std::array{secret, uri}) : LocalizationService::Format(L"Acc_StateTwoFaFailedFmt", std::array{std::to_wstring(code)}));
+                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateTwoFaSetupHint") : LocalizationService::GetString(L"Acc_StateTwoFaSetupFailed"));
                                                                   }
                                                               });
                     }).detach();
@@ -147,9 +153,9 @@ namespace winrt::Osmium::implementation
         const auto code = std::wstring(m_accountViewModel.TwoFaSetupCode());
         if (token.empty())
         {
-            m_accountViewModel.AccountSecurityStatus(L"Start 2FA setup first."); return;
+            m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateTwoFaSetupFirst")); return;
         }
-        RunAccountAction(L"Confirming two-factor authentication…", L"Two-factor authentication enabled",
+        RunAccountAction(L"Acc_StateConfirmingTwoFa", L"Acc_StateTwoFaEnabled",
                          [token, code](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmTwoFaSetup(token, code);
@@ -159,7 +165,7 @@ namespace winrt::Osmium::implementation
     void App::RemoveTwoFa()
     {
         const auto password = std::wstring(m_accountViewModel.TwoFaPassword());
-        RunAccountAction(L"Removing two-factor authentication…", L"Two-factor authentication removed",
+        RunAccountAction(L"Acc_StateRemovingTwoFa", L"Acc_StateTwoFaRemoved",
                          [password](::Osmium::Core::AccountService& account)
                          {
                              return account.RemoveTwoFa(password);
@@ -169,7 +175,7 @@ namespace winrt::Osmium::implementation
     void App::SendLoginKeyCreationCode()
     {
         const auto email = std::wstring(m_accountViewModel.LoginKeyConfirmEmail());
-        RunAccountAction(L"Sending login-key code…", L"Login-key verification code sent",
+        RunAccountAction(L"Acc_StateSendingKeyCode", L"Acc_StateKeyCodeSent",
                          [email](::Osmium::Core::AccountService& account)
                          {
                              return account.StartCreateLoginKeySendCode(email);
@@ -184,7 +190,7 @@ namespace winrt::Osmium::implementation
         }
         catch (...)
         {
-            m_accountViewModel.AccountSecurityStatus(L"Could not initialize the account service."); return;
+            m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateAccountUnavailable")); return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         std::thread([weak = get_weak(), dispatcher]
@@ -228,7 +234,7 @@ namespace winrt::Osmium::implementation
                                                                           app->m_accountViewModel.LoginKeys().Append(winrt::Osmium::ViewModels::ListEntry{ winrt::hstring(id), winrt::hstring(name) });
                                                                       }
                                                                       if (keys.empty() && code != ::Osmium::Core::OsmiumErrorCode::Ok)
-                                                                          app->m_accountViewModel.AccountSecurityStatus(L"Could not load login keys (" + std::to_wstring(code) + L")");
+                                                                          app->m_accountViewModel.AccountSecurityStatus(LocalizationService::Format(L"Acc_StateKeyLoadFailedFmt", std::array{std::to_wstring(code)}));
                                                                   }
                                                               });
                     }).detach();
@@ -244,10 +250,10 @@ namespace winrt::Osmium::implementation
         }
         catch (...)
         {
-            m_accountViewModel.AccountSecurityStatus(L"Could not initialize the account service."); return;
+            m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateAccountUnavailable")); return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountSecurityStatus(L"Creating login key…");
+        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateCreatingKey"));
         std::thread([weak = get_weak(), dispatcher, code, name]
                     {
                         bool ok{};
@@ -271,8 +277,8 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.NewLoginKeyValue(ok ? L"Copy this key now: " + key : L"Login-key creation failed with code " + std::to_wstring(error));
-                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? L"Login key created." : L"Login-key creation failed.");
+                                                                      app->m_accountViewModel.NewLoginKeyValue(ok ? LocalizationService::Format(L"Acc_StateCopyKeyFmt", std::array{key}) : LocalizationService::Format(L"Acc_StateLoginKeyFailedFmt", std::array{std::to_wstring(error)}));
+                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateKeyCreated") : LocalizationService::GetString(L"Acc_StateKeyCreateFailed"));
                                                                       if (ok) app->RefreshLoginKeys();
                                                                   }
                                                               });
@@ -290,10 +296,10 @@ namespace winrt::Osmium::implementation
         }
         catch (...)
         {
-            m_accountViewModel.AccountSecurityStatus(L"Could not initialize the account service."); return;
+            m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateAccountUnavailable")); return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountSecurityStatus(L"Deleting login key…");
+        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateDeletingKey"));
         std::thread([weak = get_weak(), dispatcher, id]
                     {
                         bool ok{};
@@ -314,7 +320,7 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? L"Login key deleted" : L"Login-key deletion failed (" + std::to_wstring(code) + L")");
+                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateKeyDeleted") : LocalizationService::Format(L"Acc_StateKeyDeleteFailedFmt", std::array{std::to_wstring(code)}));
                                                                       if (ok) app->RefreshLoginKeys();
                                                                   }
                                                               });
@@ -323,7 +329,7 @@ namespace winrt::Osmium::implementation
 
     void App::RefreshNativeAccountStatus()
     {
-        RunAccountAction(L"Loading account profile…", L"Account profile refreshed",
+        RunAccountAction(L"Acc_StateLoadingProfile", L"Acc_StateProfileRefreshed",
                          [](::Osmium::Core::AccountService& account)
                          {
                              return account.RefreshAccountStatus();
@@ -334,7 +340,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
         const std::wstring newEmail(m_accountViewModel.NewAccountEmail());
-        RunAccountAction(L"Sending email verification code…", L"Email verification code sent",
+        RunAccountAction(L"Acc_StateSendingEmailCode", L"Acc_StateEmailCodeSent",
                          [password, newEmail](::Osmium::Core::AccountService& account)
                          {
                              return account.SendEmailChangeCode(password, account.Email(), newEmail);
@@ -346,7 +352,7 @@ namespace winrt::Osmium::implementation
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
         const std::wstring newEmail(m_accountViewModel.NewAccountEmail());
         const std::wstring code(m_accountViewModel.EmailChangeCode());
-        RunAccountAction(L"Updating account email…", L"Account email updated",
+        RunAccountAction(L"Acc_StateUpdatingEmail", L"Acc_StateEmailUpdated",
                          [password, newEmail, code](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmEmailChange(password, newEmail, code);
@@ -356,7 +362,7 @@ namespace winrt::Osmium::implementation
     void App::SendPasswordSetupCode()
     {
         const std::wstring email(m_accountViewModel.PasswordConfirmEmail());
-        RunAccountAction(L"Sending password setup code…", L"Password setup code sent",
+        RunAccountAction(L"Acc_StateSendingPasswordCode", L"Acc_StatePasswordCodeSent",
                          [email](::Osmium::Core::AccountService& account)
                          {
                              return account.SendSetPasswordCode(email);
@@ -367,7 +373,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring code(m_accountViewModel.PasswordSetCode());
         const std::wstring password(m_accountViewModel.NewAccountPassword());
-        RunAccountAction(L"Setting account password…", L"Account password set",
+        RunAccountAction(L"Acc_StateSettingPassword", L"Acc_StatePasswordSet",
                          [code, password](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmSetPassword(code, password);
@@ -378,7 +384,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
         const std::wstring email(m_accountViewModel.RecoveryEmail());
-        RunAccountAction(L"Sending recovery email code…", L"Recovery email code sent",
+        RunAccountAction(L"Acc_StateSendingRecoveryEmailCode", L"Acc_StateRecoveryEmailCodeSent",
                          [password, email](::Osmium::Core::AccountService& account)
                          {
                              return account.SendRecoveryEmailCode(password, account.Email(), email);
@@ -390,7 +396,7 @@ namespace winrt::Osmium::implementation
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
         const std::wstring email(m_accountViewModel.RecoveryEmail());
         const std::wstring code(m_accountViewModel.RecoveryEmailCode());
-        RunAccountAction(L"Saving recovery email…", L"Recovery email saved",
+        RunAccountAction(L"Acc_StateSavingRecoveryEmail", L"Acc_StateRecoveryEmailSaved",
                          [password, email, code](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmRecoveryEmail(password, email, code);
@@ -401,7 +407,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
         const std::wstring code(m_accountViewModel.RecoveryEmailCode());
-        RunAccountAction(L"Removing recovery email…", L"Recovery email removed",
+        RunAccountAction(L"Acc_StateRemovingRecoveryEmail", L"Acc_StateRecoveryEmailRemoved",
                          [password, code](::Osmium::Core::AccountService& account)
                          {
                              return account.RemoveRecoveryEmail(password, code);
@@ -411,7 +417,7 @@ namespace winrt::Osmium::implementation
     void App::SendAccountLockCode()
     {
         const std::wstring email(m_accountViewModel.ConfirmEmail());
-        RunAccountAction(L"Sending account lock code…", L"Account lock code sent",
+        RunAccountAction(L"Acc_StateSendingLockCode", L"Acc_StateLockCodeSent",
                          [email](::Osmium::Core::AccountService& account)
                          {
                              return account.SendLockCode(email);
@@ -421,7 +427,7 @@ namespace winrt::Osmium::implementation
     void App::LockAccount()
     {
         const std::wstring code(m_accountViewModel.AccountLockCode());
-        RunAccountAction(L"Locking account…", L"Account locked",
+        RunAccountAction(L"Acc_StateLocking", L"Acc_StateLocked",
                          [code](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmLock(code);
@@ -431,7 +437,7 @@ namespace winrt::Osmium::implementation
     void App::UnlockAccount()
     {
         const std::wstring code(m_accountViewModel.AccountLockCode());
-        RunAccountAction(L"Unlocking account…", L"Account unlocked",
+        RunAccountAction(L"Acc_StateUnlocking", L"Acc_StateUnlocked",
                          [code](::Osmium::Core::AccountService& account)
                          {
                              return account.ConfirmUnlock(code, L"primary");

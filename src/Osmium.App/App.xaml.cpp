@@ -223,7 +223,8 @@ namespace winrt::Osmium::implementation
         ::Osmium::Core::SyncExecutablePathIfEnabled();
         m_active = this;
         m_settingsModel = ::Osmium::Core::SettingsService(::Osmium::Core::ExecutableDirectory()).ReadSettings();
-        m_languagePreferenceAtStartup = m_settingsModel.Language;
+        m_appliedLanguagePreference = m_settingsModel.Language;
+        m_activeUiLanguage = ::Osmium::Core::LocalizationService::ActiveLanguage();
         ::Osmium::Helpers::ThemeHelper::Initialize(
             ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme));
         m_window = winrt::Osmium::UI::Xaml::View::Windows::MainWindow{};
@@ -298,6 +299,20 @@ namespace winrt::Osmium::implementation
                                     self->RefreshPeerActions();
                                     self->PollLanPairingPrompt();
                                     self->ShowNextAnnouncement();
+                                    if (self->m_appearancePreferencesInitialized && self->m_settingsModel.Language == L"auto" &&
+                                        std::chrono::steady_clock::now() >= self->m_nextLanguageCheck)
+                                    {
+                                        self->m_nextLanguageCheck = std::chrono::steady_clock::now() + std::chrono::seconds(60);
+                                        try
+                                        {
+                                            if (::Osmium::Core::LocalizationService::ResolveUiLanguage(L"auto") != self->m_activeUiLanguage)
+                                                self->ApplyLanguagePreference(L"auto");
+                                        }
+                                        catch (winrt::hresult_error const& error)
+                                        {
+                                            if (self->m_logging) self->m_logging->Warn(winrt::to_string(error.message()));
+                                        }
+                                    }
                                     if (self->m_updateAnnouncementWindow &&
                                         ((self->m_remoteSessions && self->m_remoteSessions->HasActiveSessions()) ||
                                          ::Osmium::Core::IsServiceHostStreaming()))
@@ -4433,8 +4448,9 @@ namespace winrt::Osmium::implementation
             m_accountViewModel.AccountUsername(m_account->Username());
             m_accountViewModel.IsSignedIn(m_account->IsLoggedIn());
             m_accountViewModel.AccountStatus(m_account->IsLoggedIn()
-                                             ? L"Signed in as " + (m_account->Username().empty() ? m_account->Email() : m_account->Username())
-                                             : L"Not signed in");
+                ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",
+                    std::array{m_account->Username().empty() ? m_account->Email() : m_account->Username()})
+                : ::Osmium::Core::LocalizationService::GetString(L"Acc_StateNotSignedIn"));
             m_overviewViewModel.ProfileText(winrt::hstring(info));
         }
         catch (winrt::hresult_error const& error)

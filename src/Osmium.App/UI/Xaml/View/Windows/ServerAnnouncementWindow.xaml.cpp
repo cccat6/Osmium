@@ -21,10 +21,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         InitializeComponent();
         m_hadCountdown = important && closeDelaySeconds > 0;
         if (m_hadCountdown) m_deadline = Clock::now() + std::chrono::seconds(std::clamp(closeDelaySeconds, 1, 60));
-        const auto label = LocalizationService::GetString(m_hadCountdown ? L"Announcement_Important" : L"Announcement_System");
-        Title(LocalizationService::Format(L"Announcement_TitleFmt", std::array{ label }));
         Root().RequestedTheme(theme);
-        Label().Text(label);
+        RefreshLocalizedLabels();
         Heading().Text(title);
         Message().Text(message);
 
@@ -53,7 +51,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (auto self = weak.get(); self && self->m_timer) self->m_timer.Stop();
         });
 
-        UpdateCountdown();
         if (RemainingSeconds() > 0)
         {
             m_timer = DispatcherQueue().CreateTimer();
@@ -65,6 +62,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             });
             m_timer.Start();
         }
+    }
+
+    void ServerAnnouncementWindow::RefreshLocalizedLabels()
+    {
+        const auto label = LocalizationService::GetString(m_hadCountdown ? L"Announcement_Important" : L"Announcement_System");
+        Title(LocalizationService::Format(L"Announcement_TitleFmt", std::array{label}));
+        Label().Text(label);
+        UpdateCountdown();
     }
 
     int ServerAnnouncementWindow::RemainingSeconds() const noexcept

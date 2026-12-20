@@ -7,5 +7,6 @@ namespace Osmium.UI.Xaml.View.Windows
         void Configure(String title, String message, Boolean important, Int32 closeDelaySeconds, Microsoft.UI.Xaml.ElementTheme theme);
         Boolean CompletedByUser { get; };
         void ForceClose();
+        void RefreshLocalizedLabels();
     }
 }

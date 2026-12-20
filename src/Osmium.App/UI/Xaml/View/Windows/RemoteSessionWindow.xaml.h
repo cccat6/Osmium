@@ -31,6 +31,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void BeginConnection(hstring const& targetName);
         void ReportConnectionStage(hstring const& stage);
         void ShowConnectionFailure(hstring const& message);
+        void RefreshLocalizedLabels();
         void CancelConnection_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetBossKeyHidden(bool hidden);
         void SetBossKeyController(::Osmium::Core::BossKeyController* controller) noexcept;

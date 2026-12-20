@@ -1,4 +1,4 @@
-﻿<Window x:Uid="Xaml_Osmium_Remote_Title"
+﻿<Window xmlns:loc="using:Osmium.UI.Xaml.Control" x:Uid="Xaml_Osmium_Remote_Title"
     x:Class="Osmium.UI.Xaml.View.Windows.RemoteSessionWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -8,22 +8,22 @@
           Loaded="Root_Loaded">
         <Grid.Resources>
             <ContentDialog x:Key="SessionVirtualDisplayDialog"
-                           x:Uid="Xaml_SessionVirtualDisplayDialog"
+                           x:Uid="Xaml_SessionVirtualDisplayDialog" loc:LiveLocalization.Key="Xaml_SessionVirtualDisplayDialog"
                            DefaultButton="Primary"
                            PrimaryButtonClick="SessionVirtualDisplayDialog_PrimaryButtonClick" />
             <DataTemplate x:Key="SessionVirtualDisplayDialogContentTemplate"
                           x:DataType="vm:SessionVirtualDisplayDialogViewModel">
                 <StackPanel Spacing="8">
-                    <TextBlock x:Uid="Xaml_Session_VirtualDisplayLimits" TextWrapping="Wrap" />
-                    <TextBlock x:Uid="Xaml_Session_VirtualDisplay_AdjustHint" TextWrapping="Wrap"
+                    <TextBlock x:Uid="Xaml_Session_VirtualDisplayLimits" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplayLimits" TextWrapping="Wrap" />
+                    <TextBlock x:Uid="Xaml_Session_VirtualDisplay_AdjustHint" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplay_AdjustHint" TextWrapping="Wrap"
                                Visibility="{x:Bind AdjustmentHintVisibility, Mode=OneWay}" />
-                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Width" Value="{x:Bind Width, Mode=TwoWay}"
+                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Width" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplay_Width" Value="{x:Bind Width, Mode=TwoWay}"
                                ValidationMode="Disabled" />
-                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Height" Value="{x:Bind Height, Mode=TwoWay}"
+                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Height" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplay_Height" Value="{x:Bind Height, Mode=TwoWay}"
                                ValidationMode="Disabled" />
-                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Refresh" Value="{x:Bind RefreshRate, Mode=TwoWay}"
+                    <NumberBox x:Uid="Xaml_Session_VirtualDisplay_Refresh" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplay_Refresh" Value="{x:Bind RefreshRate, Mode=TwoWay}"
                                ValidationMode="Disabled" />
-                    <InfoBar x:Uid="Xaml_Session_VirtualDisplay_InvalidMode" Severity="Error" IsClosable="False"
+                    <InfoBar x:Uid="Xaml_Session_VirtualDisplay_InvalidMode" loc:LiveLocalization.Key="Xaml_Session_VirtualDisplay_InvalidMode" Severity="Error" IsClosable="False"
                              IsOpen="{x:Bind ShowValidationError, Mode=OneWay}" />
                 </StackPanel>
             </DataTemplate>
@@ -77,7 +77,7 @@
                 <StackPanel Spacing="16" HorizontalAlignment="Center">
                     <ProgressRing x:Name="ConnectionProgressRing" IsActive="{x:Bind ViewModel.Waiting, Mode=OneWay}" Width="36" Height="36" />
                     <TextBlock Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" TextWrapping="Wrap" />
-                    <Button x:Uid="Xaml_Dialog_Cancel_Content" x:Name="ConnectionCancelButton" Click="CancelConnection_Click"
+                    <Button x:Uid="Xaml_Dialog_Cancel_Content" loc:LiveLocalization.Key="Xaml_Dialog_Cancel_Content" x:Name="ConnectionCancelButton" Click="CancelConnection_Click"
                             HorizontalAlignment="Center" Visibility="Collapsed" />
                 </StackPanel>
             </Border>
@@ -185,79 +185,79 @@
                                     VerticalAlignment="Center" IsHitTestVisible="False">
                             <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xEABB;"
                                       FontSize="13" VerticalAlignment="Center" />
-                            <TextBlock x:Uid="Xaml_Session_MenuLabel_Text" FontSize="12"
+                            <TextBlock x:Uid="Xaml_Session_MenuLabel_Text" loc:LiveLocalization.Key="Xaml_Session_MenuLabel_Text" FontSize="12"
                                        FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </Grid>
                     <Button.Flyout>
                         <MenuFlyout Opening="SessionMenu_Opening" Closed="SessionMenu_Closed">
-                            <MenuFlyoutSubItem x:Uid="Xaml_Remote_displays_Text" x:Name="DisplaySelectionMenu" IsEnabled="{x:Bind ViewModel.DisplaySwitchEnabled, Mode=OneWay}" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Remote_displays_Text" loc:LiveLocalization.Key="Xaml_Remote_displays_Text" x:Name="DisplaySelectionMenu" IsEnabled="{x:Bind ViewModel.DisplaySwitchEnabled, Mode=OneWay}" />
                             <MenuFlyoutSubItem x:Name="SessionVirtualDisplayMenu" Visibility="Collapsed">
                                 <MenuFlyoutItem x:Name="ConfigureVirtualDisplayItem" Click="ConfigureVirtualDisplay_Click" />
                                 <MenuFlyoutItem x:Name="RemoveVirtualDisplayItem" Click="RemoveVirtualDisplay_Click" Visibility="Collapsed" />
                             </MenuFlyoutSubItem>
                             <MenuFlyoutSeparator x:Name="HostDisplaySettingsSeparator" Visibility="Collapsed" />
-                            <MenuFlyoutSubItem x:Uid="Xaml_Host_display_settings_Text" x:Name="MenuSubHostDisplay"
+                            <MenuFlyoutSubItem x:Uid="Xaml_Host_display_settings_Text" loc:LiveLocalization.Key="Xaml_Host_display_settings_Text" x:Name="MenuSubHostDisplay"
                                                Visibility="Collapsed" IsEnabled="{x:Bind ViewModel.HostDisplayControlsEnabled, Mode=OneWay}">
-                                <MenuFlyoutSubItem x:Uid="Xaml_Scale_Text" x:Name="HostScaleMenu" />
-                                <MenuFlyoutSubItem x:Uid="Xaml_Refresh_rate_Text" x:Name="HostRefreshMenu" />
-                                <MenuFlyoutSubItem x:Uid="Xaml_Orientation_Text" x:Name="HostOrientationMenu" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_HostDisplayHdr_Text" x:Name="HostHdrItem" Click="HostHdr_Click" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Scale_Text" loc:LiveLocalization.Key="Xaml_Scale_Text" x:Name="HostScaleMenu" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Refresh_rate_Text" loc:LiveLocalization.Key="Xaml_Refresh_rate_Text" x:Name="HostRefreshMenu" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Orientation_Text" loc:LiveLocalization.Key="Xaml_Orientation_Text" x:Name="HostOrientationMenu" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_HostDisplayHdr_Text" loc:LiveLocalization.Key="Xaml_Session_HostDisplayHdr_Text" x:Name="HostHdrItem" Click="HostHdr_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Display_mode_Text">
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Fit_Text" x:Name="FitItem" Tag="0" GroupName="Aspect" Click="DisplayMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Stretch_Text" x:Name="StretchItem" Tag="1" GroupName="Aspect" Click="DisplayMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Original_Text" x:Name="OriginalItem" Tag="2" GroupName="Aspect" Click="DisplayMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Fill_Text" x:Name="FillItem" Tag="3" GroupName="Aspect" Click="DisplayMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Expand_Text" x:Name="ExpandItem" Tag="4" GroupName="Aspect" Click="DisplayMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Tile_Text" x:Name="TileItem" Tag="5" GroupName="Aspect" Click="DisplayMode_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Display_mode_Text" loc:LiveLocalization.Key="Xaml_Display_mode_Text">
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Fit_Text" loc:LiveLocalization.Key="Xaml_Fit_Text" x:Name="FitItem" Tag="0" GroupName="Aspect" Click="DisplayMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Stretch_Text" loc:LiveLocalization.Key="Xaml_Stretch_Text" x:Name="StretchItem" Tag="1" GroupName="Aspect" Click="DisplayMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Original_Text" loc:LiveLocalization.Key="Xaml_Original_Text" x:Name="OriginalItem" Tag="2" GroupName="Aspect" Click="DisplayMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Fill_Text" loc:LiveLocalization.Key="Xaml_Fill_Text" x:Name="FillItem" Tag="3" GroupName="Aspect" Click="DisplayMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Expand_Text" loc:LiveLocalization.Key="Xaml_Expand_Text" x:Name="ExpandItem" Tag="4" GroupName="Aspect" Click="DisplayMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Tile_Text" loc:LiveLocalization.Key="Xaml_Tile_Text" x:Name="TileItem" Tag="5" GroupName="Aspect" Click="DisplayMode_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Rotation_Text" x:Name="ViewRotationMenu">
-                                <MenuFlyoutItem x:Uid="Xaml_Rotate_left_Text" Tag="-1" Click="Rotate_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Rotate_right_Text" Tag="1" Click="Rotate_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Adv_ResetBtn_Text" Tag="0" Click="Rotate_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Rotation_Text" loc:LiveLocalization.Key="Xaml_Rotation_Text" x:Name="ViewRotationMenu">
+                                <MenuFlyoutItem x:Uid="Xaml_Rotate_left_Text" loc:LiveLocalization.Key="Xaml_Rotate_left_Text" Tag="-1" Click="Rotate_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Rotate_right_Text" loc:LiveLocalization.Key="Xaml_Rotate_right_Text" Tag="1" Click="Rotate_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Adv_ResetBtn_Text" loc:LiveLocalization.Key="Xaml_Adv_ResetBtn_Text" Tag="0" Click="Rotate_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuQuality_Text">
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Vertical_synchronization_Text" x:Name="VsyncItem" Click="Vsync_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuQuality_Text" loc:LiveLocalization.Key="Xaml_Session_MenuQuality_Text">
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Vertical_synchronization_Text" loc:LiveLocalization.Key="Xaml_Vertical_synchronization_Text" x:Name="VsyncItem" Click="Vsync_Click" />
                                 <ToggleMenuFlyoutItem x:Name="HdrItem" Text="HDR" Click="VideoOptions_Click" />
                                 <ToggleMenuFlyoutItem x:Name="YuvItem" Text="YUV 4:4:4" Click="VideoOptions_Click" />
                                 <MenuFlyoutItem x:Name="NativeResolutionItem" IsEnabled="False" />
-                                <MenuFlyoutSubItem x:Uid="Xaml_Set_ResTitle_Text" x:Name="ResolutionMenu" />
-                                <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuFps_Text" x:Name="FrameRateMenu" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Set_ResTitle_Text" loc:LiveLocalization.Key="Xaml_Set_ResTitle_Text" x:Name="ResolutionMenu" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuFps_Text" loc:LiveLocalization.Key="Xaml_Session_MenuFps_Text" x:Name="FrameRateMenu" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuAudio_Text">
-                                <controls:VolumeSliderMenuItem x:Uid="Xaml_Session_OutputVolume_Text" Volume="{x:Bind ViewModel.Volume, Mode=OneWay}"
+                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuAudio_Text" loc:LiveLocalization.Key="Xaml_Session_MenuAudio_Text">
+                                <controls:VolumeSliderMenuItem x:Uid="Xaml_Session_OutputVolume_Text" loc:LiveLocalization.Key="Xaml_Session_OutputVolume_Text" Volume="{x:Bind ViewModel.Volume, Mode=OneWay}"
                                     ValueLabel="{x:Bind ViewModel.VolumeLabel, Mode=OneWay}" VolumeChanged="Volume_Changed" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Mute_output_Text" IsChecked="{x:Bind ViewModel.Muted, Mode=TwoWay}" Click="Mute_Click" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_VirtualSpeaker_Text" x:Name="VirtualSpeakerItem" Click="VirtualAudio_Click" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_VirtualMic_Text" x:Name="VirtualMicItem" Click="VirtualAudio_Click" />
-                                <MenuFlyoutSubItem x:Uid="Xaml_Session_LocalMicHeader_Text" x:Name="LocalMicMenu" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Mute_output_Text" loc:LiveLocalization.Key="Xaml_Mute_output_Text" IsChecked="{x:Bind ViewModel.Muted, Mode=TwoWay}" Click="Mute_Click" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_VirtualSpeaker_Text" loc:LiveLocalization.Key="Xaml_Session_VirtualSpeaker_Text" x:Name="VirtualSpeakerItem" Click="VirtualAudio_Click" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Session_VirtualMic_Text" loc:LiveLocalization.Key="Xaml_Session_VirtualMic_Text" x:Name="VirtualMicItem" Click="VirtualAudio_Click" />
+                                <MenuFlyoutSubItem x:Uid="Xaml_Session_LocalMicHeader_Text" loc:LiveLocalization.Key="Xaml_Session_LocalMicHeader_Text" x:Name="LocalMicMenu" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Mouse_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Session_MouseController_Text" x:Name="ControllerMouseItem" Tag="0" GroupName="MouseMode" Click="MouseMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Virtual_mouse_Text" x:Name="VirtualMouseItem" Tag="1" GroupName="MouseMode" Click="MouseMode_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Session_MouseSmart_Text" x:Name="SmartMouseItem" Tag="2" GroupName="MouseMode" Click="MouseMode_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Release_resume_cursor_capture_Ctrl_Alt_Shift_M_Text" Click="ToggleCapture_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Mouse_Text" loc:LiveLocalization.Key="Xaml_Mouse_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Session_MouseController_Text" loc:LiveLocalization.Key="Xaml_Session_MouseController_Text" x:Name="ControllerMouseItem" Tag="0" GroupName="MouseMode" Click="MouseMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Virtual_mouse_Text" loc:LiveLocalization.Key="Xaml_Virtual_mouse_Text" x:Name="VirtualMouseItem" Tag="1" GroupName="MouseMode" Click="MouseMode_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Session_MouseSmart_Text" loc:LiveLocalization.Key="Xaml_Session_MouseSmart_Text" x:Name="SmartMouseItem" Tag="2" GroupName="MouseMode" Click="MouseMode_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Release_resume_cursor_capture_Ctrl_Alt_Shift_M_Text" loc:LiveLocalization.Key="Xaml_Release_resume_cursor_capture_Ctrl_Alt_Shift_M_Text" Click="ToggleCapture_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuKeyboard_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Physical_keys_Text" x:Name="PhysicalItem" Tag="0" GroupName="Keyboard" Click="KeyboardMapping_Click" />
-                                <RadioMenuFlyoutItem x:Uid="Xaml_Keyboard_layout_Text" x:Name="LayoutItem" Tag="1" GroupName="Keyboard" Click="KeyboardMapping_Click" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Prefer_virtual_keyboard_Text" x:Name="VirtualKeyboardItem" Click="VirtualKeyboard_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Session_KeyboardSendText_Text" Click="SendText_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Session_MenuKeyboard_Text" loc:LiveLocalization.Key="Xaml_Session_MenuKeyboard_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Physical_keys_Text" loc:LiveLocalization.Key="Xaml_Physical_keys_Text" x:Name="PhysicalItem" Tag="0" GroupName="Keyboard" Click="KeyboardMapping_Click" />
+                                <RadioMenuFlyoutItem x:Uid="Xaml_Keyboard_layout_Text" loc:LiveLocalization.Key="Xaml_Keyboard_layout_Text" x:Name="LayoutItem" Tag="1" GroupName="Keyboard" Click="KeyboardMapping_Click" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Prefer_virtual_keyboard_Text" loc:LiveLocalization.Key="Xaml_Prefer_virtual_keyboard_Text" x:Name="VirtualKeyboardItem" Click="VirtualKeyboard_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Session_KeyboardSendText_Text" loc:LiveLocalization.Key="Xaml_Session_KeyboardSendText_Text" Click="SendText_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Tools_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
-                                <MenuFlyoutItem x:Uid="Xaml_Session_CtrlAltDel_Text" Tag="1" Click="SystemAction_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Session_TaskManagerBtn_Text" Tag="2" Click="SystemAction_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Tools_Text" loc:LiveLocalization.Key="Xaml_Tools_Text" IsEnabled="{x:Bind ViewModel.InputEnabled, Mode=OneWay}">
+                                <MenuFlyoutItem x:Uid="Xaml_Session_CtrlAltDel_Text" loc:LiveLocalization.Key="Xaml_Session_CtrlAltDel_Text" Tag="1" Click="SystemAction_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Session_TaskManagerBtn_Text" loc:LiveLocalization.Key="Xaml_Session_TaskManagerBtn_Text" Tag="2" Click="SystemAction_Click" />
                                 <MenuFlyoutItem x:Name="ShellAssistanceMenuItem" Click="OpenRemoteTerminal_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Install_host_drivers_Text" x:Name="InstallHostDriversItem" Tag="4" IsEnabled="{x:Bind ViewModel.DriverManagementAllowed, Mode=OneWay}" Click="SystemAction_Click" />
-                                <MenuFlyoutItem x:Uid="Xaml_Uninstall_host_drivers_Text" x:Name="UninstallHostDriversItem" Tag="5" IsEnabled="{x:Bind ViewModel.DriverManagementAllowed, Mode=OneWay}" Click="SystemAction_Click" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Privacy_screen_Text" IsEnabled="{x:Bind ViewModel.HostPrivacyAllowed, Mode=OneWay}" IsChecked="{x:Bind ViewModel.HostPrivacyActive, Mode=OneWay}" Click="PrivacyScreen_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Install_host_drivers_Text" loc:LiveLocalization.Key="Xaml_Install_host_drivers_Text" x:Name="InstallHostDriversItem" Tag="4" IsEnabled="{x:Bind ViewModel.DriverManagementAllowed, Mode=OneWay}" Click="SystemAction_Click" />
+                                <MenuFlyoutItem x:Uid="Xaml_Uninstall_host_drivers_Text" loc:LiveLocalization.Key="Xaml_Uninstall_host_drivers_Text" x:Name="UninstallHostDriversItem" Tag="5" IsEnabled="{x:Bind ViewModel.DriverManagementAllowed, Mode=OneWay}" Click="SystemAction_Click" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Privacy_screen_Text" loc:LiveLocalization.Key="Xaml_Privacy_screen_Text" IsEnabled="{x:Bind ViewModel.HostPrivacyAllowed, Mode=OneWay}" IsChecked="{x:Bind ViewModel.HostPrivacyActive, Mode=OneWay}" Click="PrivacyScreen_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutSubItem x:Uid="Xaml_Clipboard_and_files_Text" x:Name="ClipboardFilesMenu">
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_Shared_clipboard_Text" x:Name="SharedClipboardItem" IsChecked="{x:Bind ViewModel.SharedClipboard, Mode=OneWay}" Click="AuxFeatures_Click" />
-                                <ToggleMenuFlyoutItem x:Uid="Xaml_FileTransfer_Title_Text" x:Name="FileTransferItem" IsChecked="{x:Bind ViewModel.FileTransfer, Mode=OneWay}" Click="AuxFeatures_Click" />
+                            <MenuFlyoutSubItem x:Uid="Xaml_Clipboard_and_files_Text" loc:LiveLocalization.Key="Xaml_Clipboard_and_files_Text" x:Name="ClipboardFilesMenu">
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_Shared_clipboard_Text" loc:LiveLocalization.Key="Xaml_Shared_clipboard_Text" x:Name="SharedClipboardItem" IsChecked="{x:Bind ViewModel.SharedClipboard, Mode=OneWay}" Click="AuxFeatures_Click" />
+                                <ToggleMenuFlyoutItem x:Uid="Xaml_FileTransfer_Title_Text" loc:LiveLocalization.Key="Xaml_FileTransfer_Title_Text" x:Name="FileTransferItem" IsChecked="{x:Bind ViewModel.FileTransfer, Mode=OneWay}" Click="AuxFeatures_Click" />
                             </MenuFlyoutSubItem>
-                            <ToggleMenuFlyoutItem x:Uid="Xaml_Performance_overlay_Text" IsChecked="{x:Bind ViewModel.ShowStats, Mode=TwoWay}" />
+                            <ToggleMenuFlyoutItem x:Uid="Xaml_Performance_overlay_Text" loc:LiveLocalization.Key="Xaml_Performance_overlay_Text" IsChecked="{x:Bind ViewModel.ShowStats, Mode=TwoWay}" />
                             <ToggleMenuFlyoutItem x:Name="NetworkOsdToggleItem" Click="NetworkOsdToggle_Click" />
                             <MenuFlyoutSubItem x:Name="NetworkOsdSizeMenu">
                                 <RadioMenuFlyoutItem x:Name="NetworkOsdSmallItem" GroupName="NetworkOsdSize"
@@ -267,20 +267,20 @@
                                 <RadioMenuFlyoutItem x:Name="NetworkOsdLargeItem" GroupName="NetworkOsdSize"
                                                      Tag="2" Click="NetworkOsdSize_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutItem x:Uid="Xaml_Copy_session_statistics_Text" Click="CopyStats_Click" />
+                            <MenuFlyoutItem x:Uid="Xaml_Copy_session_statistics_Text" loc:LiveLocalization.Key="Xaml_Copy_session_statistics_Text" Click="CopyStats_Click" />
                             <MenuFlyoutSubItem x:Name="FullscreenCornerMenu" Visibility="Collapsed">
                                 <RadioMenuFlyoutItem x:Name="FullscreenLeftItem" Tag="Left" GroupName="FullscreenBarCorner" Click="FullscreenCorner_Click" />
                                 <RadioMenuFlyoutItem x:Name="FullscreenRightItem" Tag="Right" GroupName="FullscreenBarCorner" Click="FullscreenCorner_Click" />
                             </MenuFlyoutSubItem>
-                            <MenuFlyoutItem x:Uid="Xaml_Set_UiFullscreen_Text" x:Name="FullscreenMenuItem" Click="Fullscreen_Click" />
+                            <MenuFlyoutItem x:Uid="Xaml_Set_UiFullscreen_Text" loc:LiveLocalization.Key="Xaml_Set_UiFullscreen_Text" x:Name="FullscreenMenuItem" Click="Fullscreen_Click" />
                             <MenuFlyoutItem x:Name="ImmersiveFullscreenMenuItem" Click="ImmersiveFullscreen_Click" />
                             <ToggleMenuFlyoutItem x:Name="AutomaticRelayFallbackItem" Click="AutomaticRelayFallback_Click" />
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Uid="Xaml_Home_DisconnectBtn_Text" Click="Disconnect_Click" />
+                            <MenuFlyoutItem x:Uid="Xaml_Home_DisconnectBtn_Text" loc:LiveLocalization.Key="Xaml_Home_DisconnectBtn_Text" Click="Disconnect_Click" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
-                <Button x:Uid="Xaml_Home_DisconnectBtn_Content" Click="Disconnect_Click" />
+                <Button x:Uid="Xaml_Home_DisconnectBtn_Content" loc:LiveLocalization.Key="Xaml_Home_DisconnectBtn_Content" Click="Disconnect_Click" />
             </StackPanel>
         </Grid>
         <Button x:Name="FullscreenRevealButton" Grid.Row="1" Width="34" Height="26" Padding="0"

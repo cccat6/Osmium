@@ -805,7 +805,7 @@
     <value>Language saved, restarting Osmium to apply changes...</value>
   </data>
   <data name="Settings_LanguageRestartPrompt" xml:space="preserve">
-    <value>Restart Osmium to apply the selected language.</value>
+    <value>Some text could not be refreshed. Restart Osmium to finish applying the language.</value>
   </data>
   <data name="Settings_LanguageRestartButton" xml:space="preserve">
     <value>Restart</value>
@@ -5652,7 +5652,7 @@ Pairing code {2}</value></data>
     <value>Restart</value>
   </data>
   <data name="Xaml_Settings_LanguageRestartPrompt_Message.Message" xml:space="preserve">
-    <value>Restart Osmium to apply the selected language.</value>
+    <value>Some text could not be refreshed. Restart Osmium to finish applying the language.</value>
   </data>
   <data name="Xaml_Share_clipboard_Title.Title" xml:space="preserve">
     <value>Share clipboard</value>
@@ -6444,4 +6444,91 @@ is controlling {1}</value></data>
   <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>Download portable version</value></data>
   <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>Close</value></data>
   <data name="Update_BuildFmt" xml:space="preserve"><value>Build {0}</value></data>
+  <data name="Shell_WindowTitle" xml:space="preserve"><value>Secure shell</value></data>
+  <data name="Acc_StateSigningIn" xml:space="preserve"><value>Signing in…</value></data>
+  <data name="Acc_StateSignedInFmt" xml:space="preserve"><value>Signed in as {0}</value></data>
+  <data name="Acc_StateTwoFaPrompt" xml:space="preserve"><value>Enter the two-factor authentication code.</value></data>
+  <data name="Acc_StateLookingUpRecovery" xml:space="preserve"><value>Looking up recovery options…</value></data>
+  <data name="Acc_StateFindRecoveryFirst" xml:space="preserve"><value>Find recovery options first.</value></data>
+  <data name="Acc_StateSendingRecoveryCode" xml:space="preserve"><value>Sending recovery code…</value></data>
+  <data name="Acc_StateRecoveryCodeSent" xml:space="preserve"><value>Recovery code sent.</value></data>
+  <data name="Acc_StateRecoveryCodeFailedFmt" xml:space="preserve"><value>Could not send recovery code ({0}).</value></data>
+  <data name="Acc_StatePasswordReset" xml:space="preserve"><value>Password reset.</value></data>
+  <data name="Acc_StatePasswordResetFailedFmt" xml:space="preserve"><value>Password reset failed ({0}).</value></data>
+  <data name="Acc_StateRecoveryLoginSucceeded" xml:space="preserve"><value>Recovery login succeeded.</value></data>
+  <data name="Acc_StateRequestingCode" xml:space="preserve"><value>Requesting verification code…</value></data>
+  <data name="Acc_StateVerificationCodeSent" xml:space="preserve"><value>Verification code sent.</value></data>
+  <data name="Acc_StateCreatingAccount" xml:space="preserve"><value>Creating account…</value></data>
+  <data name="Acc_StateAccountCreatedFmt" xml:space="preserve"><value>Account created and signed in as {0}</value></data>
+  <data name="Acc_StateStartSignInFirst" xml:space="preserve"><value>Start sign-in first.</value></data>
+  <data name="Acc_StateVerifyingCode" xml:space="preserve"><value>Verifying code…</value></data>
+  <data name="Acc_StateTwoFaVerified" xml:space="preserve"><value>Two-factor verification succeeded.</value></data>
+  <data name="Acc_StateSigningInKey" xml:space="preserve"><value>Signing in with login key…</value></data>
+  <data name="Acc_StateWaitingProviderFmt" xml:space="preserve"><value>Waiting for {0} authorization in your browser…</value></data>
+  <data name="Acc_StateCompleteProvider" xml:space="preserve"><value>Complete provider authorization in your browser…</value></data>
+  <data name="Acc_StateProviderLinked" xml:space="preserve"><value>Provider linked.</value></data>
+  <data name="Acc_StateProviderUnlinked" xml:space="preserve"><value>Provider unlinked.</value></data>
+  <data name="Acc_StateProviderLinkFailedFmt" xml:space="preserve"><value>Provider link failed ({0}).</value></data>
+  <data name="Acc_StateProviderUnlinkFailedFmt" xml:space="preserve"><value>Provider unlink failed ({0}).</value></data>
+  <data name="Acc_StateSigningOut" xml:space="preserve"><value>Signing out…</value></data>
+  <data name="Acc_StateSignedOut" xml:space="preserve"><value>Signed out.</value></data>
+  <data name="Acc_StateNotSignedIn" xml:space="preserve"><value>Not signed in</value></data>
+  <data name="Acc_StateStartingTwoFa" xml:space="preserve"><value>Starting two-factor setup…</value></data>
+  <data name="Acc_StateTwoFaSetupFirst" xml:space="preserve"><value>Start 2FA setup first.</value></data>
+  <data name="Acc_StateTwoFaSetupHint" xml:space="preserve"><value>Scan the authenticator URI and enter its current code.</value></data>
+  <data name="Acc_StateTwoFaSetupFailed" xml:space="preserve"><value>Two-factor setup failed.</value></data>
+  <data name="Acc_StateConfirmingTwoFa" xml:space="preserve"><value>Confirming two-factor authentication…</value></data>
+  <data name="Acc_StateTwoFaEnabled" xml:space="preserve"><value>Two-factor authentication enabled.</value></data>
+  <data name="Acc_StateRemovingTwoFa" xml:space="preserve"><value>Removing two-factor authentication…</value></data>
+  <data name="Acc_StateTwoFaRemoved" xml:space="preserve"><value>Two-factor authentication removed.</value></data>
+  <data name="Acc_StateSendingKeyCode" xml:space="preserve"><value>Sending login-key code…</value></data>
+  <data name="Acc_StateKeyCodeSent" xml:space="preserve"><value>Login-key verification code sent.</value></data>
+  <data name="Acc_StateAccountUnavailable" xml:space="preserve"><value>Could not initialize the account service.</value></data>
+  <data name="Acc_StateCreatingKey" xml:space="preserve"><value>Creating login key…</value></data>
+  <data name="Acc_StateCopyKeyFmt" xml:space="preserve"><value>Copy this key now: {0}</value></data>
+  <data name="Acc_StateKeyCreated" xml:space="preserve"><value>Login key created.</value></data>
+  <data name="Acc_StateKeyCreateFailed" xml:space="preserve"><value>Login-key creation failed.</value></data>
+  <data name="Acc_StateKeyDeleteFailedFmt" xml:space="preserve"><value>Login-key deletion failed ({0}).</value></data>
+  <data name="Acc_StateKeyDeleted" xml:space="preserve"><value>Login key deleted.</value></data>
+  <data name="Acc_StateDeletingKey" xml:space="preserve"><value>Deleting login key…</value></data>
+  <data name="Acc_StateKeyLoadFailedFmt" xml:space="preserve"><value>Could not load login keys ({0}).</value></data>
+  <data name="Acc_StateLoadingProfile" xml:space="preserve"><value>Loading account profile…</value></data>
+  <data name="Acc_StateProfileRefreshed" xml:space="preserve"><value>Account profile refreshed.</value></data>
+  <data name="Acc_StateSendingEmailCode" xml:space="preserve"><value>Sending email verification code…</value></data>
+  <data name="Acc_StateEmailCodeSent" xml:space="preserve"><value>Email verification code sent.</value></data>
+  <data name="Acc_StateUpdatingEmail" xml:space="preserve"><value>Updating account email…</value></data>
+  <data name="Acc_StateEmailUpdated" xml:space="preserve"><value>Account email updated.</value></data>
+  <data name="Acc_StateSendingPasswordCode" xml:space="preserve"><value>Sending password setup code…</value></data>
+  <data name="Acc_StatePasswordCodeSent" xml:space="preserve"><value>Password setup code sent.</value></data>
+  <data name="Acc_StateSettingPassword" xml:space="preserve"><value>Setting account password…</value></data>
+  <data name="Acc_StatePasswordSet" xml:space="preserve"><value>Account password set.</value></data>
+  <data name="Acc_StateSendingRecoveryEmailCode" xml:space="preserve"><value>Sending recovery email code…</value></data>
+  <data name="Acc_StateRecoveryEmailCodeSent" xml:space="preserve"><value>Recovery email code sent.</value></data>
+  <data name="Acc_StateSavingRecoveryEmail" xml:space="preserve"><value>Saving recovery email…</value></data>
+  <data name="Acc_StateRecoveryEmailSaved" xml:space="preserve"><value>Recovery email saved.</value></data>
+  <data name="Acc_StateRemovingRecoveryEmail" xml:space="preserve"><value>Removing recovery email…</value></data>
+  <data name="Acc_StateRecoveryEmailRemoved" xml:space="preserve"><value>Recovery email removed.</value></data>
+  <data name="Acc_StateSendingLockCode" xml:space="preserve"><value>Sending account lock code…</value></data>
+  <data name="Acc_StateLockCodeSent" xml:space="preserve"><value>Account lock code sent.</value></data>
+  <data name="Acc_StateLocking" xml:space="preserve"><value>Locking account…</value></data>
+  <data name="Acc_StateLocked" xml:space="preserve"><value>Account locked.</value></data>
+  <data name="Acc_StateUnlocking" xml:space="preserve"><value>Unlocking account…</value></data>
+  <data name="Acc_StateUnlocked" xml:space="preserve"><value>Account unlocked.</value></data>
+  <data name="Acc_StateSecuritySummaryFmt" xml:space="preserve"><value>{0} · email {1} · password {2} · 2FA {3} · recovery {4}</value></data>
+  <data name="Acc_StateSet" xml:space="preserve"><value>set</value></data>
+  <data name="Acc_StateMissing" xml:space="preserve"><value>missing</value></data>
+  <data name="Acc_StateEnabled" xml:space="preserve"><value>enabled</value></data>
+  <data name="Acc_StateDisabled" xml:space="preserve"><value>disabled</value></data>
+  <data name="Acc_StateNotSet" xml:space="preserve"><value>not set</value></data>
+  <data name="Acc_StateRequestFailedPrefix" xml:space="preserve"><value>Request failed with code </value></data>
+  <data name="Acc_StateSignInFailedPrefix" xml:space="preserve"><value>Sign-in failed with code </value></data>
+  <data name="Acc_StateRecoveryLoginFailedPrefix" xml:space="preserve"><value>Recovery login failed with code </value></data>
+  <data name="Acc_StateRegistrationFailedPrefix" xml:space="preserve"><value>Registration failed with code </value></data>
+  <data name="Acc_StateVerificationFailedPrefix" xml:space="preserve"><value>Verification failed with code </value></data>
+  <data name="Acc_StateNoRecoveryFmt" xml:space="preserve"><value>No recovery options returned. Error {0}</value></data>
+  <data name="Acc_StateOAuthFailedFmt" xml:space="preserve"><value>OAuth sign-in failed ({0}).</value></data>
+  <data name="Acc_StateTwoFaSecretFmt" xml:space="preserve"><value>Secret: {0}&#xA;{1}</value></data>
+  <data name="Acc_StateTwoFaFailedFmt" xml:space="preserve"><value>2FA setup failed with code {0}</value></data>
+  <data name="Acc_StateLoginKeyFailedFmt" xml:space="preserve"><value>Login-key creation failed with code {0}</value></data>
+  <data name="Settings_StateSaved" xml:space="preserve"><value>Settings saved.</value></data>
 </root>

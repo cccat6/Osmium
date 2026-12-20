@@ -151,6 +151,7 @@ export namespace winrt::Osmium::implementation
         void CloseUpdateAnnouncement() noexcept;
         void RefreshConnectCooldown(bool refreshLabel = false);
         void RefreshLocalizedState();
+        void ApplyLanguagePreference(std::wstring_view language);
         void RestartForLanguage();
         void ConnectSelectedDevice(bool sameAccountConnect = false);
         void CancelClientConnect();
@@ -269,7 +270,7 @@ export namespace winrt::Osmium::implementation
         void UnbindOAuthProvider();
         void SignOut();
         template<typename Operation>
-        void RunAccountAction(std::wstring const& progress, std::wstring const& success, Operation&& operation);
+        void RunAccountAction(std::wstring_view progressKey, std::wstring_view successKey, Operation&& operation, bool signingOut = false);
         void StartTwoFaSetup();
         void ConfirmTwoFaSetup();
         void RemoveTwoFa();
@@ -414,7 +415,10 @@ export namespace winrt::Osmium::implementation
         std::wstring m_qrPollSecret;
         std::jthread m_qrWorker;
         ::Osmium::Core::OsmiumSettings m_settingsModel;
-        std::wstring m_languagePreferenceAtStartup{ L"auto" };
+        std::wstring m_appliedLanguagePreference{ L"auto" };
+        std::wstring m_activeUiLanguage;
+        bool m_localizationRefreshIncomplete{};
+        std::chrono::steady_clock::time_point m_nextLanguageCheck{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_clipboardSyncTimer{ nullptr };
         std::wstring m_activeClipboardSessionId, m_clipboardSyncSessionId;
         std::uint32_t m_lastClipboardSequence{};
