@@ -20,6 +20,14 @@ $generatedWorkaround = [IO.File]::ReadAllText((Join-Path $project 'XamlGenerated
 if (-not $generatedWorkaround.Contains('#include "UI/Xaml/Control/LiveLocalization.h"')) {
     $errorsFound.Add('XamlGeneratedWorkaround.h must include the LiveLocalization implementation header')
 }
+# The generated metadata source activates local types before it can see code-behind headers.
+$metadataTarget = $projectXml.SelectSingleNode("//*[local-name()='Target' and @Name='InjectModuleImportsIntoXamlGenerated']")
+$metadataCompile = if ($metadataTarget) { $metadataTarget.SelectSingleNode(".//*[local-name()='ClCompile' and @Update]") }
+$forcedInclude = if ($metadataCompile) { $metadataCompile.SelectSingleNode("*[local-name()='ForcedIncludeFiles']") }
+if (-not $metadataCompile -or -not $metadataCompile.GetAttribute('Condition').Contains("'XamlTypeInfo.g'") -or
+    -not $forcedInclude -or -not $forcedInclude.InnerText.Contains('XamlGeneratedWorkaround.h')) {
+    $errorsFound.Add('XamlTypeInfo.g must compile with XamlGeneratedWorkaround.h forcibly included')
+}
 $items = [System.Collections.Generic.Dictionary[string, System.Xml.XmlElement]]::new([StringComparer]::OrdinalIgnoreCase)
 $definitions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $definitionPattern = [regex]::new('\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\s*\(')
