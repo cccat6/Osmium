@@ -27,7 +27,13 @@ namespace winrt::Osmium::ViewModels::implementation
 
     hstring SettingsViewModel::ApplicationVersion() const
     {
-        return hstring{::Osmium::Core::AppVersionInfo::Current()};
+        const std::array<std::wstring, 1> arguments{::Osmium::Core::AppVersionInfo::Current()};
+        return hstring{::Osmium::Core::LocalizationService::Format(L"About_VersionFmt", arguments)};
+    }
+
+    void SettingsViewModel::RefreshAboutLocalization()
+    {
+        Notify(L"ApplicationVersion");
     }
 
     hstring SettingsViewModel::ApplicationBuild() const

@@ -23,6 +23,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void DeviceSidebarVisibilityRequested(event_token const& token) noexcept { m_deviceSidebarVisibilityRequested.remove(token); }
         hstring ApplicationVersion() const;
         hstring ApplicationBuild() const;
+        void RefreshAboutLocalization();
         hstring SystemServiceStatus() const { return m_systemServiceStatus; }
         void SystemServiceStatus(hstring const& value);
         int32_t LanguageIndex() const { return m_languageIndex; }

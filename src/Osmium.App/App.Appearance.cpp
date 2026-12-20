@@ -1,6 +1,7 @@
 module;
 
 #include "XamlWorkaround.h"
+#include "ViewModels/SettingsViewModel.h"
 #include "UI/Xaml/View/Windows/MainWindow.xaml.h"
 
 module Osmium.App;
@@ -48,6 +49,7 @@ namespace winrt::Osmium::implementation
         RefreshTouchLayoutLabels();
         RefreshConnectCooldown(true);
         m_accountViewModel.RefreshRegistrationLocalization();
+        ::winrt::get_self<::winrt::Osmium::ViewModels::implementation::SettingsViewModel>(m_settingsViewModel)->RefreshAboutLocalization();
         m_settingsViewModel.RefreshBackgroundLocalization();
         m_settingsViewModel.RefreshVideoLocalization();
     }
