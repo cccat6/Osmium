@@ -842,6 +842,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_oAuthGoogleVisibility == value) return;
         m_oAuthGoogleVisibility = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthGoogleVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthSectionVisibility"});
     }
 
     void AccountViewModel::OAuthQqVisibility(Microsoft::UI::Xaml::Visibility value)
@@ -849,6 +850,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_oAuthQqVisibility == value) return;
         m_oAuthQqVisibility = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthQqVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthSectionVisibility"});
     }
 
     void AccountViewModel::OAuthWechatVisibility(Microsoft::UI::Xaml::Visibility value)
@@ -856,6 +858,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_oAuthWechatVisibility == value) return;
         m_oAuthWechatVisibility = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthWechatVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OAuthSectionVisibility"});
     }
 
     void AccountViewModel::SelectedLoginKeys(Entry const& value)

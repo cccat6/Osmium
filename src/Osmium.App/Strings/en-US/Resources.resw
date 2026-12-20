@@ -6890,4 +6890,6 @@ is controlling {1}</value></data>
   <data name="Xaml_Set_SecClipboardTransfer_Text.Text" xml:space="preserve"><value>Clipboard</value></data>
   <data name="Xaml_Power_SecLocalTitle_Text.Text" xml:space="preserve"><value>This PC Remote Power</value></data>
   <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>Network Adapter &amp; Wake Environment</value></data>
+  <data name="Xaml_Acc_PageTitle_Text.Text" xml:space="preserve"><value>Account &amp; Security</value></data>
+  <data name="Xaml_Acc_OAuthSectionTitle_Text.Text" xml:space="preserve"><value>Or continue with</value></data>
 </root>

@@ -185,6 +185,12 @@ namespace winrt::Osmium::ViewModels::implementation
         void OAuthQqVisibility(Microsoft::UI::Xaml::Visibility value);
         Microsoft::UI::Xaml::Visibility OAuthWechatVisibility() const { return m_oAuthWechatVisibility; }
         void OAuthWechatVisibility(Microsoft::UI::Xaml::Visibility value);
+        ::winrt::Microsoft::UI::Xaml::Visibility OAuthSectionVisibility() const noexcept
+        {
+            using ::winrt::Microsoft::UI::Xaml::Visibility;
+            return m_oAuthGoogleVisibility == Visibility::Visible || m_oAuthQqVisibility == Visibility::Visible ||
+                m_oAuthWechatVisibility == Visibility::Visible ? Visibility::Visible : Visibility::Collapsed;
+        }
         Entries LoginKeys() const { return m_loginKeys; }
         Entry SelectedLoginKeys() const { return m_selectedLoginKeys; }
         void SelectedLoginKeys(Entry const& value);

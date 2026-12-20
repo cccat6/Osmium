@@ -120,6 +120,7 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility OAuthGoogleVisibility;
         Microsoft.UI.Xaml.Visibility OAuthQqVisibility;
         Microsoft.UI.Xaml.Visibility OAuthWechatVisibility;
+        Microsoft.UI.Xaml.Visibility OAuthSectionVisibility { get; };
         Windows.Foundation.Collections.IObservableVector<ListEntry> LoginKeys { get; };
         ListEntry SelectedLoginKeys;
         Windows.Foundation.Collections.IObservableVector<ListEntry> Blacklist { get; };

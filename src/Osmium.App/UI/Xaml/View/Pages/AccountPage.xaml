@@ -197,7 +197,7 @@
     </Page.Resources>
 
     <Grid Padding="24,16,24,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
-        <TextBlock x:Uid="Xaml_Nav_Account_Text" loc:LiveLocalization.Key="Xaml_Nav_Account_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
+        <TextBlock x:Uid="Xaml_Acc_PageTitle_Text" loc:LiveLocalization.Key="Xaml_Acc_PageTitle_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
         <TextBlock Grid.Row="1" x:Name="accountStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.AccountStatus, Mode=OneWay}" />
         <NavigationView x:Name="AccountNavigation" Grid.Row="2" PaneDisplayMode="Top"
                         IsSettingsVisible="False" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed"
@@ -258,6 +258,16 @@
                                                FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
                             </Button>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" Visibility="{x:Bind ViewModel.OAuthSectionVisibility, Mode=OneWay}" />
+                            <StackPanel Padding="18,14,18,16" Spacing="12" Visibility="{x:Bind ViewModel.OAuthSectionVisibility, Mode=OneWay}">
+                                <TextBlock x:Uid="Xaml_Acc_OAuthSectionTitle_Text" loc:LiveLocalization.Key="Xaml_Acc_OAuthSectionTitle_Text"
+                                           FontSize="12" FontWeight="Medium" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="Xaml_Sign_in_with_Google_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_Google_Content" Tag="OAuth:google" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthGoogleVisibility, Mode=OneWay}" />
+                                    <Button x:Uid="Xaml_Sign_in_with_QQ_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_QQ_Content" Tag="OAuth:qq" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthQqVisibility, Mode=OneWay}" />
+                                    <Button x:Uid="Xaml_Sign_in_with_WeChat_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_WeChat_Content" Tag="OAuth:wechat" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthWechatVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <Button x:Uid="Xaml_AccountAuthBack" loc:LiveLocalization.Key="Xaml_AccountAuthBack" Tag="Select"
@@ -282,11 +292,6 @@
                                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" x:Name="AuthEmailInput" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
                                     <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}">
-                                    <Button x:Uid="Xaml_Sign_in_with_Google_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_Google_Content" Tag="OAuth:google" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthGoogleVisibility, Mode=OneWay}" />
-                                    <Button x:Uid="Xaml_Sign_in_with_QQ_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_QQ_Content" Tag="OAuth:qq" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthQqVisibility, Mode=OneWay}" />
-                                    <Button x:Uid="Xaml_Sign_in_with_WeChat_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_WeChat_Content" Tag="OAuth:wechat" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthWechatVisibility, Mode=OneWay}" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />

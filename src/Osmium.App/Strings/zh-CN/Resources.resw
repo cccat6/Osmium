@@ -6890,4 +6890,6 @@
   <data name="Xaml_Set_SecClipboardTransfer_Text.Text" xml:space="preserve"><value>剪贴板</value></data>
   <data name="Xaml_Power_SecLocalTitle_Text.Text" xml:space="preserve"><value>本机远程开关机</value></data>
   <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>网卡与唤醒环境</value></data>
+  <data name="Xaml_Acc_PageTitle_Text.Text" xml:space="preserve"><value>账户与安全</value></data>
+  <data name="Xaml_Acc_OAuthSectionTitle_Text.Text" xml:space="preserve"><value>其他登录方式</value></data>
 </root>
