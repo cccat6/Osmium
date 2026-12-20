@@ -14,7 +14,7 @@ Pagination is disabled while a request is in flight, and a refresh supersedes ol
 
 ## Local log maintenance
 
-Log statistics and clearing run off the UI thread. The settings page shows progress and prevents overlapping clears. Read failures have a separate localized status. Windows filesystem and UI behavior remain unverified.
+Log statistics and clearing run off the UI thread. The settings page shows progress and prevents overlapping clears. Statistics failures are reported separately from the outcome of clearing, and the description falls back when statistics are unavailable. Windows filesystem and UI behavior remain unverified.
 
 ## Account navigation
 

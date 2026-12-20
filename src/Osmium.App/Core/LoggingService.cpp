@@ -51,20 +51,27 @@ namespace Osmium::Core
             std::lock_guard lock(mutex_);
             if (writer_.is_open()) writer_.flush();
         }
+
+        std::error_code error;
+        const bool exists = std::filesystem::exists(directory_, error);
+        if (error) throw std::filesystem::filesystem_error("Could not inspect the log directory", directory_, error);
+        if (!exists) return {0, 0};
+
         int count = 0;
         std::uintmax_t size = 0;
-        std::error_code error;
-        for (std::filesystem::recursive_directory_iterator item(directory_,
-            std::filesystem::directory_options::skip_permission_denied, error), end;
+        for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
             !error && item != end; item.increment(error))
         {
             std::error_code fileError;
-            if (!item->is_regular_file(fileError) || fileError) continue;
+            const bool regular = item->is_regular_file(fileError);
+            if (fileError) throw std::filesystem::filesystem_error("Could not inspect a log entry", item->path(), fileError);
+            if (!regular) continue;
             const std::uintmax_t bytes = item->file_size(fileError);
-            if (fileError) continue;
+            if (fileError) throw std::filesystem::filesystem_error("Could not read a log entry size", item->path(), fileError);
             size += bytes;
             ++count;
         }
+        if (error) throw std::filesystem::filesystem_error("Could not enumerate the log directory", directory_, error);
         return {count, size};
     }
 

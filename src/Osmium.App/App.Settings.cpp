@@ -304,13 +304,17 @@ namespace winrt::Osmium::implementation
     void App::RefreshLocalLogStatus()
     {
         using ::Osmium::Core::LocalizationService;
-        if (m_localLogStatus == LocalLogStatus::None) return;
         if (m_localLogStats)
         {
             const std::wstring size = ::Osmium::UI::Xaml::Services::FormatByteSize(m_localLogStats->second);
             m_settingsViewModel.LogSizeText(size);
             m_settingsViewModel.LogDescription(LocalizationService::Format(L"Set_LocalLogsDescFmt",
                 std::array<std::wstring, 2>{std::to_wstring(m_localLogStats->first), size}));
+        }
+        else
+        {
+            m_settingsViewModel.LogSizeText(L"—");
+            m_settingsViewModel.LogDescription(LocalizationService::GetString(L"Set_LocalLogsDesc"));
         }
         switch (m_localLogStatus)
         {
@@ -411,17 +415,20 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.LocalLogBusy(true);
         const ::winrt::apartment_context uiThread;
         ::Osmium::Core::LoggingService* const logging = m_logging.get();
-        std::pair<int, std::uintmax_t> result{}, stats{};
-        std::string failure;
-        bool failed = false;
+        std::pair<int, std::uintmax_t> result{};
+        std::optional<std::pair<int, std::uintmax_t>> stats;
+        std::optional<std::string> clearFailure, statsFailure;
         co_await ::winrt::resume_background();
-        try
+        if (clear)
         {
-            if (clear) result = logging->ClearLogs();
-            stats = logging->StorageStats();
+            try { result = logging->ClearLogs(); }
+            catch (const std::exception& error) { clearFailure = error.what(); }
+            catch (...) { clearFailure = "Could not clear local logs."; }
         }
-        catch (const std::exception& error) { failed = true; failure = error.what(); }
-        catch (...) { failed = true; failure = "Could not update local log statistics."; }
+        // Refresh statistics even when clearing fails, and keep the two results independent.
+        try { stats = logging->StorageStats(); }
+        catch (const std::exception& error) { statsFailure = error.what(); }
+        catch (...) { statsFailure = "Could not read local log statistics."; }
 
         try { co_await uiThread; }
         catch (const ::winrt::hresult_error& error)
@@ -431,18 +438,16 @@ namespace winrt::Osmium::implementation
         }
         if (m_exiting) co_return;
         m_settingsViewModel.LocalLogBusy(false);
-        if (failed)
+        m_localLogStats = stats;
+        if (clearFailure) logging->Warn(*clearFailure);
+        if (statsFailure) logging->Warn(*statsFailure);
+        if (clearFailure) m_localLogStatus = LocalLogStatus::Failed;
+        else if (clear)
         {
-            if (!failure.empty()) logging->Warn(failure);
-            m_localLogStatus = clear ? LocalLogStatus::Failed : LocalLogStatus::ReadFailed;
+            m_localLogResult = result;
+            m_localLogStatus = result.first == 0 && result.second == 0 ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
         }
-        else
-        {
-            m_localLogStats = stats;
-            if (clear) m_localLogResult = result;
-            m_localLogStatus = !clear ? LocalLogStatus::Statistics :
-                result.first == 0 && result.second == 0 ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
-        }
+        else m_localLogStatus = stats ? LocalLogStatus::Statistics : LocalLogStatus::ReadFailed;
         RefreshLocalLogStatus();
     }
 
