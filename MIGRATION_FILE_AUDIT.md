@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Master 93a6b150 integration
+
+The native changes from master are merged, including the new capture project items and runtimeobject dependency. The existing C++ host-ended notification path is preserved during conflict resolution. The removed C# files remain available from `origin/master` for comparison. The latest C# session-ending UI and coordinator changes still require a method-level parity review. No native build or runtime verification was performed.
+
 ## Reusable text and volume controls
 
 `VerticallyAlignedTextBox` binds the stock template's content and placeholder alignment to `VerticalContentAlignment`, matching the C# control. `VolumeSliderMenuItem` retains the slider value and label before template realization, revokes the old slider subscription on retemplating, and suppresses change notifications for programmatic updates. Its event handler now uses a native weak delegate and its members use the `m_` prefix. Source comparison only, with build and interaction verification pending.
