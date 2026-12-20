@@ -336,6 +336,7 @@ namespace winrt::Osmium::implementation
         }
         if (m_exiting || !m_account || !m_account->IsLoggedIn() || m_account->IsLocked() || m_quickLaunchSigningOut)
         {
+            m_touchLayoutsViewModel.SetLayoutPaging(false, false);
             ++m_touchLayoutRequest;
             m_touchLayoutsViewModel.SelectedLayouts(nullptr);
             m_touchLayoutsViewModel.Layouts().Clear();
@@ -352,6 +353,7 @@ namespace winrt::Osmium::implementation
         auto cursor = reset ? std::optional<std::wstring>{} : m_touchLayoutCursor;
         if (reset)
         {
+            m_touchLayoutsViewModel.SetLayoutPaging(false, false);
             m_touchLayoutsViewModel.SelectedLayouts(nullptr);
             m_touchLayoutsViewModel.Layouts().Clear();
             m_ownedTouchLayoutPayloads.clear();
@@ -491,6 +493,7 @@ namespace winrt::Osmium::implementation
         m_touchLayoutCursor = std::move(cursor);
         m_touchLayoutNext = std::move(nextCursor);
         m_touchLayoutHistory = std::move(history);
+        m_touchLayoutsViewModel.SetLayoutPaging(!m_touchLayoutHistory.empty(), m_touchLayoutNext.has_value());
         m_touchLayoutRevision = revision;
         m_ownedTouchLayoutPayloads = std::move(payloads);
         m_touchLayoutListOwner = owner;

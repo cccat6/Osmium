@@ -22,7 +22,8 @@
             </ComboBox>
             <StackPanel Spacing="8" Visibility="{x:Bind MarketFilterVisibility, Mode=OneWay}">
                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Search_marketplace_Header" loc:LiveLocalization.Key="Xaml_Search_marketplace_Header"
-                    Text="{x:Bind TouchLayoutSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    Text="{x:Bind TouchLayoutSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    Tag="RefreshTouchLayouts" KeyDown="{x:Bind RequestSearchOnEnter}" />
                 <Button x:Uid="Xaml_Layouts_Search_Content" loc:LiveLocalization.Key="Xaml_Layouts_Search_Content"
                         Tag="RefreshTouchLayouts" Click="{x:Bind RequestAction}" />
                 <Expander x:Uid="Xaml_Layouts_Game_Header" loc:LiveLocalization.Key="Xaml_Layouts_Game_Header"
@@ -31,7 +32,8 @@
                     <StackPanel Spacing="8">
                         <TextBlock Text="{x:Bind TouchLayoutGameLabel, Mode=OneWay}" TextWrapping="Wrap" />
                         <TextBox x:Uid="Xaml_Layouts_GameSearch_PlaceholderText" loc:LiveLocalization.Key="Xaml_Layouts_GameSearch_PlaceholderText"
-                                 MaxLength="80" Text="{x:Bind TouchLayoutGameSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                 MaxLength="80" Text="{x:Bind TouchLayoutGameSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 Tag="LoadTouchLayoutGames" KeyDown="{x:Bind RequestSearchOnEnter}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Uid="Xaml_Layouts_Search_Content" loc:LiveLocalization.Key="Xaml_Layouts_Search_Content"
                                     Tag="LoadTouchLayoutGames" Click="{x:Bind RequestAction}" />
@@ -54,8 +56,6 @@
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Uid="Xaml_Load_layouts_Content" loc:LiveLocalization.Key="Xaml_Load_layouts_Content" x:Name="refreshTouchLayoutsButton"  Tag="RefreshTouchLayouts" Click="{x:Bind RequestAction}" />
-                <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" x:Name="previousTouchLayoutsButton"  Tag="PreviousTouchLayouts" Click="{x:Bind RequestAction}" />
-                <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content" x:Name="nextTouchLayoutsButton"  Tag="NextTouchLayouts" Click="{x:Bind RequestAction}" />
                 <Button x:Uid="Xaml_Add_selected_layout_Content" loc:LiveLocalization.Key="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
                         Visibility="{x:Bind SharedActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
@@ -75,8 +75,14 @@
                 ItemsSource="{x:Bind Layouts}"
                 ItemTemplate="{StaticResource TouchLayoutListEntryTemplate}"
                 SelectedItem="{x:Bind SelectedLayouts, Mode=TwoWay}"
-                Height="180"
+                IsItemClickEnabled="True" ItemClick="{x:Bind RequestPreview}"
                 SelectionMode="Single" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind LayoutPagingVisibility, Mode=OneWay}">
+                <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content"
+                        Tag="PreviousTouchLayouts" IsEnabled="{x:Bind CanPreviousLayouts, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content"
+                        Tag="NextTouchLayouts" IsEnabled="{x:Bind CanNextLayouts, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+            </StackPanel>
             <TextBlock TextWrapping="Wrap" Text="{x:Bind TouchLayoutStatus, Mode=OneWay}" />
         </StackPanel>
         </ScrollViewer>

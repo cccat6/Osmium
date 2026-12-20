@@ -5,6 +5,8 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Data;
+import winrt.Microsoft.UI.Xaml.Input;
+import winrt.Microsoft.UI.Xaml.Controls;
 #include "ViewModels/TouchLayoutsViewModel.g.h"
 
 namespace winrt::Osmium::ViewModels::implementation
@@ -46,6 +48,18 @@ namespace winrt::Osmium::ViewModels::implementation
         Entries Games() const { return m_games; }
         Entry SelectedGame() const { return m_selectedGame; }
         void SelectedGame(Entry const& value);
+        bool CanPreviousLayouts() const noexcept { return m_canPreviousLayouts; }
+        bool CanNextLayouts() const noexcept { return m_canNextLayouts; }
+        ::winrt::Microsoft::UI::Xaml::Visibility LayoutPagingVisibility() const noexcept
+        {
+            return m_canPreviousLayouts || m_canNextLayouts ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
+                ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        void SetLayoutPaging(bool previous, bool next);
+        void RequestSearchOnEnter(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);
+        void RequestPreview(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::Controls::ItemClickEventArgs const& args);
         bool CanPreviousGames() const noexcept { return m_canPreviousGames; }
         void CanPreviousGames(bool value);
         bool CanNextGames() const noexcept { return m_canNextGames; }
@@ -102,6 +116,7 @@ namespace winrt::Osmium::ViewModels::implementation
         winrt::Osmium::ViewModels::PageActionViewModel m_actions;
         hstring m_gameSearch, m_gameLabel, m_gameStatus;
         bool m_gameFilterExpanded{}, m_canPreviousGames{}, m_canNextGames{};
+        bool m_canPreviousLayouts{}, m_canNextLayouts{};
         hstring m_editError, m_previewDescription;
         bool m_hasButtonLabels{};
         Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::TouchLayoutPreviewEntry> m_previewEntries{

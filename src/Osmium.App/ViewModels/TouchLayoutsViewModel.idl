@@ -21,6 +21,12 @@ namespace Osmium.ViewModels
         ListEntry SelectedGame;
         Boolean CanPreviousGames;
         Boolean CanNextGames;
+        Boolean CanPreviousLayouts { get; };
+        Boolean CanNextLayouts { get; };
+        Microsoft.UI.Xaml.Visibility LayoutPagingVisibility { get; };
+        void SetLayoutPaging(Boolean previous, Boolean next);
+        void RequestSearchOnEnter(Object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs args);
+        void RequestPreview(Object sender, Microsoft.UI.Xaml.Controls.ItemClickEventArgs args);
         String TouchLayoutSearch;
         String TouchLayoutStatus;
         String TouchLayoutName;

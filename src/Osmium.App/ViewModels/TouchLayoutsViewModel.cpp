@@ -1,5 +1,6 @@
 #include "XamlWorkaround.h"
 #include "ViewModels/TouchLayoutsViewModel.h"
+import winrt.Windows.System;
 #if __has_include("ViewModels/TouchLayoutsViewModel.g.cpp")
 #include "ViewModels/TouchLayoutsViewModel.g.cpp"
 #endif
@@ -10,6 +11,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_touchLayoutModeIndex == value) return;
         m_touchLayoutModeIndex = value;
+        if (value != 2) IsGameFilterExpanded(false);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutModeIndex"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OwnedActionsVisibility"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"SharedActionsVisibility"});
@@ -17,11 +19,39 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MarketFilterVisibility"});
     }
 
+    void TouchLayoutsViewModel::SetLayoutPaging(bool previous, bool next)
+    {
+        if (m_canPreviousLayouts == previous && m_canNextLayouts == next) return;
+        m_canPreviousLayouts = previous;
+        m_canNextLayouts = next;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanPreviousLayouts"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanNextLayouts"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"LayoutPagingVisibility"});
+    }
+
+    void TouchLayoutsViewModel::RequestSearchOnEnter(::winrt::Windows::Foundation::IInspectable const& sender,
+        ::winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args)
+    {
+        if (args.Key() != ::winrt::Windows::System::VirtualKey::Enter) return;
+        const auto box = sender.try_as<::winrt::Microsoft::UI::Xaml::Controls::TextBox>();
+        if (box) m_actions.RequestNamedAction(unbox_value_or<hstring>(box.Tag(), L""));
+    }
+
+    void TouchLayoutsViewModel::RequestPreview(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::Controls::ItemClickEventArgs const& args)
+    {
+        const Entry entry = args.ClickedItem().try_as<Entry>();
+        if (!entry) return;
+        SelectedLayouts(entry);
+        m_actions.RequestNamedAction(L"PreviewSelectedTouchLayout");
+    }
+
     void TouchLayoutsViewModel::IsGameFilterExpanded(bool value)
     {
         if (m_gameFilterExpanded == value) return;
         m_gameFilterExpanded = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"IsGameFilterExpanded"});
+        if (value) m_actions.RequestNamedAction(L"LoadTouchLayoutGames");
     }
 
     void TouchLayoutsViewModel::TouchLayoutGameSearch(hstring const& value)
