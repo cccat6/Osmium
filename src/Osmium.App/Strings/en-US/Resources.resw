@@ -6467,7 +6467,7 @@ is controlling {1}</value></data>
   <data name="Adv_AllowCaptureSettingsDesc" xml:space="preserve"><value>Changes to image quality, frame rate and encoding take effect on the next connection. Disconnect before changing access permissions or security settings.</value></data>
   <data name="Host_VideoNextConnection" xml:space="preserve"><value>Capture settings take effect on the next connection.</value></data>
   <data name="Lan_Settings" xml:space="preserve"><value>Settings</value></data>
-  <data name="Lan_Library" xml:space="preserve"><value>Manage</value></data>
+  <data name="Lan_Library" xml:space="preserve"><value>Manage devices</value></data>
   <data name="Lan_SettingsTitle" xml:space="preserve"><value>LAN settings</value></data>
   <data name="Lan_Saved" xml:space="preserve"><value>Paired devices</value></data>
   <data name="Lan_Layout" xml:space="preserve"><value>Device layout</value></data>

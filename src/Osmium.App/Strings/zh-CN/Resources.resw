@@ -6467,7 +6467,7 @@
   <data name="Adv_AllowCaptureSettingsDesc" xml:space="preserve"><value>允许调整画质、帧率和编码设置，下次连接生效。访问权限和安全设置仍需在断开后修改。</value></data>
   <data name="Host_VideoNextConnection" xml:space="preserve"><value>采集设置将在下次连接时生效。</value></data>
   <data name="Lan_Settings" xml:space="preserve"><value>设置</value></data>
-  <data name="Lan_Library" xml:space="preserve"><value>管理</value></data>
+  <data name="Lan_Library" xml:space="preserve"><value>设备管理</value></data>
   <data name="Lan_SettingsTitle" xml:space="preserve"><value>局域网设置</value></data>
   <data name="Lan_Saved" xml:space="preserve"><value>已配对设备</value></data>
   <data name="Lan_Layout" xml:space="preserve"><value>设备显示方式</value></data>
