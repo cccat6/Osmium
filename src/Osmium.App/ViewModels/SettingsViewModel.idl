@@ -85,6 +85,9 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility BitrateResetVisibility { get; };
         void SetVideoBitrate(Int32 value, Boolean automatic, Boolean unlocked);
         void ResetVideoBitrate();
+        Double CustomVideoWidth;
+        Double CustomVideoHeight;
+        Double CustomVideoFrameRate;
         Int32 VideoResolutionIndex;
         Int32 VideoFrameRateIndex;
         Int32 VideoWidth { get; };

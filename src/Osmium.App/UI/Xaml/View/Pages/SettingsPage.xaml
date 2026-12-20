@@ -7,18 +7,19 @@
     xmlns:vm="using:Osmium.ViewModels">
 
     <Page.Resources>
-        <ContentDialog x:Key="CustomResolutionDialog" DefaultButton="Primary">
+        <DataTemplate x:Key="CustomResolutionContent" x:DataType="vm:SettingsViewModel">
             <StackPanel Spacing="10" MinWidth="280">
                 <NumberBox x:Uid="Xaml_Video_CustomWidth_Header" loc:LiveLocalization.Key="Xaml_Video_CustomWidth_Header"
-                           Minimum="256" Maximum="8192" />
+                           Minimum="256" Maximum="8192" Value="{x:Bind CustomVideoWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <NumberBox x:Uid="Xaml_Video_CustomHeight_Header" loc:LiveLocalization.Key="Xaml_Video_CustomHeight_Header"
-                           Minimum="144" Maximum="4320" />
+                           Minimum="144" Maximum="4320" Value="{x:Bind CustomVideoHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             </StackPanel>
-        </ContentDialog>
-        <ContentDialog x:Key="CustomFrameRateDialog" DefaultButton="Primary">
+        </DataTemplate>
+        <DataTemplate x:Key="CustomFrameRateContent" x:DataType="vm:SettingsViewModel">
             <NumberBox x:Uid="Xaml_Video_CustomFps_Header" loc:LiveLocalization.Key="Xaml_Video_CustomFps_Header"
-                       Minimum="10" Maximum="460" MinWidth="280" />
-        </ContentDialog>
+                       Minimum="10" Maximum="460" MinWidth="280"
+                       Value="{x:Bind CustomVideoFrameRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+        </DataTemplate>
         <Style x:Key="AccentSwatchStyle" TargetType="Button">
             <Setter Property="Width" Value="28" />
             <Setter Property="Height" Value="28" />

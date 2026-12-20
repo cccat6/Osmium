@@ -152,6 +152,12 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::Microsoft::UI::Xaml::Visibility BitrateResetVisibility() const noexcept;
         void SetVideoBitrate(int32_t value, bool automatic, bool unlocked);
         void ResetVideoBitrate();
+        double CustomVideoWidth() const noexcept { return m_customVideoWidth; }
+        void CustomVideoWidth(double value);
+        double CustomVideoHeight() const noexcept { return m_customVideoHeight; }
+        void CustomVideoHeight(double value);
+        double CustomVideoFrameRate() const noexcept { return m_customVideoFrameRate; }
+        void CustomVideoFrameRate(double value);
         int32_t VideoResolutionIndex() const noexcept;
         void VideoResolutionIndex(int32_t value);
         int32_t VideoFrameRateIndex() const noexcept;
@@ -447,6 +453,7 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_videoBitrate{20000};
         bool m_autoAdjustBitrate{}, m_unlockBitrate{};
         int32_t m_videoWidth{}, m_videoHeight{}, m_videoFrameRate{60};
+        double m_customVideoWidth{}, m_customVideoHeight{}, m_customVideoFrameRate{};
         int32_t m_streamWindowModeIndex{};
         int32_t m_remoteDisplayModeIndex{};
         bool m_enableVsync{};

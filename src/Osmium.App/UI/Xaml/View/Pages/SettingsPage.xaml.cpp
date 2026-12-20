@@ -84,44 +84,45 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     ::winrt::fire_and_forget SettingsPage::ShowCustomVideoFormat(bool resolution)
     {
-        const ::winrt::com_ptr<SettingsPage> lifetime = get_strong();
+        [[maybe_unused]] const ::winrt::com_ptr<SettingsPage> lifetime = get_strong();
         if (!XamlRoot()) co_return;
         try
         {
-            const ContentDialog dialog = Resources().Lookup(box_value(hstring{resolution ? L"CustomResolutionDialog" : L"CustomFrameRateDialog"})).as<ContentDialog>();
+            if (resolution)
+            {
+                m_viewModel.CustomVideoWidth(m_viewModel.VideoWidth() > 0 ? m_viewModel.VideoWidth() : 1920);
+                m_viewModel.CustomVideoHeight(m_viewModel.VideoHeight() > 0 ? m_viewModel.VideoHeight() : 1080);
+            }
+            else m_viewModel.CustomVideoFrameRate(m_viewModel.VideoFrameRate() > 0 ? m_viewModel.VideoFrameRate() : 60);
+
+            ContentDialog dialog;
             dialog.XamlRoot(XamlRoot());
             dialog.RequestedTheme(ActualTheme());
+            dialog.DefaultButton(ContentDialogButton::Primary);
             dialog.Title(box_value(hstring(::Osmium::Core::LocalizationService::GetString(
                 resolution ? L"Settings_CustomResLabel" : L"Settings_CustomFpsLabel"))));
             dialog.PrimaryButtonText(::Osmium::Core::LocalizationService::GetString(L"Dialog_Ok"));
             dialog.CloseButtonText(::Osmium::Core::LocalizationService::GetString(L"Dialog_Cancel"));
-            NumberBox width{nullptr}, height{nullptr}, rate{nullptr};
+            dialog.Content(m_viewModel);
+            dialog.ContentTemplate(Resources().Lookup(box_value(hstring{
+                resolution ? L"CustomResolutionContent" : L"CustomFrameRateContent"})).as<DataTemplate>());
+            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || !IsLoaded()) co_return;
+
             if (resolution)
             {
-                const UIElementCollection children = dialog.Content().as<StackPanel>().Children();
-                width = children.GetAt(0).as<NumberBox>();
-                height = children.GetAt(1).as<NumberBox>();
-                width.Value(m_viewModel.VideoWidth() > 0 ? m_viewModel.VideoWidth() : 1920);
-                height.Value(m_viewModel.VideoHeight() > 0 ? m_viewModel.VideoHeight() : 1080);
+                const double width = m_viewModel.CustomVideoWidth();
+                const double height = m_viewModel.CustomVideoHeight();
+                if (std::isfinite(width) && std::isfinite(height))
+                    m_viewModel.SetVideoResolution(static_cast<int32_t>(std::clamp(width, 256.0, 8192.0)) & ~1,
+                        static_cast<int32_t>(std::clamp(height, 144.0, 4320.0)) & ~1);
             }
             else
             {
-                rate = dialog.Content().as<NumberBox>();
-                rate.Value(m_viewModel.VideoFrameRate() > 0 ? m_viewModel.VideoFrameRate() : 60);
+                const double rate = m_viewModel.CustomVideoFrameRate();
+                if (std::isfinite(rate)) m_viewModel.SetVideoFrameRate(static_cast<int32_t>(std::clamp(rate, 10.0, 460.0)));
             }
-            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || !IsLoaded()) co_return;
-            if (resolution)
-            {
-                if (std::isfinite(width.Value()) && std::isfinite(height.Value()))
-                    m_viewModel.SetVideoResolution(static_cast<int32_t>(std::clamp(width.Value(), 256.0, 8192.0)) & ~1,
-                        static_cast<int32_t>(std::clamp(height.Value(), 144.0, 4320.0)) & ~1);
-            }
-            else if (std::isfinite(rate.Value())) m_viewModel.SetVideoFrameRate(static_cast<int32_t>(std::clamp(rate.Value(), 10.0, 460.0)));
         }
-        catch (::winrt::hresult_error const& error)
-        {
-            OutputDebugStringW(error.message().c_str());
-        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
     }
 
     void SettingsPage::LocalDeviceAlias_LostFocus(::winrt::Windows::Foundation::IInspectable const&,

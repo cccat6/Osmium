@@ -569,6 +569,27 @@ namespace winrt::Osmium::ViewModels::implementation
             ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
     }
 
+    void SettingsViewModel::CustomVideoWidth(double value)
+    {
+        if (m_customVideoWidth == value || (std::isnan(m_customVideoWidth) && std::isnan(value))) return;
+        m_customVideoWidth = value;
+        Notify(L"CustomVideoWidth");
+    }
+
+    void SettingsViewModel::CustomVideoHeight(double value)
+    {
+        if (m_customVideoHeight == value || (std::isnan(m_customVideoHeight) && std::isnan(value))) return;
+        m_customVideoHeight = value;
+        Notify(L"CustomVideoHeight");
+    }
+
+    void SettingsViewModel::CustomVideoFrameRate(double value)
+    {
+        if (m_customVideoFrameRate == value || (std::isnan(m_customVideoFrameRate) && std::isnan(value))) return;
+        m_customVideoFrameRate = value;
+        Notify(L"CustomVideoFrameRate");
+    }
+
     void SettingsViewModel::SetNativeDisplayModes(std::span<const NativeDisplayMode> modes)
     {
         m_nativeDisplayModes.assign(modes.begin(), modes.end());
