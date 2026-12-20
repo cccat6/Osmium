@@ -16,6 +16,7 @@
 #endif
 
 import std;
+import winrtplus.Microsoft.UI.Interop;
 import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Shell::implementation
@@ -72,8 +73,9 @@ namespace winrt::Osmium::UI::Shell::implementation
         if (m_removed) return;
         if (!m_shown) Show();
 
-        // WinUI3Package owns this GUID-based tray icon through its hidden message window.
-        const auto hwnd = FindWindowW(L"WinUIEssentialNotifyIcon", L"WinUIEssentialNotifyIcon");
+        // NIF_GUID identifies the icon. Use this app's window for the modify call
+        // instead of locating WinUIEssential's private message window by class name.
+        const HWND hwnd = ::winrt::Microsoft::UI::GetWindowFromWindowId(AppWindow().Id());
         if (!hwnd) return;
         NOTIFYICONDATAW data{};
         data.cbSize = sizeof(data);
@@ -93,7 +95,7 @@ namespace winrt::Osmium::UI::Shell::implementation
         std::copy_n(messageText.data(), messageLength, data.szInfo);
         data.szInfoTitle[titleLength] = L'\0';
         data.szInfo[messageLength] = L'\0';
-        Shell_NotifyIconW(NIM_MODIFY, &data);
+        if (!Shell_NotifyIconW(NIM_MODIFY, &data)) OutputDebugStringW(L"Could not show the tray notification.\r\n");
     }
 
     void NotifyIconXamlHostWindow::OpenMainWindow()
