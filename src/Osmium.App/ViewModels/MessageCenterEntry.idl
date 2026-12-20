@@ -1,7 +1,7 @@
 namespace Osmium.ViewModels
 {
     [default_interface]
-    runtimeclass MessageCenterEntry
+    runtimeclass MessageCenterEntry : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
         MessageCenterEntry(String id, String title, String preview, String publishedText, String accessibleTitle, Boolean unread);
         String Id { get; };
@@ -10,6 +10,7 @@ namespace Osmium.ViewModels
         String PublishedText { get; };
         String AccessibleTitle { get; };
         Boolean Unread { get; };
+        void SetUnread(Boolean unread, String accessibleTitle);
         Double UnreadOpacity { get; };
         Microsoft.UI.Xaml.Visibility PreviewVisibility { get; };
     }

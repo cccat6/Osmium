@@ -278,3 +278,7 @@ The C# Settings About card maps to `SettingsPage.xaml`, `SettingsViewModel.*` an
 ### Settings accent picker — source comparison
 
 The C# Settings page opens a color flyout with 16 presets, a spectrum and hex input, and commits when the flyout closes. The C++ Settings page now follows that interaction using the WinUI ColorPicker and the same presets. Choosing a color remains available with the default system accent. The picker uses WinUI's native appearance and input behavior, so its visuals differ from the custom C# control. Color persistence remains in the application settings service. Static XAML, resource and diff checks passed. Build and runtime verification remain pending.
+
+### Message Center unread indicator — source comparison
+
+The C# page updates the unread dot with a 150 ms opacity transition. The C++ entry now publishes changes to unread state and the accessible title without replacing unchanged message rows. The XAML binds these properties and defines the transition. Static project and resource checks passed. Runtime animation and accessibility remain unverified.

@@ -30,12 +30,16 @@
                         </Border.ContextFlyout>
                         <StackPanel Spacing="3">
                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                <TextBlock Text="{x:Bind Title}" AutomationProperties.Name="{x:Bind AccessibleTitle}"
+                                <TextBlock Text="{x:Bind Title}" AutomationProperties.Name="{x:Bind AccessibleTitle, Mode=OneWay}"
                                            FontWeight="Medium" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 <TextBlock Grid.Column="1" Text="{x:Bind PublishedText}" FontSize="12"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                 <Ellipse Grid.Column="2" Width="8" Height="8" Fill="#CD5C5C" VerticalAlignment="Center"
-                                         Opacity="{x:Bind UnreadOpacity}" />
+                                         Opacity="{x:Bind UnreadOpacity, Mode=OneWay}">
+                                    <Ellipse.OpacityTransition>
+                                        <ScalarTransition Duration="0:0:0.15" />
+                                    </Ellipse.OpacityTransition>
+                                </Ellipse>
                             </Grid>
                             <TextBlock Text="{x:Bind Preview}" FontSize="12" TextWrapping="Wrap" MaxLines="2"
                                        Visibility="{x:Bind PreviewVisibility}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />

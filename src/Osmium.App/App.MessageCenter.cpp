@@ -76,8 +76,9 @@ namespace winrt::Osmium::implementation
             {
                 const ::winrt::Osmium::ViewModels::MessageCenterEntry current = entries.GetAt(index);
                 if (current.Id() != id || current.Title() != title || current.Preview() != preview ||
-                    current.PublishedText() != published || current.AccessibleTitle() != accessibleTitle || current.Unread() != unread)
+                    current.PublishedText() != published)
                     entries.SetAt(index, ::winrt::Osmium::ViewModels::MessageCenterEntry{id, title, preview, published, accessibleTitle, unread});
+                else current.SetUnread(unread, accessibleTitle);
             }
             else entries.Append(::winrt::Osmium::ViewModels::MessageCenterEntry{id, title, preview, published, accessibleTitle, unread});
             ++index;

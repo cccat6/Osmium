@@ -3,6 +3,7 @@
 import std;
 import winrt_base;
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Data;
 #include "ViewModels/MessageCenterEntry.g.h"
 
 namespace winrt::Osmium::ViewModels::implementation
@@ -19,6 +20,10 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring PublishedText() const { return m_publishedText; }
         hstring AccessibleTitle() const { return m_accessibleTitle; }
         bool Unread() const noexcept { return m_unread; }
+        void SetUnread(bool unread, hstring const& accessibleTitle);
+        event_token PropertyChanged(::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler)
+        { return m_propertyChanged.add(handler); }
+        void PropertyChanged(event_token const& token) noexcept { m_propertyChanged.remove(token); }
         double UnreadOpacity() const noexcept { return m_unread ? 1.0 : 0.0; }
         Microsoft::UI::Xaml::Visibility PreviewVisibility() const noexcept
         {
@@ -29,6 +34,7 @@ namespace winrt::Osmium::ViewModels::implementation
     private:
         hstring m_id, m_title, m_preview, m_publishedText, m_accessibleTitle;
         bool m_unread{};
+        event<::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
     };
 }
 
