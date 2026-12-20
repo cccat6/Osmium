@@ -91,6 +91,21 @@ namespace Osmium::Core
         }
     }
 
+    std::wstring WindowsWallpaper::WallpaperIdentity(std::filesystem::path const& path) noexcept
+    {
+        try
+        {
+            std::error_code error;
+            if (path.empty() || !std::filesystem::is_regular_file(path, error)) return {};
+            const std::uintmax_t size = std::filesystem::file_size(path, error);
+            if (error || !size) return {};
+            const std::filesystem::file_time_type modified = std::filesystem::last_write_time(path, error);
+            if (error) return {};
+            return path.native() + L"|" + std::to_wstring(modified.time_since_epoch().count()) + L"|" + std::to_wstring(size);
+        }
+        catch (...) { return {}; }
+    }
+
     std::optional<std::filesystem::path> WindowsWallpaper::ResolveCurrentDesktopWallpaperPath() noexcept
     {
         try

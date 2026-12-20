@@ -90,15 +90,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         const bool dark = ActualTheme() == ElementTheme::Dark;
         const bool offline = !m_online;
         const bool blur = m_streaming;
-        std::wstring identity;
-        try
-        {
-            const std::filesystem::path path(m_wallpaperPath.c_str());
-            if (!path.empty() && std::filesystem::is_regular_file(path))
-                identity = path.native() + L"|" + std::to_wstring(std::filesystem::last_write_time(path).time_since_epoch().count()) +
-                    L"|" + std::to_wstring(std::filesystem::file_size(path));
-        }
-        catch (...) {}
+        const std::wstring identity = ::Osmium::Core::WindowsWallpaper::WallpaperIdentity(
+            std::filesystem::path(m_wallpaperPath.c_str()));
         if (!reset && identity == m_wallpaperIdentity && dark == m_wallpaperDark && offline == m_wallpaperOffline &&
             blur == m_wallpaperBlur && (m_wallpaperPending || HeroWallpaperImage().Source())) return;
 

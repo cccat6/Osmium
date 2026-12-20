@@ -10,6 +10,7 @@ export namespace Osmium::Core
     {
     public:
         static constexpr std::wstring_view PrivacyWallpaperFileName = L"privacy-wallpaper.jpg";
+        static std::wstring WallpaperIdentity(std::filesystem::path const& path) noexcept;
         static std::optional<std::filesystem::path> ResolveCurrentDesktopWallpaperPath() noexcept;
         static std::optional<std::filesystem::path> ResolveDefaultWindowsWallpaperPath(bool dark, bool preferSecondary) noexcept;
         static std::vector<std::uint8_t> ReadHeroWallpaperPng(std::filesystem::path const& sourcePath, bool grayscale, bool blur, int decodeWidth = 1280) noexcept;

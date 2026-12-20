@@ -209,19 +209,29 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     winrt::fire_and_forget RemoteHomePage::LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision)
     {
         const ::winrt::com_ptr<RemoteHomePage> lifetime = get_strong();
+        const bool canReuse = HeroWallpaper().Source() && dark == m_wallpaperDark &&
+            offline == m_wallpaperOffline && hosting == m_wallpaperHosting;
+        const std::wstring previousIdentity = m_wallpaperIdentity;
         const winrt::apartment_context uiThread;
         co_await winrt::resume_background();
         using ::Osmium::Core::WindowsWallpaper;
         std::vector<std::uint8_t> png;
+        std::wstring identity;
+        bool unchanged = false;
         try
         {
             ::winrt::init_apartment(::winrt::apartment_type::multi_threaded);
             const auto apartment = wil::scope_exit([] { ::winrt::uninit_apartment(); });
-            if (const std::optional<std::filesystem::path> path = WindowsWallpaper::ResolveCurrentDesktopWallpaperPath())
-                png = WindowsWallpaper::ReadHeroWallpaperPng(*path, offline, hosting);
-            if (png.empty())
-                if (const std::optional<std::filesystem::path> fallback = WindowsWallpaper::ResolveDefaultWindowsWallpaperPath(dark, false))
-                    png = WindowsWallpaper::ReadHeroWallpaperPng(*fallback, offline, hosting);
+            const std::optional<std::filesystem::path> path = WindowsWallpaper::ResolveCurrentDesktopWallpaperPath();
+            if (path) identity = WindowsWallpaper::WallpaperIdentity(*path);
+            unchanged = canReuse && identity == previousIdentity;
+            if (!unchanged)
+            {
+                if (path) png = WindowsWallpaper::ReadHeroWallpaperPng(*path, offline, hosting);
+                if (png.empty())
+                    if (const std::optional<std::filesystem::path> fallback = WindowsWallpaper::ResolveDefaultWindowsWallpaperPath(dark, false))
+                        png = WindowsWallpaper::ReadHeroWallpaperPng(*fallback, offline, hosting);
+            }
         }
         catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
         catch (const std::exception& error) { OutputDebugStringA(error.what()); }
@@ -232,12 +242,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             OutputDebugStringW(error.message().c_str());
             co_return;
         }
-        if (revision != m_wallpaperRevision) co_return;
-        if (png.empty())
-        {
-            ApplyHeroWallpaper(nullptr);
-            co_return;
-        }
+        if (revision != m_wallpaperRevision || unchanged || png.empty()) co_return;
         try
         {
             winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
@@ -249,11 +254,16 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             stream.Seek(0);
             Media::Imaging::BitmapImage bitmap;
             co_await bitmap.SetSourceAsync(stream);
-            if (revision == m_wallpaperRevision) ApplyHeroWallpaper(bitmap);
+            if (revision == m_wallpaperRevision)
+            {
+                m_wallpaperIdentity = std::move(identity);
+                m_wallpaperDark = dark;
+                m_wallpaperOffline = offline;
+                m_wallpaperHosting = hosting;
+                ApplyHeroWallpaper(bitmap);
+            }
         }
-        catch (hresult_error const&)
-        {
-            if (revision == m_wallpaperRevision) ApplyHeroWallpaper(nullptr);
-        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception& error) { OutputDebugStringA(error.what()); }
     }
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+import std;
 import winrt.Osmium.ViewModels;
 import Osmium.UI.Shell.HeroCardShadowController;
 import Osmium.UI.Shell.TrimmedToolTipController;
@@ -44,6 +45,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_viewModel;
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_wallpaperFade{nullptr};
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_wallpaperFadeCompleted;
+        std::wstring m_wallpaperIdentity;
+        bool m_wallpaperDark{}, m_wallpaperOffline{}, m_wallpaperHosting{};
         uint64_t m_wallpaperRevision{};
     };
 }
