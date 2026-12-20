@@ -49,7 +49,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         });
         Closed([weak = get_weak()](auto const&, auto const&)
         {
-            if (auto self = weak.get(); self && self->m_timer) self->m_timer.Stop();
+            if (auto self = weak.get()) self->StopCountdown();
         });
 
         if (RemainingSeconds() > 0)
@@ -57,7 +57,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             m_timer = DispatcherQueue().CreateTimer();
             m_timer.Interval(std::chrono::seconds(1));
             m_timer.IsRepeating(true);
-            m_timer.Tick([weak = get_weak()](auto const&, auto const&)
+            m_timerTick = m_timer.Tick(::winrt::auto_revoke, [weak = get_weak()](auto const&, auto const&)
             {
                 if (auto self = weak.get()) self->UpdateCountdown();
             });
@@ -90,9 +90,17 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             return;
         }
 
-        if (m_timer) m_timer.Stop();
+        StopCountdown();
         if (m_hadCountdown) CountdownHint().Text(LocalizationService::GetString(L"Announcement_CountdownEnded"));
         CloseButton().Content(box_value(hstring{ LocalizationService::GetString(L"Announcement_Acknowledge") }));
+    }
+
+    void ServerAnnouncementWindow::StopCountdown() noexcept
+    {
+        m_timerTick.revoke();
+        try { if (m_timer) m_timer.Stop(); }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        m_timer = nullptr;
     }
 
     bool ServerAnnouncementWindow::CompletedByUser() const noexcept { return m_completedByUser; }
@@ -107,7 +115,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void ServerAnnouncementWindow::ForceClose()
     {
         m_forceClosing = true;
-        if (m_timer) m_timer.Stop();
+        StopCountdown();
         Close();
     }
 }

@@ -4,7 +4,9 @@ module;
 
 module Osmium.App;
 
+import std;
 import winrt.Windows.Data.Json;
+import Osmium.Core.LoggingService;
 import Osmium.Core.AnnouncementService;
 import Osmium.Core.Engine;
 import Osmium.Core.RemoteSessionCoordinator;
@@ -97,29 +99,37 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    winrt::fire_and_forget App::FetchStartupAnnouncements()
+    ::winrt::fire_and_forget App::FetchStartupAnnouncements()
     {
-        const auto dispatcher = m_window.DispatcherQueue();
-        const auto weak = get_weak();
-        co_await winrt::resume_background();
-
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting) co_return;
+        const ::winrt::apartment_context uiThread;
+        std::vector<::Osmium::Core::ServerAnnouncement> announcements;
+        std::optional<std::string> failure;
+        co_await ::winrt::resume_background();
         try
         {
-            std::vector<::Osmium::Core::ServerAnnouncement> announcements;
-            {
-                const WorkerApartment apartment;
-                const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-                announcements = ::Osmium::Core::AnnouncementService::FetchActive(settings);
-            }
-            if (!dispatcher.TryEnqueue([weak, announcements = std::move(announcements)]() mutable
-                {
-                    if (auto app = weak.get()) app->QueueAnnouncements(std::move(announcements));
-                }))
-                OutputDebugStringW(L"Osmium could not dispatch the server announcements.\r\n");
+            const WorkerApartment apartment;
+            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+            announcements = ::Osmium::Core::AnnouncementService::FetchActive(settings);
         }
-        catch (...)
+        catch (const ::winrt::hresult_error& error) { failure = ::winrt::to_string(error.message()); }
+        catch (const std::exception& error) { failure = error.what(); }
+        catch (...) { failure = "Could not fetch server announcements."; }
+
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
         {
-            OutputDebugStringW(L"Osmium could not fetch the server announcements.\r\n");
+            OutputDebugStringW(error.message().c_str());
+            co_return;
         }
+        if (m_exiting) co_return;
+        if (failure)
+        {
+            if (m_logging) m_logging->Warn(*failure);
+            co_return;
+        }
+        QueueAnnouncements(std::move(announcements));
     }
+
 }
