@@ -4718,6 +4718,8 @@
   <data name="Xaml_Account_history_Text.Text" xml:space="preserve">
     <value>账户历史记录</value>
   </data>
+  <data name="Xaml_AccountConfirmPassword.Header" xml:space="preserve"><value>确认密码</value></data>
+  <data name="Xaml_AccountPasswordMismatch.Text" xml:space="preserve"><value>两次输入的密码不一致</value></data>
   <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>登录现有账户</value></data>
   <data name="Xaml_AccountModeLoginDescription.Text" xml:space="preserve"><value>使用已有邮箱和密码登录Osmium账户</value></data>
   <data name="Xaml_AccountModeQrLogin.Text" xml:space="preserve"><value>扫码登录</value></data>

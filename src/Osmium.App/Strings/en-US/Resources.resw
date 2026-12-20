@@ -4718,6 +4718,8 @@ Pairing code {2}</value></data>
   <data name="Xaml_Account_history_Text.Text" xml:space="preserve">
     <value>Account history</value>
   </data>
+  <data name="Xaml_AccountConfirmPassword.Header" xml:space="preserve"><value>Confirm Password</value></data>
+  <data name="Xaml_AccountPasswordMismatch.Text" xml:space="preserve"><value>Passwords do not match</value></data>
   <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>Sign In</value></data>
   <data name="Xaml_AccountModeLoginDescription.Text" xml:space="preserve"><value>Sign in with your existing email and password</value></data>
   <data name="Xaml_AccountModeQrLogin.Text" xml:space="preserve"><value>QR Code Sign-In</value></data>

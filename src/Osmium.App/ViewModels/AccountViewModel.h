@@ -53,6 +53,13 @@ namespace winrt::Osmium::ViewModels::implementation
         void RecoveryTokenStatus(hstring const& value);
         hstring AccountPassword() const { return m_accountPassword; }
         void AccountPassword(hstring const& value);
+        hstring RegistrationPasswordConfirmation() const { return m_registrationPasswordConfirmation; }
+        void RegistrationPasswordConfirmation(hstring const& value);
+        bool CanCompleteRegistration() const noexcept
+        {
+            return !m_accountPassword.empty() && m_accountPassword == m_registrationPasswordConfirmation;
+        }
+        ::winrt::Microsoft::UI::Xaml::Visibility RegistrationPasswordMismatchVisibility() const noexcept;
         hstring RegistrationUsername() const { return m_registrationUsername; }
         void RegistrationUsername(hstring const& value);
         hstring RegistrationCode() const { return m_registrationCode; }
@@ -168,6 +175,7 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Visibility AuthModeVisibility(AuthMode mode) const noexcept;
         void SetAuthMode(AuthMode mode);
         void NotifyAuthVisibility();
+        void NotifyRegistrationPassword();
         AuthMode m_authMode{AuthMode::Select};
         hstring m_accountSecurityStatus{};
         hstring m_newAccountEmail{};
@@ -186,6 +194,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_newPassword{};
         hstring m_recoveryTokenStatus{};
         hstring m_accountPassword{};
+        hstring m_registrationPasswordConfirmation{};
         hstring m_registrationUsername{};
         hstring m_registrationCode{};
         hstring m_loginKey{};

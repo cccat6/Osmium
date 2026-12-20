@@ -26,6 +26,9 @@ namespace Osmium.ViewModels
         String NewPassword;
         String RecoveryTokenStatus;
         String AccountPassword;
+        String RegistrationPasswordConfirmation;
+        Boolean CanCompleteRegistration { get; };
+        Microsoft.UI.Xaml.Visibility RegistrationPasswordMismatchVisibility { get; };
         String RegistrationUsername;
         String RegistrationCode;
         String LoginKey;

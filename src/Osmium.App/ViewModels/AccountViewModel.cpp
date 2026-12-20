@@ -125,6 +125,27 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_accountPassword == value) return;
         m_accountPassword = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountPassword"});
+        NotifyRegistrationPassword();
+    }
+
+    void AccountViewModel::RegistrationPasswordConfirmation(hstring const& value)
+    {
+        if (m_registrationPasswordConfirmation == value) return;
+        m_registrationPasswordConfirmation = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationPasswordConfirmation"});
+        NotifyRegistrationPassword();
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::RegistrationPasswordMismatchVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return !m_registrationPasswordConfirmation.empty() && !CanCompleteRegistration() ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    void AccountViewModel::NotifyRegistrationPassword()
+    {
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanCompleteRegistration"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationPasswordMismatchVisibility"});
     }
 
     void AccountViewModel::RegistrationUsername(hstring const& value)
@@ -193,6 +214,7 @@ namespace winrt::Osmium::ViewModels::implementation
         {
             if (m_authMode == AuthMode::Qr) m_actions.RequestNamedAction(L"CancelQrLogin");
             AccountPassword(L"");
+            RegistrationPasswordConfirmation(L"");
             LoginKey(L"");
             RegistrationCode(L"");
             RecoveryCode(L"");
@@ -281,6 +303,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_isSignedIn == value) return;
         m_isSignedIn = value;
+        if (value) RegistrationPasswordConfirmation(L"");
         SetAuthMode(AuthMode::Select);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"IsSignedIn" });
     }
