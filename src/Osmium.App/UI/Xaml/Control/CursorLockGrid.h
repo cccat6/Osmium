@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 import std;
 import winrt_base;
@@ -21,5 +21,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
 namespace winrt::Osmium::UI::Xaml::Control::factory_implementation
 {
-    struct CursorLockGrid : CursorLockGridT<CursorLockGrid, implementation::CursorLockGrid> {};
+    struct CursorLockGrid : CursorLockGridT<CursorLockGrid, implementation::CursorLockGrid>
+    {
+    };
 }

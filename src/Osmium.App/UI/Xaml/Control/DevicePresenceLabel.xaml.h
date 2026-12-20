@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 import winrt_base;
 import winrt.Microsoft.UI.Xaml.Controls;
@@ -10,7 +10,10 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         DevicePresenceLabel();
         bool Update(hstring const& name, bool online, bool local, bool controlled, hstring const& tagColor, bool refresh);
-        hstring ToolTipText() const { return m_toolTipText; }
+        hstring ToolTipText() const
+        {
+            return m_toolTipText;
+        }
 
     private:
         void UpdateTagColor();
@@ -26,5 +29,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
 namespace winrt::Osmium::UI::Xaml::Control::factory_implementation
 {
-    struct DevicePresenceLabel : DevicePresenceLabelT<DevicePresenceLabel, implementation::DevicePresenceLabel> {};
+    struct DevicePresenceLabel : DevicePresenceLabelT<DevicePresenceLabel, implementation::DevicePresenceLabel>
+    {
+    };
 }

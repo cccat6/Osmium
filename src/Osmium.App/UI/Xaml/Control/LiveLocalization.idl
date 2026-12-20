@@ -1,11 +1,11 @@
-namespace Osmium.UI.Xaml.Control
+﻿namespace Osmium.UI.Xaml.Control
 {
     [bindable]
     [default_interface]
     runtimeclass LiveLocalization : Microsoft.UI.Xaml.DependencyObject
     {
         LiveLocalization();
-        static Microsoft.UI.Xaml.DependencyProperty KeyProperty { get; };
+        static Microsoft.UI.Xaml.DependencyProperty KeyProperty{ get; };
         static String GetKey(Microsoft.UI.Xaml.DependencyObject target);
         static void SetKey(Microsoft.UI.Xaml.DependencyObject target, String value);
         static Boolean Refresh(String language);

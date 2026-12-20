@@ -1,4 +1,4 @@
-#include "XamlWorkaround.h"
+﻿#include "XamlWorkaround.h"
 #include "UI/Xaml/Control/AccountDevicesPane.xaml.h"
 #include "UI/Xaml/Control/AccountDevicesPane.xaml.g.hpp"
 #if __has_include("UI/Xaml/Control/AccountDevicesPane.g.cpp")
@@ -14,9 +14,11 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     Microsoft::UI::Xaml::DependencyProperty AccountDevicesPane::ViewModelProperty()
     {
-        static const auto property = Microsoft::UI::Xaml::DependencyProperty::Register(L"ViewModel",
+        static const auto property = Microsoft::UI::Xaml::DependencyProperty::Register(
+            L"ViewModel",
             winrt::xaml_typename<winrt::Osmium::ViewModels::RemoteConnectViewModel>(),
-            winrt::xaml_typename<winrt::Osmium::UI::Xaml::Control::AccountDevicesPane>(), nullptr);
+            winrt::xaml_typename<winrt::Osmium::UI::Xaml::Control::AccountDevicesPane>(),
+            nullptr);
         return property;
     }
 

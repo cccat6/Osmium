@@ -1,4 +1,4 @@
-#include "XamlWorkaround.h"
+﻿#include "XamlWorkaround.h"
 #include "UI/Xaml/View/Pages/MessageCenterPage.xaml.h"
 #include "Generated Files/UI/Xaml/View/Pages/MessageCenterPage.xaml.g.hpp"
 #if __has_include("UI/Xaml/View/Pages/MessageCenterPage.g.cpp")
@@ -7,9 +7,9 @@
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
-    using namespace Microsoft::UI::Xaml;
-    using namespace Microsoft::UI::Xaml::Controls;
-    using namespace Windows::Foundation;
+    using namespace winrt::Microsoft::UI::Xaml;
+    using namespace winrt::Microsoft::UI::Xaml::Controls;
+    using namespace winrt::Windows::Foundation;
 
     MessageCenterPage::MessageCenterPage() { InitializeComponent(); }
     Visibility MessageCenterPage::MoreVisibility(bool value) const noexcept { return value ? Visibility::Visible : Visibility::Collapsed; }

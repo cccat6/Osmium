@@ -1,4 +1,4 @@
-#include "XamlWorkaround.h"
+﻿#include "XamlWorkaround.h"
 #include "UI/Xaml/Control/DevicePresenceLabel.xaml.h"
 #include "UI/Xaml/Control/DevicePresenceLabel.xaml.g.hpp"
 #if __has_include("UI/Xaml/Control/DevicePresenceLabel.g.cpp")
@@ -38,12 +38,12 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         using ::Osmium::Core::LocalizationService;
         const std::wstring badge = local ? LocalizationService::GetString(controlled ? L"Nav_LocalControlledBadge" : L"Nav_LocalDeviceBadge") :
             controlled ? LocalizationService::GetString(L"Nav_ControlledDeviceBadge") : std::wstring{};
-        DeviceBadgeText().Text(hstring{badge});
+        DeviceBadgeText().Text(hstring{ badge });
         const std::wstring status = controlled ? badge : LocalizationService::GetString(online ? L"Status_Online" : L"Status_Offline");
-        m_toolTipText = hstring{std::wstring(name) + L" - " + status};
+        m_toolTipText = hstring{ std::wstring(name) + L" - " + status };
         const hstring automationName = local && !controlled
-            ? hstring{std::wstring(name) + L", " + badge + L", " + status}
-            : m_toolTipText;
+            ? hstring{ std::wstring(name) + L", " + badge + L", " + status }
+        : m_toolTipText;
         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(*this, automationName);
         UpdateTagColor();
         return true;
@@ -53,6 +53,6 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         const bool hasTag = (m_online || m_controlled) && !m_tagColor.empty() &&
             ::Osmium::Core::IsDeviceTagColor(std::wstring_view(m_tagColor));
-        VisualStateManager::GoToState(*this, hasTag ? m_tagColor : hstring{L"NoTag"}, false);
+        VisualStateManager::GoToState(*this, hasTag ? m_tagColor : hstring{ L"NoTag" }, false);
     }
 }

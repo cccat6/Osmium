@@ -1,4 +1,4 @@
-#include "XamlWorkaround.h"
+﻿#include "XamlWorkaround.h"
 #include "LiveLocalization.h"
 #if __has_include("UI/Xaml/Control/LiveLocalization.g.cpp")
 #include "UI/Xaml/Control/LiveLocalization.g.cpp"
@@ -57,18 +57,18 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             const Microsoft::UI::Dispatching::DispatcherQueue queue =
                 Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
             if (!queue || !queue.TryEnqueue([]
-                {
-                    RefreshQueued() = false;
-                    try
-                    {
-                        if (!ApplyEntries(ActiveLanguage(), true)) TrackingFailed() = true;
-                    }
-                    catch (hresult_error const& error)
-                    {
-                        TrackingFailed() = true;
-                        OutputDebugStringW((L"Could not localize new XAML: " + std::wstring(error.message()) + L"\r\n").c_str());
-                    }
-                }))
+                                            {
+                                                RefreshQueued() = false;
+                                                try
+                                                {
+                                                    if (!ApplyEntries(ActiveLanguage(), true)) TrackingFailed() = true;
+                                                }
+                                                catch (hresult_error const& error)
+                                                {
+                                                    TrackingFailed() = true;
+                                                    OutputDebugStringW((L"Could not localize new XAML: " + std::wstring(error.message()) + L"\r\n").c_str());
+                                                }
+                                            }))
             {
                 TrackingFailed() = true;
                 return;
@@ -91,8 +91,13 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         using namespace Microsoft::UI::Xaml;
         static const DependencyProperty property = DependencyProperty::RegisterAttached(
-            L"Key", xaml_typename<hstring>(), xaml_typename<class_type>(),
-            PropertyMetadata{box_value(hstring{}), PropertyChangedCallback{&LiveLocalization::KeyChanged}});
+            L"Key",
+            xaml_typename<hstring>(),
+            xaml_typename<class_type>(),
+            PropertyMetadata{
+                box_value(hstring{}),
+                PropertyChangedCallback{ &LiveLocalization::KeyChanged }
+            });
         return property;
     }
 
@@ -106,8 +111,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         target.SetValue(KeyProperty(), box_value(value));
     }
 
-    void LiveLocalization::KeyChanged(Microsoft::UI::Xaml::DependencyObject const& target,
-        Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const& args)
+    void LiveLocalization::KeyChanged(Microsoft::UI::Xaml::DependencyObject const& target, Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const& args)
     {
         try
         {
@@ -117,15 +121,15 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             if (!previous.empty() || entries.size() % 128 == 0)
             {
                 std::erase_if(entries, [&](Entry const& entry)
-                {
-                    const DependencyObject object = entry.target.get();
-                    return !object || object == target;
-                });
+                              {
+                                  const DependencyObject object = entry.target.get();
+                                  return !object || object == target;
+                              });
             }
             if (!key.empty())
             {
                 const bool pending = !ActiveLanguage().empty();
-                entries.push_back({make_weak(target), key, pending});
+                entries.push_back({ make_weak(target), key, pending });
                 // XAML can assign x:Uid properties after the attached key during construction.
                 if (pending) QueuePendingLocalization();
             }
@@ -146,16 +150,19 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             using namespace Microsoft::Windows::ApplicationModel::Resources;
 
             const IXamlMetadataProvider provider = Application::Current().as<IXamlMetadataProvider>();
-            const ResourceManager manager{ResourceLoader::GetDefaultResourceFilePath()};
+            const ResourceManager manager{ ResourceLoader::GetDefaultResourceFilePath() };
             const ResourceMap resources = manager.MainResourceMap().GetSubtree(L"Resources");
             const ResourceContext context = manager.CreateResourceContext();
             context.QualifierValues().Insert(L"Language", language);
 
             constexpr std::array<std::wstring_view, 10> properties{
                 L"Text", L"Content", L"Title", L"Header", L"Description", L"CloseButtonText",
-                L"PrimaryButtonText", L"PlaceholderText", L"Message", L"Label"};
+                L"PrimaryButtonText", L"PlaceholderText", L"Message", L"Label" };
             auto& entries = Entries();
-            std::erase_if(entries, [](Entry const& entry) { return !entry.target.get(); });
+            std::erase_if(entries, [](Entry const& entry)
+                          {
+                              return !entry.target.get();
+                          });
             // Setting a property can instantiate another template and register new elements.
             std::vector<Entry> snapshot;
             for (Entry& entry : entries)
@@ -181,7 +188,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                     bool applied = false;
                     for (std::wstring_view property : properties)
                     {
-                        const hstring path{std::wstring(entry.key) + L"/" + std::wstring(property)};
+                        const hstring path{ std::wstring(entry.key) + L"/" + std::wstring(property) };
                         const ResourceCandidate candidate = resources.TryGetValue(path, context);
                         if (!candidate) continue;
                         const IXamlMember member = FindMember(type, hstring(property));
@@ -194,8 +201,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                         member.SetValue(target, box_value(candidate.ValueAsString()));
                         applied = true;
                     }
-                    const hstring automationPath{std::wstring(entry.key) +
-                        L"/[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name"};
+                    const hstring automationPath{ std::wstring(entry.key) +
+                        L"/[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name" };
                     if (const ResourceCandidate name = resources.TryGetValue(automationPath, context))
                     {
                         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(target, name.ValueAsString());
@@ -211,7 +218,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                 {
                     complete = false;
                     OutputDebugStringW((L"Cannot localize " + std::wstring(entry.key) + L": " +
-                        std::wstring(error.message()) + L"\r\n").c_str());
+                                        std::wstring(error.message()) + L"\r\n").c_str());
                 }
             }
             return complete;

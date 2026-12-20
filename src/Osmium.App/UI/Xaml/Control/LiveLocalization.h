@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 import winrt_base;
 import winrt.Microsoft.UI.Xaml;
@@ -13,12 +13,13 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         static void SetKey(Microsoft::UI::Xaml::DependencyObject const& target, hstring const& value);
         static bool Refresh(hstring const& language);
     private:
-        static void KeyChanged(Microsoft::UI::Xaml::DependencyObject const& target,
-            Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const& args);
+        static void KeyChanged(Microsoft::UI::Xaml::DependencyObject const& target, Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const& args);
     };
 }
 
 namespace winrt::Osmium::UI::Xaml::Control::factory_implementation
 {
-    struct LiveLocalization : LiveLocalizationT<LiveLocalization, implementation::LiveLocalization> {};
+    struct LiveLocalization : LiveLocalizationT<LiveLocalization, implementation::LiveLocalization>
+    {
+    };
 }
