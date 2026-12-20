@@ -3,6 +3,7 @@
 
 import std;
 import winrt_base;
+import winrt.Microsoft.UI.Input;
 import winrt.Microsoft.UI.Xaml.Media;
 import Osmium.Core.DeviceIdentity;
 import Osmium.Core.SettingsService;

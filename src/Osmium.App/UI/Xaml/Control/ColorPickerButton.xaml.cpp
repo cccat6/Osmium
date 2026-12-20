@@ -6,6 +6,7 @@
 #include "UI/Xaml/Control/ColorPickerButton.g.cpp"
 #endif
 
+import winrt.Microsoft.UI.Input;
 import winrt.Microsoft.UI.Xaml.Automation;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.AccentResources;

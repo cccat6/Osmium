@@ -5,6 +5,7 @@
 #include "UI/Xaml/Control/Dialog/AvatarCropContent.g.cpp"
 #endif
 
+import winrt.Microsoft.UI.Input;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import Osmium.Core.AvatarImage;
 
