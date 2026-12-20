@@ -41,42 +41,44 @@ namespace Osmium::Core
             {
                 for (int y = 0; y < height; ++y)
                 {
-                    std::array<int, 4> sums{};
+                    std::array<int, 3> sums{};
                     for (int k = -radius; k <= radius; ++k)
                     {
                         const auto sample = index(std::clamp(k, 0, width - 1), y);
-                        for (int channel = 0; channel < 4; ++channel) sums[channel] += pixels[sample + channel];
+                        for (int channel = 0; channel < 3; ++channel) sums[channel] += pixels[sample + channel];
                     }
                     for (int x = 0; x < width; ++x)
                     {
                         const auto output = index(x, y);
                         const auto added = index(std::min(x + radius + 1, width - 1), y);
                         const auto removed = index(std::max(x - radius, 0), y);
-                        for (int channel = 0; channel < 4; ++channel)
+                        for (int channel = 0; channel < 3; ++channel)
                         {
                             temp[output + channel] = static_cast<std::uint8_t>(sums[channel] / diameter);
                             sums[channel] += pixels[added + channel] - pixels[removed + channel];
                         }
+                        temp[output + 3] = 255;
                     }
                 }
                 for (int x = 0; x < width; ++x)
                 {
-                    std::array<int, 4> sums{};
+                    std::array<int, 3> sums{};
                     for (int k = -radius; k <= radius; ++k)
                     {
                         const auto sample = index(x, std::clamp(k, 0, height - 1));
-                        for (int channel = 0; channel < 4; ++channel) sums[channel] += temp[sample + channel];
+                        for (int channel = 0; channel < 3; ++channel) sums[channel] += temp[sample + channel];
                     }
                     for (int y = 0; y < height; ++y)
                     {
                         const auto output = index(x, y);
                         const auto added = index(x, std::min(y + radius + 1, height - 1));
                         const auto removed = index(x, std::max(y - radius, 0));
-                        for (int channel = 0; channel < 4; ++channel)
+                        for (int channel = 0; channel < 3; ++channel)
                         {
                             pixels[output + channel] = static_cast<std::uint8_t>(sums[channel] / diameter);
                             sums[channel] += temp[added + channel] - temp[removed + channel];
                         }
+                        pixels[output + 3] = 255;
                     }
                 }
             }
@@ -145,13 +147,15 @@ namespace Osmium::Core
             const std::filesystem::path root(std::wstring_view(directory.data(), length));
             const std::array<std::wstring_view, 5> lightSecondary{L"Web/Wallpaper/ThemeA/img20.jpg", L"Web/Wallpaper/ThemeB/img24.jpg",
                 L"Web/Screen/img100.jpg", L"Web/Wallpaper/Windows/img0.jpg", L"Web/4K/Wallpaper/Windows/img0_1920x1200.jpg"};
-            const std::array<std::wstring_view, 5> lightPrimary{L"Web/Wallpaper/Windows/img0.jpg", L"Web/4K/Wallpaper/Windows/img0_1920x1200.jpg",
-                L"Web/Wallpaper/ThemeA/img20.jpg", L"Web/Screen/img100.jpg", L"Web/Wallpaper/ThemeB/img24.jpg"};
-            const std::array<std::wstring_view, 5> darkSecondary{L"Web/Wallpaper/ThemeD/img32.jpg", L"Web/Wallpaper/Windows/img19.jpg",
-                L"Web/4K/Wallpaper/Windows/img19_1920x1200.jpg", L"Web/Wallpaper/Windows/img0.jpg", L"Web/Screen/img100.jpg"};
-            const std::array<std::wstring_view, 5> darkPrimary{L"Web/Wallpaper/Windows/img19.jpg", L"Web/4K/Wallpaper/Windows/img19_1920x1200.jpg",
-                L"Web/Wallpaper/Windows/img0.jpg", L"Web/Screen/img100.jpg", L"Web/Wallpaper/ThemeD/img32.jpg"};
-            const auto& candidates = dark ? (preferSecondary ? darkSecondary : darkPrimary) : (preferSecondary ? lightSecondary : lightPrimary);
+            const std::array<std::wstring_view, 4> lightPrimary{L"Web/Wallpaper/Windows/img0.jpg", L"Web/4K/Wallpaper/Windows/img0_1920x1200.jpg",
+                L"Web/Wallpaper/ThemeA/img20.jpg", L"Web/Screen/img100.jpg"};
+            const std::array<std::wstring_view, 4> darkSecondary{L"Web/Wallpaper/ThemeD/img32.jpg", L"Web/Wallpaper/Windows/img19.jpg",
+                L"Web/4K/Wallpaper/Windows/img19_1920x1200.jpg", L"Web/Wallpaper/Windows/img0.jpg"};
+            const std::array<std::wstring_view, 4> darkPrimary{L"Web/Wallpaper/Windows/img19.jpg", L"Web/4K/Wallpaper/Windows/img19_1920x1200.jpg",
+                L"Web/Wallpaper/Windows/img0.jpg", L"Web/Screen/img100.jpg"};
+            using Candidates = std::span<const std::wstring_view>;
+            const Candidates candidates = dark ? (preferSecondary ? Candidates{darkSecondary} : Candidates{darkPrimary}) :
+                (preferSecondary ? Candidates{lightSecondary} : Candidates{lightPrimary});
             for (auto const candidate : candidates)
             {
                 const auto path = root / candidate;
@@ -162,7 +166,9 @@ namespace Osmium::Core
             for (std::filesystem::recursive_directory_iterator it(root / L"Web/Wallpaper", std::filesystem::directory_options::skip_permission_denied, error), end;
                  !error && it != end; it.increment(error))
             {
-                if (it->path().extension() == L".jpg" && it->is_regular_file(error)) return it->path();
+                const std::filesystem::path extension = it->path().extension();
+                if (CompareStringOrdinal(extension.c_str(), -1, L".jpg", -1, TRUE) == CSTR_EQUAL && it->is_regular_file(error))
+                    return it->path();
             }
         }
         catch (...) {}
@@ -224,6 +230,7 @@ namespace Osmium::Core
                 {
                     const auto luminance = static_cast<std::uint8_t>(0.114 * pixels[i] + 0.587 * pixels[i + 1] + 0.299 * pixels[i + 2]);
                     pixels[i] = pixels[i + 1] = pixels[i + 2] = luminance;
+                    pixels[i + 3] = 255;
                 }
             }
             if (blur) BlurBgra(pixels, static_cast<int>(outWidth), static_cast<int>(outHeight));
