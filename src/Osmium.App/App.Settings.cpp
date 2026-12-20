@@ -60,14 +60,21 @@ namespace winrt::Osmium::implementation
             L"EnableHdr", L"EnableYuv444", L"ShowConnectionWarnings", L"ShowConfigurationWarnings",
             L"ShowPerformanceOverlay", L"MuteOnFocusLoss", L"MuteHostSpeakers", L"AbsoluteMouseMode",
             L"AbsoluteTouchMode", L"SwapMouseButtons", L"ReverseScrollDirection", L"MultiController"};
-        if (m_mediaSettingsInitialized && !m_refreshingGpuOptions && !m_exiting &&
+        if (m_settingsViewModelInitialized && !m_exiting &&
+            (name == L"CloseToTray" || name == L"HideToTrayOnMinimize" || name == L"ConfirmRemoteWindowClose" ||
+             name == L"ShowLaunchAnimation" || name == L"KeepAwake" || name == L"UiDisplayModeIndex"))
+        {
+            SaveGeneralPreferences();
+            return;
+        }
+        if (m_settingsViewModelInitialized && !m_refreshingGpuOptions && !m_exiting &&
             (std::ranges::find(mediaProperties, std::wstring_view(name)) != mediaProperties.end() ||
              name == L"SwapFaceButtons" || name == L"GamepadMouse" || name == L"BackgroundGamepad"))
         {
             SaveMediaPreferences(name == L"ShowPerformanceOverlay");
             return;
         }
-        if (m_mediaSettingsInitialized && !m_restoringHostVideoPreferences && (name == L"HostCodecIndex" || name == L"HostEncoderIndex" ||
+        if (m_settingsViewModelInitialized && !m_restoringHostVideoPreferences && (name == L"HostCodecIndex" || name == L"HostEncoderIndex" ||
             name == L"HostResolutionIndex" || name == L"HostMaxFps" || name == L"HostMaxBitrate" ||
             name == L"HostLimitVideoRates" || name == L"HostFixedFrameRate"))
             SaveHostVideoPreferences();
@@ -374,7 +381,39 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
         m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
                                                profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
-        m_mediaSettingsInitialized = true;
+        m_settingsViewModelInitialized = true;
+    }
+
+    void App::SaveGeneralPreferences()
+    {
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            const ::Osmium::Core::UiWindowDisplayMode mode = static_cast<::Osmium::Core::UiWindowDisplayMode>(
+                std::clamp(m_settingsViewModel.UiDisplayModeIndex(), 0, 2));
+            const bool closeChanged = settings.ConfirmRemoteWindowClose != m_settingsViewModel.ConfirmRemoteWindowClose();
+            const bool awakeChanged = settings.KeepAwake != m_settingsViewModel.KeepAwake();
+            const bool modeChanged = settings.UiDisplayMode != mode;
+            settings.CloseToTray = m_settingsViewModel.CloseToTray();
+            settings.HideToTrayOnMinimize = m_settingsViewModel.HideToTrayOnMinimize();
+            settings.ConfirmRemoteWindowClose = m_settingsViewModel.ConfirmRemoteWindowClose();
+            settings.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
+            settings.KeepAwake = m_settingsViewModel.KeepAwake();
+            settings.UiDisplayMode = mode;
+            service.SaveSettings(settings);
+            m_settingsModel.CloseToTray = settings.CloseToTray;
+            m_settingsModel.HideToTrayOnMinimize = settings.HideToTrayOnMinimize;
+            m_settingsModel.ConfirmRemoteWindowClose = settings.ConfirmRemoteWindowClose;
+            m_settingsModel.ShowLaunchAnimation = settings.ShowLaunchAnimation;
+            m_settingsModel.KeepAwake = settings.KeepAwake;
+            m_settingsModel.UiDisplayMode = mode;
+            if (closeChanged) ApplyRemoteClosePreference();
+            if (awakeChanged && m_sleepPrevention) m_sleepPrevention->SetEnabled(settings.KeepAwake);
+            if (modeChanged) ApplyUiDisplayMode();
+        }
+        catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }
+        catch (const std::exception& error) { ShowErrorDialog(::winrt::to_hstring(error.what())); }
     }
 
     bool App::ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings)

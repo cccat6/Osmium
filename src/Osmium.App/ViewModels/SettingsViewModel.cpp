@@ -187,7 +187,7 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void SettingsViewModel::UiDisplayModeIndex(int32_t value)
     {
-        value = std::clamp(value, 0, 2);
+        if (value < 0 || value > 2) return;
         if (m_uiDisplayModeIndex == value) return;
         m_uiDisplayModeIndex = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UiDisplayModeIndex"});
