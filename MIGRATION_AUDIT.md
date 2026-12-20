@@ -22,6 +22,8 @@ Account login and remote history have separate cursor pagers, loading states and
 
 History records use typed XAML cards with device names, local timestamps, event or role labels and duration. ISO timestamp parsing is shared with settings persistence. Windows rendering and date conversion remain unverified.
 
+History status and card labels are rebuilt from the current account's cached records when the UI language changes, without requesting another page. Cached records are cleared when the account changes.
+
 Timestamp conversion keeps whole seconds separate from fractional ticks to avoid overflowing nanosecond time points for distant dates. Unformattable local times retain their source text.
 
 ## Recent connection labels

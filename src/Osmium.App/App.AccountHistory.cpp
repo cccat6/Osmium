@@ -19,12 +19,7 @@ namespace winrt::Osmium::implementation
 {
     namespace
     {
-        struct HistoryRecord final
-        {
-            std::wstring id, name, peerId, peerName, peerUser, time, os, ip, event;
-            bool host{}, sameAccount{}, viewOnly{}, active{}, ended{};
-            std::int64_t duration{};
-        };
+        using HistoryRecord = ::Osmium::Core::AccountHistoryRecord;
 
         struct HistoryPage final
         {
@@ -184,13 +179,77 @@ namespace winrt::Osmium::implementation
             pager.previous.clear();
             pager.current.reset();
             pager.next.reset();
-            pager.loading = false;
+            pager.records.clear();
+            pager.display = AccountHistoryDisplay::None;
+            pager.errorCode = 0;
             if (!m_accountViewModel) return;
             (remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory()).Clear();
-            m_accountViewModel.UpdateHistoryPaging(remote, false, false, false, L"");
+            UpdateAccountHistoryPresentation(remote);
         };
         reset(m_loginHistoryPager, false);
         reset(m_remoteHistoryPager, true);
+    }
+
+    void App::RenderAccountHistoryRows(bool remote, std::span<const ::Osmium::Core::AccountHistoryRecord> records)
+    {
+        if (!m_accountViewModel || !m_account) return;
+        const auto rows = remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory();
+        const std::chrono::time_zone* zone = nullptr;
+        try { zone = std::chrono::current_zone(); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+        std::vector<::winrt::Osmium::ViewModels::AccountHistoryEntry> formatted;
+        formatted.reserve(records.size());
+        for (const HistoryRecord& row : records) formatted.push_back(FormatHistoryRecord(row, remote, *m_account, zone));
+        rows.ReplaceAll(formatted);
+    }
+
+    void App::RefreshAccountHistoryLanguage()
+    {
+        if (!m_account) return;
+        const std::wstring userId = m_account->UserId();
+        if ((!m_loginHistoryPager.userId.empty() && m_loginHistoryPager.userId != userId) ||
+            (!m_remoteHistoryPager.userId.empty() && m_remoteHistoryPager.userId != userId))
+        {
+            ResetAccountHistory();
+            return;
+        }
+        const auto refresh = [this](bool remote, const AccountHistoryPager& pager)
+        {
+            if (pager.records.empty()) return;
+            try { RenderAccountHistoryRows(remote, pager.records); }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (m_logging) m_logging->Warn("Could not refresh account history labels: " + ::winrt::to_string(error.message()));
+            }
+            catch (const std::exception& error)
+            {
+                if (m_logging) m_logging->Warn(error.what());
+            }
+        };
+        refresh(false, m_loginHistoryPager);
+        refresh(true, m_remoteHistoryPager);
+    }
+
+    void App::UpdateAccountHistoryPresentation(bool remote)
+    {
+        if (!m_accountViewModel) return;
+        const AccountHistoryPager& pager = remote ? m_remoteHistoryPager : m_loginHistoryPager;
+        using ::Osmium::Core::LocalizationService;
+        std::wstring status;
+        switch (pager.display)
+        {
+        case AccountHistoryDisplay::None: break;
+        case AccountHistoryDisplay::Loading: status = LocalizationService::GetString(L"Ui_StateLoadingHistory"); break;
+        case AccountHistoryDisplay::Empty:
+            status = LocalizationService::GetString(remote ? L"Acc_RemoteHistoryEmpty" : L"Acc_HistoryEmpty");
+            break;
+        case AccountHistoryDisplay::Failed:
+            status = AccountError(pager.errorCode, LocalizationService::GetString(
+                remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ");
+            break;
+        }
+        m_accountViewModel.UpdateHistoryPaging(remote, pager.display == AccountHistoryDisplay::Loading,
+            !pager.previous.empty(), pager.next.has_value(), hstring{status});
     }
 
     void App::RefreshAccountHistory()
@@ -225,16 +284,18 @@ namespace winrt::Osmium::implementation
             pager.previous.clear();
             pager.current.reset();
             pager.next.reset();
-            pager.loading = false;
+            pager.records.clear();
+            pager.display = AccountHistoryDisplay::None;
+            pager.errorCode = 0;
             (remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory()).Clear();
         }
-        if (pager.loading || (direction < 0 && pager.previous.empty()) || (direction > 0 && !pager.next)) co_return;
+        if (pager.display == AccountHistoryDisplay::Loading || (direction < 0 && pager.previous.empty()) ||
+            (direction > 0 && !pager.next)) co_return;
         const std::optional<std::wstring> cursor = direction < 0 ? pager.previous.back() :
             direction > 0 ? pager.next : std::nullopt;
         const std::uint64_t revision = ++pager.revision;
-        pager.loading = true;
-        m_accountViewModel.UpdateHistoryPaging(remote, true, !pager.previous.empty(), pager.next.has_value(),
-            hstring{::Osmium::Core::LocalizationService::GetString(L"Ui_StateLoadingHistory")});
+        pager.display = AccountHistoryDisplay::Loading;
+        UpdateAccountHistoryPresentation(remote);
         const ::winrt::apartment_context uiThread;
         HistoryPage page;
         co_await ::winrt::resume_background();
@@ -259,41 +320,33 @@ namespace winrt::Osmium::implementation
         }
         AccountHistoryPager& current = remote ? m_remoteHistoryPager : m_loginHistoryPager;
         if (current.revision != revision) co_return;
-        current.loading = false;
         if (m_exiting) co_return;
         if (!m_account || m_account->UserId() != userId) { ResetAccountHistory(); co_return; }
         if (!page.ok)
         {
-            const std::wstring status = AccountError(page.code, ::Osmium::Core::LocalizationService::GetString(
-                remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ");
-            m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(), hstring{status});
+            current.display = AccountHistoryDisplay::Failed;
+            current.errorCode = page.code;
+            UpdateAccountHistoryPresentation(remote);
             co_return;
         }
-        const auto rows = remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory();
-        const std::chrono::time_zone* zone = nullptr;
-        try { zone = std::chrono::current_zone(); }
-        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
         try
         {
-            std::vector<::winrt::Osmium::ViewModels::AccountHistoryEntry> formatted;
-            formatted.reserve(page.rows.size());
-            for (const HistoryRecord& row : page.rows) formatted.push_back(FormatHistoryRecord(row, remote, *m_account, zone));
-            rows.ReplaceAll(formatted);
+            RenderAccountHistoryRows(remote, page.rows);
         }
         catch (const ::winrt::hresult_error& error)
         {
             if (m_logging) m_logging->Warn("Could not display account history: " + ::winrt::to_string(error.message()));
-            m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(),
-                hstring{AccountError(::Osmium::Core::OsmiumErrorCode::InvalidResponse,
-                    ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ")});
+            current.display = AccountHistoryDisplay::Failed;
+            current.errorCode = ::Osmium::Core::OsmiumErrorCode::InvalidResponse;
+            UpdateAccountHistoryPresentation(remote);
             co_return;
         }
         catch (const std::exception& error)
         {
             if (m_logging) m_logging->Warn(error.what());
-            m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(),
-                hstring{AccountError(::Osmium::Core::OsmiumErrorCode::InvalidResponse,
-                    ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ")});
+            current.display = AccountHistoryDisplay::Failed;
+            current.errorCode = ::Osmium::Core::OsmiumErrorCode::InvalidResponse;
+            UpdateAccountHistoryPresentation(remote);
             co_return;
         }
         if (direction == 0) current.previous.clear();
@@ -301,8 +354,9 @@ namespace winrt::Osmium::implementation
         else current.previous.pop_back();
         current.current = cursor;
         current.next = std::move(page.next);
-        const std::wstring status = page.rows.empty()
-            ? ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_RemoteHistoryEmpty" : L"Acc_HistoryEmpty") : std::wstring{};
-        m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(), hstring{status});
+        current.records = std::move(page.rows);
+        current.display = current.records.empty() ? AccountHistoryDisplay::Empty : AccountHistoryDisplay::None;
+        current.errorCode = 0;
+        UpdateAccountHistoryPresentation(remote);
     }
 }

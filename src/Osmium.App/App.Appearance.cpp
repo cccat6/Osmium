@@ -35,6 +35,8 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ShowLocalDeviceLabel(LocalizationService::GetString(L"Set_ShowLocalDevice"));
         RefreshUpdateStatus();
         RefreshLocalLogStatus();
+        UpdateAccountHistoryPresentation(false);
+        UpdateAccountHistoryPresentation(true);
         UpdateSystemServiceStatus(m_systemServiceStatus);
         UpdateProfilePresentation(m_profileDisplayState);
         RefreshConnectCooldown(true);
@@ -82,6 +84,7 @@ namespace winrt::Osmium::implementation
             m_activeUiLanguage = resolved;
             m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
             RefreshDeviceSummary();
+            RefreshAccountHistoryLanguage();
             RefreshMessagePreviews();
             RenderMessageCenter();
             if (m_window) RefreshSidebarNavigation();

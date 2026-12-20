@@ -194,6 +194,12 @@ export namespace Osmium::Core
         bool IsComputerDevice() const { return IsComputerOperatingSystem(OsVersion); }
     };
     struct AccountDevicesListData final { std::vector<AccountDeviceDto> Devices; int MaxDevices{}; std::optional<int> NextOffset; std::optional<int> TotalDevices; };
+    struct AccountHistoryRecord final
+    {
+        std::wstring id, name, peerId, peerName, peerUser, time, os, ip, event;
+        bool host{}, sameAccount{}, viewOnly{}, active{}, ended{};
+        std::int64_t duration{};
+    };
     struct AccountDevicePowerResultData final
     {
         std::wstring Action, TargetDeviceId;

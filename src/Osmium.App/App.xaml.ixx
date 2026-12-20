@@ -268,14 +268,20 @@ export namespace winrt::Osmium::implementation
         void RemoveBlacklistUser();
         void RefreshAccountHistory();
         void ResetAccountHistory();
+        void UpdateAccountHistoryPresentation(bool remote);
+        void RefreshAccountHistoryLanguage();
+        void RenderAccountHistoryRows(bool remote, std::span<const ::Osmium::Core::AccountHistoryRecord> records);
         winrt::fire_and_forget LoadAccountHistoryPage(bool remote, int direction);
+        enum class AccountHistoryDisplay { None, Loading, Empty, Failed };
         struct AccountHistoryPager final
         {
             std::wstring userId;
             std::vector<std::optional<std::wstring>> previous;
             std::optional<std::wstring> current, next;
+            std::vector<::Osmium::Core::AccountHistoryRecord> records;
             std::uint64_t revision{};
-            bool loading{};
+            AccountHistoryDisplay display{AccountHistoryDisplay::None};
+            int errorCode{};
         };
         winrt::fire_and_forget LoadTouchLayouts(bool reset, bool next = false);
         winrt::fire_and_forget ImportSelectedTouchLayout();
