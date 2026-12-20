@@ -212,15 +212,16 @@ namespace Osmium::Core
             const double edgeScale = std::min(1.0, static_cast<double>(limit) / std::max(width, height));
             const double pixelScale = maxPixels ? std::sqrt(static_cast<double>(maxPixels) / (static_cast<double>(width) * height)) : 1.0;
             const double scale = std::min(edgeScale, pixelScale);
-            const auto outWidth = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::floor(width * scale) : std::round(width * scale)));
-            const auto outHeight = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::floor(height * scale) : std::round(height * scale)));
+            const auto outWidth = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::nearbyint(width * scale) : std::round(width * scale)));
+            const auto outHeight = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::nearbyint(height * scale) : std::round(height * scale)));
             const bool swapped = decoder.PixelWidth() != width && decoder.PixelWidth() == height;
             BitmapTransform transform;
             transform.ScaledWidth(swapped ? outHeight : outWidth);
             transform.ScaledHeight(swapped ? outWidth : outHeight);
-            transform.InterpolationMode(BitmapInterpolationMode::Linear);
+            transform.InterpolationMode(maxPixels ? BitmapInterpolationMode::Fant : BitmapInterpolationMode::Linear);
             auto pixelData = decoder.GetPixelDataAsync(BitmapPixelFormat::Bgra8, BitmapAlphaMode::Premultiplied, transform,
-                ExifOrientationMode::RespectExifOrientation, ColorManagementMode::DoNotColorManage).get().DetachPixelData();
+                ExifOrientationMode::RespectExifOrientation,
+                maxPixels ? ColorManagementMode::ColorManageToSRgb : ColorManagementMode::DoNotColorManage).get().DetachPixelData();
             const std::span pixels(pixelData.data(), pixelData.size());
             const auto count = static_cast<std::size_t>(outWidth) * outHeight;
             if (pixels.size() != count * 4) return {};

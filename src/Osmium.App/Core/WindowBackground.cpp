@@ -57,15 +57,15 @@ namespace Osmium::Core
 
         std::uint32_t GroupAccent(HueGroup const& group)
         {
-            const Hsl hsl = ToHsl(std::round(group.red / group.weight), std::round(group.green / group.weight),
-                std::round(group.blue / group.weight));
+            const Hsl hsl = ToHsl(std::nearbyint(group.red / group.weight), std::nearbyint(group.green / group.weight),
+                std::nearbyint(group.blue / group.weight));
             const double saturation = std::clamp(hsl.saturation * 1.1 + 0.1, 0.42, 0.82);
             const double lightness = std::clamp(hsl.lightness, 0.38, 0.66);
             const auto channel = [&](double offset)
             {
                 const double k = std::fmod(hsl.hue / 30 + offset, 12.0);
                 const double wave = std::clamp(std::min(k - 3, 9 - k), -1.0, 1.0);
-                return static_cast<std::uint32_t>(std::round(255 * (lightness -
+                return static_cast<std::uint32_t>(std::nearbyint(255 * (lightness -
                     saturation * std::min(lightness, 1 - lightness) * wave)));
             };
             return 0xff000000u | (channel(0) << 16) | (channel(8) << 8) | channel(4);
@@ -86,9 +86,10 @@ namespace Osmium::Core
             const std::uint32_t width = decoder.OrientedPixelWidth(), height = decoder.OrientedPixelHeight();
             if (!width || !height || width > 4096 || height > 4096 ||
                 static_cast<std::uint64_t>(width) * height > 9000000) return;
-            const double scale = std::min(1.0, 160.0 / std::max(width, height));
-            const std::uint32_t w = std::max(1u, static_cast<std::uint32_t>(std::round(width * scale)));
-            const std::uint32_t h = std::max(1u, static_cast<std::uint32_t>(std::round(height * scale)));
+            // Sample the decoded pixels on the same grid as the C# client. Resizing first blends
+            // neighboring colors and can remove small accents before they are ranked.
+            const std::uint32_t w = width, h = height;
+            const std::uint32_t stride = (std::max(w, h) + 159) / 160;
             BitmapTransform transform;
             const bool swapped = decoder.PixelWidth() != width && decoder.PixelWidth() == height;
             transform.ScaledWidth(swapped ? h : w);
@@ -102,8 +103,8 @@ namespace Osmium::Core
             std::array<HueGroup, 18> groups{};
             double light{};
             std::size_t samples{};
-            for (std::uint32_t y = 0; y < h; ++y)
-            for (std::uint32_t x = 0; x < w; ++x)
+            for (std::uint32_t y = 0; y < h; y += stride)
+            for (std::uint32_t x = 0; x < w; x += stride)
             {
                 const std::size_t i = (static_cast<std::size_t>(y) * w + x) * 4;
                 if (data[i + 3] < 128) continue;
@@ -131,8 +132,8 @@ namespace Osmium::Core
                         std::abs(data[i + 2] - data[other + 2]);
                     ++neighbors;
                 };
-                if (x + 1 < w) compare(i + 4);
-                if (y + 1 < h) compare(i + static_cast<std::size_t>(w) * 4);
+                if (x + stride < w) compare(i + static_cast<std::size_t>(stride) * 4);
+                if (y + stride < h) compare(i + static_cast<std::size_t>(stride) * w * 4);
                 if (neighbors && difference <= 32 * neighbors) ++group.flat;
             }
             result.brightness = samples ? std::clamp(light / static_cast<double>(samples), 0.0, 1.0) : 0.5;
