@@ -87,6 +87,37 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutName"});
     }
 
+    void TouchLayoutsViewModel::TouchLayoutEditError(hstring const& value)
+    {
+        if (m_editError == value) return;
+        m_editError = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutEditError"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutEditErrorVisibility"});
+    }
+
+    void TouchLayoutsViewModel::HasButtonLabels(bool value)
+    {
+        if (m_hasButtonLabels == value) return;
+        m_hasButtonLabels = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HasButtonLabels"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ButtonLabelsVisibility"});
+    }
+
+    void TouchLayoutsViewModel::SelectedButtonLabel(Entry const& value)
+    {
+        if (m_selectedButtonLabel == value) return;
+        m_selectedButtonLabel = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"SelectedButtonLabel"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutButtonName"});
+    }
+
+    void TouchLayoutsViewModel::TouchLayoutButtonName(hstring const& value)
+    {
+        if (!m_selectedButtonLabel || m_selectedButtonLabel.Subtitle() == value) return;
+        m_selectedButtonLabel.Subtitle(value);
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutButtonName"});
+    }
+
     void TouchLayoutsViewModel::SelectedLayouts(Entry const& value)
     {
         if (m_selectedLayouts == value) return;

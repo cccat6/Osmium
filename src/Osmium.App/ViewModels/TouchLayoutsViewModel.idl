@@ -23,6 +23,13 @@ namespace Osmium.ViewModels
         String TouchLayoutSearch;
         String TouchLayoutStatus;
         String TouchLayoutName;
+        String TouchLayoutEditError;
+        Microsoft.UI.Xaml.Visibility TouchLayoutEditErrorVisibility { get; };
+        Boolean HasButtonLabels;
+        Microsoft.UI.Xaml.Visibility ButtonLabelsVisibility { get; };
+        Windows.Foundation.Collections.IObservableVector<ListEntry> ButtonLabels { get; };
+        ListEntry SelectedButtonLabel;
+        String TouchLayoutButtonName;
         Windows.Foundation.Collections.IObservableVector<ListEntry> Layouts { get; };
         ListEntry SelectedLayouts;
         void RequestAction(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);

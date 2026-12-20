@@ -294,6 +294,8 @@ export namespace winrt::Osmium::implementation
             int errorCode{};
         };
         void RefreshTouchLayoutLabels();
+        void PrepareTouchLayoutButtonLabels(winrt::Windows::Data::Json::JsonObject const& layout);
+        bool ValidateTouchLayoutEdit();
         winrt::fire_and_forget LoadTouchLayoutGames(int direction);
         void ApplyTouchLayoutGame(bool clear);
         void SetTouchLayoutStatusKey(std::wstring_view key);
@@ -485,7 +487,7 @@ export namespace winrt::Osmium::implementation
         std::map<std::wstring, TouchLayoutSummary, std::less<>> m_touchLayoutSummaries;
         std::map<std::wstring, std::wstring, std::less<>> m_ownedTouchLayoutPayloads;
         std::optional<std::int64_t> m_touchLayoutRevision;
-        std::wstring m_touchLayoutListOwner, m_touchLayoutStatusKey;
+        std::wstring m_touchLayoutListOwner, m_touchLayoutStatusKey, m_touchLayoutEditErrorKey;
         std::optional<std::wstring> m_touchLayoutGameId, m_touchLayoutGameCursor, m_touchLayoutGameNext;
         std::vector<std::optional<std::wstring>> m_touchLayoutGameHistory;
         std::wstring m_touchLayoutGameQuery, m_touchLayoutGamesOwner, m_touchLayoutGamesAccount, m_touchLayoutGameStatusKey;

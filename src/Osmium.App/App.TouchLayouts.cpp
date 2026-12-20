@@ -44,6 +44,8 @@ namespace winrt::Osmium::implementation
     void App::RefreshTouchLayoutLabels()
     {
         if (!m_touchLayoutsViewModel) return;
+        if (!m_touchLayoutEditErrorKey.empty())
+            m_touchLayoutsViewModel.TouchLayoutEditError(LocalizationService::GetString(m_touchLayoutEditErrorKey));
         if (!m_touchLayoutGameId) m_touchLayoutsViewModel.TouchLayoutGameLabel(LocalizationService::GetString(L"Layouts_AllGames"));
         if (!m_touchLayoutGameStatusKey.empty())
             m_touchLayoutsViewModel.TouchLayoutGameStatus(LocalizationService::GetString(m_touchLayoutGameStatusKey));
@@ -67,6 +69,75 @@ namespace winrt::Osmium::implementation
             if (std::wstring_view(replacement.Id()) == selectedId) newSelection = replacement;
         }
         if (newSelection) m_touchLayoutsViewModel.SelectedLayouts(newSelection);
+    }
+
+    namespace
+    {
+        std::wstring_view TrimLayoutText(std::wstring_view text)
+        {
+            const std::size_t first = text.find_first_not_of(L" \t\r\n");
+            if (first == std::wstring_view::npos) return {};
+            return text.substr(first, text.find_last_not_of(L" \t\r\n") - first + 1);
+        }
+    }
+
+    void App::PrepareTouchLayoutButtonLabels(JsonObject const& layout)
+    {
+        m_touchLayoutsViewModel.SelectedButtonLabel(nullptr);
+        const auto labels = m_touchLayoutsViewModel.ButtonLabels();
+        labels.Clear();
+        m_touchLayoutsViewModel.HasButtonLabels(false);
+        const auto buttonsValue = layout.GetNamedValue(L"buttons", nullptr);
+        if (!buttonsValue || buttonsValue.ValueType() != JsonValueType::Array) return;
+        const JsonArray buttons = buttonsValue.GetArray();
+        if (!buttons.Size() || buttons.Size() > 100) return;
+        for (std::uint32_t i = 0; i < buttons.Size(); ++i)
+        {
+            const auto value = buttons.GetAt(i);
+            if (value.ValueType() != JsonValueType::Object) { labels.Clear(); return; }
+            const JsonObject button = value.GetObject();
+            const auto read = [&button](wchar_t const* key)
+            {
+                const auto text = button.GetNamedValue(key, nullptr);
+                return text && text.ValueType() == JsonValueType::String ? std::wstring(text.GetString()) : std::wstring{};
+            };
+            std::wstring label = read(L"label");
+            if (TrimLayoutText(label).empty()) label = read(L"keyLabel");
+            const std::wstring choice = LocalizationService::Format(L"Layouts_ButtonChoice", std::array{std::to_wstring(i + 1), label});
+            const winrt::Osmium::ViewModels::ListEntry entry{hstring{std::to_wstring(i)}, hstring{choice}};
+            entry.Subtitle(hstring{label});
+            labels.Append(entry);
+        }
+        m_touchLayoutsViewModel.SelectedButtonLabel(labels.GetAt(0));
+        m_touchLayoutsViewModel.HasButtonLabels(true);
+    }
+
+    bool App::ValidateTouchLayoutEdit()
+    {
+        m_touchLayoutEditErrorKey.clear();
+        m_touchLayoutsViewModel.TouchLayoutEditError(hstring{});
+        const hstring name = m_touchLayoutsViewModel.TouchLayoutName();
+        if (TrimLayoutText(name).empty()) m_touchLayoutEditErrorKey = L"Layouts_NameRequired";
+        else
+        {
+            const auto labels = m_touchLayoutsViewModel.ButtonLabels();
+            for (std::uint32_t i = 0; i < labels.Size(); ++i)
+            {
+                const auto entry = labels.GetAt(i);
+                const hstring value = entry.Subtitle();
+                const std::wstring_view label = TrimLayoutText(value);
+                if (label.empty() || label.size() > 32 || std::ranges::any_of(label, [](wchar_t c)
+                    { return c < 0x20 || (c >= 0x7f && c <= 0x9f); }))
+                {
+                    m_touchLayoutsViewModel.SelectedButtonLabel(entry);
+                    m_touchLayoutEditErrorKey = L"Layouts_ButtonNameInvalid";
+                    break;
+                }
+            }
+        }
+        if (m_touchLayoutEditErrorKey.empty()) return true;
+        m_touchLayoutsViewModel.TouchLayoutEditError(LocalizationService::GetString(m_touchLayoutEditErrorKey));
+        return false;
     }
 
     void App::ApplyTouchLayoutGame(bool clear)
@@ -192,7 +263,7 @@ namespace winrt::Osmium::implementation
             {
                 const winrt::hstring action = co_await m_window.ShowTouchLayoutsDialog();
                 if (m_exiting || action.empty()) co_return;
-                if (action == L"RenameSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
+                if (action == L"EditSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
                 else if (action == L"DeleteSelectedTouchLayout") co_await ChangeSelectedTouchLayout(true);
                 else if (action == L"DeletePublishedTouchLayout") co_await DeleteSelectedPublishedTouchLayout();
                 else co_return;
@@ -497,7 +568,7 @@ namespace winrt::Osmium::implementation
             ContentDialog dialog;
             dialog.XamlRoot(root);
             dialog.RequestedTheme(m_window.Content().as<FrameworkElement>().ActualTheme());
-            dialog.Title(box_value(hstring(LocalizationService::GetString(remove ? L"Layouts_Delete" : L"Layouts_Rename"))));
+            dialog.Title(box_value(hstring(LocalizationService::GetString(remove ? L"Layouts_Delete" : L"Layouts_Edit"))));
             dialog.PrimaryButtonText(LocalizationService::GetString(remove ? L"Layouts_Delete" : L"Acc_SaveBtn"));
             dialog.CloseButtonText(LocalizationService::GetString(L"Assist_CancelBtn"));
             dialog.DefaultButton(remove ? ContentDialogButton::Close : ContentDialogButton::Primary);
@@ -509,10 +580,18 @@ namespace winrt::Osmium::implementation
             }
             else
             {
+                m_touchLayoutEditErrorKey.clear();
+                m_touchLayoutsViewModel.TouchLayoutEditError(hstring{});
                 m_touchLayoutsViewModel.TouchLayoutName(item.DisplayText());
+                PrepareTouchLayoutButtonLabels(JsonObject::Parse(payload));
                 dialog.Content(m_touchLayoutsViewModel);
                 dialog.ContentTemplate(Application::Current().Resources().Lookup(
-                    box_value(L"TouchLayoutRenameDialogTemplate")).as<DataTemplate>());
+                    box_value(L"TouchLayoutEditDialogTemplate")).as<DataTemplate>());
+                dialog.PrimaryButtonClick([weak = get_weak()](ContentDialog const&, ContentDialogButtonClickEventArgs const& args)
+                {
+                    const winrt::com_ptr<App> app = weak.get();
+                    if (!app || !app->ValidateTouchLayoutEdit()) args.Cancel(true);
+                });
             }
             if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || m_exiting ||
                 owner != m_account->UserId() || m_quickLaunchSigningOut) co_return;
@@ -523,8 +602,19 @@ namespace winrt::Osmium::implementation
                 const auto first = title.find_first_not_of(L" \t\r\n");
                 if (first == std::wstring::npos) co_return;
                 title = title.substr(first, title.find_last_not_of(L" \t\r\n") - first + 1);
-                auto layout = JsonObject::Parse(payload);
+                JsonObject layout = JsonObject::Parse(payload);
                 layout.Insert(L"name", JsonValue::CreateStringValue(title));
+                const auto labels = m_touchLayoutsViewModel.ButtonLabels();
+                if (labels.Size())
+                {
+                    const JsonArray buttons = layout.GetNamedArray(L"buttons");
+                    if (buttons.Size() != labels.Size()) co_return;
+                    for (std::uint32_t i = 0; i < labels.Size(); ++i)
+                    {
+                        const hstring value = labels.GetAt(i).Subtitle();
+                        buttons.GetAt(i).GetObject().Insert(L"label", JsonValue::CreateStringValue(TrimLayoutText(value)));
+                    }
+                }
                 payload = std::wstring(layout.Stringify());
             }
 

@@ -887,6 +887,11 @@
   <data name="Xaml_Layouts_AllGames_Content.Content" xml:space="preserve"><value>全部游戏</value></data>
   <data name="Layouts_LoadingGames" xml:space="preserve"><value>正在加载游戏…</value></data>
   <data name="Layouts_NoGames" xml:space="preserve"><value>没有匹配的游戏</value></data>
+  <data name="Xaml_TouchLayouts_Edit.Content" xml:space="preserve"><value>编辑模板</value></data>
+  <data name="Layouts_Edit" xml:space="preserve"><value>编辑模板</value></data>
+  <data name="Layouts_NameRequired" xml:space="preserve"><value>请输入模板名称。</value></data>
+  <data name="Xaml_TouchLayout_SelectButton_Header.Header" xml:space="preserve"><value>选择按键</value></data>
+  <data name="Xaml_TouchLayout_ButtonName_Header.Header" xml:space="preserve"><value>按键名称</value></data>
   <data name="Layouts_Title" xml:space="preserve">
     <value>键位模板</value>
   </data>

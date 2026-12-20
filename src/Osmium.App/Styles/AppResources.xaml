@@ -59,7 +59,7 @@
                 <Button x:Uid="Xaml_Add_selected_layout_Content" loc:LiveLocalization.Key="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
                         Visibility="{x:Bind SharedActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
-                <Button x:Uid="Xaml_TouchLayouts_Rename" loc:LiveLocalization.Key="Xaml_TouchLayouts_Rename" Tag="RenameSelectedTouchLayout"
+                <Button x:Uid="Xaml_TouchLayouts_Edit" loc:LiveLocalization.Key="Xaml_TouchLayouts_Edit" Tag="EditSelectedTouchLayout"
                         Visibility="{x:Bind OwnedActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
                 <Button x:Uid="Xaml_Layouts_DeleteListing_Content" loc:LiveLocalization.Key="Xaml_Layouts_DeleteListing_Content"
@@ -134,8 +134,21 @@
             <TextBlock Text="{x:Bind ErrorText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind ErrorVisibility, Mode=OneWay}" />
         </StackPanel>
     </DataTemplate>
-    <DataTemplate x:Key="TouchLayoutRenameDialogTemplate" x:DataType="vm:TouchLayoutsViewModel">
-        <TextBox x:Uid="Xaml_TouchLayout_Name_Header" loc:LiveLocalization.Key="Xaml_TouchLayout_Name_Header" MaxLength="48" Text="{x:Bind TouchLayoutName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+    <DataTemplate x:Key="TouchLayoutEditDialogTemplate" x:DataType="vm:TouchLayoutsViewModel">
+        <StackPanel MinWidth="320" Spacing="10">
+            <TextBox x:Uid="Xaml_TouchLayout_Name_Header" loc:LiveLocalization.Key="Xaml_TouchLayout_Name_Header"
+                     MaxLength="48" Text="{x:Bind TouchLayoutName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <StackPanel Spacing="8" Visibility="{x:Bind ButtonLabelsVisibility, Mode=OneWay}">
+                <ComboBox x:Uid="Xaml_TouchLayout_SelectButton_Header" loc:LiveLocalization.Key="Xaml_TouchLayout_SelectButton_Header"
+                          HorizontalAlignment="Stretch" ItemsSource="{x:Bind ButtonLabels}" DisplayMemberPath="DisplayText"
+                          SelectedItem="{x:Bind SelectedButtonLabel, Mode=TwoWay}" />
+                <TextBox x:Uid="Xaml_TouchLayout_ButtonName_Header" loc:LiveLocalization.Key="Xaml_TouchLayout_ButtonName_Header"
+                         MaxLength="32" Text="{x:Bind TouchLayoutButtonName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            </StackPanel>
+            <TextBlock Text="{x:Bind TouchLayoutEditError, Mode=OneWay}" TextWrapping="Wrap"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                       Visibility="{x:Bind TouchLayoutEditErrorVisibility, Mode=OneWay}" />
+        </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="OsmiumExtendedDisplayProgressTemplate">
         <StackPanel Spacing="12">

@@ -56,6 +56,23 @@ namespace winrt::Osmium::ViewModels::implementation
         void TouchLayoutStatus(hstring const& value);
         hstring TouchLayoutName() const { return m_touchLayoutName; }
         void TouchLayoutName(hstring const& value);
+        hstring TouchLayoutEditError() const { return m_editError; }
+        void TouchLayoutEditError(hstring const& value);
+        Microsoft::UI::Xaml::Visibility TouchLayoutEditErrorVisibility() const noexcept
+        {
+            return m_editError.empty() ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible;
+        }
+        Microsoft::UI::Xaml::Visibility ButtonLabelsVisibility() const noexcept
+        {
+            return m_hasButtonLabels ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        bool HasButtonLabels() const noexcept { return m_hasButtonLabels; }
+        void HasButtonLabels(bool value);
+        Entries ButtonLabels() const { return m_buttonLabels; }
+        Entry SelectedButtonLabel() const { return m_selectedButtonLabel; }
+        void SelectedButtonLabel(Entry const& value);
+        hstring TouchLayoutButtonName() const { return m_selectedButtonLabel ? m_selectedButtonLabel.Subtitle() : hstring{}; }
+        void TouchLayoutButtonName(hstring const& value);
         Entries Layouts() const { return m_layouts; }
         Entry SelectedLayouts() const { return m_selectedLayouts; }
         void SelectedLayouts(Entry const& value);
@@ -78,6 +95,10 @@ namespace winrt::Osmium::ViewModels::implementation
         winrt::Osmium::ViewModels::PageActionViewModel m_actions;
         hstring m_gameSearch, m_gameLabel, m_gameStatus;
         bool m_gameFilterExpanded{}, m_canPreviousGames{}, m_canNextGames{};
+        hstring m_editError;
+        bool m_hasButtonLabels{};
+        Entries m_buttonLabels{single_threaded_observable_vector<Entry>()};
+        Entry m_selectedButtonLabel{nullptr};
         Entries m_games{single_threaded_observable_vector<Entry>()};
         Entry m_selectedGame{nullptr};
         Entries m_layouts{single_threaded_observable_vector<Entry>()};
