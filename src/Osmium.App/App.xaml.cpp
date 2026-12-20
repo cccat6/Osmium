@@ -75,7 +75,8 @@ import Osmium.AppRuntime;
 
 namespace winrt::Osmium::implementation
 {
-    App::App(bool launchAtStartup) : m_launchAtStartup(launchAtStartup)
+    App::App(bool launchAtStartup, bool updateCurrent)
+        : m_updateCheckState(updateCurrent ? UpdateCheckState::UpToDate : UpdateCheckState::Idle), m_launchAtStartup(launchAtStartup)
     {
     }
 
@@ -222,6 +223,7 @@ namespace winrt::Osmium::implementation
                                         ((self->m_remoteSessions && self->m_remoteSessions->HasActiveSessions()) ||
                                          ::Osmium::Core::IsServiceHostStreaming()))
                                         self->CloseUpdateAnnouncement();
+                                    if (self->m_pendingUpdateAnnouncement) self->TryShowUpdateAnnouncement();
                                     if (self->m_messageCenter && self->m_account)
                                     {
                                         const bool changed = self->m_messageCenterScope != self->m_account->GetMessageCenterScope();
@@ -410,6 +412,8 @@ namespace winrt::Osmium::implementation
                                      if (auto app = weak.get(); app && app->m_taskbarFlash)
                                          app->m_taskbarFlash->Clear(reinterpret_cast<std::uintptr_t>(windowHandle));
                                  });
+        if (m_updateCheckState == UpdateCheckState::Idle) CheckForUpdates(false);
+        else RefreshUpdateStatus();
     }
 
     ::Osmium::Core::AccountApiResult App::ResolveCaptcha(::Osmium::Core::AccountApiResult result, bool applyLoginSession)
@@ -1736,6 +1740,7 @@ namespace winrt::Osmium::implementation
             presenter.Restore();
         appWindow.Show();
         m_window.Activate();
+        if (m_pendingUpdateAnnouncement) TryShowUpdateAnnouncement();
     }
 
     void App::RemoveTrayIcon() noexcept

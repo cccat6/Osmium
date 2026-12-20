@@ -19,22 +19,27 @@ import Osmium.Update.Models;
 import Osmium.Update.UpdateDownloadClient;
 import Osmium.UI.Xaml.Services.WindowThemeService;
 import Osmium.Core.ServiceAutoStart;
+import Osmium.Core.SettingsService;
 import Osmium.Core.RemoteSessionCoordinator;
 import Osmium.Core.LoggingService;
 
 namespace winrt::Osmium::implementation
 {
-    void App::ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release)
+    bool App::ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release)
     {
         if (m_exiting || (m_remoteSessions && m_remoteSessions->HasActiveSessions()) ||
-            ::Osmium::Core::IsServiceHostStreaming()) return;
+            ::Osmium::Core::IsServiceHostStreaming()) return false;
         using winrt::Osmium::UI::Xaml::View::Windows::UpdateAnnouncementWindow;
         try
         {
             if (m_updateAnnouncementWindow)
             {
-                m_updateAnnouncementWindow.Activate();
-                return;
+                if (m_updateWindowVersion == release.Version)
+                {
+                    m_updateAnnouncementWindow.Activate();
+                    return true;
+                }
+                CloseUpdateAnnouncement();
             }
             m_updateAnnouncementWindow = UpdateAnnouncementWindow{};
             const auto theme = ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme);
@@ -45,9 +50,15 @@ namespace winrt::Osmium::implementation
             {
                 const auto app = weak.get();
                 const auto window = sender.template try_as<UpdateAnnouncementWindow>();
-                if (app && window && app->m_updateAnnouncementWindow == window) app->m_updateAnnouncementWindow = nullptr;
+                if (app && window && app->m_updateAnnouncementWindow == window)
+                {
+                    app->m_updateAnnouncementWindow = nullptr;
+                    app->m_updateWindowVersion.clear();
+                }
             });
             m_updateAnnouncementWindow.Activate();
+            m_updateWindowVersion = release.Version;
+            return true;
         }
         catch (winrt::hresult_error const& error)
         {
@@ -59,14 +70,43 @@ namespace winrt::Osmium::implementation
             CloseUpdateAnnouncement();
             if (m_logging) m_logging->Warn(error.what());
         }
+        return false;
     }
 
     void App::CloseUpdateAnnouncement() noexcept
     {
         const auto window = std::exchange(m_updateAnnouncementWindow, nullptr);
+        m_updateWindowVersion.clear();
         if (!window) return;
         try { window.Close(); }
         catch (winrt::hresult_error const&) { OutputDebugStringW(L"Could not close update announcement.\r\n"); }
+    }
+
+    void App::TryShowUpdateAnnouncement()
+    {
+        if (!m_pendingUpdateAnnouncement || m_exiting) return;
+        const ::Osmium::Update::WindowsRelease& release = *m_pendingUpdateAnnouncement;
+        if (!m_updateAnnouncementManual && m_settingsModel.LastAnnouncedUpdateVersion == release.Version)
+        {
+            m_pendingUpdateAnnouncement.reset();
+            return;
+        }
+        if (!m_window || !m_window.AppWindow().IsVisible() || !ShowUpdateAnnouncement(release)) return;
+
+        m_settingsModel.LastAnnouncedUpdateVersion = release.Version;
+        try
+        {
+            ::Osmium::Core::SettingsService(::Osmium::Core::ExecutableDirectory()).SaveLastAnnouncedUpdateVersion(release.Version);
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Could not save update announcement preference: " + ::winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(std::string("Could not save update announcement preference: ") + error.what());
+        }
+        m_pendingUpdateAnnouncement.reset();
     }
 
     void App::RefreshUpdateStatus()
@@ -94,9 +134,11 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    void App::CheckForUpdates()
+    void App::CheckForUpdates(bool manual)
     {
         if (m_updateCheckState == UpdateCheckState::Checking) return;
+        m_pendingUpdateAnnouncement.reset();
+        m_updateAnnouncementManual = manual;
         m_updateCheckState = UpdateCheckState::Checking;
         RefreshUpdateStatus();
         m_settingsViewModel.UpdateInstallerLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
@@ -166,7 +208,8 @@ namespace winrt::Osmium::implementation
                                                           self->m_settingsViewModel.UpdatePortableLinkUri(winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));
                                                           self->m_settingsViewModel.UpdatePortableLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
                                                       }
-                                                      self->ShowUpdateAnnouncement(*release);
+                                                      self->m_pendingUpdateAnnouncement = std::move(release);
+                                                      self->TryShowUpdateAnnouncement();
                                                   }
                                               });
                     }).detach();

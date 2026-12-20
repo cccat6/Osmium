@@ -833,6 +833,16 @@ namespace Osmium::Core
         WriteFileAtomically(path, Serialize(json));
     }
 
+    void SettingsService::SaveLastAnnouncedUpdateVersion(std::wstring_view version) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        json.Insert(L"lastAnnouncedUpdateVersion", JsonValue::CreateStringValue(version));
+        WriteFileAtomically(path, Serialize(json));
+    }
+
     std::optional<OsmiumVirtualDisplayPlacement> SettingsService::GetExtendedDisplayPlacement(std::wstring_view deviceId) const
     {
         const auto id = DeviceIdentity::NormalizeDeviceId(deviceId);

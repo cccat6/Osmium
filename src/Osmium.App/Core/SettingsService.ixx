@@ -66,6 +66,7 @@ export namespace Osmium::Core
         void SaveNetworkOsd(bool enabled, NetworkOsdSize size) const;
         void SaveOsdDetailLevel(OsdDetailLevel level) const;
         void SavePerformanceOverlay(bool enabled) const;
+        void SaveLastAnnouncedUpdateVersion(std::wstring_view version) const;
         LocalProfile ReadLocalProfile() const;
         std::optional<OsmiumVirtualDisplayPlacement> GetExtendedDisplayPlacement(std::wstring_view deviceId) const;
         void SaveExtendedDisplayPlacement(std::wstring_view deviceId, OsmiumVirtualDisplayPlacement const& placement) const;

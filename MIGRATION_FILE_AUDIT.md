@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Update announcement lifecycle
+
+The UI retains a verified release until the main window is visible and session activity permits an announcement. Automatic announcements respect the persisted last-announced version; manual checks can show the version again. Startup avoids a duplicate check when the signed startup check already confirmed the installed version. A cached result after a network failure does not count as a fresh check. Windows startup and session transitions remain unverified.
+
 ## Account security dialogs
 
 Profile security actions now open typed XAML dialogs for email, password, recovery email, account lock, two-factor authentication, login keys, blacklist and linked providers. Recovery removal has its own confirmation-code request. Two-factor setup displays a local QR code and clears setup data on close. Linked-provider availability and binding state determine the available actions. The static project verifier also checks root bindings against typed ViewModel templates. Windows interaction and service verification remain pending.

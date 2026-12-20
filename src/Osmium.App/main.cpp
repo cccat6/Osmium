@@ -116,7 +116,7 @@ namespace
         return true;
     }
 
-    bool CheckAndHandOffSignedUpdate(bool launchAtStartup)
+    bool CheckAndHandOffSignedUpdate(bool launchAtStartup, bool& updateCurrent)
     {
         try
         {
@@ -150,9 +150,11 @@ namespace
             }
 
             std::optional<Osmium::Update::UpdateEnvelope> envelope;
+            bool fetched = false;
             try
             {
                 envelope = Osmium::Update::CheckForWindowsUpdate(origin, architecture, Osmium::Core::AppVersionInfo::Current());
+                fetched = true;
             }
             catch (...)
             {
@@ -164,13 +166,19 @@ namespace
             if (!envelope)
             {
                 std::filesystem::remove(Osmium::Update::PendingPath(state));
+                updateCurrent = true;
                 return false;
             }
 
             const auto release = Osmium::Update::VerifyEnvelope(*envelope, architecture);
             const auto installed = Osmium::Core::AppVersionInfo::ParseFourPart(Osmium::Core::AppVersionInfo::Current());
             const auto latest = Osmium::Core::AppVersionInfo::ParseFourPart(release.Version);
-            if (!installed || !latest || *latest <= *installed) return false;
+            if (!installed || !latest) return false;
+            if (*latest <= *installed)
+            {
+                updateCurrent = fetched;
+                return false;
+            }
             Osmium::Update::SavePendingUpdate(state, { origin, *envelope });
 
             FILETIME creation{}, exited{}, kernel{}, user{};
@@ -209,6 +217,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
     {
         winrt::init_apartment(winrt::apartment_type::single_threaded);
         bool launchAtStartup = false;
+        bool updateCurrent = false;
         int argumentCount = 0;
         auto arguments = CommandLineToArgvW(GetCommandLineW(), &argumentCount);
         const std::unique_ptr<wchar_t*, decltype(&LocalFree)> argumentStorage(arguments, LocalFree);
@@ -278,7 +287,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             {
                 return 0;
             }
-            if (CheckAndHandOffSignedUpdate(launchAtStartup))
+            if (CheckAndHandOffSignedUpdate(launchAtStartup, updateCurrent))
             {
                 return 0;
             }
@@ -296,7 +305,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         else
         {
             if (IsSecondaryInstance()) return 0;
-            if (CheckAndHandOffSignedUpdate(false)) return 0;
+            if (CheckAndHandOffSignedUpdate(false, updateCurrent)) return 0;
             desktopUiMutex = static_cast<HANDLE>(Osmium::Core::AcquireDesktopUiActiveMutex());
             if (!desktopUiMutex) return 0;
             if (Osmium::Core::IsServiceAutoStartEnabled())
@@ -307,9 +316,9 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         }
         const Osmium::Core::SettingsService settings(Osmium::Core::ExecutableDirectory());
         Osmium::Core::LocalizationService::InitializeUiLanguage(settings.ReadSettings().Language);
-        winrt::Microsoft::UI::Xaml::Application::Start([launchAtStartup](auto&&)
+        winrt::Microsoft::UI::Xaml::Application::Start([launchAtStartup, updateCurrent](auto&&)
                                                        {
-                                                           winrt::make<winrt::Osmium::implementation::App>(launchAtStartup);
+                                                           winrt::make<winrt::Osmium::implementation::App>(launchAtStartup, updateCurrent);
                                                        });
         ReleaseMutex(desktopUiMutex);
         Osmium::Core::CloseNativeHandle(desktopUiMutex);

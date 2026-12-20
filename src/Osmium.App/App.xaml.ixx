@@ -54,7 +54,7 @@ export namespace winrt::Osmium::implementation
     struct App : AppT<App>
     {
         static inline App* m_active{};
-        explicit App(bool launchAtStartup);
+        explicit App(bool launchAtStartup, bool updateCurrent);
         ~App();
         static void LogNative(char const* message);
         void BindViewModels();
@@ -163,8 +163,9 @@ export namespace winrt::Osmium::implementation
         void HandleFileTransferAction(winrt::hstring const& action);
         void HandleTouchLayoutsAction(winrt::hstring const& action);
         void HandleQuickLaunchAction(winrt::hstring const& action);
-        void CheckForUpdates();
-        void ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release);
+        void CheckForUpdates(bool manual = true);
+        void TryShowUpdateAnnouncement();
+        bool ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release);
         void CloseUpdateAnnouncement() noexcept;
         void RefreshConnectCooldown(bool refreshLabel = false);
         void RefreshLocalizedState();
@@ -533,6 +534,9 @@ export namespace winrt::Osmium::implementation
         std::wstring m_avatarReviewId;
         std::chrono::steady_clock::time_point m_avatarReviewNextCheck{};
         UpdateCheckState m_updateCheckState{UpdateCheckState::Idle};
+        std::optional<::Osmium::Update::WindowsRelease> m_pendingUpdateAnnouncement;
+        bool m_updateAnnouncementManual{};
+        std::wstring m_updateWindowVersion;
         std::wstring m_availableUpdateVersion;
         std::wstring m_availableUpdateBuild;
         LocalLogStatus m_localLogStatus{LocalLogStatus::None};
