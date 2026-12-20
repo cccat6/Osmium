@@ -15,10 +15,19 @@ $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
 [xml] $projectXml = Get-Content -LiteralPath (Join-Path $project 'Osmium.App.vcxproj') -Raw -Encoding UTF8
 $errorsFound = [System.Collections.Generic.List[string]]::new()
-# XamlTypeInfo activates this attached-property class without a XAML code-behind header.
+# XamlTypeInfo generates includes for XAML code-behind classes, but not for
+# standalone WinRT controls and attached properties activated by the metadata provider.
 $generatedWorkaround = [IO.File]::ReadAllText((Join-Path $project 'XamlGeneratedWorkaround.h'))
-if (-not $generatedWorkaround.Contains('#include "UI/Xaml/Control/LiveLocalization.h"')) {
-    $errorsFound.Add('XamlGeneratedWorkaround.h must include the LiveLocalization implementation header')
+$controlDirectory = Join-Path $project 'UI/Xaml/Control'
+foreach ($idl in Get-ChildItem -LiteralPath $controlDirectory -Filter '*.idl' -File -Recurse) {
+    $stem = $idl.FullName.Substring(0, $idl.FullName.Length - $idl.Extension.Length)
+    if (Test-Path -LiteralPath ($stem + '.xaml') -PathType Leaf) { continue }
+    $header = $stem + '.h'
+    $relativeHeader = $header.Substring($project.Length + 1).Replace('\', '/')
+    $include = '#include "{0}"' -f $relativeHeader
+    if (-not (Test-Path -LiteralPath $header -PathType Leaf) -or -not $generatedWorkaround.Contains($include)) {
+        $errorsFound.Add("XamlGeneratedWorkaround.h must include the standalone control header: $relativeHeader")
+    }
 }
 # The generated metadata source activates local types before it can see code-behind headers.
 $metadataTarget = $projectXml.SelectSingleNode("//*[local-name()='Target' and @Name='InjectModuleImportsIntoXamlGenerated']")
