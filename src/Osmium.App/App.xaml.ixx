@@ -66,7 +66,7 @@ export namespace winrt::Osmium::implementation
         void RefreshMessageCenterStatus();
         enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
         void RefreshUpdateStatus();
-        enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed, OpenFailed };
+        enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed, ReadFailed, OpenFailed };
         void RefreshLocalLogStatus();
         enum class SystemServiceStatus { Unknown, Running, Missing, Installing, Removing, Installed, Removed, Failed };
         void UpdateSystemServiceStatus(SystemServiceStatus status);
@@ -388,7 +388,7 @@ export namespace winrt::Osmium::implementation
         void ShowCachedWallpaper();
         void DeleteCachedWallpaper();
         void EnsureWallpaperStore();
-        void ClearLogs();
+        winrt::fire_and_forget UpdateLocalLogs(bool clear);
         winrt::fire_and_forget OpenLogDirectory();
         void SaveShellCredential();
         void LoadShellCredential();

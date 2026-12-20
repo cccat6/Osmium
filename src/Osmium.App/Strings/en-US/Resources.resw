@@ -6891,4 +6891,5 @@ is controlling {1}</value></data>
   <data name="Xaml_AccountRowTwoFa.Description" xml:space="preserve"><value>Require a 6-digit authenticator code when signing in with email and password</value></data>
   <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>Create high-entropy keys for quick passwordless sign-in across devices</value></data>
   <data name="Xaml_Host_SecSecurity_Text.Text" xml:space="preserve"><value>Access &amp; Security</value></data>
+  <data name="Set_LocalLogsReadFailed" xml:space="preserve"><value>Could not read local log statistics.</value></data>
 </root>

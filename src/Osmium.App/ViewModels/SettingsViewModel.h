@@ -343,6 +343,9 @@ namespace winrt::Osmium::ViewModels::implementation
         void WakeBroadcast(hstring const& value);
         hstring WakeResult() const { return m_wakeResult; }
         void WakeResult(hstring const& value);
+        bool LocalLogBusy() const noexcept { return m_localLogBusy; }
+        void LocalLogBusy(bool value);
+        bool CanClearLocalLogs() const noexcept { return !m_localLogBusy; }
         hstring UpdateStatus() const { return m_updateStatus; }
         bool CanCheckForUpdates() const noexcept { return m_canCheckForUpdates; }
         void CanCheckForUpdates(bool value);
@@ -378,6 +381,7 @@ namespace winrt::Osmium::ViewModels::implementation
         uint32_t m_windowAccentArgb{};
         bool m_backgroundHasAccent{}, m_hasManualAccent{}, m_windowBackgroundBusy{};
         hstring m_backgroundErrorKey{};
+        bool m_localLogBusy{};
         hstring m_backgroundUrl{};
         bool m_useBackgroundAccent{true};
         int32_t m_languageIndex{};

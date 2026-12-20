@@ -183,6 +183,8 @@ namespace Osmium.ViewModels
         String StoredCredentials;
         String WallpaperDeviceId;
         String WallpaperPath;
+        Boolean LocalLogBusy;
+        Boolean CanClearLocalLogs { get; };
         String LogStatus;
         String LogSizeText;
         String LogDescription;

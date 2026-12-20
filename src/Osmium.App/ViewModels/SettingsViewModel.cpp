@@ -1301,6 +1301,14 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"LogDescription");
     }
 
+    void SettingsViewModel::LocalLogBusy(bool value)
+    {
+        if (m_localLogBusy == value) return;
+        m_localLogBusy = value;
+        Notify(L"LocalLogBusy");
+        Notify(L"CanClearLocalLogs");
+    }
+
     void SettingsViewModel::LogStatus(hstring const& value)
     {
         if (m_logStatus == value) return;

@@ -6891,4 +6891,5 @@
   <data name="Xaml_AccountRowTwoFa.Description" xml:space="preserve"><value>使用邮箱密码登录时需额外校验6位动态验证码</value></data>
   <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>创建高强度登录密钥，在各端免密快速登录账号</value></data>
   <data name="Xaml_Host_SecSecurity_Text.Text" xml:space="preserve"><value>访问与安全</value></data>
+  <data name="Set_LocalLogsReadFailed" xml:space="preserve"><value>无法读取本地日志统计信息。</value></data>
 </root>

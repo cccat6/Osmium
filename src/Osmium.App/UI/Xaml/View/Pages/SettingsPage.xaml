@@ -953,8 +953,11 @@
                             </Border>
                             <Button x:Uid="Xaml_Set_OpenLogDirBtn_Content" loc:LiveLocalization.Key="Xaml_Set_OpenLogDirBtn_Content"
                                     Tag="OpenLogDirectory" Click="{x:Bind ViewModel.RequestAction}" />
+                            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.LocalLogBusy, Mode=OneWay}"
+                                          Visibility="{x:Bind BooleanVisibility(ViewModel.LocalLogBusy), Mode=OneWay}" />
                             <Button x:Uid="Xaml_Set_ClearLogsBtn_Content" loc:LiveLocalization.Key="Xaml_Set_ClearLogsBtn_Content"
-                                    x:Name="clearLogsButton" Tag="ClearLogs" Click="{x:Bind ViewModel.RequestAction}" />
+                                    x:Name="clearLogsButton" Tag="ClearLogs" Click="{x:Bind ViewModel.RequestAction}"
+                                    IsEnabled="{x:Bind ViewModel.CanClearLocalLogs, Mode=OneWay}" />
                         </StackPanel>
                     </controls:SettingsRowCard>
                     <TextBlock x:Name="logStatus_" TextWrapping="Wrap" Text="{Binding LogStatus, Mode=OneWay}"

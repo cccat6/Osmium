@@ -56,7 +56,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"DeleteCachedWallpaper") DeleteCachedWallpaper();
         else if (action == L"SaveShellCredential") SaveShellCredential();
         else if (action == L"LoadShellCredential") LoadShellCredential();
-        else if (action == L"ClearLogs") ClearLogs();
+        else if (action == L"ClearLogs") UpdateLocalLogs(true);
         else if (action == L"OpenLogDirectory") OpenLogDirectory();
         else if (action == L"WakeDevice") WakeDevice();
         else if (action == L"ConfigureBossKey") ConfigureBossKey();
@@ -238,12 +238,7 @@ namespace winrt::Osmium::implementation
         RefreshVideoDisplayOptions();
         RefreshGpuOptions();
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
-        if (m_logging)
-        {
-            m_localLogStats = m_logging->StorageStats();
-            m_localLogStatus = LocalLogStatus::Statistics;
-            RefreshLocalLogStatus();
-        }
+        if (m_logging) UpdateLocalLogs(false);
     }
 
     void App::RefreshLocalLogStatus()
@@ -266,6 +261,9 @@ namespace winrt::Osmium::implementation
             return;
         case LocalLogStatus::Failed:
             m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsClearFailed"));
+            return;
+        case LocalLogStatus::ReadFailed:
+            m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsReadFailed"));
             return;
         case LocalLogStatus::OpenFailed:
             m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsOpenFailed"));
@@ -318,30 +316,66 @@ namespace winrt::Osmium::implementation
         }
         else if (m_localLogStatus == LocalLogStatus::OpenFailed && m_logging)
         {
-            m_localLogStats = m_logging->StorageStats();
-            m_localLogStatus = LocalLogStatus::Statistics;
-            RefreshLocalLogStatus();
+            UpdateLocalLogs(false);
         }
     }
 
-    void App::ClearLogs()
+    winrt::fire_and_forget App::UpdateLocalLogs(bool clear)
     {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_settingsViewModel.LocalLogBusy()) co_return;
         try
         {
-            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-            if (!m_logging) m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
-            m_localLogResult = m_logging->ClearLogs();
-            m_localLogStats = m_logging->StorageStats();
-            m_localLogStatus = m_localLogResult.first == 0 && m_localLogResult.second == 0
-                ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
-            RefreshLocalLogStatus();
+            if (!m_logging)
+            {
+                const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+                m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
+            }
         }
-        catch (std::exception const& error)
+        catch (const std::exception& error)
         {
-            if (m_logging) m_logging->Warn(error.what());
-            m_localLogStatus = LocalLogStatus::Failed;
+            OutputDebugStringA(error.what());
+            m_localLogStatus = clear ? LocalLogStatus::Failed : LocalLogStatus::ReadFailed;
             RefreshLocalLogStatus();
+            co_return;
         }
+
+        m_settingsViewModel.LocalLogBusy(true);
+        const ::winrt::apartment_context uiThread;
+        ::Osmium::Core::LoggingService* const logging = m_logging.get();
+        std::pair<int, std::uintmax_t> result{}, stats{};
+        std::string failure;
+        bool failed = false;
+        co_await ::winrt::resume_background();
+        try
+        {
+            if (clear) result = logging->ClearLogs();
+            stats = logging->StorageStats();
+        }
+        catch (const std::exception& error) { failed = true; failure = error.what(); }
+        catch (...) { failed = true; failure = "Could not update local log statistics."; }
+
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        if (m_exiting) co_return;
+        m_settingsViewModel.LocalLogBusy(false);
+        if (failed)
+        {
+            if (!failure.empty()) logging->Warn(failure);
+            m_localLogStatus = clear ? LocalLogStatus::Failed : LocalLogStatus::ReadFailed;
+        }
+        else
+        {
+            m_localLogStats = stats;
+            if (clear) m_localLogResult = result;
+            m_localLogStatus = !clear ? LocalLogStatus::Statistics :
+                result.first == 0 && result.second == 0 ? LocalLogStatus::Empty : LocalLogStatus::Cleared;
+        }
+        RefreshLocalLogStatus();
     }
 
     void App::LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile)

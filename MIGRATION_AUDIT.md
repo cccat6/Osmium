@@ -8,6 +8,10 @@ The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` aff
 
 Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text is regenerated when the language changes. Windows interaction and build verification remain pending.
 
+## Local log maintenance
+
+Log statistics and clearing run off the UI thread. The settings page shows progress and prevents overlapping clears. Read failures have a separate localized status. Windows filesystem and UI behavior remain unverified.
+
 ## Account navigation
 
 Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab in Settings, matching the C# sidebar settings entry. Settings navigation also selects the requested tab and reveals the security section when available. Windows navigation and rendering remain unverified.
