@@ -1,4 +1,5 @@
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/Control/VolumeSliderMenuItem.h"
 #if __has_include("UI/Xaml/Control/VolumeSliderMenuItem.g.cpp")
 #include "UI/Xaml/Control/VolumeSliderMenuItem.g.cpp"
@@ -48,12 +49,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     void VolumeSliderMenuItem::SetSliderValue()
     {
         if (!m_slider) return;
-        struct RestoreFlag
-        {
-            bool& flag;
-            bool previous;
-            ~RestoreFlag() { flag = previous; }
-        } restore{m_syncingValue, std::exchange(m_syncingValue, true)};
+        const bool wasSyncing = std::exchange(m_syncingValue, true);
+        const auto restore = wil::scope_exit([this, wasSyncing] { m_syncingValue = wasSyncing; });
         m_slider.Value(m_volume);
     }
 
