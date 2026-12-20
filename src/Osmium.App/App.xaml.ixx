@@ -219,6 +219,7 @@ export namespace winrt::Osmium::implementation
         void ApplyAccountDeviceList(std::vector<::Osmium::Core::AccountDevice> const& devices);
         std::optional<::Osmium::Core::AccountDevice> SelectedPeerDevice() const;
         void RefreshPeerDetails();
+        void RefreshDeviceSummary();
         void RefreshSidebarNavigation();
         void SaveSidebarPreference(hstring const& propertyName);
         void HandleSettingsPropertyChanged(hstring const& propertyName);

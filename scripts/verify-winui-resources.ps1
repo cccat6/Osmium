@@ -106,7 +106,28 @@ foreach ($uid in $uids) {
     }
 }
 
+$sourceFiles = @(Get-ChildItem -LiteralPath $project -File | Where-Object { $_.Extension -in @('.cpp', '.ixx', '.h') })
+foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
+    $sourceDirectory = Join-Path $project $directory
+    if (Test-Path -LiteralPath $sourceDirectory -PathType Container) {
+        $sourceFiles += Get-ChildItem -LiteralPath $sourceDirectory -File -Recurse |
+            Where-Object { $_.Extension -in @('.cpp', '.ixx', '.h') }
+    }
+}
+# Only complete string literals are checked. Concatenated keys are resolved at runtime.
+$literalKey = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*L"([^"]+)"\s*(?=[,)])')
+$literalCount = 0
+foreach ($file in $sourceFiles) {
+    foreach ($match in $literalKey.Matches([IO.File]::ReadAllText($file.FullName))) {
+        $literalCount++
+        $key = $match.Groups[1].Value
+        if (-not $resources['en-US'].Contains($key)) {
+            $errorsFound.Add("$($file.FullName): missing resource $key")
+        }
+    }
+}
+
 if ($errorsFound.Count) {
     throw ($errorsFound -join [Environment]::NewLine)
 }
-Write-Output "Verified $($uids.Count) XAML UIDs and $($resources['en-US'].Count) resources in both languages."
+Write-Output "Verified $($uids.Count) XAML UIDs, $literalCount literal references and $($resources['en-US'].Count) resources in both languages."

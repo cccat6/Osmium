@@ -6670,4 +6670,7 @@
   <data name="Xaml_OsdCompact_Text.Text" xml:space="preserve"><value>简洁</value></data>
   <data name="Xaml_OsdStandard_Text.Text" xml:space="preserve"><value>标准</value></data>
   <data name="Xaml_OsdDetailed_Text.Text" xml:space="preserve"><value>详细</value></data>
+  <data name="DeviceSummary_ReadFailed" xml:space="preserve"><value>无法读取本机设备。</value></data>
+  <data name="Clipboard_CopyDeviceIdFailed" xml:space="preserve"><value>无法将设备 ID 复制到剪贴板。</value></data>
+  <data name="Clipboard_CopyInvitationFailed" xml:space="preserve"><value>无法将邀请复制到剪贴板。</value></data>
 </root>

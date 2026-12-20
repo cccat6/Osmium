@@ -12,6 +12,7 @@ import Osmium.Core.AccountService;
 import Osmium.Core.AppVersionInfo;
 import Osmium.Core.DeviceIdentity;
 import Osmium.Core.DeviceWallpaperStore;
+import Osmium.Core.Engine;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.LoggingService;
 import Osmium.Core.OsmiumSettings;
@@ -19,9 +20,29 @@ import Osmium.Core.RemoteSessionCoordinator;
 import Osmium.Core.ServiceAutoStart;
 import Osmium.Core.SettingsService;
 import Osmium.Core.SignalingClient;
+import Osmium.UI.Xaml.Services.DeviceSummaryFormatter;
 
 namespace winrt::Osmium::implementation
 {
+    void App::RefreshDeviceSummary()
+    {
+        if (!m_engine || !m_overviewViewModel) return;
+        try
+        {
+            m_overviewViewModel.Status(::Osmium::UI::Xaml::Services::FormatDeviceSummary(m_engine->ReadDeviceInventory()));
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not read local devices: " + ::winrt::to_string(error.message()));
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"DeviceSummary_ReadFailed"));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"DeviceSummary_ReadFailed"));
+        }
+    }
+
     void App::UpdateProfilePresentation(ProfileDisplayState state)
     {
         m_profileDisplayState = state;

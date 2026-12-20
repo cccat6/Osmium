@@ -25,7 +25,7 @@ namespace winrt::Osmium::implementation
     void App::CopyDeviceId()
     {
         if (!::Osmium::Core::ClipboardService::WriteText(m_deviceId))
-            ShowErrorDialog(L"Could not write the device ID to the clipboard.");
+            ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Clipboard_CopyDeviceIdFailed"));
     }
 
     void App::HandleLocalDeviceAction(hstring const& action)
@@ -51,7 +51,7 @@ namespace winrt::Osmium::implementation
             if (!m_overviewViewModel.CanShareCredentials()) return;
             const std::array values{ std::wstring(m_overviewViewModel.DeviceId()), std::wstring(m_overviewViewModel.AccessCode()) };
             if (!::Osmium::Core::ClipboardService::WriteText(::Osmium::Core::LocalizationService::Format(L"Assist_ShareClipboardFmt", values)))
-                ShowErrorDialog(L"Could not write the invitation to the clipboard.");
+                ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Clipboard_CopyInvitationFailed"));
             return;
         }
         if (action == L"RegenerateCode")

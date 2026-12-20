@@ -1418,7 +1418,7 @@ namespace winrt::Osmium::implementation
         const std::wstring code(m_remoteConnectViewModel.AccessCode());
         const bool viewOnly = m_remoteConnectViewModel.ViewOnly(), relayOnly = m_remoteConnectViewModel.RelayOnly();
         m_remoteConnectViewModel.IsConnecting(true);
-        m_remoteConnectViewModel.Status(L"Preparing remote connection...");
+        m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StatePreparingConnection"));
         m_connectCancelRequested = false;
         m_remoteConnectionWindowPending = true;
         m_activeConnectSessionId.clear();
@@ -1494,7 +1494,7 @@ namespace winrt::Osmium::implementation
         auto pendingWindow = m_remoteConnectionWindowPending
             ? std::exchange(m_pendingRemoteConnectionWindow, nullptr) : nullptr;
         m_remoteConnectionWindowPending = false;
-        m_remoteConnectViewModel.Status(L"Cancelling connection...");
+        m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateCancellingConnection"));
         if (m_remoteSessions && !m_activeConnectSessionId.empty()) m_remoteSessions->Cancel(m_activeConnectSessionId);
         else m_connectWorker.request_stop();
         if (pendingWindow)
@@ -2397,7 +2397,7 @@ namespace winrt::Osmium::implementation
         if (action == L"CopyId")
         {
             if (!::Osmium::Core::ClipboardService::WriteText(::Osmium::Core::DeviceIdentity::FormatDeviceId(device->deviceId)))
-                ShowErrorDialog(L"Could not copy the device ID.");
+                ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Clipboard_CopyDeviceIdFailed"));
         }
         else if (action == L"Refresh") RefreshAccountDevices();
         else if (action == L"ManageDevices") m_window.NavigateTo(L"Account");
@@ -4138,13 +4138,19 @@ namespace winrt::Osmium::implementation
         try
         {
             if (!m_engine) m_engine = std::make_unique<::Osmium::Core::Engine>(&LogNative);
-            m_overviewViewModel.Status(::Osmium::UI::Xaml::Services::FormatDeviceSummary(m_engine->ReadDeviceInventory()));
+            RefreshDeviceSummary();
             if (!m_serviceInstallerBusy)
                 UpdateSystemServiceStatus(m_engine->IsSystemServiceRunning() ? SystemServiceStatus::Running : SystemServiceStatus::Missing);
         }
         catch (winrt::hresult_error const& error)
         {
-            m_overviewViewModel.Status(L"Could not read local devices. " + error.message());
+            if (m_logging) m_logging->Warn("Could not initialize local devices: " + winrt::to_string(error.message()));
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"DeviceSummary_ReadFailed"));
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            m_overviewViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"DeviceSummary_ReadFailed"));
         }
     }
 
