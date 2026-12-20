@@ -26,12 +26,8 @@ namespace winrt::Osmium::implementation
         std::wstring note;
         std::wstring tagColor;
         {
-            const std::vector<::Osmium::Core::AccountDevice> devices = m_account->Devices();
-            const auto device = std::ranges::find_if(devices, [&](const ::Osmium::Core::AccountDevice& entry)
-            {
-                return entry.deviceId == deviceId;
-            });
-            if (device == devices.end()) co_return;
+            const std::optional<::Osmium::Core::AccountDevice> device = m_account->FindDevice(deviceId);
+            if (!device) co_return;
             note = device->note;
             tagColor = device->tagColor;
         }

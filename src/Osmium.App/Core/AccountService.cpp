@@ -1561,6 +1561,17 @@ namespace Osmium::Core
         return devices_;
     }
 
+    std::optional<AccountDevice> AccountService::FindDevice(std::wstring_view deviceId) const
+    {
+        const std::scoped_lock lock(devicesMutex_);
+        const auto device = std::ranges::find_if(devices_, [deviceId](const AccountDevice& entry)
+        {
+            return entry.deviceId == deviceId;
+        });
+        if (device == devices_.end()) return std::nullopt;
+        return *device;
+    }
+
     bool AccountService::ApplyDeviceSync(winrt::Windows::Data::Json::JsonObject const& message)
     {
         using namespace winrt::Windows::Data::Json;

@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Device presentation refactor
+
+Device-list presentation, sidebar preferences and peer details now live in `App.DevicePresentation.cpp`. Single-device lookups copy the requested record under the account's device lock. Sidebar save errors are localized and no longer roll back a successful save when refreshing the sidebar.
+
 ## Local log folder
 
 Settings now opens the directory owned by the logging service. Directory creation runs off the UI thread and failures use the localized log status. Explorer launch remains unverified on Windows.

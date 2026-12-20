@@ -131,6 +131,7 @@ export namespace Osmium::Core
         AccountApiResult GetTouchLayoutGames(std::optional<std::wstring_view> cursor, std::wstring_view search);
         AccountApiResult ImportTouchLayout(std::wstring_view view, std::wstring_view id);
         std::vector<AccountDevice> Devices() const;
+        std::optional<AccountDevice> FindDevice(std::wstring_view deviceId) const;
         bool ApplyDeviceSync(winrt::Windows::Data::Json::JsonObject const& message);
         RemotePowerResult SendRemotePower(std::wstring_view deviceId, std::wstring_view action);
         void Logout();
