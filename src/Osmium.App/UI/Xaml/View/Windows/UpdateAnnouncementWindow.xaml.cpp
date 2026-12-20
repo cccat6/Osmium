@@ -35,7 +35,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         ::Osmium::Core::ResizeWindowWithDpi(window, *this, 480, 380);
         ::Osmium::Core::CenterWindowOnScreen(window, 480, 380);
-        ::Osmium::Core::ApplyImmersiveWindowFrame(Microsoft::UI::GetWindowFromWindowId(window.Id()),
+        ::Osmium::Core::ApplyDialogWindowFrame(Microsoft::UI::GetWindowFromWindowId(window.Id()),
             theme == Microsoft::UI::Xaml::ElementTheme::Dark);
     }
 

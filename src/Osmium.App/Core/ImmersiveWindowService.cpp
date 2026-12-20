@@ -245,9 +245,9 @@ namespace Osmium::Core
         }
     }
 
-    void ApplyImmersiveWindowFrame(void* windowHandle, bool darkTheme, bool transparentBorder) noexcept
+    void ApplyDialogWindowFrame(void* windowHandle, bool darkTheme, bool transparentBorder) noexcept
     {
-        const auto window = static_cast<HWND>(windowHandle);
+        const HWND window = static_cast<HWND>(windowHandle);
         if (!window || !IsWindow(window)) return;
 
         const int darkMode = darkTheme ? 1 : 0;
@@ -290,11 +290,27 @@ namespace Osmium::Core
             }
         }
         catch (...) { }
+    }
+
+    void ApplyImmersiveWindowFrame(void* windowHandle, bool darkTheme, bool transparentBorder) noexcept
+    {
+        const HWND window = static_cast<HWND>(windowHandle);
+        if (!window || !IsWindow(window)) return;
+
+        InstallImmersiveWindowMessageBridge(window, darkTheme);
+        InvalidateRect(window, nullptr, TRUE);
+        SyncContentBridges(window);
+        ApplyDialogWindowFrame(window, darkTheme, transparentBorder);
 
         if (window == GetActiveWindow())
         {
             SendMessageW(window, WM_ACTIVATE, WA_INACTIVE, 0);
             SendMessageW(window, WM_ACTIVATE, WA_ACTIVE, 0);
+        }
+        else
+        {
+            SendMessageW(window, WM_ACTIVATE, WA_ACTIVE, 0);
+            SendMessageW(window, WM_ACTIVATE, WA_INACTIVE, 0);
         }
     }
 }

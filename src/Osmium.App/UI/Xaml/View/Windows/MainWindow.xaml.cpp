@@ -533,9 +533,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         const auto handle = winrt::Microsoft::UI::GetWindowFromWindowId(AppWindow().Id());
         const auto dark = Root().ActualTheme() == ElementTheme::Dark;
-        ::Osmium::Core::InstallImmersiveWindowMessageBridge(reinterpret_cast<void*>(handle), dark);
         ::Osmium::Core::ApplyImmersiveWindowFrame(reinterpret_cast<void*>(handle), dark);
-        ::Osmium::Core::SyncContentBridges(reinterpret_cast<void*>(handle));
     }
 
     void MainWindow::Root_PointerPressed(IInspectable const&, Input::PointerRoutedEventArgs const&)
