@@ -1,4 +1,5 @@
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/View/Pages/RemoteHomePage.xaml.h"
 #include "Generated Files/UI/Xaml/View/Pages/RemoteHomePage.xaml.g.hpp"
 #if __has_include("UI/Xaml/View/Pages/RemoteHomePage.g.cpp")
@@ -6,6 +7,7 @@
 #endif
 
 import std;
+import winrt_base;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.ViewManagement;
@@ -206,13 +208,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     winrt::fire_and_forget RemoteHomePage::LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision)
     {
-        auto lifetime = get_strong();
+        const ::winrt::com_ptr<RemoteHomePage> lifetime = get_strong();
         const winrt::apartment_context uiThread;
         co_await winrt::resume_background();
         using ::Osmium::Core::WindowsWallpaper;
         std::vector<std::uint8_t> png;
         try
         {
+            ::winrt::init_apartment(::winrt::apartment_type::multi_threaded);
+            const auto apartment = wil::scope_exit([] { ::winrt::uninit_apartment(); });
             if (const std::optional<std::filesystem::path> path = WindowsWallpaper::ResolveCurrentDesktopWallpaperPath())
                 png = WindowsWallpaper::ReadHeroWallpaperPng(*path, offline, hosting);
             if (png.empty())

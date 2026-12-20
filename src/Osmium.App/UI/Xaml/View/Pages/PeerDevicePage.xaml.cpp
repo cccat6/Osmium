@@ -1,4 +1,5 @@
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/View/Pages/PeerDevicePage.xaml.h"
 #include "Generated Files/UI/Xaml/View/Pages/PeerDevicePage.xaml.g.hpp"
 #if __has_include("UI/Xaml/View/Pages/PeerDevicePage.g.cpp")
@@ -6,6 +7,7 @@
 #endif
 
 import winrt.Microsoft.UI.Xaml.Media;
+import winrt_base;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Microsoft.UI.Composition;
 import winrt.Microsoft.UI.Xaml.Hosting;
@@ -119,13 +121,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     winrt::fire_and_forget PeerDevicePage::LoadWallpaper(hstring path, bool dark, bool offline, bool blur, uint64_t revision)
     {
-        auto lifetime = get_strong();
+        const ::winrt::com_ptr<PeerDevicePage> lifetime = get_strong();
         const winrt::apartment_context uiThread;
         co_await winrt::resume_background();
         using ::Osmium::Core::WindowsWallpaper;
         std::vector<std::uint8_t> png;
         try
         {
+            ::winrt::init_apartment(::winrt::apartment_type::multi_threaded);
+            const auto apartment = wil::scope_exit([] { ::winrt::uninit_apartment(); });
             if (!path.empty()) png = WindowsWallpaper::ReadHeroWallpaperPng(std::filesystem::path(path.c_str()), offline, blur);
             if (png.empty())
             {
@@ -133,8 +137,14 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
                     png = WindowsWallpaper::ReadHeroWallpaperPng(*fallback, offline, blur);
             }
         }
-        catch (...) {}
-        co_await uiThread;
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception& error) { OutputDebugStringA(error.what()); }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
         if (revision != m_wallpaperRevision) co_return;
         try
         {
@@ -166,7 +176,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
                 visual.StartAnimation(L"Opacity", fade);
             }
         }
-        catch (...) {}
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception& error) { OutputDebugStringA(error.what()); }
         if (revision == m_wallpaperRevision) m_wallpaperPending = false;
     }
 
