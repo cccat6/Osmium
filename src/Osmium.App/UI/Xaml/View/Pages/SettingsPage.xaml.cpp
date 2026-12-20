@@ -21,6 +21,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     SettingsPage::SettingsPage()
     {
         InitializeComponent();
+        m_hostSettingsChanged = m_viewModel.as<::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged>().PropertyChanged(
+            ::winrt::auto_revoke, {get_weak(), &SettingsPage::HostSettings_PropertyChanged});
         try
         {
             SponsorQrImage().Source(::Osmium::Core::CreateQrCodeBitmap(std::wstring_view(SponsorLink().NavigateUri().AbsoluteUri()), 224));
@@ -39,6 +41,14 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_updateStatusToolTip.Enable(updateStatus_());
         m_logStatusToolTip.Enable(logStatus_());
         m_wakeResultToolTip.Enable(wakeResult_());
+    }
+
+    void SettingsPage::HostSettings_PropertyChanged(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
+    {
+        if (args.PropertyName() != L"HostSettingsEnabled" || m_viewModel.HostSettingsEnabled()) return;
+        if (m_currentTabIndex == 1 || m_currentTabIndex == 2)
+            SettingsNavigation().SelectedItem(SettingsNavigation().MenuItems().GetAt(0));
     }
 
     Visibility SettingsPage::BooleanVisibility(bool value, bool expected) const noexcept

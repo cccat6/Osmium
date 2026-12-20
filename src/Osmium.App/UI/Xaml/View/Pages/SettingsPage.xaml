@@ -94,7 +94,7 @@
                         SelectionChanged="SettingsNavigation_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem x:Uid="Xaml_Tab_General_Content" loc:LiveLocalization.Key="Xaml_Tab_General_Content" Tag="General" />
-                <NavigationViewItem x:Uid="Xaml_Tab_CaptureSecurity_Content" loc:LiveLocalization.Key="Xaml_Tab_CaptureSecurity_Content" Tag="CaptureSecurity" />
+                <NavigationViewItem x:Uid="Xaml_Tab_CaptureSecurity_Content" loc:LiveLocalization.Key="Xaml_Tab_CaptureSecurity_Content" Tag="CaptureSecurity" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" />
                 <NavigationViewItem x:Uid="Xaml_Tab_RemotePower_Content" loc:LiveLocalization.Key="Xaml_Tab_RemotePower_Content" Tag="RemotePower"
                                     IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Video_Content" loc:LiveLocalization.Key="Xaml_Tab_Video_Content" Tag="Video" />
