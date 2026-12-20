@@ -37,6 +37,8 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ShowLocalDeviceLabel(LocalizationService::GetString(L"Set_ShowLocalDevice"));
         RefreshUpdateStatus();
         RefreshLocalLogStatus();
+        UpdateSystemServiceStatus(m_systemServiceStatus);
+        UpdateProfilePresentation(m_profileDisplayState);
         RefreshConnectCooldown(true);
     }
 

@@ -22,10 +22,30 @@ import Osmium.Core.RemoteSessionCoordinator;
 import Osmium.Core.LanRemoteService;
 import Osmium.Core.SignalingClient;
 import Osmium.Core.ServiceAutoStart;
+import Osmium.Core.BossKeyController;
 import Osmium.Core.StartupService;
 
 namespace winrt::Osmium::implementation
 {
+    void App::UpdateSystemServiceStatus(SystemServiceStatus status)
+    {
+        m_systemServiceStatus = status;
+        if (!m_settingsViewModel) return;
+        std::wstring_view key;
+        switch (status)
+        {
+        case SystemServiceStatus::Unknown: return;
+        case SystemServiceStatus::Running: key = L"Home_ServiceRunning"; break;
+        case SystemServiceStatus::Missing: key = L"Host_SystemServiceMissing"; break;
+        case SystemServiceStatus::Installing: key = L"Home_ServiceInstalling"; break;
+        case SystemServiceStatus::Removing: key = L"Home_ServiceRemoving"; break;
+        case SystemServiceStatus::Installed: key = L"Home_ServiceInstalled"; break;
+        case SystemServiceStatus::Removed: key = L"Home_ServiceRemoved"; break;
+        case SystemServiceStatus::Failed: key = L"Home_ServiceFailed"; break;
+        }
+        m_settingsViewModel.SystemServiceStatus(::Osmium::Core::LocalizationService::GetString(key));
+    }
+
     void App::HandleSettingsPropertyChanged(hstring const& name)
     {
         if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
@@ -144,6 +164,59 @@ namespace winrt::Osmium::implementation
             m_localLogStatus = LocalLogStatus::Failed;
             RefreshLocalLogStatus();
         }
+    }
+
+    void App::LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile)
+    {
+        m_settingsViewModel.AutoStart(::Osmium::Core::IsAutoStartEnabled());
+        m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
+        m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
+        m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
+        m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        m_settingsViewModel.ShowSameAccountDevicesInSidebar(m_settingsModel.ShowSameAccountDevicesInSidebar);
+        m_settingsViewModel.ShowLocalDeviceInSidebar(m_settingsModel.ShowLocalDeviceInSidebar);
+        m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
+        m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
+        m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
+            m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
+        m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
+        m_settingsViewModel.RequireApproval(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Approval);
+        m_settingsViewModel.EnableEncryption(m_settingsModel.EnableEncryption);
+        m_settingsViewModel.HostCaptureAudio(m_settingsModel.HostCaptureAudio);
+        m_settingsViewModel.HostAllowInputControl(m_settingsModel.HostAllowInputControl);
+        m_settingsViewModel.HostCaptureCursor(m_settingsModel.HostCaptureCursor);
+        m_settingsViewModel.HostAllowRemoteDriverMgmt(m_settingsModel.HostAllowRemoteDriverMgmt);
+        m_settingsViewModel.HostRequireDriverConfirm(m_settingsModel.HostRequireDriverConfirm);
+        m_settingsViewModel.HostAllowRemotePower(m_settingsModel.HostAllowRemotePower);
+        m_settingsViewModel.HostAllowQuickLaunch(m_settingsModel.HostAllowQuickLaunch);
+        m_settingsViewModel.HostAllowFileTransfer(m_settingsModel.HostAllowFileTransfer);
+        m_settingsViewModel.HostAllowVirtualKeyboard(m_settingsModel.HostAllowVirtualKeyboard);
+        m_settingsViewModel.HostWakeDisplayOnConnect(m_settingsModel.HostWakeDisplayOnConnect);
+        m_settingsViewModel.HostDisableEnergySaver(m_settingsModel.HostDisableEnergySaverDuringSession);
+        m_settingsViewModel.KeepAwake(m_settingsModel.KeepAwake);
+        m_settingsViewModel.HostNotifyOnConnect(m_settingsModel.HostNotifyOnConnect);
+        m_settingsViewModel.HostFlashTaskbarOnConnect(m_settingsModel.HostFlashTaskbarOnConnect);
+        m_settingsViewModel.HostLockWindowDuringRemote(m_settingsModel.HostLockWindowDuringRemote);
+        m_settingsViewModel.HostLockScreenAfterSession(m_settingsModel.HostLockScreenAfterSession);
+        m_settingsViewModel.HostPopupWindowOnConnect(m_settingsModel.HostPopupWindowOnConnect);
+        m_settingsViewModel.HostPopupWindowOnlyNonSameAccount(
+            m_settingsModel.HostPopupWindowOnConnect && m_settingsModel.HostPopupWindowOnlyNonSameAccount);
+        m_settingsViewModel.HostUsePrivacyWallpaper(m_settingsModel.HostUsePrivacyWallpaper);
+        m_settingsViewModel.EnableSharedClipboard(m_settingsModel.EnableSharedClipboard);
+        m_settingsViewModel.SharedClipboardImages(m_settingsModel.SharedClipboardSyncImages);
+        m_settingsViewModel.HostAllowPrivacyScreen(m_settingsModel.HostAllowPrivacyScreen);
+        m_settingsViewModel.HostMaxWidth(std::to_wstring(m_settingsModel.HostMaxWidth));
+        m_settingsViewModel.HostMaxHeight(std::to_wstring(m_settingsModel.HostMaxHeight));
+        m_settingsViewModel.HostMaxFps(std::to_wstring(m_settingsModel.HostMaxFps));
+        m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
+        m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
+        m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
+        m_settingsViewModel.HostMaxBitrate(std::to_wstring(m_settingsModel.HostMaxBitrateKbps));
+        m_settingsViewModel.FixedAccessCode(profile.fixedAccessCode);
+        m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
+        m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
+                                               profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
     }
 
     void App::SavePreferences()

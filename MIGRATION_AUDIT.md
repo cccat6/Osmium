@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Settings presentation follow-up
+
+Settings control initialization is now owned by `App.Settings.cpp`. System-service status retains its semantic state and is translated again when the UI language changes. Refreshing settings preserves an in-progress status.
+
 ## Application binding and dialog refactor
 
 ViewModel event registration is in `App.ViewModelBindings.cpp`, and settings property dispatch is in `App.Settings.cpp`. Error dialog presentation is in `App.Dialogs.cpp`, with owned messages across suspension and diagnostics when display fails. Windows build and dialog interaction remain unverified.

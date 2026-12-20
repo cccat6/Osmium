@@ -6662,4 +6662,5 @@
   <data name="Xaml_Set_OpenLogDirBtn_Content.Content" xml:space="preserve"><value>打开目录</value></data>
   <data name="Set_LocalLogsOpenFailed" xml:space="preserve"><value>无法打开本地日志文件夹。</value></data>
   <data name="Set_SidebarSaveFailed" xml:space="preserve"><value>无法保存侧栏设置。</value></data>
+  <data name="Home_ProfileReadFailed" xml:space="preserve"><value>无法读取本机资料。</value></data>
 </root>

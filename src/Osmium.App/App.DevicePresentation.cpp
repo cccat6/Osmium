@@ -9,6 +9,7 @@ import winrt_base;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.AccountService;
+import Osmium.Core.AppVersionInfo;
 import Osmium.Core.DeviceIdentity;
 import Osmium.Core.DeviceWallpaperStore;
 import Osmium.Core.LocalizationService;
@@ -21,6 +22,21 @@ import Osmium.Core.SignalingClient;
 
 namespace winrt::Osmium::implementation
 {
+    void App::UpdateProfilePresentation(ProfileDisplayState state)
+    {
+        m_profileDisplayState = state;
+        if (!m_overviewViewModel || state == ProfileDisplayState::Unknown) return;
+        using ::Osmium::Core::LocalizationService;
+        if (state == ProfileDisplayState::ReadFailed)
+        {
+            m_overviewViewModel.ProfileText(LocalizationService::GetString(L"Home_ProfileReadFailed"));
+            return;
+        }
+        const std::array arguments{::Osmium::Core::AppVersionInfo::Current()};
+        m_overviewViewModel.ProfileText(LocalizationService::Format(L"About_VersionFmt", arguments) + L" · " +
+            ::Osmium::Core::AppVersionInfo::BuildIdentifier());
+    }
+
     void App::ApplyAccountDeviceList(std::vector<::Osmium::Core::AccountDevice> const& devices)
     {
         using winrt::Osmium::ViewModels::RemoteDeviceEntry;

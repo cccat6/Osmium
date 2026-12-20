@@ -64,6 +64,11 @@ export namespace winrt::Osmium::implementation
         void RefreshUpdateStatus();
         enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed, OpenFailed };
         void RefreshLocalLogStatus();
+        enum class SystemServiceStatus { Unknown, Running, Missing, Installing, Removing, Installed, Removed, Failed };
+        void UpdateSystemServiceStatus(SystemServiceStatus status);
+        enum class ProfileDisplayState { Unknown, Ready, ReadFailed };
+        void UpdateProfilePresentation(ProfileDisplayState state);
+        void LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile);
         struct MessageImage final
         {
             winrt::Microsoft::UI::Xaml::Controls::Image image;
@@ -479,6 +484,8 @@ export namespace winrt::Osmium::implementation
         std::wstring m_availableUpdateVersion;
         std::wstring m_availableUpdateBuild;
         LocalLogStatus m_localLogStatus{LocalLogStatus::None};
+        SystemServiceStatus m_systemServiceStatus{SystemServiceStatus::Unknown};
+        ProfileDisplayState m_profileDisplayState{ProfileDisplayState::Unknown};
         std::pair<int, std::uintmax_t> m_localLogResult{};
         bool m_exiting{};
         bool m_launchAtStartup{};

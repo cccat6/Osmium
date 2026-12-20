@@ -2028,7 +2028,7 @@ namespace winrt::Osmium::implementation
         m_serviceInstallerBusy = true;
         RefreshHomeActions();
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_settingsViewModel.SystemServiceStatus(LocalizationService::GetString(install ? L"Home_ServiceInstalling" : L"Home_ServiceRemoving"));
+        UpdateSystemServiceStatus(install ? SystemServiceStatus::Installing : SystemServiceStatus::Removing);
         std::thread([weak = get_weak(), dispatcher, install]
                     {
                         const bool success = ::Osmium::Core::RunElevatedCommand(install ? L"--install-service" : L"--uninstall-service");
@@ -2039,8 +2039,9 @@ namespace winrt::Osmium::implementation
                                                                       app->m_serviceInstallerBusy = false;
                                                                       app->m_homeNextServiceCheck = {};
                                                                       app->RefreshHomeActions();
-                                                                      app->m_settingsViewModel.SystemServiceStatus(LocalizationService::GetString(!success ? L"Home_ServiceFailed" :
-                                                                                                                                                  app->m_homeServiceReady ? L"Home_ServiceRunning" : install ? L"Home_ServiceInstalled" : L"Home_ServiceRemoved"));
+                                                                      app->UpdateSystemServiceStatus(!success ? SystemServiceStatus::Failed :
+                                                                          app->m_homeServiceReady ? SystemServiceStatus::Running :
+                                                                          install ? SystemServiceStatus::Installed : SystemServiceStatus::Removed);
                                                                       if (!success) app->ShowErrorDialog(LocalizationService::GetString(L"Home_ServiceFailed"));
                                                                   }
                                                               });
@@ -4104,57 +4105,7 @@ namespace winrt::Osmium::implementation
             ApplyThemeToManagedWindows();
             if (m_remotePower) m_remotePower->UpdateSettings(m_settingsModel);
             if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
-            m_settingsViewModel.AutoStart(::Osmium::Core::IsAutoStartEnabled());
-            m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
-            m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
-            m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
-            m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
-            m_settingsViewModel.ShowSameAccountDevicesInSidebar(m_settingsModel.ShowSameAccountDevicesInSidebar);
-            m_settingsViewModel.ShowLocalDeviceInSidebar(m_settingsModel.ShowLocalDeviceInSidebar);
-            m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
-            m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
-            m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
-            m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
-                m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
-            m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
-            m_settingsViewModel.RequireApproval(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Approval);
-            m_settingsViewModel.EnableEncryption(m_settingsModel.EnableEncryption);
-            m_settingsViewModel.HostCaptureAudio(m_settingsModel.HostCaptureAudio);
-            m_settingsViewModel.HostAllowInputControl(m_settingsModel.HostAllowInputControl);
-            m_settingsViewModel.HostCaptureCursor(m_settingsModel.HostCaptureCursor);
-            m_settingsViewModel.HostAllowRemoteDriverMgmt(m_settingsModel.HostAllowRemoteDriverMgmt);
-            m_settingsViewModel.HostRequireDriverConfirm(m_settingsModel.HostRequireDriverConfirm);
-            m_settingsViewModel.HostAllowRemotePower(m_settingsModel.HostAllowRemotePower);
-            m_settingsViewModel.HostAllowQuickLaunch(m_settingsModel.HostAllowQuickLaunch);
-            m_settingsViewModel.HostAllowFileTransfer(m_settingsModel.HostAllowFileTransfer);
-            m_settingsViewModel.HostAllowVirtualKeyboard(m_settingsModel.HostAllowVirtualKeyboard);
-            m_settingsViewModel.HostWakeDisplayOnConnect(m_settingsModel.HostWakeDisplayOnConnect);
-            m_settingsViewModel.HostDisableEnergySaver(m_settingsModel.HostDisableEnergySaverDuringSession);
-            m_settingsViewModel.KeepAwake(m_settingsModel.KeepAwake);
-            m_settingsViewModel.HostNotifyOnConnect(m_settingsModel.HostNotifyOnConnect);
-            m_settingsViewModel.HostFlashTaskbarOnConnect(m_settingsModel.HostFlashTaskbarOnConnect);
-            m_settingsViewModel.HostLockWindowDuringRemote(m_settingsModel.HostLockWindowDuringRemote);
-            m_settingsViewModel.HostLockScreenAfterSession(m_settingsModel.HostLockScreenAfterSession);
-            m_settingsViewModel.HostPopupWindowOnConnect(m_settingsModel.HostPopupWindowOnConnect);
-            m_settingsViewModel.HostPopupWindowOnlyNonSameAccount(
-                m_settingsModel.HostPopupWindowOnConnect && m_settingsModel.HostPopupWindowOnlyNonSameAccount);
-            m_settingsViewModel.HostUsePrivacyWallpaper(m_settingsModel.HostUsePrivacyWallpaper);
-            m_settingsViewModel.EnableSharedClipboard(m_settingsModel.EnableSharedClipboard);
-            m_settingsViewModel.SharedClipboardImages(m_settingsModel.SharedClipboardSyncImages);
-            m_settingsViewModel.HostAllowPrivacyScreen(m_settingsModel.HostAllowPrivacyScreen);
-            m_settingsViewModel.HostMaxWidth(std::to_wstring(m_settingsModel.HostMaxWidth));
-            m_settingsViewModel.HostMaxHeight(std::to_wstring(m_settingsModel.HostMaxHeight));
-            m_settingsViewModel.HostMaxFps(std::to_wstring(m_settingsModel.HostMaxFps));
-            m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
-            m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
-            m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
-            m_settingsViewModel.HostMaxBitrate(std::to_wstring(m_settingsModel.HostMaxBitrateKbps));
-            m_settingsViewModel.FixedAccessCode(profile.fixedAccessCode);
-            m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
-            m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
-                                                   profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
-            std::wstring info = L"Version " + ::Osmium::Core::AppVersionInfo::Current();
-            info += L" · " + ::Osmium::Core::AppVersionInfo::BuildIdentifier();
+            LoadSettingsViewModel(profile);
             m_overviewViewModel.DeviceName(profile.deviceName);
             if (!profile.deviceId.empty())
             {
@@ -4171,23 +4122,25 @@ namespace winrt::Osmium::implementation
                 ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",
                     std::array{m_account->Username().empty() ? m_account->Email() : m_account->Username()})
                 : ::Osmium::Core::LocalizationService::GetString(L"Acc_StateNotSignedIn"));
-            m_overviewViewModel.ProfileText(winrt::hstring(info));
+            UpdateProfilePresentation(ProfileDisplayState::Ready);
         }
         catch (winrt::hresult_error const& error)
         {
-            m_overviewViewModel.ProfileText(L"Could not read the local profile. " + error.message());
+            if (m_logging) m_logging->Warn("Could not read the local profile: " + winrt::to_string(error.message()));
+            UpdateProfilePresentation(ProfileDisplayState::ReadFailed);
         }
-        catch (std::filesystem::filesystem_error const&)
+        catch (std::filesystem::filesystem_error const& error)
         {
-            m_overviewViewModel.ProfileText(L"Could not read the local profile.");
+            if (m_logging) m_logging->Warn(error.what());
+            UpdateProfilePresentation(ProfileDisplayState::ReadFailed);
         }
 
         try
         {
             if (!m_engine) m_engine = std::make_unique<::Osmium::Core::Engine>(&LogNative);
             m_overviewViewModel.Status(::Osmium::UI::Xaml::Services::FormatDeviceSummary(m_engine->ReadDeviceInventory()));
-            m_settingsViewModel.SystemServiceStatus(m_engine->IsSystemServiceRunning()
-                                                    ? L"Windows service is installed and running" : L"Windows service is not running");
+            if (!m_serviceInstallerBusy)
+                UpdateSystemServiceStatus(m_engine->IsSystemServiceRunning() ? SystemServiceStatus::Running : SystemServiceStatus::Missing);
         }
         catch (winrt::hresult_error const& error)
         {
