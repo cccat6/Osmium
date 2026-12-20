@@ -21,7 +21,7 @@ export namespace Osmium::UI::Shell
         void Update();
         winrt::Microsoft::UI::Xaml::Controls::TextBlock m_textBlock{ nullptr };
         winrt::Microsoft::UI::Xaml::FrameworkElement::Loaded_revoker m_loaded;
-        winrt::Microsoft::UI::Xaml::FrameworkElement::SizeChanged_revoker m_sizeChanged;
+        winrt::Microsoft::UI::Xaml::Controls::TextBlock::IsTextTrimmedChanged_revoker m_trimmedChanged;
         std::int64_t m_textChangedToken{};
     };
 }

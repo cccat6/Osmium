@@ -29,14 +29,16 @@ namespace Osmium::UI::Shell
                 Update();
             });
         m_loaded = m_textBlock.Loaded(winrt::auto_revoke, [this](auto&&, auto&&) { Update(); });
-        m_sizeChanged = m_textBlock.SizeChanged(winrt::auto_revoke, [this](auto&&, auto&&) { Update(); });
+        m_trimmedChanged = m_textBlock.IsTextTrimmedChanged(winrt::auto_revoke,
+            [this](winrt::Microsoft::UI::Xaml::Controls::TextBlock const&,
+                winrt::Microsoft::UI::Xaml::Controls::IsTextTrimmedChangedEventArgs const&) { Update(); });
         Update();
     }
 
     void TrimmedToolTipController::Disable() noexcept
     {
         m_loaded.revoke();
-        m_sizeChanged.revoke();
+        m_trimmedChanged.revoke();
         if (m_textBlock)
         {
             try
