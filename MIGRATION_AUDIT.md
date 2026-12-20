@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## XAML project verification
+
+`scripts/verify-winui-project.ps1` checks source items, XAML companion files, `DependentUpon` metadata and common named event handlers. It verified 26 XAML classes and 226 handlers in the current source tree. A deliberately invalid fixture also produced the expected dependency and handler errors. This static check does not verify generated code or runtime behavior.
+
 ## Settings presentation follow-up
 
 Settings control initialization is now owned by `App.Settings.cpp`. System-service status retains its semantic state and is translated again when the UI language changes. Refreshing settings preserves an in-progress status.
