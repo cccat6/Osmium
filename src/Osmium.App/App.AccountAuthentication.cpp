@@ -22,6 +22,64 @@ import Osmium.Core.LocalizationService;
 namespace winrt::Osmium::implementation
 {
     using ::Osmium::Core::LocalizationService;
+    winrt::fire_and_forget App::RefreshOAuthProviders()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        using ::winrt::Osmium::ViewModels::AuthAvailability;
+        if (m_exiting || !m_account || m_oauthLookupPending) co_return;
+        m_oauthLookupPending = true;
+        m_accountViewModel.SetAuthAvailability(AuthAvailability::Checking);
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        m_accountViewModel.OAuthGoogleVisibility(Visibility::Collapsed);
+        m_accountViewModel.OAuthQqVisibility(Visibility::Collapsed);
+        m_accountViewModel.OAuthWechatVisibility(Visibility::Collapsed);
+
+        const ::winrt::apartment_context uiThread;
+        AuthAvailability availability = AuthAvailability::Unavailable;
+        std::array<bool, 3> providers{};
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            const ::Osmium::Core::AccountApiResult result = m_account->GetOAuthProviders();
+            if (result.code == ::Osmium::Core::OsmiumErrorCode::VersionUnsupported)
+                availability = AuthAvailability::UpdateRequired;
+            else if (result.ok && result.data && result.data.ValueType() == ::winrt::Windows::Data::Json::JsonValueType::Object)
+            {
+                const ::winrt::Windows::Data::Json::JsonObject data = result.data.GetObject();
+                constexpr std::array<std::wstring_view, 3> names{L"google", L"qq", L"wechat"};
+                for (std::size_t i = 0; i < names.size(); ++i)
+                {
+                    const ::winrt::hstring name{names[i]};
+                    providers[i] = data.HasKey(name) &&
+                        data.GetNamedValue(name).ValueType() == ::winrt::Windows::Data::Json::JsonValueType::Boolean &&
+                        data.GetNamedBoolean(name);
+                }
+                availability = AuthAvailability::Available;
+            }
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        m_oauthLookupPending = false;
+        if (m_exiting) co_return;
+        m_accountViewModel.SetAuthAvailability(availability);
+        m_accountViewModel.OAuthGoogleVisibility(providers[0] ? Visibility::Visible : Visibility::Collapsed);
+        m_accountViewModel.OAuthQqVisibility(providers[1] ? Visibility::Visible : Visibility::Collapsed);
+        m_accountViewModel.OAuthWechatVisibility(providers[2] ? Visibility::Visible : Visibility::Collapsed);
+    }
+
     winrt::fire_and_forget App::LoadAccountAgreements()
     {
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
@@ -192,6 +250,7 @@ namespace winrt::Osmium::implementation
     void App::HandleAccountAction(winrt::hstring const& action)
     {
         const std::wstring_view name{action};
+        if (name == L"RefreshAuthAvailability") { RefreshOAuthProviders(); return; }
         if (name == L"LoadAccountAgreements") { LoadAccountAgreements(); return; }
         if (name == L"AgreementConsentChanged") { UpdateAccountAgreementConsent(); return; }
         if (name.starts_with(L"AgreementLink:"))

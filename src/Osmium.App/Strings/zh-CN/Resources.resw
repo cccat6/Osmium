@@ -6927,4 +6927,10 @@
   <data name="Xaml_Acc_AgreementsRetry_Content.Content" xml:space="preserve"><value>重新加载协议</value></data>
   <data name="Session_ClipboardFileNeedsSharing" xml:space="preserve"><value>请先开启共享剪贴板</value></data>
   <data name="Session_ClipboardFileCancelled" xml:space="preserve"><value>已取消文件粘贴</value></data>
+  <data name="Xaml_Acc_AuthUnavailable.Title" xml:space="preserve"><value>无法连接账号服务</value></data>
+  <data name="Xaml_Acc_AuthUnavailable.Message" xml:space="preserve"><value>当前无法连接到服务器，暂不支持登录，请检查网络后重试。</value></data>
+  <data name="Xaml_Acc_AuthUpdateRequired.Title" xml:space="preserve"><value>登录前需要更新Osmium</value></data>
+  <data name="Xaml_Acc_AuthUpdateRequired.Message" xml:space="preserve"><value>当前客户端版本已停用，请更新到最新版本后重试</value></data>
+  <data name="Xaml_Acc_AuthRetry_Content.Content" xml:space="preserve"><value>重试</value></data>
+  <data name="Xaml_Acc_AuthDownloads_Content.Content" xml:space="preserve"><value>打开下载页</value></data>
 </root>

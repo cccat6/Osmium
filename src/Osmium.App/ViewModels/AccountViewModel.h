@@ -24,7 +24,20 @@ namespace winrt::Osmium::ViewModels::implementation
         bool AgreementPrivacyChecked() const noexcept { return m_agreementPrivacyChecked; }
         void AgreementPrivacyChecked(bool value);
         bool AgreementsReady() const noexcept { return m_agreementState == AgreementLoadState::Ready; }
-        bool CanStartAuthentication() const noexcept { return AgreementsReady() && m_agreementTermsChecked && m_agreementPrivacyChecked; }
+        bool CanStartAuthentication() const noexcept
+        {
+            return AgreementsReady() && m_agreementTermsChecked && m_agreementPrivacyChecked &&
+                m_authAvailability != AuthAvailability::UpdateRequired;
+        }
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthUnavailableVisibility() const noexcept
+        {
+            return m_authAvailability == AuthAvailability::Unavailable ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthUpdateRequiredVisibility() const noexcept
+        {
+            return m_authAvailability == AuthAvailability::UpdateRequired ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        void SetAuthAvailability(AuthAvailability availability);
         ::winrt::Microsoft::UI::Xaml::Visibility AgreementLoadingVisibility() const noexcept
         {
             return m_agreementState == AgreementLoadState::Loading ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
@@ -283,6 +296,7 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::fire_and_forget LoadAvatarAsync(hstring data);
         void SetAvatarSource(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         AuthMode m_authMode{AuthMode::Select};
+        AuthAvailability m_authAvailability{AuthAvailability::Checking};
         AgreementLoadState m_agreementState{AgreementLoadState::Unavailable};
         bool m_agreementTermsChecked{}, m_agreementPrivacyChecked{};
         hstring m_accountSecurityStatus{};

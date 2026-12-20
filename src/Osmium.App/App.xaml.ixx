@@ -239,7 +239,7 @@ export namespace winrt::Osmium::implementation
         void ShowErrorDialog(std::wstring_view message);
         winrt::fire_and_forget ShowErrorDialogAsync(std::wstring message);
         winrt::fire_and_forget FetchStartupAnnouncements();
-        void RefreshOAuthProviders();
+        winrt::fire_and_forget RefreshOAuthProviders();
         void ApplyAccountDeviceList(std::vector<::Osmium::Core::AccountDevice> const& devices);
         std::optional<::Osmium::Core::AccountDevice> SelectedPeerDevice() const;
         void RefreshPeerDetails();
@@ -586,7 +586,7 @@ export namespace winrt::Osmium::implementation
         bool m_ltokenRefreshStarted{};
         bool m_ltokenRefreshInProgress{};
         std::uint64_t m_lastWsAuthRotateTickMs{};
-        bool m_oauthLookupStarted{};
+        bool m_oauthLookupPending{};
         bool m_accountAgreementPrompt{};
         std::optional<::Osmium::Core::AgreementManifest> m_accountAgreementManifest;
         std::uint64_t m_accountAgreementLoadRevision{};

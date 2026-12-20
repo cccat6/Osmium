@@ -11,6 +11,14 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
+    void AccountViewModel::SetAuthAvailability(AuthAvailability availability)
+    {
+        if (m_authAvailability == availability) return;
+        m_authAvailability = availability;
+        for (wchar_t const* name : {L"AuthUnavailableVisibility", L"AuthUpdateRequiredVisibility", L"CanStartAuthentication"})
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+    }
+
     void AccountViewModel::SetAgreementState(AgreementLoadState state)
     {
         if (m_agreementState == state) return;

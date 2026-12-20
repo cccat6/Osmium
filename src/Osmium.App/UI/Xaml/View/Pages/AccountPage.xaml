@@ -218,6 +218,22 @@
                     <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14"
                             Visibility="{x:Bind ViewModel.AuthModeSelectionVisibility, Mode=OneWay}">
                         <StackPanel Spacing="4">
+                            <InfoBar x:Uid="Xaml_Acc_AuthUnavailable" loc:LiveLocalization.Key="Xaml_Acc_AuthUnavailable"
+                                     IsOpen="True" IsClosable="False" Severity="Warning"
+                                     Visibility="{x:Bind ViewModel.AuthUnavailableVisibility, Mode=OneWay}">
+                                <InfoBar.ActionButton>
+                                    <Button x:Uid="Xaml_Acc_AuthRetry_Content" loc:LiveLocalization.Key="Xaml_Acc_AuthRetry_Content"
+                                            Tag="RefreshAuthAvailability" Click="{x:Bind ViewModel.RequestAction}" />
+                                </InfoBar.ActionButton>
+                            </InfoBar>
+                            <InfoBar x:Uid="Xaml_Acc_AuthUpdateRequired" loc:LiveLocalization.Key="Xaml_Acc_AuthUpdateRequired"
+                                     IsOpen="True" IsClosable="False" Severity="Error"
+                                     Visibility="{x:Bind ViewModel.AuthUpdateRequiredVisibility, Mode=OneWay}">
+                                <InfoBar.ActionButton>
+                                    <HyperlinkButton x:Uid="Xaml_Acc_AuthDownloads_Content" loc:LiveLocalization.Key="Xaml_Acc_AuthDownloads_Content"
+                                                     NavigateUri="https://github.com/OsmiumRemote/Osmium/releases/latest" />
+                                </InfoBar.ActionButton>
+                            </InfoBar>
                             <StackPanel Spacing="4" Margin="10,0,10,8">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <CheckBox x:Uid="Xaml_Acc_AgreementRead_Content" loc:LiveLocalization.Key="Xaml_Acc_AgreementRead_Content"

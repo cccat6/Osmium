@@ -2138,47 +2138,6 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    void App::RefreshOAuthProviders()
-    {
-        if (m_oauthLookupStarted) return;
-        m_oauthLookupStarted = true;
-        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        std::thread([weak = get_weak(), dispatcher]
-                    {
-                        std::array<bool, 3> available{};
-                        if (auto app = weak.get())
-                        {
-                            try
-                            {
-                                const auto result = app->m_account->GetOAuthProviders();
-                                if (result.ok && result.data && result.data.ValueType() == winrt::Windows::Data::Json::JsonValueType::Object)
-                                {
-                                    const auto value = result.data.GetObject();
-                                    const auto has = [&](wchar_t const* key)
-                                        {
-                                            return value.HasKey(key) && value.GetNamedValue(key).ValueType() ==
-                                                winrt::Windows::Data::Json::JsonValueType::Boolean && value.GetNamedBoolean(key);
-                                        };
-                                    available = { has(L"google"), has(L"qq"), has(L"wechat") };
-                                }
-                            }
-                            catch (...)
-                            {
-                            }
-                        }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, available]
-                                                              {
-                                                                  if (auto app = weak.get())
-                                                                  {
-                                                                      using winrt::Microsoft::UI::Xaml::Visibility;
-                                                                      app->m_accountViewModel.OAuthGoogleVisibility(available[0] ? Visibility::Visible : Visibility::Collapsed);
-                                                                      app->m_accountViewModel.OAuthQqVisibility(available[1] ? Visibility::Visible : Visibility::Collapsed);
-                                                                      app->m_accountViewModel.OAuthWechatVisibility(available[2] ? Visibility::Visible : Visibility::Collapsed);
-                                                                  }
-                                                              });
-                    }).detach();
-    }
-
     void App::RefreshPeerActions()
     {
         if (!m_window || m_window.SelectedPeerDeviceId().empty()) return;

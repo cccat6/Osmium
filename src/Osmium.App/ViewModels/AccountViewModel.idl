@@ -5,6 +5,14 @@ import "ViewModels/RemoteDeviceEntry.idl";
 
 namespace Osmium.ViewModels
 {
+    enum AuthAvailability
+    {
+        Checking,
+        Available,
+        Unavailable,
+        UpdateRequired
+    };
+
     enum AgreementLoadState
     {
         Unavailable,
@@ -20,6 +28,9 @@ namespace Osmium.ViewModels
         Boolean AgreementPrivacyChecked;
         Boolean AgreementsReady { get; };
         Boolean CanStartAuthentication { get; };
+        Microsoft.UI.Xaml.Visibility AuthUnavailableVisibility { get; };
+        Microsoft.UI.Xaml.Visibility AuthUpdateRequiredVisibility { get; };
+        void SetAuthAvailability(AuthAvailability availability);
         Microsoft.UI.Xaml.Visibility AgreementLoadingVisibility { get; };
         Microsoft.UI.Xaml.Visibility AgreementRetryVisibility { get; };
         void SetAgreementState(AgreementLoadState state);
