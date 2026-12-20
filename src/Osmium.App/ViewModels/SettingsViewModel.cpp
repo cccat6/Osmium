@@ -907,20 +907,6 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ShowLocalDeviceInSidebar"});
     }
 
-    void SettingsViewModel::ShowSameAccountDevicesLabel(hstring const& value)
-    {
-        if (m_showSameAccountDevicesLabel == value) return;
-        m_showSameAccountDevicesLabel = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ShowSameAccountDevicesLabel"});
-    }
-
-    void SettingsViewModel::ShowLocalDeviceLabel(hstring const& value)
-    {
-        if (m_showLocalDeviceLabel == value) return;
-        m_showLocalDeviceLabel = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ShowLocalDeviceLabel"});
-    }
-
     void SettingsViewModel::AutoStart(bool value)
     {
         if (m_autoStart == value) return;

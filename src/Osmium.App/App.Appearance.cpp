@@ -67,8 +67,6 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.LanguageRestartRequired(m_localizationRefreshIncomplete ||
             m_settingsModel.Language != m_appliedLanguagePreference);
         m_remoteConnectViewModel.DeviceDetailsButtonText(LocalizationService::GetString(L"Peer_DeviceDetails"));
-        m_settingsViewModel.ShowSameAccountDevicesLabel(LocalizationService::GetString(L"Set_ShowSidebarDevices"));
-        m_settingsViewModel.ShowLocalDeviceLabel(LocalizationService::GetString(L"Set_ShowLocalDevice"));
         RefreshUpdateStatus();
         RefreshLocalLogStatus();
         UpdateAccountHistoryPresentation(false);

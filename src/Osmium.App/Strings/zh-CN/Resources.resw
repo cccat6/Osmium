@@ -6940,4 +6940,8 @@
   <data name="Xaml_RandomProfileUsername_Content.Content" xml:space="preserve"><value>随机生成</value></data>
   <data name="Xaml_SaveUsername_Content.Content" xml:space="preserve"><value>保存</value></data>
   <data name="Acc_UsernameGenerationFailed" xml:space="preserve"><value>无法生成用户名。</value></data>
+  <data name="Xaml_Set_ShowSidebarDevices_Title.Title" xml:space="preserve"><value>在侧边栏显示同账户设备</value></data>
+  <data name="Xaml_Set_ShowSidebarDevices_Title.Description" xml:space="preserve"><value>开启后可在左侧导航栏快速访问已登录同一账户的其他设备</value></data>
+  <data name="Xaml_Set_ShowLocalDevice_Title.Title" xml:space="preserve"><value>在侧边栏显示本机设备</value></data>
+  <data name="Xaml_Set_ShowLocalDevice_Title.Description" xml:space="preserve"><value>关闭后直接显示其他设备，当没有任何其他设备时仍会显示本机</value></data>
 </root>

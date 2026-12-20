@@ -133,8 +133,6 @@ namespace Osmium.ViewModels
         Boolean KeepAwake;
         Boolean ShowSameAccountDevicesInSidebar;
         Boolean ShowLocalDeviceInSidebar;
-        String ShowSameAccountDevicesLabel;
-        String ShowLocalDeviceLabel;
         Boolean AutoStart;
         Boolean ServiceAutoStart;
         Boolean RequireApproval;

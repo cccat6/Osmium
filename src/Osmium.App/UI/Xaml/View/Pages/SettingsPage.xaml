@@ -663,11 +663,11 @@
                 <StackPanel x:Name="DevicesPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
-                            <controls:SettingsRowCard Title="{x:Bind ViewModel.ShowSameAccountDevicesLabel, Mode=OneWay}" IsGrouped="True" Glyph="&#xE8B7;">
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_ShowSidebarDevices_Title" loc:LiveLocalization.Key="Xaml_Set_ShowSidebarDevices_Title" IsGrouped="True" Glyph="&#xE8B7;">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowSameAccountDevicesInSidebar, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-                            <controls:SettingsRowCard Title="{x:Bind ViewModel.ShowLocalDeviceLabel, Mode=OneWay}" IsGrouped="True" ShowIcon="False">
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_ShowLocalDevice_Title" loc:LiveLocalization.Key="Xaml_Set_ShowLocalDevice_Title" IsGrouped="True" ShowIcon="False">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowLocalDeviceInSidebar, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                         </StackPanel>

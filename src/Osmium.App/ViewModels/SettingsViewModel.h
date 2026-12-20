@@ -232,10 +232,6 @@ namespace winrt::Osmium::ViewModels::implementation
         void ShowSameAccountDevicesInSidebar(bool value);
         bool ShowLocalDeviceInSidebar() const { return m_showLocalDeviceInSidebar; }
         void ShowLocalDeviceInSidebar(bool value);
-        hstring ShowSameAccountDevicesLabel() const { return m_showSameAccountDevicesLabel; }
-        void ShowSameAccountDevicesLabel(hstring const& value);
-        hstring ShowLocalDeviceLabel() const { return m_showLocalDeviceLabel; }
-        void ShowLocalDeviceLabel(hstring const& value);
         bool AutoStart() const { return m_autoStart; }
         void AutoStart(bool value);
         bool ServiceAutoStart() const { return m_serviceAutoStart; }
@@ -483,8 +479,6 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_keepAwake{true};
         bool m_showSameAccountDevicesInSidebar{true};
         bool m_showLocalDeviceInSidebar{true};
-        hstring m_showSameAccountDevicesLabel{L"Show same-account devices in sidebar"};
-        hstring m_showLocalDeviceLabel{L"Show this device in sidebar"};
         bool m_autoStart{};
         bool m_serviceAutoStart{};
         bool m_requireApproval{};
