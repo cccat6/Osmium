@@ -58,6 +58,7 @@ namespace Osmium.ViewModels
         Boolean CanChangeAccountAvatar { get; };
         void SetProfileUpdating(Boolean updating);
         Microsoft.UI.Xaml.Visibility ProfileIncompleteVisibility { get; };
+        Boolean CanConfigureRemotePower { get; };
         String ProfileIncompleteMessage { get; };
         Boolean CanChangeAccountEmail { get; };
         Boolean CanSetAccountPassword { get; };

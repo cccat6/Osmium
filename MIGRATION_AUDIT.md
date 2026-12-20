@@ -12,6 +12,10 @@ The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` aff
 
 Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text, generated message titles and rejection notices are localized when displayed. Language changes also refresh server-localized login alerts. Open previews retain their message metadata when their page is no longer loaded. Windows interaction and build verification remain pending.
 
+## Remote power profile warning
+
+The settings page shows the existing account-security warning and disables the remote-power preference when a signed-in account has an incomplete profile, matching the C# presentation. Windows interaction remains unverified.
+
 ## Local log maintenance
 
 Log statistics and clearing run off the UI thread. The settings page shows progress and prevents overlapping clears. Statistics failures are reported separately from the outcome of clearing, and the description falls back when statistics are unavailable. Windows filesystem and UI behavior remain unverified.

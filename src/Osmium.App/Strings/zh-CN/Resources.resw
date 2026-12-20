@@ -6945,4 +6945,6 @@
   <data name="Xaml_Set_ShowLocalDevice_Title.Title" xml:space="preserve"><value>在侧边栏显示本机设备</value></data>
   <data name="Xaml_Set_ShowLocalDevice_Title.Description" xml:space="preserve"><value>关闭后直接显示其他设备，当没有任何其他设备时仍会显示本机</value></data>
   <data name="Xaml_Host_DisplayBehaviorMirrored_Content.Content" xml:space="preserve"><value>高分辨率与高刷（同步实体屏，暂不可用）</value></data>
+  <data name="Xaml_Power_ProfileWarning.Title" xml:space="preserve"><value>请完善账号安全信息</value></data>
+  <data name="Xaml_Power_ProfileWarning.Message" xml:space="preserve"><value>为了保障设备安全，请先绑定邮箱并设置登录密码，完成后即可开启本机远程开关机功能。</value></data>
 </root>

@@ -416,12 +416,17 @@
                     </StackPanel>
                 </StackPanel>
                 <StackPanel x:Name="RemotePowerPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <InfoBar x:Uid="Xaml_Power_ProfileWarning" loc:LiveLocalization.Key="Xaml_Power_ProfileWarning"
+                             IsOpen="True" IsClosable="False" Severity="Warning"
+                             Visibility="{Binding ManagedAccount.ProfileIncompleteVisibility, Mode=OneWay}" />
                     <TextBlock x:Uid="Xaml_Host_SettingsLocked_Text" loc:LiveLocalization.Key="Xaml_Host_SettingsLocked_Text"
                                TextWrapping="Wrap" Visibility="{x:Bind InverseBooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}" />
                     <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}">
                         <TextBlock x:Uid="Xaml_Power_SecLocalTitle_Text" loc:LiveLocalization.Key="Xaml_Power_SecLocalTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_shutdown_and_restart_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_shutdown_and_restart_Title" Glyph="&#xE7E8;">
-                            <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostAllowRemotePower, Mode=TwoWay}" />
+                            <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                          IsEnabled="{Binding ManagedAccount.CanConfigureRemotePower, Mode=OneWay}"
+                                          IsOn="{x:Bind ViewModel.HostAllowRemotePower, Mode=TwoWay}" />
                         </controls:SettingsRowCard>
                         <TextBlock x:Uid="Xaml_Power_SecEnvTitle_Text" loc:LiveLocalization.Key="Xaml_Power_SecEnvTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <TextBlock x:Uid="Xaml_Wake_on_LAN_Text" loc:LiveLocalization.Key="Xaml_Wake_on_LAN_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />

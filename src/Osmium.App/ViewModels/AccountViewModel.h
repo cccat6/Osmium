@@ -93,6 +93,7 @@ namespace winrt::Osmium::ViewModels::implementation
             return m_isSignedIn && !m_accountProfileComplete ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
                 ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
         }
+        bool CanConfigureRemotePower() const noexcept { return !m_isSignedIn || m_accountProfileComplete; }
         hstring ProfileIncompleteMessage() const;
         bool CanEditAccountProfile() const noexcept { return !m_profileUpdating && !m_accountLocked && !m_accountHostControlled && m_accountProfileComplete; }
         bool CanChangeAccountAvatar() const noexcept { return CanEditAccountProfile() && !m_avatarReviewPending; }

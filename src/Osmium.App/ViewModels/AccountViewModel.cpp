@@ -277,7 +277,7 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         else if (!hasRecoveryEmail) UnlockChannelIndex(0);
         for (wchar_t const* name : {L"AccountLockVisibility", L"AccountUnlockVisibility", L"UnlockChannelVisibility",
-            L"ProfileIncompleteVisibility", L"ProfileIncompleteMessage", L"CanEditAccountProfile", L"CanChangeAccountAvatar", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
+            L"ProfileIncompleteVisibility", L"ProfileIncompleteMessage", L"CanConfigureRemotePower", L"CanEditAccountProfile", L"CanChangeAccountAvatar", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
             L"CanManageAccountTwoFa", L"CanChangeAccountLock", L"CanManageAccountBlacklist", L"CanBindOAuthProvider", L"CanUnbindOAuthProvider", L"AccountEmailActionKey",
             L"AccountRecoveryActionKey", L"AccountTwoFaActionKey", L"AccountSetPasswordVisibility",
             L"AccountTwoFaSetupVisibility", L"AccountTwoFaRemoveVisibility", L"AccountRecoveryRemoveVisibility", L"AccountEmailPasswordVisibility", L"CanConfirmAccountPassword"})
@@ -722,6 +722,7 @@ namespace winrt::Osmium::ViewModels::implementation
         SetAuthMode(AuthMode::Select);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"IsSignedIn" });
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanConfigureRemotePower"});
     }
 
     void AccountViewModel::QrStatus(hstring const& value)
