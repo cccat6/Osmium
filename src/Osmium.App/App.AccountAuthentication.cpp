@@ -133,6 +133,11 @@ namespace winrt::Osmium::implementation
         else if (action == L"StartTwoFaSetup") StartTwoFaSetup();
         else if (action == L"ConfirmTwoFaSetup") ConfirmTwoFaSetup();
         else if (action == L"RemoveTwoFa") RemoveTwoFa();
+        else if (action == L"CancelTwoFaSetup")
+        {
+            ++m_twoFaSetupRevision;
+            m_twoFaSetupToken.clear();
+        }
         else if (action == L"SendLoginKeyCreationCode") SendLoginKeyCreationCode();
         else if (action == L"CreateLoginKey") CreateLoginKey();
         else if (action == L"DeleteLoginKey") DeleteLoginKey();
@@ -147,6 +152,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"UpdateAccountProfile") UpdateAccountProfile();
         else if (action == L"ChangeAccountAvatar") ChangeAccountAvatar();
         else if (action == L"RefreshBlacklist") RefreshBlacklist();
+        else if (action == L"RefreshLoginKeys") RefreshLoginKeys();
         else if (action == L"RemoveBlacklistUser") RemoveBlacklistUser();
         else if (action == L"RefreshAccountHistory") RefreshAccountHistory();
         else if (action == L"RefreshLoginHistory") LoadAccountHistoryPage(false, 0);
@@ -163,11 +169,13 @@ namespace winrt::Osmium::implementation
         else if (action == L"SendRecoveryEmailCode") SendRecoveryEmailCode();
         else if (action == L"ConfirmRecoveryEmail") ConfirmRecoveryEmail();
         else if (action == L"RemoveRecoveryEmail") RemoveRecoveryEmail();
+        else if (action == L"SendRemoveRecoveryEmailCode") SendRemoveRecoveryEmailCode();
         else if (action == L"SendAccountLockCode") SendAccountLockCode();
         else if (action == L"SendAccountUnlockCode") SendAccountUnlockCode();
         else if (action == L"LockAccount") LockAccount();
         else if (action == L"UnlockAccount") UnlockAccount();
         else if (action == L"BindOAuthProvider") BindOAuthProvider();
+        else if (action == L"RefreshOAuthBindings") RefreshOAuthBindings();
         else if (action == L"UnbindOAuthProvider") UnbindOAuthProvider();
         else if (action == L"NavigateSettings") m_window.NavigateTo(L"Settings");
         else if (action == L"OAuth:google") SignInWithOAuth(L"google");
@@ -803,15 +811,17 @@ namespace winrt::Osmium::implementation
         {
             case 1: return L"qq";
             case 2: return L"wechat";
-            default: return L"google";
+            case 0: return L"google";
+            default: return {};
         }
     }
 
     void App::BindOAuthProvider()
     {
         const auto provider = SelectedOAuthProvider();
+        if (provider.empty()) return;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateCompleteProvider"));
+        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateCompleteProvider"));
         std::thread([weak = get_weak(), dispatcher, provider]
                     {
                         bool ok = false;
@@ -830,8 +840,12 @@ namespace winrt::Osmium::implementation
                         }
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderLinked") :
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      if (ok) app->RefreshOAuthBindings();
+                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderLinked") :
                                                                                                                                    LocalizationService::Format(L"Acc_StateProviderLinkFailedFmt", std::array{std::to_wstring(code)}));
+                                                                  }
                                                               });
                     }).detach();
     }
@@ -839,6 +853,7 @@ namespace winrt::Osmium::implementation
     void App::UnbindOAuthProvider()
     {
         const auto provider = SelectedOAuthProvider();
+        if (provider.empty()) return;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         std::thread([weak = get_weak(), dispatcher, provider]
                     {
@@ -858,8 +873,12 @@ namespace winrt::Osmium::implementation
                         }
                         if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
                                                               {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderUnlinked") :
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      if (ok) app->RefreshOAuthBindings();
+                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateProviderUnlinked") :
                                                                                                                                    LocalizationService::Format(L"Acc_StateProviderUnlinkFailedFmt", std::array{std::to_wstring(code)}));
+                                                                  }
                                                               });
                     }).detach();
     }

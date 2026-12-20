@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Account security dialogs
+
+Profile security actions now open typed XAML dialogs for email, password, recovery email, account lock, two-factor authentication, login keys, blacklist and linked providers. Recovery removal has its own confirmation-code request. Two-factor setup displays a local QR code and clears setup data on close. Linked-provider availability and binding state determine the available actions. The static project verifier also checks root bindings against typed ViewModel templates. Windows interaction and service verification remain pending.
+
 ## Account lock and unlock
 
 The lock form now supplies its own confirmation email. Unlocking can request a code through the primary or recovery address and submits the selected channel. Account capabilities and host activity control the enabled actions. Static checks only; server and Windows interactions remain unverified.

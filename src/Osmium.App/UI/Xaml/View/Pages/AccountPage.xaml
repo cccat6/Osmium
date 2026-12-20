@@ -6,18 +6,6 @@
     xmlns:vm="using:Osmium.ViewModels">
 
     <Page.Resources>
-        <Storyboard x:Key="AuthStepEntrance">
-            <DoubleAnimation Storyboard.TargetProperty="X" From="48" To="0" Duration="0:0:0.26" FillBehavior="Stop">
-                <DoubleAnimation.EasingFunction>
-                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
-                </DoubleAnimation.EasingFunction>
-            </DoubleAnimation>
-            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.21" FillBehavior="Stop">
-                <DoubleAnimation.EasingFunction>
-                    <CubicEase EasingMode="EaseOut" />
-                </DoubleAnimation.EasingFunction>
-            </DoubleAnimation>
-        </Storyboard>
         <DataTemplate x:Key="HistoryEntryTemplate" x:DataType="vm:AccountHistoryEntry">
             <controls:SettingsRowCard Title="{x:Bind Title}" Description="{x:Bind Detail}" ShowIcon="False">
                 <controls:SettingsRowCard.ActionContent>
@@ -73,6 +61,131 @@
                 </StackPanel>
             </controls:SettingsRowCard>
         </DataTemplate>
+        <DataTemplate x:Key="AccountEmailDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:TogglePasswordBox x:Uid="Xaml_Current_password_Header" loc:LiveLocalization.Key="Xaml_Current_password_Header" Password="{x:Bind CurrentAccountPassword, Mode=TwoWay}" Visibility="{x:Bind AccountEmailPasswordVisibility, Mode=OneWay}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_email_Header" loc:LiveLocalization.Key="Xaml_New_account_email_Header" Text="{x:Bind NewAccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Email_change_code_Header" loc:LiveLocalization.Key="Xaml_Email_change_code_Header" Text="{x:Bind EmailChangeCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Uid="Xaml_Send_email_change_code_Content" loc:LiveLocalization.Key="Xaml_Send_email_change_code_Content" Tag="SendEmailChangeCode" IsEnabled="{x:Bind CanChangeAccountEmail, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Acc_ChangeEmailBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_ChangeEmailBtn_Content" Tag="ConfirmEmailChange" IsEnabled="{x:Bind CanChangeAccountEmail, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountPasswordDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_email_address_Header" loc:LiveLocalization.Key="Xaml_Confirm_email_address_Header" Text="{x:Bind PasswordConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Password_set_code_Header" loc:LiveLocalization.Key="Xaml_Password_set_code_Header" Text="{x:Bind PasswordSetCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:TogglePasswordBox x:Uid="Xaml_New_account_password_Header" loc:LiveLocalization.Key="Xaml_New_account_password_Header" MaxLength="128" Password="{x:Bind NewAccountPassword, Mode=TwoWay}" />
+                <controls:TogglePasswordBox x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"
+                                            MaxLength="128" Password="{x:Bind NewAccountPasswordConfirmation, Mode=TwoWay}" />
+                <TextBlock x:Uid="Xaml_AccountPasswordMismatch" loc:LiveLocalization.Key="Xaml_AccountPasswordMismatch"
+                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                           Visibility="{x:Bind AccountPasswordMismatchVisibility, Mode=OneWay}" />
+                <Button x:Uid="Xaml_Send_password_code_Content" loc:LiveLocalization.Key="Xaml_Send_password_code_Content" Tag="SendPasswordSetupCode" IsEnabled="{x:Bind CanSetAccountPassword, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Acc_StepSetPassword_Content" loc:LiveLocalization.Key="Xaml_Acc_StepSetPassword_Content" Tag="ConfirmPasswordSetup" IsEnabled="{x:Bind CanConfirmAccountPassword, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountRecoveryDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:TogglePasswordBox x:Uid="Xaml_Current_password_Header" loc:LiveLocalization.Key="Xaml_Current_password_Header" Password="{x:Bind CurrentAccountPassword, Mode=TwoWay}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowRecoveryEmail_Header" loc:LiveLocalization.Key="Xaml_Acc_RowRecoveryEmail_Header" Text="{x:Bind RecoveryEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Recovery_email_code_Header" loc:LiveLocalization.Key="Xaml_Recovery_email_code_Header" Text="{x:Bind RecoveryEmailCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Uid="Xaml_Send_recovery_email_code_Content" loc:LiveLocalization.Key="Xaml_Send_recovery_email_code_Content" Tag="SendRecoveryEmailCode" IsEnabled="{x:Bind CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Set_recovery_email_Content" loc:LiveLocalization.Key="Xaml_Set_recovery_email_Content" Tag="ConfirmRecoveryEmail" IsEnabled="{x:Bind CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountRecoveryRemoveDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:TogglePasswordBox x:Uid="Xaml_Current_password_Header" loc:LiveLocalization.Key="Xaml_Current_password_Header"
+                                            Password="{x:Bind CurrentAccountPassword, Mode=TwoWay}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_email_address_Header" loc:LiveLocalization.Key="Xaml_Confirm_email_address_Header"
+                    Text="{x:Bind RecoveryRemovalConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header"
+                    Text="{x:Bind RecoveryRemovalCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Uid="Xaml_AccountSendRemovalCode" loc:LiveLocalization.Key="Xaml_AccountSendRemovalCode"
+                        Tag="SendRemoveRecoveryEmailCode" IsEnabled="{x:Bind CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Acc_RecoveryEmailRemoveTitle_Content" loc:LiveLocalization.Key="Xaml_Acc_RecoveryEmailRemoveTitle_Content"
+                        Tag="RemoveRecoveryEmail" IsEnabled="{x:Bind CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountLockDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <ComboBox x:Uid="Xaml_AccountUnlockChannel" loc:LiveLocalization.Key="Xaml_AccountUnlockChannel"
+                                          SelectedIndex="{x:Bind UnlockChannelIndex, Mode=TwoWay}"
+                                          Visibility="{x:Bind UnlockChannelVisibility, Mode=OneWay}">
+                                    <ComboBoxItem x:Uid="Xaml_Primary_email_Content" loc:LiveLocalization.Key="Xaml_Primary_email_Content" />
+                                    <ComboBoxItem x:Uid="Xaml_Acc_RowRecoveryEmail_Content" loc:LiveLocalization.Key="Xaml_Acc_RowRecoveryEmail_Content" />
+                                </ComboBox>
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_AccountLockEmail" loc:LiveLocalization.Key="Xaml_AccountLockEmail" Text="{x:Bind AccountLockEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_AccountVerificationCode" loc:LiveLocalization.Key="Xaml_AccountVerificationCode" Text="{x:Bind AccountLockCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind AccountLockVisibility, Mode=OneWay}"><Button x:Uid="Xaml_Send_lock_code_Content" loc:LiveLocalization.Key="Xaml_Send_lock_code_Content" Tag="SendAccountLockCode" IsEnabled="{x:Bind CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind RequestAction}" /><Button x:Uid="Xaml_Acc_LockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LockBtn_Content" Tag="LockAccount" IsEnabled="{x:Bind CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind RequestAction}" /></StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind AccountUnlockVisibility, Mode=OneWay}"><Button x:Uid="Xaml_AccountSendUnlockCode" loc:LiveLocalization.Key="Xaml_AccountSendUnlockCode" Tag="SendAccountUnlockCode" IsEnabled="{x:Bind CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind RequestAction}" /><Button x:Uid="Xaml_Acc_UnlockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_UnlockBtn_Content" Tag="UnlockAccount" IsEnabled="{x:Bind CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind RequestAction}" /></StackPanel>
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountTwoFaDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_for_2FA_Header" loc:LiveLocalization.Key="Xaml_Account_password_for_2FA_Header" Password="{x:Bind TwoFaPassword, Mode=TwoWay}" />
+                <Button x:Uid="Xaml_Set_up_2FA_Content" loc:LiveLocalization.Key="Xaml_Set_up_2FA_Content" Tag="StartTwoFaSetup" IsEnabled="{x:Bind CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind RequestAction}" Visibility="{x:Bind AccountTwoFaSetupVisibility, Mode=OneWay}" />
+                <Button x:Uid="Xaml_Confirm_2FA_setup_Content" loc:LiveLocalization.Key="Xaml_Confirm_2FA_setup_Content" Tag="ConfirmTwoFaSetup" IsEnabled="{x:Bind CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind RequestAction}" Visibility="{x:Bind AccountTwoFaSetupVisibility, Mode=OneWay}" />
+                <Button x:Uid="Xaml_Acc_RemoveTwoFaBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_RemoveTwoFaBtn_Content" Tag="RemoveTwoFa" IsEnabled="{x:Bind CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind RequestAction}" Visibility="{x:Bind AccountTwoFaRemoveVisibility, Mode=OneWay}" />
+                <Image Width="240" Height="240" Source="{x:Bind TwoFaQrSource, Mode=OneWay}"
+                       Visibility="{x:Bind TwoFaQrVisibility, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind TwoFaSetupInfo, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Authenticator_code_Header" loc:LiveLocalization.Key="Xaml_Authenticator_code_Header" MaxLength="16" Text="{x:Bind TwoFaSetupCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Visibility="{x:Bind AccountTwoFaSetupVisibility, Mode=OneWay}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountKeysDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_account_email_Header" loc:LiveLocalization.Key="Xaml_Confirm_account_email_Header" Text="{x:Bind LoginKeyConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind LoginKeyCreateCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_key_name_Header" loc:LiveLocalization.Key="Xaml_New_key_name_Header" Text="{x:Bind LoginKeyCreateName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <Button x:Uid="Xaml_Send_key_creation_code_Content" loc:LiveLocalization.Key="Xaml_Send_key_creation_code_Content" Tag="SendLoginKeyCreationCode" IsEnabled="{x:Bind CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Create_login_key_Content" loc:LiveLocalization.Key="Xaml_Create_login_key_Content" Tag="CreateLoginKey" IsEnabled="{x:Bind CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Delete_selected_key_Content" loc:LiveLocalization.Key="Xaml_Delete_selected_key_Content" Tag="DeleteLoginKey" IsEnabled="{x:Bind CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind NewLoginKeyValue, Mode=OneWay}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                <ListView ItemsSource="{x:Bind LoginKeys}" ItemTemplate="{StaticResource ListEntryTemplate}" SelectedItem="{x:Bind SelectedLoginKeys, Mode=TwoWay}" Height="140" SelectionMode="Single" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountBlacklistDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <Button x:Uid="Xaml_Refresh_blocked_accounts_Content" loc:LiveLocalization.Key="Xaml_Refresh_blocked_accounts_Content" Tag="RefreshBlacklist" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Unblock_selected_account_Content" loc:LiveLocalization.Key="Xaml_Unblock_selected_account_Content" Tag="RemoveBlacklistUser" IsEnabled="{x:Bind CanManageAccountBlacklist, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <ListView ItemsSource="{x:Bind Blacklist}" ItemTemplate="{StaticResource ListEntryTemplate}" SelectedItem="{x:Bind SelectedBlacklist, Mode=TwoWay}" Height="140" SelectionMode="Single" />
+                <TextBlock Text="{x:Bind BlacklistStatus, Mode=OneWay}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="AccountOAuthDialog" x:DataType="vm:AccountViewModel">
+            <StackPanel Width="360" Spacing="10">
+                <ComboBox SelectedIndex="{x:Bind OauthProviderIndex, Mode=TwoWay}">
+                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthGoogleBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthGoogleBtn_Content" Tag="google" Visibility="{x:Bind OAuthGoogleBindingVisibility, Mode=OneWay}" />
+                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthQqBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthQqBtn_Content" Tag="qq" Visibility="{x:Bind OAuthQqBindingVisibility, Mode=OneWay}" />
+                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthWechatBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthWechatBtn_Content" Tag="wechat" Visibility="{x:Bind OAuthWechatBindingVisibility, Mode=OneWay}" />
+                                </ComboBox>
+                <TextBlock loc:LiveLocalization.Key="{x:Bind OAuthBindingStatusKey, Mode=OneWay}" Visibility="{x:Bind OAuthBindingStatusVisibility, Mode=OneWay}" />
+                <Button x:Uid="Xaml_Bind_provider_Content" loc:LiveLocalization.Key="Xaml_Bind_provider_Content" Tag="BindOAuthProvider" IsEnabled="{x:Bind CanBindOAuthProvider, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Unbind_provider_Content" loc:LiveLocalization.Key="Xaml_Unbind_provider_Content" Tag="UnbindOAuthProvider" IsEnabled="{x:Bind CanUnbindOAuthProvider, Mode=OneWay}" Click="{x:Bind RequestAction}" />
+                <TextBlock Text="{x:Bind AccountSecurityStatus, Mode=OneWay}" TextWrapping="Wrap" />
+            </StackPanel>
+        </DataTemplate>
+        <Storyboard x:Key="AuthStepEntrance">
+            <DoubleAnimation Storyboard.TargetProperty="X" From="48" To="0" Duration="0:0:0.26" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.21" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
     </Page.Resources>
 
     <Grid Padding="24,16,24,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
@@ -275,120 +388,65 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Uid="Xaml_Account_security_Text" loc:LiveLocalization.Key="Xaml_Account_security_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.AccountSecurityStatus, Mode=OneWay}" />
-                                <Button x:Uid="Xaml_Refresh_account_status_Content" loc:LiveLocalization.Key="Xaml_Refresh_account_status_Content" x:Name="refreshAccountStatusButton" Tag="RefreshNativeAccountStatus" Click="{x:Bind ViewModel.RequestAction}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_email_Header" loc:LiveLocalization.Key="Xaml_New_account_email_Header" Text="{x:Bind ViewModel.NewAccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:TogglePasswordBox x:Uid="Xaml_Current_password_Header" loc:LiveLocalization.Key="Xaml_Current_password_Header" Password="{x:Bind ViewModel.CurrentAccountPassword, Mode=TwoWay}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Email_change_code_Header" loc:LiveLocalization.Key="Xaml_Email_change_code_Header" Text="{x:Bind ViewModel.EmailChangeCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_email_address_Header" loc:LiveLocalization.Key="Xaml_Confirm_email_address_Header" Text="{x:Bind ViewModel.PasswordConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Password_set_code_Header" loc:LiveLocalization.Key="Xaml_Password_set_code_Header" Text="{x:Bind ViewModel.PasswordSetCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:TogglePasswordBox x:Uid="Xaml_New_account_password_Header" loc:LiveLocalization.Key="Xaml_New_account_password_Header" Password="{x:Bind ViewModel.NewAccountPassword, Mode=TwoWay}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowRecoveryEmail_Header" loc:LiveLocalization.Key="Xaml_Acc_RowRecoveryEmail_Header" Text="{x:Bind ViewModel.RecoveryEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Recovery_email_code_Header" loc:LiveLocalization.Key="Xaml_Recovery_email_code_Header" Text="{x:Bind ViewModel.RecoveryEmailCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Send_email_change_code_Content" loc:LiveLocalization.Key="Xaml_Send_email_change_code_Content" x:Name="sendEmailCodeButton" Tag="SendEmailChangeCode" IsEnabled="{x:Bind ViewModel.CanChangeAccountEmail, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_ChangeEmailBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_ChangeEmailBtn_Content" x:Name="confirmEmailChangeButton" Tag="ConfirmEmailChange" IsEnabled="{x:Bind ViewModel.CanChangeAccountEmail, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Send_password_code_Content" loc:LiveLocalization.Key="Xaml_Send_password_code_Content" x:Name="sendPasswordCodeButton" Tag="SendPasswordSetupCode" IsEnabled="{x:Bind ViewModel.CanSetAccountPassword, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_StepSetPassword_Content" loc:LiveLocalization.Key="Xaml_Acc_StepSetPassword_Content" x:Name="confirmPasswordButton" Tag="ConfirmPasswordSetup" IsEnabled="{x:Bind ViewModel.CanSetAccountPassword, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Send_recovery_email_code_Content" loc:LiveLocalization.Key="Xaml_Send_recovery_email_code_Content" x:Name="sendRecoveryEmailCodeButton" Tag="SendRecoveryEmailCode" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Set_recovery_email_Content" loc:LiveLocalization.Key="Xaml_Set_recovery_email_Content" x:Name="confirmRecoveryEmailButton" Tag="ConfirmRecoveryEmail" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_RecoveryEmailRemoveTitle_Content" loc:LiveLocalization.Key="Xaml_Acc_RecoveryEmailRemoveTitle_Content" x:Name="removeRecoveryEmailButton" Tag="RemoveRecoveryEmail" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <TextBlock x:Uid="Xaml_OAuth_providers_Text" loc:LiveLocalization.Key="Xaml_OAuth_providers_Text" FontSize="20" />
-                                <ComboBox SelectedIndex="{x:Bind ViewModel.OauthProviderIndex, Mode=TwoWay}">
-                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthGoogleBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthGoogleBtn_Content" Tag="google" />
-                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthQqBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthQqBtn_Content" Tag="qq" />
-                                    <ComboBoxItem x:Uid="Xaml_Acc_OAuthWechatBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_OAuthWechatBtn_Content" Tag="wechat" />
-                                </ComboBox>
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Bind_provider_Content" loc:LiveLocalization.Key="Xaml_Bind_provider_Content" x:Name="bindOAuthButton" Tag="BindOAuthProvider" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Unbind_provider_Content" loc:LiveLocalization.Key="Xaml_Unbind_provider_Content" x:Name="unbindOAuthButton" Tag="UnbindOAuthProvider" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Uid="Xaml_AccountLockSection" loc:LiveLocalization.Key="Xaml_AccountLockSection"
-                                           Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                                <ComboBox x:Uid="Xaml_AccountUnlockChannel" loc:LiveLocalization.Key="Xaml_AccountUnlockChannel"
-                                          SelectedIndex="{x:Bind ViewModel.UnlockChannelIndex, Mode=TwoWay}"
-                                          Visibility="{x:Bind ViewModel.UnlockChannelVisibility, Mode=OneWay}">
-                                    <ComboBoxItem x:Uid="Xaml_Primary_email_Content" loc:LiveLocalization.Key="Xaml_Primary_email_Content" />
-                                    <ComboBoxItem x:Uid="Xaml_Acc_RowRecoveryEmail_Content" loc:LiveLocalization.Key="Xaml_Acc_RowRecoveryEmail_Content" />
-                                </ComboBox>
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_AccountLockEmail" loc:LiveLocalization.Key="Xaml_AccountLockEmail"
-                                    Text="{x:Bind ViewModel.AccountLockEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_AccountVerificationCode" loc:LiveLocalization.Key="Xaml_AccountVerificationCode"
-                                    Text="{x:Bind ViewModel.AccountLockCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.AccountLockVisibility, Mode=OneWay}">
-                                    <Button x:Uid="Xaml_Send_lock_code_Content" loc:LiveLocalization.Key="Xaml_Send_lock_code_Content"
-                                            Tag="SendAccountLockCode" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_LockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LockBtn_Content"
-                                            Tag="LockAccount" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.AccountUnlockVisibility, Mode=OneWay}">
-                                    <Button x:Uid="Xaml_AccountSendUnlockCode" loc:LiveLocalization.Key="Xaml_AccountSendUnlockCode"
-                                            Tag="SendAccountUnlockCode" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_UnlockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_UnlockBtn_Content"
-                                            Tag="UnlockAccount" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Uid="Xaml_Acc_TwoFaLoginTitle_Text" loc:LiveLocalization.Key="Xaml_Acc_TwoFaLoginTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_for_2FA_Header" loc:LiveLocalization.Key="Xaml_Account_password_for_2FA_Header" Password="{x:Bind ViewModel.TwoFaPassword, Mode=TwoWay}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Set_up_2FA_Content" loc:LiveLocalization.Key="Xaml_Set_up_2FA_Content" x:Name="startTwoFaSetupButton" Tag="StartTwoFaSetup" IsEnabled="{x:Bind ViewModel.CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Confirm_2FA_setup_Content" loc:LiveLocalization.Key="Xaml_Confirm_2FA_setup_Content" x:Name="confirmTwoFaSetupButton" Tag="ConfirmTwoFaSetup" IsEnabled="{x:Bind ViewModel.CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_RemoveTwoFaBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_RemoveTwoFaBtn_Content" x:Name="removeTwoFaButton" Tag="RemoveTwoFa" IsEnabled="{x:Bind ViewModel.CanManageAccountTwoFa, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <TextBlock
-                                    IsTextSelectionEnabled="True"
-                                    TextWrapping="Wrap" Text="{x:Bind ViewModel.TwoFaSetupInfo, Mode=OneWay}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Authenticator_code_Header" loc:LiveLocalization.Key="Xaml_Authenticator_code_Header"
-                                    MaxLength="16" Text="{x:Bind ViewModel.TwoFaSetupCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Uid="Xaml_Acc_RowLoginKeys_Text" loc:LiveLocalization.Key="Xaml_Acc_RowLoginKeys_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_account_email_Header" loc:LiveLocalization.Key="Xaml_Confirm_account_email_Header" Text="{x:Bind ViewModel.LoginKeyConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" Text="{x:Bind ViewModel.LoginKeyCreateCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_key_name_Header" loc:LiveLocalization.Key="Xaml_New_key_name_Header" Text="{x:Bind ViewModel.LoginKeyCreateName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Send_key_creation_code_Content" loc:LiveLocalization.Key="Xaml_Send_key_creation_code_Content" x:Name="sendLoginKeyCodeButton" Tag="SendLoginKeyCreationCode" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Create_login_key_Content" loc:LiveLocalization.Key="Xaml_Create_login_key_Content" x:Name="createLoginKeyButton" Tag="CreateLoginKey" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Delete_selected_key_Content" loc:LiveLocalization.Key="Xaml_Delete_selected_key_Content" x:Name="deleteLoginKeyButton" Tag="DeleteLoginKey" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <TextBlock
-                                    IsTextSelectionEnabled="True"
-                                    TextWrapping="Wrap" Text="{x:Bind ViewModel.NewLoginKeyValue, Mode=OneWay}" />
-                                <ListView
-                                    ItemsSource="{x:Bind ViewModel.LoginKeys}"
-                                    ItemTemplate="{StaticResource ListEntryTemplate}"
-                                    SelectedItem="{x:Bind ViewModel.SelectedLoginKeys, Mode=TwoWay}"
-                                    Height="140"
-                                    SelectionMode="Single" />
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <TextBlock x:Uid="Xaml_Blocked_accounts_Text" loc:LiveLocalization.Key="Xaml_Blocked_accounts_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Refresh_blocked_accounts_Content" loc:LiveLocalization.Key="Xaml_Refresh_blocked_accounts_Content" x:Name="refreshBlacklistButton" Tag="RefreshBlacklist" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Unblock_selected_account_Content" loc:LiveLocalization.Key="Xaml_Unblock_selected_account_Content" x:Name="removeBlacklistButton" Tag="RemoveBlacklistUser" IsEnabled="{x:Bind ViewModel.CanManageAccountBlacklist, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <ListView
-                                    ItemsSource="{x:Bind ViewModel.Blacklist}"
-                                    ItemTemplate="{StaticResource ListEntryTemplate}"
-                                    SelectedItem="{x:Bind ViewModel.SelectedBlacklist, Mode=TwoWay}"
-                                    Height="140"
-                                    SelectionMode="Single" />
-                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.BlacklistStatus, Mode=OneWay}" />
+                        <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                            <StackPanel>
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowEmail" loc:LiveLocalization.Key="Xaml_AccountRowEmail" IsGrouped="True" ShowIcon="False">
+                                    <Button loc:LiveLocalization.Key="{x:Bind ViewModel.AccountEmailActionKey, Mode=OneWay}"
+                                            Tag="Email" IsEnabled="{x:Bind ViewModel.CanChangeAccountEmail, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowPassword" loc:LiveLocalization.Key="Xaml_AccountRowPassword" IsGrouped="True" ShowIcon="False" Visibility="{x:Bind ViewModel.AccountSetPasswordVisibility, Mode=OneWay}">
+                                    <Button x:Uid="Xaml_AccountOpenPassword" loc:LiveLocalization.Key="Xaml_AccountOpenPassword"
+                                            Tag="Password" IsEnabled="{x:Bind ViewModel.CanSetAccountPassword, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowRecovery" loc:LiveLocalization.Key="Xaml_AccountRowRecovery" IsGrouped="True" ShowIcon="False">
+<StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button loc:LiveLocalization.Key="{x:Bind ViewModel.AccountRecoveryActionKey, Mode=OneWay}"
+                                            Tag="Recovery" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                        <Button x:Uid="Xaml_AccountOpenRemoveRecovery" loc:LiveLocalization.Key="Xaml_AccountOpenRemoveRecovery"
+                                                Tag="RemoveRecovery" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}"
+                                                Visibility="{x:Bind ViewModel.AccountRecoveryRemoveVisibility, Mode=OneWay}" Click="OpenSecurityDialog_Click" />
+                                    </StackPanel>
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowLock" loc:LiveLocalization.Key="Xaml_AccountRowLock" IsGrouped="True" ShowIcon="False">
+                                    <StackPanel>
+                                        <Button x:Uid="Xaml_Acc_LockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LockBtn_Content"
+                                                Tag="Lock" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}"
+                                                Visibility="{x:Bind ViewModel.AccountLockVisibility, Mode=OneWay}" Click="OpenSecurityDialog_Click" />
+                                        <Button x:Uid="Xaml_Acc_UnlockBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_UnlockBtn_Content"
+                                                Tag="Lock" IsEnabled="{x:Bind ViewModel.CanChangeAccountLock, Mode=OneWay}"
+                                                Visibility="{x:Bind ViewModel.AccountUnlockVisibility, Mode=OneWay}" Click="OpenSecurityDialog_Click" />
+                                    </StackPanel>
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowTwoFa" loc:LiveLocalization.Key="Xaml_AccountRowTwoFa" IsGrouped="True" ShowIcon="False">
+                                    <Button loc:LiveLocalization.Key="{x:Bind ViewModel.AccountTwoFaActionKey, Mode=OneWay}"
+                                            Tag="TwoFa" IsEnabled="{x:Bind ViewModel.CanManageAccountTwoFa, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowKeys" loc:LiveLocalization.Key="Xaml_AccountRowKeys" IsGrouped="True" ShowIcon="False">
+                                    <Button x:Uid="Xaml_AccountOpenKeys" loc:LiveLocalization.Key="Xaml_AccountOpenKeys"
+                                            Tag="Keys" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowBlacklist" loc:LiveLocalization.Key="Xaml_AccountRowBlacklist" IsGrouped="True" ShowIcon="False">
+                                    <Button x:Uid="Xaml_AccountOpenBlacklist" loc:LiveLocalization.Key="Xaml_AccountOpenBlacklist"
+                                            Tag="Blacklist" IsEnabled="{x:Bind ViewModel.CanManageAccountBlacklist, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowOAuth" loc:LiveLocalization.Key="Xaml_AccountRowOAuth" IsGrouped="True" ShowIcon="False">
+                                    <Button x:Uid="Xaml_AccountOpenOAuth" loc:LiveLocalization.Key="Xaml_AccountOpenOAuth"
+                                            Tag="OAuth" IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}"
+                                            Click="OpenSecurityDialog_Click" />
+                                </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
                         <Button x:Uid="Xaml_Nav_Settings_Content" loc:LiveLocalization.Key="Xaml_Nav_Settings_Content" x:Name="settingsButton" Tag="NavigateSettings" Click="{x:Bind ViewModel.RequestAction}" />

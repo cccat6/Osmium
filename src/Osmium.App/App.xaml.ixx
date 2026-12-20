@@ -313,6 +313,7 @@ export namespace winrt::Osmium::implementation
         void SignInWithOAuth(std::wstring const& provider);
         std::wstring SelectedOAuthProvider() const;
         void BindOAuthProvider();
+        winrt::fire_and_forget RefreshOAuthBindings();
         void UnbindOAuthProvider();
         void SignOut();
         template<typename Operation>
@@ -332,6 +333,7 @@ export namespace winrt::Osmium::implementation
         void SendRecoveryEmailCode();
         void ConfirmRecoveryEmail();
         void RemoveRecoveryEmail();
+        void SendRemoveRecoveryEmailCode();
         void SendAccountLockCode();
         void SendAccountUnlockCode();
         void LockAccount();
@@ -478,6 +480,8 @@ export namespace winrt::Osmium::implementation
         std::wstring m_validatedQuickLaunchTarget, m_validatedQuickLaunchPath, m_validatedQuickLaunchIcon;
         std::wstring m_twoFaToken;
         std::wstring m_twoFaSetupToken;
+        std::uint64_t m_twoFaSetupRevision{};
+        std::uint64_t m_oauthBindingsRevision{};
         std::wstring m_recoveryToken;
         std::wstring m_qrId;
         std::wstring m_qrPollSecret;

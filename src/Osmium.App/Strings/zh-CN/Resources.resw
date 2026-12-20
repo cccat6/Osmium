@@ -4723,7 +4723,28 @@
   <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>拖动调整位置，滚轮或滑块缩放</value></data>
   <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>旋转</value></data>
   <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>重置</value></data>
-  <data name="Xaml_AccountLockSection.Text" xml:space="preserve"><value>账户安全锁</value></data>
+  <data name="Xaml_AccountRowEmail.Title" xml:space="preserve"><value>电子邮箱</value></data>
+  <data name="Xaml_AccountOpenRemoveRecovery.Content" xml:space="preserve"><value>移除</value></data>
+  <data name="Xaml_AccountSendRemovalCode.Content" xml:space="preserve"><value>发送验证码</value></data>
+  <data name="Xaml_AccountLinkEmail.Content" xml:space="preserve"><value>绑定邮箱</value></data>
+  <data name="Xaml_AccountAddRecovery.Content" xml:space="preserve"><value>添加</value></data>
+  <data name="Xaml_AccountRemoveTwoFa.Content" xml:space="preserve"><value>移除2FA</value></data>
+  <data name="Xaml_AccountOpenEmail.Content" xml:space="preserve"><value>更换邮箱</value></data>
+  <data name="Xaml_AccountRowPassword.Title" xml:space="preserve"><value>登录密码</value></data>
+  <data name="Xaml_AccountOpenPassword.Content" xml:space="preserve"><value>设置密码</value></data>
+  <data name="Xaml_AccountRowRecovery.Title" xml:space="preserve"><value>保密邮箱</value></data>
+  <data name="Xaml_AccountOpenRecovery.Content" xml:space="preserve"><value>更改</value></data>
+  <data name="Xaml_AccountRowLock.Title" xml:space="preserve"><value>账户安全锁</value></data>
+  <data name="Xaml_AccountRowTwoFa.Title" xml:space="preserve"><value>两步验证（2FA）</value></data>
+  <data name="Xaml_AccountOpenTwoFa.Content" xml:space="preserve"><value>开启2FA</value></data>
+  <data name="Xaml_AccountRowKeys.Title" xml:space="preserve"><value>登录密钥</value></data>
+  <data name="Xaml_AccountOpenKeys.Content" xml:space="preserve"><value>管理密钥</value></data>
+  <data name="Xaml_AccountRowBlacklist.Title" xml:space="preserve"><value>远控黑名单</value></data>
+  <data name="Xaml_AccountOpenBlacklist.Content" xml:space="preserve"><value>管理黑名单</value></data>
+  <data name="Xaml_AccountRowOAuth.Title" xml:space="preserve"><value>第三方平台绑定</value></data>
+  <data name="Xaml_AccountOAuthBound.Text" xml:space="preserve"><value>已绑定</value></data>
+  <data name="Xaml_AccountOAuthUnbound.Text" xml:space="preserve"><value>未绑定</value></data>
+  <data name="Xaml_AccountOpenOAuth.Content" xml:space="preserve"><value>管理</value></data>
   <data name="Xaml_AccountUnlockChannel.Header" xml:space="preserve"><value>验证邮箱</value></data>
   <data name="Xaml_AccountLockEmail.Header" xml:space="preserve"><value>确认邮箱</value></data>
   <data name="Xaml_AccountVerificationCode.Header" xml:space="preserve"><value>邮箱验证码</value></data>

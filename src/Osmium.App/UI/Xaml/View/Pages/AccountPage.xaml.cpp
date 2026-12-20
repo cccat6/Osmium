@@ -1,4 +1,5 @@
 ﻿#include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/Control/TogglePasswordBox.xaml.h"
 #include "UI/Xaml/View/Pages/AccountPage.xaml.h"
 #include "Generated Files/UI/Xaml/View/Pages/AccountPage.xaml.g.hpp"
@@ -10,6 +11,7 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
 import winrt.Windows.UI.ViewManagement;
+import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -82,6 +84,64 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
                     page->AuthPasswordInput().FocusPassword(FocusState::Programmatic);
             }
         });
+    }
+
+    void AccountPage::OpenSecurityDialog_Click(IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const Button button = sender.try_as<Button>();
+        if (button && button.Tag()) ShowSecurityDialog(unbox_value<hstring>(button.Tag()));
+    }
+
+    ::winrt::fire_and_forget AccountPage::ShowSecurityDialog(hstring kind)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<AccountPage> lifetime = get_strong();
+        if (m_securityDialogOpen || !XamlRoot()) co_return;
+
+        struct DialogDefinition { std::wstring_view kind, content, title; };
+        static constexpr std::array definitions{
+            DialogDefinition{L"Email", L"AccountEmailDialog", L"Acc_RowEmail"},
+            DialogDefinition{L"Password", L"AccountPasswordDialog", L"Acc_RowSetPassword"},
+            DialogDefinition{L"Recovery", L"AccountRecoveryDialog", L"Acc_RowRecoveryEmail"},
+            DialogDefinition{L"RemoveRecovery", L"AccountRecoveryRemoveDialog", L"Acc_RecoveryEmailRemoveTitle"},
+            DialogDefinition{L"Lock", L"AccountLockDialog", L"Acc_RowAccountLock"},
+            DialogDefinition{L"TwoFa", L"AccountTwoFaDialog", L"Acc_RowTwoFa"},
+            DialogDefinition{L"Keys", L"AccountKeysDialog", L"Acc_RowLoginKeys"},
+            DialogDefinition{L"Blacklist", L"AccountBlacklistDialog", L"Acc_RowBlacklist"},
+            DialogDefinition{L"OAuth", L"AccountOAuthDialog", L"Acc_OAuthBindingsHeader"}};
+        const DialogDefinition* definition = nullptr;
+        for (const DialogDefinition& entry : definitions)
+            if (entry.kind == std::wstring_view(kind)) { definition = &entry; break; }
+        if (!definition) co_return;
+
+        m_securityDialogOpen = true;
+        const auto resetDialog = wil::scope_exit([this] { m_securityDialogOpen = false; m_viewModel.ClearSecurityInputs(); });
+        try
+        {
+            m_viewModel.AccountSecurityStatus(L"");
+            if (kind == L"Keys") m_viewModel.RequestNamedAction(L"RefreshLoginKeys");
+            else if (kind == L"Blacklist") m_viewModel.RequestNamedAction(L"RefreshBlacklist");
+            else if (kind == L"OAuth") m_viewModel.RequestNamedAction(L"RefreshOAuthBindings");
+            else if (kind == L"Lock" || kind == L"TwoFa") m_viewModel.RequestNamedAction(L"RefreshNativeAccountStatus");
+
+            ContentDialog dialog;
+            dialog.XamlRoot(XamlRoot());
+            dialog.RequestedTheme(ActualTheme());
+            dialog.Title(box_value(hstring{::Osmium::Core::LocalizationService::GetString(definition->title)}));
+            dialog.CloseButtonText(hstring{::Osmium::Core::LocalizationService::GetString(L"Dialog_Close")});
+            dialog.DefaultButton(ContentDialogButton::Close);
+            dialog.Content(m_viewModel);
+            dialog.ContentTemplate(Resources().Lookup(box_value(hstring{definition->content})).as<DataTemplate>());
+            co_await dialog.ShowAsync();
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            OutputDebugStringW((L"Account security dialog failed: " + std::wstring(error.message()) + L"\r\n").c_str());
+        }
+        catch (std::exception const& error)
+        {
+            OutputDebugStringA((std::string("Account security dialog failed: ") + error.what() + "\r\n").c_str());
+        }
+        if (kind == L"TwoFa") m_viewModel.RequestNamedAction(L"CancelTwoFaSetup");
     }
 
     Visibility AccountPage::AccountVisibility(bool signedIn) const noexcept

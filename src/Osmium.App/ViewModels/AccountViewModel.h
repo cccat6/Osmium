@@ -33,10 +33,22 @@ namespace winrt::Osmium::ViewModels::implementation
         void PasswordSetCode(hstring const& value);
         hstring NewAccountPassword() const { return m_newAccountPassword; }
         void NewAccountPassword(hstring const& value);
+        hstring NewAccountPasswordConfirmation() const { return m_newAccountPasswordConfirmation; }
+        void NewAccountPasswordConfirmation(hstring const& value);
+        bool CanConfirmAccountPassword() const noexcept
+        {
+            return CanSetAccountPassword() && m_newAccountPassword.size() >= 8 && m_newAccountPassword.size() <= 128 &&
+                m_newAccountPassword == m_newAccountPasswordConfirmation;
+        }
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountPasswordMismatchVisibility() const noexcept;
         hstring RecoveryEmail() const { return m_recoveryEmail; }
         void RecoveryEmail(hstring const& value);
         hstring RecoveryEmailCode() const { return m_recoveryEmailCode; }
         void RecoveryEmailCode(hstring const& value);
+        hstring RecoveryRemovalConfirmEmail() const { return m_recoveryRemovalConfirmEmail; }
+        void RecoveryRemovalConfirmEmail(hstring const& value);
+        hstring RecoveryRemovalCode() const { return m_recoveryRemovalCode; }
+        void RecoveryRemovalCode(hstring const& value);
         hstring AccountLockCode() const { return m_accountLockCode; }
         void AccountLockCode(hstring const& value);
         hstring AccountLockEmail() const { return m_accountLockEmail; }
@@ -53,7 +65,15 @@ namespace winrt::Osmium::ViewModels::implementation
         bool CanManageAccountTwoFa() const noexcept { return CanManageAccountSecurity() && m_accountHasPassword; }
         bool CanChangeAccountLock() const noexcept { return !m_accountHostControlled && m_accountHasEmail; }
         bool CanManageAccountBlacklist() const noexcept { return !m_accountHostControlled; }
-        void SetAccountSecurityState(bool locked, bool hasEmail, bool hasPassword, bool hasRecoveryEmail, bool profileComplete, bool hostControlled);
+        hstring AccountEmailActionKey() const { return m_accountHasEmail ? L"Xaml_AccountOpenEmail" : L"Xaml_AccountLinkEmail"; }
+        hstring AccountRecoveryActionKey() const { return m_accountHasRecoveryEmail ? L"Xaml_AccountOpenRecovery" : L"Xaml_AccountAddRecovery"; }
+        hstring AccountTwoFaActionKey() const { return m_accountTwoFaEnabled ? L"Xaml_AccountRemoveTwoFa" : L"Xaml_AccountOpenTwoFa"; }
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountSetPasswordVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountTwoFaSetupVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountTwoFaRemoveVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountRecoveryRemoveVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AccountEmailPasswordVisibility() const noexcept;
+        void SetAccountSecurityState(bool locked, bool hasEmail, bool hasPassword, bool hasRecoveryEmail, bool profileComplete, bool hostControlled, bool twoFaEnabled);
         hstring AccountEmail() const { return m_accountEmail; }
         void AccountEmail(hstring const& value);
         int32_t RecoveryChannelIndex() const { return m_recoveryChannelIndex; }
@@ -114,6 +134,9 @@ namespace winrt::Osmium::ViewModels::implementation
         void TwoFaSetupCode(hstring const& value);
         hstring TwoFaSetupInfo() const { return m_twoFaSetupInfo; }
         void TwoFaSetupInfo(hstring const& value);
+        ::winrt::Microsoft::UI::Xaml::Media::ImageSource TwoFaQrSource() const { return m_twoFaQrSource; }
+        void TwoFaQrSource(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
+        ::winrt::Microsoft::UI::Xaml::Visibility TwoFaQrVisibility() const noexcept;
         hstring LoginKeyConfirmEmail() const { return m_loginKeyConfirmEmail; }
         void LoginKeyConfirmEmail(hstring const& value);
         hstring LoginKeyCreateCode() const { return m_loginKeyCreateCode; }
@@ -148,6 +171,14 @@ namespace winrt::Osmium::ViewModels::implementation
         void AccountHistoryStatus(hstring const& value);
         int32_t OauthProviderIndex() const { return m_oauthProviderIndex; }
         void OauthProviderIndex(int32_t value);
+        void SetOAuthBindings(std::int32_t available, std::int32_t bound, bool loaded);
+        ::winrt::Microsoft::UI::Xaml::Visibility OAuthGoogleBindingVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility OAuthQqBindingVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility OAuthWechatBindingVisibility() const noexcept;
+        hstring OAuthBindingStatusKey() const;
+        ::winrt::Microsoft::UI::Xaml::Visibility OAuthBindingStatusVisibility() const noexcept;
+        bool CanBindOAuthProvider() const noexcept;
+        bool CanUnbindOAuthProvider() const noexcept;
         Microsoft::UI::Xaml::Visibility OAuthGoogleVisibility() const { return m_oAuthGoogleVisibility; }
         void OAuthGoogleVisibility(Microsoft::UI::Xaml::Visibility value);
         Microsoft::UI::Xaml::Visibility OAuthQqVisibility() const { return m_oAuthQqVisibility; }
@@ -206,6 +237,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void ManagedDeviceActionRequested(event_token const& token) noexcept;
         event_token PropertyChanged(Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler) { return m_propertyChanged.add(handler); }
         void PropertyChanged(event_token const& token) noexcept { m_propertyChanged.remove(token); }
+        void RequestNamedAction(hstring const& action) { m_actions.RequestNamedAction(action); }
+        void ClearSecurityInputs();
 
     private:
         enum class AuthMode { Select, Password, Register, LoginKey, Qr, Recovery };
@@ -228,13 +261,16 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_passwordConfirmEmail{};
         hstring m_passwordSetCode{};
         hstring m_newAccountPassword{};
+        hstring m_newAccountPasswordConfirmation{};
         hstring m_recoveryEmail{};
         hstring m_recoveryEmailCode{};
+        hstring m_recoveryRemovalConfirmEmail{}, m_recoveryRemovalCode{};
         hstring m_accountLockCode{};
         hstring m_accountLockEmail{};
         std::int32_t m_unlockChannelIndex{};
         bool m_accountLocked{}, m_accountHasEmail{}, m_accountHasRecoveryEmail{};
         bool m_accountHasPassword{}, m_accountProfileComplete{}, m_accountHostControlled{};
+        bool m_accountTwoFaEnabled{};
         hstring m_accountEmail{};
         int32_t m_recoveryChannelIndex{};
         hstring m_confirmEmail{};
@@ -251,6 +287,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_twoFaPassword{};
         hstring m_twoFaSetupCode{};
         hstring m_twoFaSetupInfo{};
+        ::winrt::Microsoft::UI::Xaml::Media::ImageSource m_twoFaQrSource{nullptr};
         hstring m_loginKeyConfirmEmail{};
         hstring m_loginKeyCreateCode{};
         hstring m_loginKeyCreateName{};
@@ -268,6 +305,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_blacklistStatus{};
         hstring m_accountHistoryStatus{};
         int32_t m_oauthProviderIndex{};
+        std::int32_t m_oauthAvailable{}, m_oauthBound{};
+        bool m_oauthBindingsLoaded{};
         Microsoft::UI::Xaml::Visibility m_oAuthGoogleVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         Microsoft::UI::Xaml::Visibility m_oAuthQqVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         Microsoft::UI::Xaml::Visibility m_oAuthWechatVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};

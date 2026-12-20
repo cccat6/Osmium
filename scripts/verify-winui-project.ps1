@@ -51,6 +51,10 @@ foreach ($name in ('Click Loaded Unloaded SelectionChanged Toggled TextChanged V
 }
 
 $xamlNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
+$viewModelMembers = @{}
+$bindingRoot = [regex]::new('^\{x:Bind\s+([A-Za-z_]\w*)')
+$viewModelMember = [regex]::new('(?m)^\s*(?:static\s+|event\s+)?[\w.<> ,]+\s+(\w+)\s*(?=[;{(])')
+
 $sourceXaml = @(Get-Item -LiteralPath (Join-Path $project 'App.xaml'))
 foreach ($directory in @('UI', 'Styles', 'Themes')) {
     $sourceDirectory = Join-Path $project $directory
@@ -87,6 +91,32 @@ foreach ($entry in $items.GetEnumerator()) {
         continue
     }
     [xml] $xaml = Get-Content -LiteralPath $fullPath -Raw -Encoding UTF8
+    foreach ($template in $xaml.SelectNodes('//*[@*[local-name()="DataType" and namespace-uri()="http://schemas.microsoft.com/winfx/2006/xaml"]]')) {
+        $typeName = $template.GetAttribute('DataType', $xamlNamespace)
+        if ($typeName -notmatch '^vm:(\w+)$') { continue }
+        $viewModel = $Matches[1]
+        $idlPath = Join-Path $project "ViewModels/$viewModel.idl"
+        if (-not (Test-Path -LiteralPath $idlPath -PathType Leaf)) { continue }
+        if (-not $viewModelMembers.ContainsKey($viewModel)) {
+            $members = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+            $source = [regex]::Replace([IO.File]::ReadAllText($idlPath), '(?s)/\*.*?\*/|//[^\r\n]*', '')
+            foreach ($match in $viewModelMember.Matches($source)) { [void] $members.Add($match.Groups[1].Value) }
+            $viewModelMembers[$viewModel] = $members
+        }
+        foreach ($node in $template.SelectNodes('.//*')) {
+            $scope = $node
+            while ($scope -ne $template -and $scope -and -not $scope.HasAttribute('DataType', $xamlNamespace)) {
+                $scope = $scope.ParentNode
+            }
+            if ($scope -ne $template) { continue }
+            foreach ($attribute in $node.Attributes) {
+                $match = $bindingRoot.Match($attribute.Value)
+                if ($match.Success -and -not $viewModelMembers[$viewModel].Contains($match.Groups[1].Value)) {
+                    $errorsFound.Add("$($file.FullName): $viewModel has no binding member $($match.Groups[1].Value)")
+                }
+            }
+        }
+    }
     $className = $xaml.DocumentElement.GetAttribute('Class', $xamlNamespace)
     if (-not $className) { continue }
     $pageCount++

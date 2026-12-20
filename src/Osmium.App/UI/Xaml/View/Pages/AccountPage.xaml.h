@@ -13,6 +13,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct AccountPage : AccountPageT<AccountPage>
     {
         AccountPage();
+        void OpenSecurityDialog_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::AccountViewModel ViewModel() const { return m_viewModel; }
         Microsoft::UI::Xaml::Visibility AccountVisibility(bool signedIn) const noexcept;
         bool CanLoadHistory(bool loading) const noexcept { return !loading; }
@@ -29,6 +31,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args);
         void PresentAuthStep();
+        ::winrt::fire_and_forget ShowSecurityDialog(::winrt::hstring kind);
+        bool m_securityDialogOpen{};
         ::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged::PropertyChanged_revoker m_authChanged;
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_authAnimation{nullptr};
         double m_lastAuthStep{};

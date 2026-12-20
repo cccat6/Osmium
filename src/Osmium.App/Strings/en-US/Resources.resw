@@ -4723,7 +4723,28 @@ Pairing code {2}</value></data>
   <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>Drag to reposition, scroll or slide to zoom</value></data>
   <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>Rotate</value></data>
   <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>Reset</value></data>
-  <data name="Xaml_AccountLockSection.Text" xml:space="preserve"><value>Account Security Lock</value></data>
+  <data name="Xaml_AccountRowEmail.Title" xml:space="preserve"><value>Email Address</value></data>
+  <data name="Xaml_AccountOpenRemoveRecovery.Content" xml:space="preserve"><value>Remove</value></data>
+  <data name="Xaml_AccountSendRemovalCode.Content" xml:space="preserve"><value>Send verification code</value></data>
+  <data name="Xaml_AccountLinkEmail.Content" xml:space="preserve"><value>Link Email</value></data>
+  <data name="Xaml_AccountAddRecovery.Content" xml:space="preserve"><value>Add</value></data>
+  <data name="Xaml_AccountRemoveTwoFa.Content" xml:space="preserve"><value>Remove 2FA</value></data>
+  <data name="Xaml_AccountOpenEmail.Content" xml:space="preserve"><value>Change Email</value></data>
+  <data name="Xaml_AccountRowPassword.Title" xml:space="preserve"><value>Login Password</value></data>
+  <data name="Xaml_AccountOpenPassword.Content" xml:space="preserve"><value>Set Password</value></data>
+  <data name="Xaml_AccountRowRecovery.Title" xml:space="preserve"><value>Recovery Email</value></data>
+  <data name="Xaml_AccountOpenRecovery.Content" xml:space="preserve"><value>Change</value></data>
+  <data name="Xaml_AccountRowLock.Title" xml:space="preserve"><value>Account Security Lock</value></data>
+  <data name="Xaml_AccountRowTwoFa.Title" xml:space="preserve"><value>Two-Factor Authentication (2FA)</value></data>
+  <data name="Xaml_AccountOpenTwoFa.Content" xml:space="preserve"><value>Enable 2FA</value></data>
+  <data name="Xaml_AccountRowKeys.Title" xml:space="preserve"><value>Login Keys</value></data>
+  <data name="Xaml_AccountOpenKeys.Content" xml:space="preserve"><value>Manage Keys</value></data>
+  <data name="Xaml_AccountRowBlacklist.Title" xml:space="preserve"><value>Remote Control Blacklist</value></data>
+  <data name="Xaml_AccountOpenBlacklist.Content" xml:space="preserve"><value>Manage Blacklist</value></data>
+  <data name="Xaml_AccountRowOAuth.Title" xml:space="preserve"><value>Third-Party Sign-In Accounts</value></data>
+  <data name="Xaml_AccountOAuthBound.Text" xml:space="preserve"><value>Linked</value></data>
+  <data name="Xaml_AccountOAuthUnbound.Text" xml:space="preserve"><value>Not linked</value></data>
+  <data name="Xaml_AccountOpenOAuth.Content" xml:space="preserve"><value>Manage</value></data>
   <data name="Xaml_AccountUnlockChannel.Header" xml:space="preserve"><value>Verification Email</value></data>
   <data name="Xaml_AccountLockEmail.Header" xml:space="preserve"><value>Confirm Email</value></data>
   <data name="Xaml_AccountVerificationCode.Header" xml:space="preserve"><value>Email Verification Code</value></data>

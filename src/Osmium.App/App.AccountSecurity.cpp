@@ -17,6 +17,7 @@ import Osmium.Core.AvatarImage;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.AccountService;
+import Osmium.Core.QrCodeBitmap;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.QuickLaunchHostService;
 
@@ -284,10 +285,11 @@ namespace winrt::Osmium::implementation
         {
             m_accountViewModel.AccountSecurityStatus(error.message()); return;
         }
+        const std::uint64_t revision = ++m_twoFaSetupRevision;
         const auto password = std::wstring(m_accountViewModel.TwoFaPassword());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_StateStartingTwoFa"));
-        std::thread([weak = get_weak(), dispatcher, password]
+        std::thread([weak = get_weak(), dispatcher, password, revision]
                     {
                         bool ok{};
                         int code{ ::Osmium::Core::OsmiumErrorCode::NetworkError };
@@ -311,11 +313,28 @@ namespace winrt::Osmium::implementation
                             {
                             }
                         }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code, token = std::move(token), secret = std::move(secret), uri = std::move(uri)]
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code, revision, token = std::move(token), secret = std::move(secret), uri = std::move(uri)]
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
+                                                                      if (revision != app->m_twoFaSetupRevision) return;
                                                                       app->m_twoFaSetupToken = token;
+                                                                      app->m_accountViewModel.TwoFaQrSource(nullptr);
+                                                                      if (ok && !uri.empty())
+                                                                      {
+                                                                          try
+                                                                          {
+                                                                              app->m_accountViewModel.TwoFaQrSource(::Osmium::Core::CreateQrCodeBitmap(uri, 352));
+                                                                          }
+                                                                          catch (::winrt::hresult_error const& error)
+                                                                          {
+                                                                              if (app->m_logging) app->m_logging->Warn("Could not render the authenticator QR code: " + ::winrt::to_string(error.message()));
+                                                                          }
+                                                                          catch (std::exception const& error)
+                                                                          {
+                                                                              if (app->m_logging) app->m_logging->Warn(std::string("Could not render the authenticator QR code: ") + error.what());
+                                                                          }
+                                                                      }
                                                                       app->m_accountViewModel.TwoFaSetupInfo(ok ? LocalizationService::Format(L"Acc_StateTwoFaSecretFmt", std::array{secret, uri}) : LocalizationService::Format(L"Acc_StateTwoFaFailedFmt", std::array{std::to_wstring(code)}));
                                                                       app->m_accountViewModel.AccountSecurityStatus(ok ? LocalizationService::GetString(L"Acc_StateTwoFaSetupHint") : LocalizationService::GetString(L"Acc_StateTwoFaSetupFailed"));
                                                                   }
@@ -579,10 +598,21 @@ namespace winrt::Osmium::implementation
                          });
     }
 
+    void App::SendRemoveRecoveryEmailCode()
+    {
+        const std::wstring password(m_accountViewModel.CurrentAccountPassword());
+        const std::wstring email(m_accountViewModel.RecoveryRemovalConfirmEmail());
+        RunAccountAction(L"Acc_StateSendingRecoveryEmailCode", L"Acc_StateRecoveryEmailCodeSent",
+                         [password, email](::Osmium::Core::AccountService& account)
+                         {
+                             return account.SendRemoveRecoveryEmailCode(password, email);
+                         });
+    }
+
     void App::RemoveRecoveryEmail()
     {
         const std::wstring password(m_accountViewModel.CurrentAccountPassword());
-        const std::wstring code(m_accountViewModel.RecoveryEmailCode());
+        const std::wstring code(m_accountViewModel.RecoveryRemovalCode());
         RunAccountAction(L"Acc_StateRemovingRecoveryEmail", L"Acc_StateRecoveryEmailRemoved",
                          [password, code](::Osmium::Core::AccountService& account)
                          {
@@ -590,12 +620,62 @@ namespace winrt::Osmium::implementation
                          });
     }
 
+    winrt::fire_and_forget App::RefreshOAuthBindings()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_account || !m_account->IsLoggedIn()) co_return;
+        const std::uint64_t revision = ++m_oauthBindingsRevision;
+        const std::wstring userId = m_account->UserId();
+        m_accountViewModel.SetOAuthBindings(0, 0, false);
+        const ::winrt::apartment_context uiThread;
+        int available{}, bound{};
+        bool ok{};
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            const ::Osmium::Core::AccountApiResult result = m_account->GetOAuthBindings();
+            if (result.ok && result.data && result.data.ValueType() == ::winrt::Windows::Data::Json::JsonValueType::Object)
+            {
+                const ::winrt::Windows::Data::Json::JsonObject data = result.data.GetObject();
+                const ::winrt::Windows::Data::Json::JsonObject availableData = data.GetNamedObject(L"available");
+                const ::winrt::Windows::Data::Json::JsonObject boundData = data.GetNamedObject(L"bound");
+                constexpr std::array<wchar_t const*, 3> providers{L"google", L"qq", L"wechat"};
+                for (std::size_t i = 0; i < providers.size(); ++i)
+                {
+                    if (availableData.GetNamedBoolean(providers[i], false)) available |= 1 << i;
+                    if (boundData.GetNamedBoolean(providers[i], false)) bound |= 1 << i;
+                }
+                ok = true;
+            }
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Linked account refresh failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(std::string("Linked account refresh failed: ") + error.what());
+        }
+        co_await uiThread;
+        if (m_exiting || revision != m_oauthBindingsRevision || !m_account->IsLoggedIn() || m_account->UserId() != userId) co_return;
+        m_accountViewModel.SetOAuthBindings(available, bound, ok);
+        if (!ok) m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(L"Acc_OAuthBindingsLoadFailed"));
+    }
+
     void App::UpdateAccountSecurityState()
     {
         const bool signedIn = m_account && m_account->IsLoggedIn();
+        const bool twoFaEnabled = signedIn && m_account->TwoFaEnabled();
+        if (!signedIn) ++m_oauthBindingsRevision;
+        if (!signedIn || twoFaEnabled)
+        {
+            ++m_twoFaSetupRevision;
+            m_twoFaSetupToken.clear();
+        }
         m_accountViewModel.SetAccountSecurityState(signedIn && m_account->IsLocked(), signedIn && m_account->HasEmail(),
             signedIn && m_account->HasPassword(), signedIn && !m_account->RecoveryEmail().empty(),
-            signedIn && m_account->IsProfileComplete(), m_overviewViewModel.IsHosting());
+            signedIn && m_account->IsProfileComplete(), m_overviewViewModel.IsHosting(), twoFaEnabled);
     }
 
     void App::SendAccountUnlockCode()
