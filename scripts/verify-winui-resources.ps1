@@ -106,6 +106,28 @@ foreach ($uid in $uids) {
     }
 }
 
+# Settings rows with explanatory text in the C# UI must retain a localized Description.
+$settingsDescriptions = @(
+    'Xaml_Start_Osmium_when_I_sign_in_Title'
+    'Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title'
+    'Xaml_Set_KeepAwake_Title'
+    'Xaml_Video_Resolution_Title'
+    'Xaml_Video_UnlockBitrate_Title'
+    'Xaml_Video_DisplayMode_Title'
+    'Xaml_Video_FramePacing_Title'
+    'Xaml_Gpu_Encoder_Title'
+    'Xaml_Gpu_Decoder_Title'
+    'Xaml_Video_Hdr_Title'
+    'Xaml_Osd_PositionLock_Title'
+    'Xaml_Set_ConnectionMode_Title'
+    'Xaml_Session_AutomaticRelayFallback_Title'
+)
+foreach ($uid in $settingsDescriptions) {
+    if (-not $uids.Contains($uid) -or -not $resources['en-US'].Contains("$uid.Description")) {
+        $errorsFound.Add("Settings row is missing its localized description: $uid")
+    }
+}
+
 $sourceFiles = @(Get-ChildItem -LiteralPath $project -File | Where-Object { $_.Extension -in @('.cpp', '.ixx', '.h') })
 foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
     $sourceDirectory = Join-Path $project $directory
