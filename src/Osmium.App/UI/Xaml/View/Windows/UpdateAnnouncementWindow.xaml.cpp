@@ -50,7 +50,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             hstring(LocalizationService::Format(L"Update_BuildFmt", buildArguments)));
     }
 
-    void UpdateAnnouncementWindow::Close_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&)
+    void UpdateAnnouncementWindow::Close_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&)
     {
         Close();
     }

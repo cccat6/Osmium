@@ -210,8 +210,8 @@ namespace winrt::Osmium::implementation
     {
         if (!m_accountViewModel) return;
         const std::wstring localId = Core::DeviceIdentity::NormalizeDeviceId(m_deviceId);
-        const hstring noMacHint = Core::LocalizationService::GetString(L"Power_TargetNoMacHint");
-        const hstring incompleteHint = Core::LocalizationService::GetString(L"Power_ProfileIncompleteHint");
+        const hstring noMacHint{Core::LocalizationService::GetString(L"Power_TargetNoMacHint")};
+        const hstring incompleteHint{Core::LocalizationService::GetString(L"Power_ProfileIncompleteHint")};
         std::size_t index = 0;
         for (const ::winrt::Osmium::ViewModels::RemoteDeviceEntry& entry : m_accountViewModel.ManagedDevices())
         {

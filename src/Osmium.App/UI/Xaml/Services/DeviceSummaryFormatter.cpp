@@ -17,13 +17,13 @@ namespace Osmium::UI::Xaml::Services
         const Osmium::Core::FriendlyMonitorNames friendlyNames = Osmium::Core::GetFriendlyMonitorNamesByGdiDevice();
         std::wstring summary = LocalizationService::GetString(L"DeviceSummary_Displays");
         if (inventory.displays.empty()) summary += L"\n" + LocalizationService::GetString(L"Session_NoDisplays");
-        for (const Osmium::Core::OsmiumDisplayInfo& display : inventory.displays)
+        for (const ::OsmiumDisplayInfo& display : inventory.displays)
             summary += L"\n" + Osmium::Core::FormatDisplayOption(display, friendlyNames);
 
         const std::wstring defaultLabel = LocalizationService::GetString(L"DeviceSummary_Default");
         summary += L"\n\n" + LocalizationService::GetString(L"DeviceSummary_Graphics");
         if (inventory.graphics.empty()) summary += L"\n" + LocalizationService::GetString(L"DeviceSummary_NoGraphics");
-        for (const Osmium::Core::OsmiumGpuInfo& gpu : inventory.graphics)
+        for (const ::OsmiumGpuInfo& gpu : inventory.graphics)
         {
             summary += L"\n" + DecodeUtf8(gpu.name);
             if (gpu.isDefault) summary += L" · " + defaultLabel;
@@ -33,7 +33,7 @@ namespace Osmium::UI::Xaml::Services
 
         summary += L"\n\n" + LocalizationService::GetString(L"DeviceSummary_Microphones");
         if (inventory.microphones.empty()) summary += L"\n" + LocalizationService::GetString(L"DeviceSummary_NoMicrophones");
-        for (const Osmium::Core::OsmiumAudioDeviceInfo& microphone : inventory.microphones)
+        for (const ::OsmiumAudioDeviceInfo& microphone : inventory.microphones)
         {
             summary += L"\n" + DecodeUtf8(microphone.name);
             if (microphone.isDefault) summary += L" · " + defaultLabel;

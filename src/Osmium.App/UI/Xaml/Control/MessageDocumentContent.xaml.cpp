@@ -67,7 +67,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             if (block.kind == L"rule")
             {
                 Border rule;
-                rule.Style(Resources().Lookup(box_value(L"MessageRuleStyle")).as<Style>());
+                rule.Style(Resources().Lookup(box_value(L"MessageRuleStyle")).as<::winrt::Microsoft::UI::Xaml::Style>());
                 DocumentBlocks().Children().Append(rule);
                 continue;
             }
@@ -105,7 +105,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                     if (!part.text.empty())
                         Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(image, hstring{part.text});
                     Border loading;
-                    loading.Style(Resources().Lookup(box_value(L"MessageImageLoadingStyle")).as<Style>());
+                    loading.Style(Resources().Lookup(box_value(L"MessageImageLoadingStyle")).as<::winrt::Microsoft::UI::Xaml::Style>());
                     TextBlock fallback;
                     fallback.TextWrapping(TextWrapping::Wrap);
                     fallback.Text(hstring{part.text.empty() ? LocalizationService::GetString(L"MessageCenter_ImageFailed") : part.text});

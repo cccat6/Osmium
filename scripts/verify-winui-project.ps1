@@ -228,8 +228,8 @@ else {
         }
     }
     foreach ($row in $requiredCaptureRows.GetEnumerator()) {
-        if (-not $rows.ContainsKey($row.Key) -or
-            -not $rows[$row.Key].OuterXml.Contains("ViewModel.$($row.Value)")) {
+        $binding = "\{(?:x:Bind\s+ViewModel\.|Binding\s+)$([regex]::Escape($row.Value))(?=\s*[,}])"
+        if (-not $rows.ContainsKey($row.Key) -or $rows[$row.Key].OuterXml -notmatch $binding) {
             $errorsFound.Add("CaptureSecurityPanel missing $($row.Key) binding to $($row.Value)")
         }
     }
@@ -327,8 +327,8 @@ foreach ($panel in $requiredSettingsPanels.GetEnumerator()) {
         }
     }
     foreach ($row in $panel.Value.GetEnumerator()) {
-        if (-not $rows.ContainsKey($row.Key) -or
-            -not $rows[$row.Key].OuterXml.Contains("ViewModel.$($row.Value)")) {
+        $binding = "\{(?:x:Bind\s+ViewModel\.|Binding\s+)$([regex]::Escape($row.Value))(?=\s*[,}])"
+        if (-not $rows.ContainsKey($row.Key) -or $rows[$row.Key].OuterXml -notmatch $binding) {
             $errorsFound.Add("$panelName missing $($row.Key) binding to $($row.Value)")
         }
     }

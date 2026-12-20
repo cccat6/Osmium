@@ -393,9 +393,9 @@ namespace winrt::Osmium::implementation
         {
             const auto after = cursor ? std::optional<std::wstring_view>(*cursor) : std::nullopt;
             const auto search = mode == 2 && !query.empty() ? std::optional<std::wstring_view>(query) : std::nullopt;
-            const auto game = gameId ? std::optional<std::wstring_view>(*gameId) : std::nullopt;
+            const auto gameFilter = gameId ? std::optional<std::wstring_view>(*gameId) : std::nullopt;
             const auto result = mode == 0 ? m_account->GetTouchLayouts(after) :
-                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", after, search, game);
+                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", after, search, gameFilter);
             if (!result.ok) error = result.code;
             else if (result.data && result.data.ValueType() == JsonValueType::Object)
             {

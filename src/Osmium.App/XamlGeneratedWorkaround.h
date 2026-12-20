@@ -56,6 +56,7 @@ import winrt.Osmium.ViewModels;
 
 #include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
 #include "UI/Xaml/Control/AccountDevicesPane.xaml.h"
+#include "UI/Xaml/Control/ManagedAccountDevicesPane.xaml.h"
 #include "UI/Xaml/Control/CursorLockGrid.h"
 #include "UI/Xaml/Control/OsmiumLogoControl.xaml.h"
 #include "UI/Xaml/Control/SettingsRowCard.xaml.h"

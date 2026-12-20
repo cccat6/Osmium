@@ -114,14 +114,14 @@ namespace winrt::Osmium::ViewModels::implementation
 
     hstring SettingsViewModel::WindowBackgroundDescription() const
     {
-        return ::Osmium::Core::LocalizationService::GetString(m_backgroundState == WindowBackgroundState::Unreadable
-            ? L"Set_BackgroundError" : L"Set_MainBackgroundHint");
+        return hstring{::Osmium::Core::LocalizationService::GetString(m_backgroundState == WindowBackgroundState::Unreadable
+            ? L"Set_BackgroundError" : L"Set_MainBackgroundHint")};
     }
 
     hstring SettingsViewModel::BackgroundAccentDescription() const
     {
-        return ::Osmium::Core::LocalizationService::GetString(m_useBackgroundAccent && !m_backgroundHasAccent
-            ? L"Set_BackgroundAccentNeutral" : L"Set_BackgroundAccentHint");
+        return hstring{::Osmium::Core::LocalizationService::GetString(m_useBackgroundAccent && !m_backgroundHasAccent
+            ? L"Set_BackgroundAccentNeutral" : L"Set_BackgroundAccentHint")};
     }
 
     hstring SettingsViewModel::WindowBackgroundErrorText() const

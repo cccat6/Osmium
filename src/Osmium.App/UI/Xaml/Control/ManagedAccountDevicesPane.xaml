@@ -1,0 +1,89 @@
+<UserControl xmlns:loc="using:Osmium.UI.Xaml.Control"
+    x:Class="Osmium.UI.Xaml.Control.ManagedAccountDevicesPane"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Osmium.ViewModels" xmlns:controls="using:Osmium.UI.Xaml.Control">
+    <UserControl.Resources>
+        <DataTemplate x:Key="SettingsManagedDeviceTemplate" x:DataType="vm:RemoteDeviceEntry">
+            <controls:SettingsRowCard Title="{x:Bind DisplayText, Mode=OneWay}"
+                                      Description="{x:Bind DetailText, Mode=OneWay}"
+                                      Glyph="&#xF35A;">
+                <StackPanel Spacing="6" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                                Visibility="{x:Bind SidebarToggleVisibility, Mode=OneWay}">
+                        <TextBlock x:Uid="Xaml_DeviceSidebarToggleLabel" loc:LiveLocalization.Key="Xaml_DeviceSidebarToggleLabel"
+                                   FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind SidebarVisible, Mode=OneWay}" IsEnabled="{x:Bind SidebarToggleEnabled, Mode=OneWay}"
+                                      Toggled="DeviceSidebar_Toggled" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button x:Uid="Xaml_Set_DeviceRenameBtn_Content" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameBtn_Content" Tag="Rename"
+                            IsEnabled="{x:Bind CanManageActions, Mode=OneWay}"
+                            Click="ManagedDeviceAction_Click" />
+                    <Button x:Uid="Xaml_Acc_RemoveDeviceBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_RemoveDeviceBtn_Content" Tag="Remove"
+                            IsEnabled="{x:Bind CanManageActions, Mode=OneWay}"
+                            Click="ManagedDeviceAction_Click" />
+                    <StackPanel Orientation="Horizontal" Spacing="6"
+                                Visibility="{x:Bind PowerActionsVisibility, Mode=OneWay}">
+                        <Button x:Uid="Xaml_Power_ActionWake_Content" loc:LiveLocalization.Key="Xaml_Power_ActionWake_Content" Tag="Wake"
+                                Visibility="{x:Bind WakeActionVisibility, Mode=OneWay}"
+                                IsEnabled="{x:Bind CanWake, Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind WakeTooltip, Mode=OneWay}"
+                                Click="ManagedDeviceAction_Click" />
+                        <Button x:Uid="Xaml_Power_ActionRestart_Content" loc:LiveLocalization.Key="Xaml_Power_ActionRestart_Content" Tag="Restart"
+                                Visibility="{x:Bind OnlinePowerActionsVisibility, Mode=OneWay}"
+                                IsEnabled="{x:Bind CanPower, Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind PowerTooltip, Mode=OneWay}"
+                                Click="ManagedDeviceAction_Click" />
+                        <Button x:Uid="Xaml_Power_ActionShutdown_Content" loc:LiveLocalization.Key="Xaml_Power_ActionShutdown_Content" Tag="Shutdown"
+                                Visibility="{x:Bind OnlinePowerActionsVisibility, Mode=OneWay}"
+                                IsEnabled="{x:Bind CanPower, Mode=OneWay}"
+                                ToolTipService.ToolTip="{x:Bind PowerTooltip, Mode=OneWay}"
+                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                Click="ManagedDeviceAction_Click" />
+                    </StackPanel>
+                </StackPanel>
+                </StackPanel>
+            </controls:SettingsRowCard>
+        </DataTemplate>
+    </UserControl.Resources>
+    <StackPanel Spacing="10">
+                    <TextBlock Text="{x:Bind ViewModel.ManagedDeviceStatus, Mode=OneWay}" TextWrapping="Wrap"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <controls:SettingsRowCard x:Uid="Xaml_SettingsDevicesHeader" loc:LiveLocalization.Key="Xaml_SettingsDevicesHeader"
+                                              Glyph="&#xF35A;" Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="{x:Bind ViewModel.ManagedDeviceCountText, Mode=OneWay}"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
+                            <Button x:Uid="Xaml_Gamepad_RefreshBtn_Content" loc:LiveLocalization.Key="Xaml_Gamepad_RefreshBtn_Content"
+                                    Tag="Refresh" Click="ManagedDevicePageAction_Click"
+                                    IsEnabled="{x:Bind ViewModel.CanRefreshManagedDevices, Mode=OneWay}" />
+                        </StackPanel>
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_SettingsDevicesLogin" loc:LiveLocalization.Key="Xaml_SettingsDevicesLogin"
+                                              Glyph="&#xEAC8;" Visibility="{x:Bind SignedOutVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                        <Button x:Uid="Xaml_SettingsDevicesSignIn" loc:LiveLocalization.Key="Xaml_SettingsDevicesSignIn"
+                                Tag="SignIn" Click="{x:Bind Settings.RequestAction}" />
+                    </controls:SettingsRowCard>
+                    <ProgressRing Width="24" Height="24" HorizontalAlignment="Left"
+                                  IsActive="{x:Bind ViewModel.IsManagedDevicePageLoading, Mode=OneWay}"
+                                  Visibility="{x:Bind AccountVisibility(ViewModel.IsManagedDevicePageLoading), Mode=OneWay}" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.ManagedDevices, Mode=OneWay}"
+                                  ItemTemplate="{StaticResource SettingsManagedDeviceTemplate}"
+                                  Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
+                                Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
+                        <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content"
+                                Tag="Previous" Click="ManagedDevicePageAction_Click"
+                                IsEnabled="{x:Bind ViewModel.HasPreviousManagedDevicePage, Mode=OneWay}" />
+                        <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content"
+                                Tag="Next" Click="ManagedDevicePageAction_Click"
+                                IsEnabled="{x:Bind ViewModel.HasNextManagedDevicePage, Mode=OneWay}" />
+                    </StackPanel>
+    </StackPanel>
+</UserControl>

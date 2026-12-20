@@ -34,91 +34,91 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void ReportConnectionStage(hstring const& stage);
         void ShowConnectionFailure(hstring const& message);
         void RefreshLocalizedLabels();
-        void CancelConnection_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void CancelConnection_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetBossKeyHidden(bool hidden);
         void SetOsdPositionLocked(bool locked);
-        winrt::event_token OsdPositionLockRequested(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        winrt::event_token OsdPositionLockRequested(::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable> const& handler);
         void OsdPositionLockRequested(winrt::event_token const& token) noexcept;
-        winrt::event_token OsdLayoutSaved(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        winrt::event_token OsdLayoutSaved(::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable> const& handler);
         void OsdLayoutSaved(winrt::event_token const& token) noexcept;
-        void OsdPositionLock_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void OsdPositionReset_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Osd_PointerEntered(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_PointerExited(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_PointerPressed(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_PointerMoved(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_PointerReleased(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_PointerCanceled(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Osd_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
+        void OsdPositionLock_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void OsdPositionReset_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Osd_PointerEntered(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerExited(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerPressed(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerMoved(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerReleased(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerCanceled(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_SizeChanged(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
         void SetBossKeyController(::Osmium::Core::BossKeyController* controller) noexcept;
         void SetConfirmRemoteWindowClose(bool value) noexcept { m_confirmRemoteWindowClose = value; }
         void SetShowConnectionWarnings(bool value);
         void DismissNetworkWarning_Click(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         winrt::event_token RemoteTerminalRequested(
-            winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+            ::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable> const& handler);
         void RemoteTerminalRequested(winrt::event_token const& token);
         winrt::event_token PerformanceHudPreferenceChanged(
-            winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+            ::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable> const& handler);
         void PerformanceHudPreferenceChanged(winrt::event_token const& token);
-        void PerformanceHudToggle_Click(winrt::Windows::Foundation::IInspectable const& sender,
+        void PerformanceHudToggle_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::RemoteSessionViewModel ViewModel() const
         {
             return m_viewModel;
         }
 
-        void Root_Loaded(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Video_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
-        void SessionMenu_Opening(winrt::Windows::Foundation::IInspectable const&, winrt::Windows::Foundation::IInspectable const&);
-        void SessionMenu_Closed(winrt::Windows::Foundation::IInspectable const&, winrt::Windows::Foundation::IInspectable const&);
-        void AuxFeatures_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void MouseMode_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void ToggleCapture_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Input_PointerEntered(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void HostHdr_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        winrt::fire_and_forget ConfigureVirtualDisplay_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Root_Loaded(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Video_SizeChanged(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
+        void SessionMenu_Opening(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Windows::Foundation::IInspectable const&);
+        void SessionMenu_Closed(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Windows::Foundation::IInspectable const&);
+        void AuxFeatures_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void MouseMode_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ToggleCapture_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Input_PointerEntered(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void HostHdr_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        winrt::fire_and_forget ConfigureVirtualDisplay_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SessionVirtualDisplayDialog_PrimaryButtonClick(
             Microsoft::UI::Xaml::Controls::ContentDialog const&,
             Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs const&);
-        void RemoveVirtualDisplay_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void PrivacyScreen_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void DisplayMode_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Rotate_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Vsync_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void VideoOptions_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Fps_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Mute_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void VirtualAudio_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void KeyboardMapping_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void VirtualKeyboard_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void OpenRemoteTerminal_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void SystemAction_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void AutomaticRelayFallback_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void NetworkOsdToggle_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void NetworkOsdSize_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void PerformanceHudDetail_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void CopyStats_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Fullscreen_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void ImmersiveFullscreen_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void FullscreenReveal_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void FullscreenCollapse_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void FullscreenCorner_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void FullscreenBar_PointerEntered(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void FullscreenBar_PointerExited(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Disconnect_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        winrt::fire_and_forget SendText_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Volume_Changed(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const&);
-        void Input_PointerPressed(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Input_PointerReleased(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Input_PointerMoved(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Input_PointerWheelChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Input_PointerCaptureLost(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void Input_KeyDown(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
-        void Input_KeyUp(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
-        void Input_LostFocus(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void DisplayTab_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void DisplayTab_PointerEntered(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
-        void DisplayTab_PointerExited(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void RemoveVirtualDisplay_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void PrivacyScreen_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void DisplayMode_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Rotate_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Vsync_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void VideoOptions_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Fps_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Mute_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void VirtualAudio_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void KeyboardMapping_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void VirtualKeyboard_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void OpenRemoteTerminal_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void SystemAction_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void AutomaticRelayFallback_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void NetworkOsdToggle_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void NetworkOsdSize_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void PerformanceHudDetail_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void CopyStats_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Fullscreen_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void ImmersiveFullscreen_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void FullscreenReveal_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void FullscreenCollapse_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void FullscreenCorner_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void FullscreenBar_PointerEntered(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void FullscreenBar_PointerExited(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Disconnect_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        winrt::fire_and_forget SendText_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Volume_Changed(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const&);
+        void Input_PointerPressed(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Input_PointerReleased(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Input_PointerMoved(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Input_PointerWheelChanged(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Input_PointerCaptureLost(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Input_KeyDown(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
+        void Input_KeyUp(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const&);
+        void Input_LostFocus(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void DisplayTab_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void DisplayTab_PointerEntered(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void DisplayTab_PointerExited(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
 
     private:
         void OnWindowClosing(Microsoft::UI::Windowing::AppWindow const& sender,
@@ -172,7 +172,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         {
             Microsoft::UI::Xaml::FrameworkElement Panel{nullptr};
             Microsoft::UI::Xaml::Input::Pointer PointerRef{nullptr};
-            Windows::Foundation::Point Press{}, Grab{};
+            ::winrt::Windows::Foundation::Point Press{}, Grab{};
             bool Performance{}, Moved{};
         };
         void SampleNetworkOsd(::OsmiumClientStats const& stats);
@@ -240,9 +240,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void SyncHostDisplaySettingsMenu();
         void RefreshHostDisplaySettingMenus();
         bool ApplyNativeViewRotation(int quarterTurns);
-        winrt::Windows::Foundation::Rect VideoViewport();
-        bool BeginPan(winrt::Windows::Foundation::Point point);
-        bool ContinuePan(winrt::Windows::Foundation::Point point);
+        ::winrt::Windows::Foundation::Rect VideoViewport();
+        bool BeginPan(::winrt::Windows::Foundation::Point point);
+        bool ContinuePan(::winrt::Windows::Foundation::Point point);
         void ResetPan();
         bool CanInput() const noexcept;
         bool CanUseLocalKeyboardShortcuts();
@@ -266,8 +266,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         std::unique_ptr<SessionKeyboardHook, SessionKeyboardHookDeleter> m_keyboardHook;
         // App owns the controller; Stop joins the hook thread before clearing this borrowed pointer.
         ::Osmium::Core::BossKeyController* m_bossKeyController{};
-        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_remoteTerminalRequested;
-        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_performanceHudPreferenceChanged;
+        winrt::event<::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable>> m_remoteTerminalRequested;
+        winrt::event<::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable>> m_performanceHudPreferenceChanged;
         std::shared_ptr<::Osmium::Core::EmbeddedClientSession> m_session;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_timer{ nullptr };
         ::Osmium::Core::Engine::ClientProfile m_profile;
@@ -326,7 +326,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         Microsoft::UI::Xaml::FrameworkElement m_osdHovered{nullptr};
         bool m_osdPositionLocked{}, m_showConnectionWarnings{true};
         NetworkWarningState m_networkWarning;
-        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_osdPositionLockRequested, m_osdLayoutSaved;
+        winrt::event<::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable>> m_osdPositionLockRequested, m_osdLayoutSaved;
         bool m_showNetworkOsd{}, m_automaticRelayFallback{ true };
         ::Osmium::Core::NetworkOsdSize m_networkOsdSize{ ::Osmium::Core::NetworkOsdSize::Medium };
         ::Osmium::Core::OsdDetailLevel m_osdDetailLevel{ ::Osmium::Core::OsdDetailLevel::Standard };
@@ -339,7 +339,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         PerformanceHudResources m_hudStrings;
         std::array<::winrt::hstring, 5> m_mouseStatusStrings;
         float m_panX{}, m_panY{};
-        winrt::Windows::Foundation::Point m_panLast{};
+        ::winrt::Windows::Foundation::Point m_panLast{};
         bool m_panning{}, m_menuOpen{}, m_restoredDisplay{};
         bool m_immersiveFullscreen{}, m_wasFullscreenBeforeImmersive{};
         bool m_desktopPairRequested{}, m_desktopPairRestoring{};

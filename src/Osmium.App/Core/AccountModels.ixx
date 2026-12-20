@@ -201,6 +201,7 @@ export namespace Osmium::Core
         std::int64_t SessionStartedAt{}, LastActiveAt{};
 
         bool IsComputerDevice() const { return IsComputerOperatingSystem(OsVersion); }
+        bool SupportsRemoteHost() const { return IsRemoteHostOperatingSystem(OsVersion); }
     };
     struct AccountDevicesListData final { std::vector<AccountDeviceDto> Devices; int MaxDevices{}; std::optional<int> NextOffset; std::optional<int> TotalDevices; };
     struct AccountHistoryRecord final
@@ -400,13 +401,7 @@ export namespace Osmium::Core
             return IsComputerOperatingSystem(osVersion);
         }
 
-        bool SupportsRemoteHost() const
-        {
-            auto os = osVersion;
-            for (auto& ch : os)
-                if (ch >= L'A' && ch <= L'Z') ch += L'a' - L'A';
-            return IsComputerDevice() && os.find(L"web") == std::wstring::npos;
-        }
+        bool SupportsRemoteHost() const { return IsRemoteHostOperatingSystem(osVersion); }
     };
 
     struct RemotePowerResult

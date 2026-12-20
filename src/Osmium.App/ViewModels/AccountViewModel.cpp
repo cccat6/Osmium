@@ -386,7 +386,7 @@ namespace winrt::Osmium::ViewModels::implementation
         {
             if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
             {
-                AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail"));
+                AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail")});
                 return;
             }
             if (m_authMode == AuthMode::Password)
@@ -401,7 +401,7 @@ namespace winrt::Osmium::ViewModels::implementation
             const std::wstring_view code{m_registrationCode};
             if (code.size() != 6 || !std::ranges::all_of(code, [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }))
             {
-                AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrEnterOtpFirst"));
+                AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrEnterOtpFirst")});
                 return;
             }
             AccountStatus(L"");
@@ -413,7 +413,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (!m_registrationCooldown) return {};
         const std::array arguments{std::to_wstring(m_registrationCooldown)};
-        return ::Osmium::Core::LocalizationService::Format(L"Acc_OtpResendCooldownFmt", arguments);
+        return hstring{::Osmium::Core::LocalizationService::Format(L"Acc_OtpResendCooldownFmt", arguments)};
     }
 
     void AccountViewModel::SetRegistrationCooldown(std::int32_t seconds)
@@ -445,12 +445,12 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_authStep != AuthStep::Password || (m_authMode != AuthMode::Password && m_authMode != AuthMode::Register)) return;
         if (m_accountPassword.size() < 8 || m_accountPassword.size() > 128)
         {
-            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordLength"));
+            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordLength")});
             return;
         }
         if (m_authMode == AuthMode::Register && !CanCompleteRegistration())
         {
-            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordMismatch"));
+            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordMismatch")});
             return;
         }
         if (m_authMode == AuthMode::Register && m_registrationRequiresCode && m_registrationCode.empty())
@@ -467,7 +467,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_authMode != AuthMode::Register || m_authStep != AuthStep::Identity) return;
         if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
         {
-            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail"));
+            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail")});
             return;
         }
         m_actions.RequestNamedAction(L"PrepareRegistrationWithCode");

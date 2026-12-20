@@ -217,12 +217,14 @@ namespace winrt::Osmium::implementation
                 input.IsSpellCheckEnabled(false);
                 input.IsTextPredictionEnabled(false);
                 dialog.Content(input);
-                const auto changed = input.TextChanged(winrt::auto_revoke, [dialog](auto const& sender, auto const&)
+                const auto changed = input.TextChanged(winrt::auto_revoke, [dialog](::winrt::Windows::Foundation::IInspectable const& sender,
+                    ::winrt::Microsoft::UI::Xaml::Controls::TextChangedEventArgs const&)
                 {
                     bool valid = false;
                     try
                     {
-                        const winrt::Windows::Foundation::Uri uri{sender.Text()};
+                        const ::winrt::Microsoft::UI::Xaml::Controls::TextBox textBox = sender.as<::winrt::Microsoft::UI::Xaml::Controls::TextBox>();
+                        const ::winrt::Windows::Foundation::Uri uri{textBox.Text()};
                         valid = (uri.SchemeName() == L"http" || uri.SchemeName() == L"https") &&
                             !uri.Host().empty() && uri.UserName().empty() && uri.Password().empty();
                     }

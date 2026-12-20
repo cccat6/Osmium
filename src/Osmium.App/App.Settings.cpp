@@ -113,9 +113,9 @@ namespace winrt::Osmium::implementation
         {
             if (m_engine)
             {
-                const std::vector<::Osmium::Core::OsmiumDisplayInfo> displays = m_engine->ReadDisplays();
+                const std::vector<::OsmiumDisplayInfo> displays = m_engine->ReadDisplays();
                 modes.reserve(displays.size());
-                for (const ::Osmium::Core::OsmiumDisplayInfo& display : displays)
+                for (const ::OsmiumDisplayInfo& display : displays)
                     modes.push_back({display.index, display.width, display.height, display.refreshRate});
             }
         }
@@ -133,10 +133,10 @@ namespace winrt::Osmium::implementation
         const auto resetRefreshing = wil::scope_exit([this] { m_refreshingGpuOptions = false; });
         try
         {
-            const std::vector<::Osmium::Core::OsmiumGpuInfo> graphics = m_engine->ReadGraphics();
+            const std::vector<::OsmiumGpuInfo> graphics = m_engine->ReadGraphics();
             std::vector<std::wstring> names;
             names.reserve(graphics.size());
-            for (const ::Osmium::Core::OsmiumGpuInfo& gpu : graphics) names.push_back(::Osmium::Core::DecodeUtf8(gpu.name));
+            for (const ::OsmiumGpuInfo& gpu : graphics) names.push_back(::Osmium::Core::DecodeUtf8(gpu.name));
             for (const bool encoder : {true, false})
             {
                 const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> options =
@@ -156,7 +156,7 @@ namespace winrt::Osmium::implementation
                 int match = selectedId.empty() ? 0 : -1;
                 for (std::size_t index = 0; index < graphics.size(); ++index)
                 {
-                    const ::Osmium::Core::OsmiumGpuInfo& gpu = graphics[index];
+                    const ::OsmiumGpuInfo& gpu = graphics[index];
                     const std::wstring id = ::Osmium::Core::DecodeUtf8(gpu.id);
                     const std::wstring& name = names[index];
                     std::wstring display = name.empty() ? id : name;

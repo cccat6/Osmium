@@ -21,6 +21,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     SettingsPage::SettingsPage()
     {
         InitializeComponent();
+        // The larger panels use runtime bindings to keep generated XAML code within MSVC's nesting limit.
+        DataContext(m_viewModel);
         m_hostSettingsChanged = m_viewModel.as<::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged>().PropertyChanged(
             ::winrt::auto_revoke, {get_weak(), &SettingsPage::HostSettings_PropertyChanged});
         try
@@ -65,26 +67,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
         if (m_currentTabIndex == 6 && account && account.IsSignedIn()) account.RequestRefreshManagedDevices();
-    }
-
-    void SettingsPage::ManagedDeviceAction_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
-    {
-        const Button button = sender.try_as<Button>();
-        const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
-        const ::winrt::Osmium::ViewModels::RemoteDeviceEntry device =
-            button ? button.DataContext().try_as<::winrt::Osmium::ViewModels::RemoteDeviceEntry>() : nullptr;
-        if (account && device && button.Tag()) account.RequestManagedDeviceAction(unbox_value<hstring>(button.Tag()), device);
-    }
-
-    void SettingsPage::ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
-    {
-        const Button button = sender.try_as<Button>();
-        const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
-        if (!button || !button.Tag() || !account) return;
-        const hstring action = unbox_value<hstring>(button.Tag());
-        if (action == L"Refresh") account.RequestRefreshManagedDevices();
-        else if (action == L"Previous") account.RequestPreviousManagedDevicePage();
-        else if (action == L"Next") account.RequestNextManagedDevicePage();
     }
 
     void SettingsPage::ResetVideoBitrate_Click(::winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
@@ -174,17 +156,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         if (color == m_openingAccent) return;
         m_viewModel.WindowAccentArgb(color);
         m_viewModel.RequestNamedAction(L"SaveAccent");
-    }
-
-    void SettingsPage::DeviceSidebar_Toggled(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
-    {
-        const ToggleSwitch toggle = sender.try_as<ToggleSwitch>();
-        const ::winrt::Osmium::ViewModels::RemoteDeviceEntry device =
-            toggle ? toggle.DataContext().try_as<::winrt::Osmium::ViewModels::RemoteDeviceEntry>() : nullptr;
-        if (!device || toggle.IsOn() == device.SidebarVisible()) return;
-        m_viewModel.RequestDeviceSidebarVisibility(device, toggle.IsOn());
-        // Saving is synchronous. Restore the displayed value if persistence failed.
-        if (toggle.IsOn() != device.SidebarVisible()) toggle.IsOn(device.SidebarVisible());
     }
 
     void SettingsPage::SettingsTabViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const&,

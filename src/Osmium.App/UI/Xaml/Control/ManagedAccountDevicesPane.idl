@@ -1,0 +1,17 @@
+import "ViewModels/AccountViewModel.idl";
+import "ViewModels/SettingsViewModel.idl";
+
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass ManagedAccountDevicesPane : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        ManagedAccountDevicesPane();
+        Osmium.ViewModels.AccountViewModel ViewModel;
+        static Microsoft.UI.Xaml.DependencyProperty ViewModelProperty { get; };
+        Osmium.ViewModels.SettingsViewModel Settings;
+        static Microsoft.UI.Xaml.DependencyProperty SettingsProperty { get; };
+        Microsoft.UI.Xaml.Visibility AccountVisibility(Boolean value);
+        Microsoft.UI.Xaml.Visibility SignedOutVisibility(Boolean value);
+    }
+}

@@ -379,6 +379,16 @@
     <ClCompile Include="UI\Xaml\Control\AccountDevicesPane.xaml.cpp">
       <DependentUpon>UI\Xaml\Control\AccountDevicesPane.xaml</DependentUpon>
     </ClCompile>
+    <Page Include="UI\Xaml\Control\ManagedAccountDevicesPane.xaml" />
+    <Midl Include="UI\Xaml\Control\ManagedAccountDevicesPane.idl">
+      <DependentUpon>UI\Xaml\Control\ManagedAccountDevicesPane.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\ManagedAccountDevicesPane.xaml.h">
+      <DependentUpon>UI\Xaml\Control\ManagedAccountDevicesPane.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\ManagedAccountDevicesPane.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\ManagedAccountDevicesPane.xaml</DependentUpon>
+    </ClCompile>
     <Page Include="UI\Xaml\Control\OsmiumLogoControl.xaml" />
     <Midl Include="UI\Xaml\Control\OsmiumLogoControl.idl">
       <DependentUpon>UI\Xaml\Control\OsmiumLogoControl.xaml</DependentUpon>
