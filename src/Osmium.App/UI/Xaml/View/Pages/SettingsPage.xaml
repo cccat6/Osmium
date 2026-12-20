@@ -709,21 +709,25 @@
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_StunProbeTimeout_Title" loc:LiveLocalization.Key="Xaml_Adv_StunProbeTimeout_Title" IsGrouped="True" Glyph="&#xE99A;">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="1000" Maximum="10000" SmallChange="500"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvStunProbeTimeoutMs, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_P2pPunchTimeout_Title" loc:LiveLocalization.Key="Xaml_Adv_P2pPunchTimeout_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="600" Maximum="6000" SmallChange="200"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvP2pPunchTimeoutMs, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_P2pMaxAttempts_Title" loc:LiveLocalization.Key="Xaml_Adv_P2pMaxAttempts_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="1" Maximum="5" SmallChange="1"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvP2pMaxAttempts, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_KcpMode_Title" loc:LiveLocalization.Key="Xaml_Adv_KcpMode_Title" IsGrouped="True" ShowIcon="False">
                                     <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                              IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                               SelectedIndex="{Binding AdvKcpModeIndex, Mode=TwoWay}">
                                         <ComboBoxItem x:Uid="Xaml_Adv_KcpModeAuto_Content" loc:LiveLocalization.Key="Xaml_Adv_KcpModeAuto_Content" />
                                         <ComboBoxItem x:Uid="Xaml_Adv_KcpModeDisabled_Content" loc:LiveLocalization.Key="Xaml_Adv_KcpModeDisabled_Content" />
@@ -754,6 +758,7 @@
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelayAutoUpgrade_Title" loc:LiveLocalization.Key="Xaml_Adv_RelayAutoUpgrade_Title" IsGrouped="True" Glyph="&#xE968;">
                                     <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                                  IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                   IsOn="{Binding AdvRelayAutoUpgradeP2p, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
@@ -771,26 +776,31 @@
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelayMaxVideoQueue_Title" loc:LiveLocalization.Key="Xaml_Adv_RelayMaxVideoQueue_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="128" Maximum="2048" SmallChange="64"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvRelayMaxVideoQueueKb, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelaySendWindow_Title" loc:LiveLocalization.Key="Xaml_Adv_RelaySendWindow_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="256" Maximum="4096" SmallChange="128"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvRelaySendWindowMaxKb, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelayConnectTimeout_Title" loc:LiveLocalization.Key="Xaml_Adv_RelayConnectTimeout_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="4000" Maximum="30000" SmallChange="1000"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvRelayConnectTimeoutMs, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelaySilenceTimeout_Title" loc:LiveLocalization.Key="Xaml_Adv_RelaySilenceTimeout_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="2000" Maximum="15000" SmallChange="500"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvRelaySilenceTimeoutMs, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_RelayMaxBitrate_Title" loc:LiveLocalization.Key="Xaml_Adv_RelayMaxBitrate_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="2000" Maximum="60000" SmallChange="1000"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvRelayMaxBitrateKbps, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                             </StackPanel>
@@ -800,6 +810,7 @@
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_SwapChainBuffers_Title" loc:LiveLocalization.Key="Xaml_Adv_SwapChainBuffers_Title" IsGrouped="True" Glyph="&#xF84D;">
                                     <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                              IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                               SelectedIndex="{Binding AdvSwapChainBufferCountIndex, Mode=TwoWay}">
                                         <ComboBoxItem x:Uid="Xaml_Adv_SwapChain2_Content" loc:LiveLocalization.Key="Xaml_Adv_SwapChain2_Content" />
                                         <ComboBoxItem x:Uid="Xaml_Adv_SwapChain3_Content" loc:LiveLocalization.Key="Xaml_Adv_SwapChain3_Content" />
@@ -808,6 +819,7 @@
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_PresentSyncMode_Title" loc:LiveLocalization.Key="Xaml_Adv_PresentSyncMode_Title" IsGrouped="True" ShowIcon="False">
                                     <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                              IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                               SelectedIndex="{Binding AdvPresentSyncModeIndex, Mode=TwoWay}">
                                         <ComboBoxItem x:Uid="Xaml_Adv_PresentFollowVsync_Content" loc:LiveLocalization.Key="Xaml_Adv_PresentFollowVsync_Content" />
                                         <ComboBoxItem x:Uid="Xaml_Adv_PresentImmediate_Content" loc:LiveLocalization.Key="Xaml_Adv_PresentImmediate_Content" />
@@ -817,16 +829,19 @@
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_SwDecodeThreads_Title" loc:LiveLocalization.Key="Xaml_Adv_SwDecodeThreads_Title" IsGrouped="True" ShowIcon="False">
                                     <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="0" Maximum="16" SmallChange="1"
+                                               IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                Value="{Binding AdvSwDecodeThreads, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_HostGpuZeroCopy_Title" loc:LiveLocalization.Key="Xaml_Adv_HostGpuZeroCopy_Title" IsGrouped="True" ShowIcon="False">
                                     <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                                  IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                                   IsOn="{Binding AdvHostGpuZeroCopyEncode, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_HostFecMode_Title" loc:LiveLocalization.Key="Xaml_Adv_HostFecMode_Title" IsGrouped="True" ShowIcon="False">
                                     <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                              IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                               SelectedIndex="{Binding AdvHostFecModeIndex, Mode=TwoWay}">
                                         <ComboBoxItem x:Uid="Xaml_Adv_HostFecAuto_Content" loc:LiveLocalization.Key="Xaml_Adv_HostFecAuto_Content" />
                                         <ComboBoxItem x:Uid="Xaml_Adv_HostFecOff_Content" loc:LiveLocalization.Key="Xaml_Adv_HostFecOff_Content" />
@@ -835,6 +850,7 @@
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Adv_HostCaptureMode_Title" loc:LiveLocalization.Key="Xaml_Adv_HostCaptureMode_Title" IsGrouped="True" ShowIcon="False">
                                     <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                              IsEnabled="{Binding AdvancedSettingsUnlocked, Mode=OneWay}"
                                               SelectedIndex="{Binding AdvHostCaptureModeIndex, Mode=TwoWay}">
                                         <ComboBoxItem x:Uid="Xaml_Adv_HostCaptureDxgi_Content" loc:LiveLocalization.Key="Xaml_Adv_HostCaptureDxgi_Content" />
                                         <ComboBoxItem x:Uid="Xaml_Adv_HostCaptureGdi_Content" loc:LiveLocalization.Key="Xaml_Adv_HostCaptureGdi_Content" />
