@@ -68,7 +68,13 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void AccountPage::AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const&,
         ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
     {
-        if (args.PropertyName() == L"AuthStepNumber") PresentAuthStep();
+        const hstring name = args.PropertyName();
+        if (name == L"AuthStepNumber") PresentAuthStep();
+        else if (name == L"IsSignedIn" && m_viewModel.IsSignedIn())
+        {
+            const NavigationViewItem item = AccountNavigation().SelectedItem().try_as<NavigationViewItem>();
+            if (item && item.Tag()) ApplyAccountTab(unbox_value_or<hstring>(item.Tag(), L"Profile"));
+        }
     }
 
     void AccountPage::PresentAuthStep()
@@ -246,6 +252,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         }
 
         AccountScroll().ChangeView(nullptr, box_value(0.0).as<::winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
+        if (!m_viewModel.IsSignedIn()) return;
         if (tag == L"Devices") m_viewModel.RequestRefreshManagedDevices();
         if (tag == L"History" || tag == L"RemoteHistory")
             m_viewModel.RequestHistoryPage(tag == L"RemoteHistory", 0);
