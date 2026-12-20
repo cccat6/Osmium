@@ -302,3 +302,90 @@ Host video preferences now use grouped resolution, rate-limit, frame-rate and bi
 ### Window and home presentation
 
 The main window now uses the C# initial size (1084×760) and minimum size (860×600), with DPI conversion and work-area centering. The home wallpaper has first-load and crossfade transitions, honors Windows animation settings, and uses rounded composition clipping. Header styling and trimmed peer-title tooltips were aligned with the C# views. The settings page also exposes the local device name and preserves the host-edit lock separately from virtual-display support. Static checks passed. Window sizing, animation and interaction remain unverified at runtime.
+
+## Source inventory follow-up
+
+Baseline `origin/master` at `de1b3ca6`. The following source files were absent from the earlier exact-path inventory. Candidate mappings identify existing files only; they do not establish method or runtime parity. Unreviewed entries still require a source-level comparison.
+
+| C# source | C++ candidate and review state |
+| --- | --- |
+| `src/Osmium.App/App.BossKey.cs` | Candidate: `src/Osmium.App/App.BossKey.cpp`, `src/Osmium.App/Core/BossKeyController.ixx`; method and runtime review pending |
+| `src/Osmium.App/App.MessageCenter.cs` | Candidate: `src/Osmium.App/App.MessageCenter.cpp`; method and runtime review pending |
+| `src/Osmium.App/App.RemoteConnections.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Controls/ColorPickerButton.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/DevicePresenceLabel.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/DevicePresenceLabel.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/DeviceTagColorPicker.xaml.cs` | Candidate: `src/Osmium.App/Styles/AppResources.xaml`, `src/Osmium.App/ViewModels/DeviceAnnotationDialogViewModel.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/LaunchSplashControl.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/LaunchSplashControl.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/SessionClipboardStatus.xaml.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Helpers/AvatarCropDialogHelper.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/Dialog/AvatarCropContent.xaml.cpp`, `src/Osmium.App/App.AccountSecurity.cpp`; method and runtime review pending |
+| `src/Osmium.App/Helpers/DeviceAnnotationDialogHelper.cs` | Candidate: `src/Osmium.App/App.DeviceAnnotations.cpp`, `src/Osmium.App/ViewModels/DeviceAnnotationDialogViewModel.cpp`, `src/Osmium.App/Styles/AppResources.xaml`; method and runtime review pending |
+| `src/Osmium.App/Helpers/RemoteCursorImage.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/MainWindow.Background.cs` | Candidate: `src/Osmium.App/App.WindowBackground.cpp`, `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/MainWindow.Lan.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.cpp`, `src/Osmium.App/Core/LanRemoteService.cpp`; method and runtime review pending |
+| `src/Osmium.App/MainWindow.MessageCenter.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.cpp`, `src/Osmium.App/App.MessageCenter.cpp`; method and runtime review pending |
+| `src/Osmium.App/MainWindow.SidebarTransition.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.SidebarTransition.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/AccentResources.cs` | Candidate: `src/Osmium.App/UI/Xaml/Services/AccentResources.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/BackgroundPalette.cs` | Candidate: `src/Osmium.App/Core/WindowBackground.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/BossHotkey.cs` | Candidate: `src/Osmium.App/Core/BossKeyController.ixx`; method and runtime review pending |
+| `src/Osmium.App/Services/DeploymentCli.cs` | Candidate: `src/Osmium.App/Core/DeploymentCli.cpp`, `src/Osmium.App/main.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/HostConnectionNotification.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Services/InputDriverSetup.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Services/InterruptedSession.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Services/MessageCenterService.Read.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/MessageCenterService.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/StartupWindowsUpdate.Handoff.cs` | Candidate: `src/Osmium.App/Core/UpdateHandoff.cpp`, `src/Osmium.App/Core/UpdateTransaction.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/WindowBackgroundStore.cs` | Candidate: `src/Osmium.App/Core/WindowBackground.cpp`, `src/Osmium.App/App.WindowBackground.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/AccountPage.Agreements.cs` | Candidate: `src/Osmium.App/App.AccountAuthentication.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/AccountPage.AvatarReview.cs` | Candidate: `src/Osmium.App/App.AccountSecurity.cpp`, `src/Osmium.App/UI/Xaml/Control/Dialog/AvatarCropContent.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/LanDevicesPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/LanDevicesPage.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/MessageCenterPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/MessageCenterPage.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/MessagePreviewWindow.Images.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/MessageImagePreview.xaml.cpp`, `src/Osmium.App/App.MessageCenter.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/MessagePreviewWindow.LayoutShare.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/MessageDocumentContent.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/MessagePreviewWindow.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/MessagePreviewWindow.xaml.cpp`, `src/Osmium.App/UI/Xaml/Control/MessageDocumentContent.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/RemoteSessionWindow.BossKey.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Views/RemoteSessionWindow.Connection.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Views/RemoteSessionWindow.Immersive.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/RemoteSessionWindow.Immersive.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/RemoteSessionWindow.KeyboardHook.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/RemoteSessionWindow.KeyboardHook.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/RemoteSessionWindow.LockPin.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Views/RemoteSessionWindow.OsdPosition.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/RemoteSessionWindow.OsdPosition.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/RemoteSessionWindow.Recovery.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Views/SettingsPage.Background.cs` | Candidate: `src/Osmium.App/App.WindowBackground.cpp`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`; method and runtime review pending |
+| `src/Osmium.App/Views/SettingsPage.BossKey.cs` | Candidate: `src/Osmium.App/App.BossKey.cpp`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`; method and runtime review pending |
+| `src/Osmium.App/Views/SettingsPage.HidMaestro.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.App/Views/TouchLayoutManager.ButtonNames.cs` | Candidate: `src/Osmium.App/App.TouchLayouts.cpp`, `src/Osmium.App/ViewModels/TouchLayoutsViewModel.cpp`; method and runtime review pending |
+| `src/Osmium.Core/Interop/HidMaestroInput.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Models/HostAccessMode.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Models/MessageCenterReadState.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/FileWorkspaceSignaling.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanDiscovery.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanIdentityStore.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanMediaOffer.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanNetwork.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanPairing.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanPairingPromptLimit.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/Lan/LanProtocol.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/P2PCoordinator.CaptureSettings.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/P2PCoordinator.Continuity.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/P2PCoordinator.HostCleanup.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/P2PCoordinator.StandaloneFiles.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/PortMapping.Terminal.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/RelayVideoQueue.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/RouteIpv4Resolver.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/SessionRecovery.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Network/WorkspacePartial.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/AccountService.Agreements.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/AccountService.DeviceAnnotations.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ClipboardFileOffer.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ClipboardFileSource.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ClipboardPasteDownload.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ClipboardRaw.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ClipboardSessionIdentity.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/LockPinStore.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/ReceivedFileFolders.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/SettingsService.Access.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/WindowsClipboardHelper.Raw.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/WindowsClipboardSync.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/WindowsProcessJob.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/WindowsPseudoConsole.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Core/Services/WindowsVirtualClipboard.cs` | Unreviewed; mapping and behavior still need comparison |
+| `src/Osmium.Updater/UpdaterDiagnostics.cs` | Unreviewed; mapping and behavior still need comparison |
