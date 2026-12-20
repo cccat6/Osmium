@@ -1,0 +1,732 @@
+module;
+
+#include "XamlWorkaround.h"
+
+module Osmium.App;
+
+import std;
+import winrt_base;
+import winrt.Windows.Data.Json;
+import winrt.Microsoft.UI.Dispatching;
+import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Windows.Foundation;
+import winrt.Osmium.ViewModels;
+import winrt.Osmium.UI.Xaml.View.Windows;
+import Osmium.Core.AccountModels;
+import Osmium.Core.AccountService;
+import Osmium.Core.LocalizationService;
+
+namespace winrt::Osmium::implementation
+{
+    winrt::fire_and_forget App::ConfirmAccountAgreements(winrt::hstring action)
+    {
+        const auto lifetime = get_strong();
+        if (m_exiting || !m_account || m_accountAgreementPrompt) co_return;
+        m_accountAgreementPrompt = true;
+        bool accepted = false;
+        try
+        {
+            const winrt::apartment_context uiThread;
+            std::optional<::Osmium::Core::AgreementManifest> manifest;
+            co_await winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                manifest = m_account->GetAgreements();
+            }
+            catch (winrt::hresult_error const&) {}
+            catch (std::exception const&) {}
+            co_await uiThread;
+            if (!m_exiting)
+            {
+                if (!manifest)
+                {
+                    ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Acc_AgreementsRetry"));
+                }
+                else
+                {
+                    using namespace Microsoft::UI::Xaml;
+                    using namespace Microsoft::UI::Xaml::Controls;
+                    using ::Osmium::Core::LocalizationService;
+                    const FrameworkElement content = m_window.Content().as<FrameworkElement>();
+                    const auto root = content.XamlRoot();
+                    if (root)
+                    {
+                        ContentDialog dialog;
+                        dialog.XamlRoot(root);
+                        dialog.RequestedTheme(content.ActualTheme());
+                        dialog.Title(box_value(hstring(LocalizationService::GetString(L"Acc_AgreementsTitle"))));
+                        dialog.PrimaryButtonText(LocalizationService::GetString(L"Dialog_Ok"));
+                        dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
+                        dialog.IsPrimaryButtonEnabled(false);
+                        StackPanel panel;
+                        panel.Spacing(8);
+                        constexpr std::array<std::wstring_view, 4> labels{
+                            L"Acc_Terms", L"Acc_Privacy", L"Acc_CrossBorder", L"Acc_Recipients"};
+                        for (std::size_t i = 0; i < labels.size(); ++i)
+                        {
+                            const ::Osmium::Core::AgreementDocument& document = manifest->documents[i];
+                            HyperlinkButton link;
+                            link.Content(box_value(hstring(LocalizationService::GetString(labels[i]))));
+                            link.NavigateUri(winrt::Windows::Foundation::Uri(m_account->ResolveServiceUrl(
+                                L"/api/legal/" + document.id + L"?v=" + document.hash)));
+                            panel.Children().Append(link);
+                        }
+                        CheckBox terms, privacy;
+                        const std::wstring read = LocalizationService::GetString(L"Acc_AgreementRead") + L" ";
+                        terms.Content(box_value(hstring(read + LocalizationService::GetString(labels[0]))));
+                        privacy.Content(box_value(hstring(read + LocalizationService::GetString(labels[1]))));
+                        panel.Children().Append(terms);
+                        panel.Children().Append(privacy);
+                        const auto update = [&](auto const&, RoutedEventArgs const&)
+                        {
+                            const auto termsState = terms.IsChecked();
+                            const auto privacyState = privacy.IsChecked();
+                            dialog.IsPrimaryButtonEnabled(termsState && termsState.Value() && privacyState && privacyState.Value());
+                        };
+                        const auto termsChecked = terms.Checked(winrt::auto_revoke, update);
+                        const auto termsUnchecked = terms.Unchecked(winrt::auto_revoke, update);
+                        const auto privacyChecked = privacy.Checked(winrt::auto_revoke, update);
+                        const auto privacyUnchecked = privacy.Unchecked(winrt::auto_revoke, update);
+                        dialog.Content(panel);
+                        accepted = co_await dialog.ShowAsync() == ContentDialogResult::Primary;
+                        if (accepted && !m_exiting) m_account->SetAgreementConsent(std::move(manifest));
+                    }
+                }
+            }
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            if (!m_exiting) ShowErrorDialog(error.message());
+        }
+        catch (std::exception const& error)
+        {
+            if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what()));
+        }
+        m_accountAgreementPrompt = false;
+        if (accepted && !m_exiting && m_account->HasAgreementConsent()) HandleAccountAction(action);
+    }
+
+    void App::HandleAccountAction(winrt::hstring const& action)
+    {
+        const std::wstring_view name{action};
+        const bool requiresAgreements = name == L"SignIn" || name == L"SendRegistrationCode" ||
+            name == L"CompleteRegistration" || name == L"SignInWithKey" || name == L"VerifyTwoFa" ||
+            name == L"StartQrLogin" || name == L"SendRecoveryLoginCode" || name == L"ConfirmRecoveryLogin" ||
+            name.starts_with(L"OAuth:");
+        if (requiresAgreements && m_account && !m_account->HasAgreementConsent())
+        {
+            ConfirmAccountAgreements(action);
+            return;
+        }
+        if (action == L"SignIn") SignIn();
+        else if (action == L"SendRegistrationCode") SendRegistrationCode();
+        else if (action == L"CompleteRegistration") CompleteRegistration();
+        else if (action == L"SignInWithKey") SignInWithKey();
+        else if (action == L"VerifyTwoFa") VerifyTwoFa();
+        else if (action == L"StartTwoFaSetup") StartTwoFaSetup();
+        else if (action == L"ConfirmTwoFaSetup") ConfirmTwoFaSetup();
+        else if (action == L"RemoveTwoFa") RemoveTwoFa();
+        else if (action == L"SendLoginKeyCreationCode") SendLoginKeyCreationCode();
+        else if (action == L"CreateLoginKey") CreateLoginKey();
+        else if (action == L"DeleteLoginKey") DeleteLoginKey();
+        else if (action == L"StartQrLogin") StartQrLogin();
+        else if (action == L"CancelQrLogin") CancelQrLogin();
+        else if (action == L"LookupRecovery") LookupRecovery();
+        else if (action == L"SendPasswordResetCode") SendPasswordResetCode();
+        else if (action == L"SendRecoveryLoginCode") SendRecoveryLoginCode();
+        else if (action == L"ConfirmPasswordReset") ConfirmPasswordReset();
+        else if (action == L"ConfirmRecoveryLogin") ConfirmRecoveryLogin();
+        else if (action == L"SignOut") SignOut();
+        else if (action == L"UpdateAccountProfile") UpdateAccountProfile();
+        else if (action == L"RefreshBlacklist") RefreshBlacklist();
+        else if (action == L"RemoveBlacklistUser") RemoveBlacklistUser();
+        else if (action == L"RefreshAccountHistory") RefreshAccountHistory();
+        else if (action == L"RefreshNativeAccountStatus") RefreshNativeAccountStatus();
+        else if (action == L"SendEmailChangeCode") SendEmailChangeCode();
+        else if (action == L"ConfirmEmailChange") ConfirmEmailChange();
+        else if (action == L"SendPasswordSetupCode") SendPasswordSetupCode();
+        else if (action == L"ConfirmPasswordSetup") ConfirmPasswordSetup();
+        else if (action == L"SendRecoveryEmailCode") SendRecoveryEmailCode();
+        else if (action == L"ConfirmRecoveryEmail") ConfirmRecoveryEmail();
+        else if (action == L"RemoveRecoveryEmail") RemoveRecoveryEmail();
+        else if (action == L"SendAccountLockCode") SendAccountLockCode();
+        else if (action == L"LockAccount") LockAccount();
+        else if (action == L"UnlockAccount") UnlockAccount();
+        else if (action == L"BindOAuthProvider") BindOAuthProvider();
+        else if (action == L"UnbindOAuthProvider") UnbindOAuthProvider();
+        else if (action == L"NavigateSettings") m_window.NavigateTo(L"Settings");
+        else if (action == L"OAuth:google") SignInWithOAuth(L"google");
+        else if (action == L"OAuth:qq") SignInWithOAuth(L"qq");
+        else if (action == L"OAuth:wechat") SignInWithOAuth(L"wechat");
+    }
+
+    void App::SignIn()
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            return;
+        }
+        const std::wstring email(m_accountViewModel.AccountEmail());
+        const std::wstring password(m_accountViewModel.AccountPassword());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Signing in…");
+        std::thread([weak = get_weak(), dispatcher, email, password]
+                    {
+                        bool succeeded = false;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        std::wstring accountName;
+                        std::wstring twoFaToken;
+                        if (auto self = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto response = self->ResolveCaptcha(self->m_account->Login(email, password), true);
+                                succeeded = response.ok;
+                                code = response.code;
+                                twoFaToken = response.twoFaToken;
+                                if (succeeded)
+                                    accountName = self->m_account->Username().empty() ? self->m_account->Email() : self->m_account->Username();
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher)
+                        {
+                            dispatcher.TryEnqueue([weak, succeeded, code, twoFaToken = std::move(twoFaToken), accountName = std::move(accountName)]
+                                                  {
+                                                      if (auto self = weak.get())
+                                                      {
+                                                          self->m_accountViewModel.AccountPassword(L"");
+                                                          if (code == ::Osmium::Core::OsmiumErrorCode::TwoFaRequired && !twoFaToken.empty())
+                                                          {
+                                                              self->m_twoFaToken = twoFaToken;
+                                                              self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                                                              self->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                              return;
+                                                          }
+                                                          self->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
+                                                                                                 AccountError(code, L"Sign-in failed with code "));
+                                                          if (succeeded) self->OnAccountAuthenticated();
+                                                          if (succeeded)
+                                                          {
+                                                              self->m_twoFaToken.clear();
+                                                              self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                                                          }
+                                                      }
+                                                  });
+                        }
+                    }).detach();
+    }
+
+    void App::LookupRecovery()
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message()); return;
+        }
+        const std::wstring email(m_accountViewModel.AccountEmail());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Looking up recovery options…");
+        std::thread([weak = get_weak(), dispatcher, email]
+                    {
+                        std::wstring token;
+                        std::wstring options;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const auto result = app->m_account->LookupAccountRecovery(email);
+                                code = result.code;
+                                if (result.ok && result.data && result.data.ValueType() == winrt::Windows::Data::Json::JsonValueType::Object)
+                                {
+                                    auto data = result.data.GetObject();
+                                    token = data.GetNamedString(L"recovery_token", L"");
+                                    if (data.HasKey(L"channels"))
+                                        for (auto const& entry : data.GetNamedArray(L"channels"))
+                                        {
+                                            if (entry.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object) continue;
+                                            auto channel = entry.GetObject();
+                                            const auto kind = channel.GetNamedString(L"channel", L"");
+                                            const auto masked = channel.GetNamedString(L"masked", L"");
+                                            options += kind + L"  " + masked + L"\n";
+                                        }
+                                }
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, token = std::move(token), options = std::move(options), code]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      app->m_recoveryToken = token;
+                                                                      app->m_accountViewModel.RecoveryTokenStatus(token.empty() ?
+                                                                                                                  L"No recovery options returned. Error " + std::to_wstring(code) : options);
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    winrt::hstring App::SelectedRecoveryChannel() const
+    {
+        return m_accountViewModel.RecoveryChannelIndex() == 1 ? L"recovery" : L"primary";
+    }
+
+    void App::SendPasswordResetCode()
+    {
+        if (m_recoveryToken.empty())
+        {
+            m_accountViewModel.AccountStatus(L"Find recovery options first."); return;
+        }
+        SendRecoveryAction(false);
+    }
+
+    void App::SendRecoveryLoginCode()
+    {
+        if (m_recoveryToken.empty())
+        {
+            m_accountViewModel.AccountStatus(L"Find recovery options first."); return;
+        }
+        SendRecoveryAction(true);
+    }
+
+    void App::SendRecoveryAction(bool login)
+    {
+        const auto token = std::wstring(m_recoveryToken);
+        const auto email = std::wstring(m_accountViewModel.ConfirmEmail());
+        const auto channel = std::wstring(SelectedRecoveryChannel());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Sending recovery code…");
+        std::thread([weak = get_weak(), dispatcher, token, email, channel, login]
+                    {
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        bool ok = false;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(login ? app->m_account->SendRecoveryLoginCode(token, email) :
+                                                                        app->m_account->SendPasswordResetCode(token, channel, email));
+                                code = result.code;
+                                ok = result.ok;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
+                                                              {
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Recovery code sent" :
+                                                                                                                                   L"Could not send recovery code (" + std::to_wstring(code) + L")");
+                                                              });
+                    }).detach();
+    }
+
+    void App::ConfirmPasswordReset()
+    {
+        const auto token = std::wstring(m_recoveryToken);
+        const auto email = std::wstring(m_accountViewModel.ConfirmEmail());
+        const auto channel = std::wstring(SelectedRecoveryChannel());
+        const std::wstring code(m_accountViewModel.RecoveryCode());
+        const std::wstring password(m_accountViewModel.NewPassword());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        std::thread([weak = get_weak(), dispatcher, token, email, channel, code, password]
+                    {
+                        int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        bool ok = false;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(app->m_account->ConfirmPasswordReset(token, channel, email, code, password));
+                                resultCode = result.code;
+                                ok = result.ok;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, resultCode]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Password reset" :
+                                                                                                            L"Password reset failed (" + std::to_wstring(resultCode) + L")");
+                                                                      if (ok) app->m_accountViewModel.NewPassword(L"");
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    void App::ConfirmRecoveryLogin()
+    {
+        const auto token = std::wstring(m_recoveryToken);
+        const auto email = std::wstring(m_accountViewModel.ConfirmEmail());
+        const std::wstring code(m_accountViewModel.RecoveryCode());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        std::thread([weak = get_weak(), dispatcher, token, email, code]
+                    {
+                        bool ok = false;
+                        int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(app->m_account->ConfirmRecoveryLogin(token, email, code), true);
+                                ok = result.ok;
+                                resultCode = result.code;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, resultCode]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      if (ok) app->OnAccountAuthenticated();
+                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Recovery login succeeded" : AccountError(resultCode, L"Recovery login failed with code "));
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    void App::SendRegistrationCode()
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            return;
+        }
+        const std::wstring email(m_accountViewModel.AccountEmail());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Requesting verification code…");
+        std::thread([weak = get_weak(), dispatcher, email]
+                    {
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        bool ok = false;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(app->m_account->SendRegistrationCode(email));
+                                ok = result.ok;
+                                code = result.code;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
+                                                              {
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ?
+                                                                                                                                   L"Verification code sent" : AccountError(code, L"Request failed with code "));
+                                                              });
+                    }).detach();
+    }
+
+    void App::CompleteRegistration()
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            return;
+        }
+        const std::wstring email(m_accountViewModel.AccountEmail());
+        const std::wstring username(m_accountViewModel.RegistrationUsername());
+        const std::wstring password(m_accountViewModel.AccountPassword());
+        const std::wstring code(m_accountViewModel.RegistrationCode());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Creating account…");
+        std::thread([weak = get_weak(), dispatcher, email, username, password, code]
+                    {
+                        int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        bool ok = false;
+                        std::wstring accountName;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(app->m_account->ConfirmRegistration(email, username, password, code), true);
+                                ok = result.ok;
+                                resultCode = result.code;
+                                if (ok) accountName = app->m_account->Username().empty()
+                                    ? app->m_account->Email() : app->m_account->Username();
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, resultCode, accountName = std::move(accountName)]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Account created and signed in as " + accountName :
+                                                                                                            AccountError(resultCode, L"Registration failed with code "));
+                                                                      if (ok)
+                                                                      {
+                                                                          app->OnAccountAuthenticated();
+                                                                          app->m_accountViewModel.AccountPassword(L"");
+                                                                          app->m_accountViewModel.RegistrationCode(L"");
+                                                                      }
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    void App::VerifyTwoFa()
+    {
+        if (m_twoFaToken.empty())
+        {
+            m_accountViewModel.AccountStatus(L"Start sign-in first.");
+            return;
+        }
+        const std::wstring token(m_twoFaToken);
+        const std::wstring code(m_accountViewModel.TwoFaCode());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Verifying code…");
+        std::thread([weak = get_weak(), dispatcher, token, code]
+                    {
+                        bool succeeded = false;
+                        int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        if (auto self = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = self->ResolveCaptcha(self->m_account->VerifyTwoFaLogin(token, code), true);
+                                succeeded = result.ok;
+                                resultCode = result.code;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, succeeded, resultCode]
+                                                              {
+                                                                  if (auto self = weak.get())
+                                                                  {
+                                                                      if (succeeded || resultCode == ::Osmium::Core::OsmiumErrorCode::TwoFaExpired)
+                                                                      {
+                                                                          self->m_twoFaToken.clear();
+                                                                          self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                                                                      }
+                                                                      if (succeeded) self->OnAccountAuthenticated();
+                                                                      self->m_accountViewModel.AccountStatus(succeeded ? L"Two-factor verification succeeded" :
+                                                                                                             AccountError(resultCode, L"Verification failed with code "));
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    void App::SignInWithKey()
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            return;
+        }
+        const std::wstring key(m_accountViewModel.LoginKey());
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Signing in with login key…");
+        std::thread([weak = get_weak(), dispatcher, key]
+                    {
+                        bool succeeded = false;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        std::wstring accountName;
+                        std::wstring twoFaToken;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const WorkerApartment apartment;
+                                const auto result = app->ResolveCaptcha(app->m_account->LoginWithKey(key), true);
+                                succeeded = result.ok;
+                                code = result.code;
+                                twoFaToken = result.twoFaToken;
+                                if (succeeded) accountName = app->m_account->Username().empty()
+                                    ? app->m_account->Email() : app->m_account->Username();
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, succeeded, code, twoFaToken = std::move(twoFaToken), accountName = std::move(accountName)]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      if (code == ::Osmium::Core::OsmiumErrorCode::TwoFaRequired && !twoFaToken.empty())
+                                                                      {
+                                                                          app->m_twoFaToken = twoFaToken;
+                                                                          app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                                                                          app->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                                          app->m_accountViewModel.LoginKey(L"");
+                                                                          return;
+                                                                      }
+                                                                      app->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
+                                                                                                            AccountError(code, L"Sign-in failed with code "));
+                                                                      if (succeeded) app->OnAccountAuthenticated();
+                                                                      if (succeeded) app->m_accountViewModel.LoginKey(L"");
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    void App::SignInWithOAuth(std::wstring const& provider)
+    {
+        try
+        {
+            InitializeAccount();
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            return;
+        }
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Waiting for " + provider + L" authorization in your browser…");
+        std::thread([weak = get_weak(), dispatcher, provider]
+                    {
+                        bool succeeded = false;
+                        bool requiresTwoFa = false;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        std::wstring token;
+                        std::wstring accountName;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const auto result = app->m_account->CompleteOAuthLogin(provider);
+                                succeeded = result.ok;
+                                requiresTwoFa = result.code == ::Osmium::Core::OsmiumErrorCode::TwoFaRequired;
+                                code = result.code;
+                                token = result.twoFaToken;
+                                if (succeeded) accountName = app->m_account->Username().empty()
+                                    ? app->m_account->Email() : app->m_account->Username();
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, succeeded, requiresTwoFa, code,
+                                                              token = std::move(token), accountName = std::move(accountName)]
+                                                              {
+                                                                  if (auto app = weak.get())
+                                                                  {
+                                                                      if (requiresTwoFa && !token.empty())
+                                                                      {
+                                                                          app->m_twoFaToken = token;
+                                                                          app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                                                                          app->m_accountViewModel.AccountStatus(L"Enter the two-factor authentication code.");
+                                                                      }
+                                                                      else
+                                                                      {
+                                                                          if (succeeded) app->OnAccountAuthenticated();
+                                                                          app->m_accountViewModel.AccountStatus(succeeded ? L"Signed in as " + accountName :
+                                                                                                                L"OAuth sign-in failed (" + std::to_wstring(code) + L")");
+                                                                      }
+                                                                  }
+                                                              });
+                    }).detach();
+    }
+
+    std::wstring App::SelectedOAuthProvider() const
+    {
+        switch (m_accountViewModel.OauthProviderIndex())
+        {
+            case 1: return L"qq";
+            case 2: return L"wechat";
+            default: return L"google";
+        }
+    }
+
+    void App::BindOAuthProvider()
+    {
+        const auto provider = SelectedOAuthProvider();
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        m_accountViewModel.AccountStatus(L"Complete provider authorization in your browser…");
+        std::thread([weak = get_weak(), dispatcher, provider]
+                    {
+                        bool ok = false;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const auto result = app->m_account->CompleteOAuthBinding(provider);
+                                ok = result.ok;
+                                code = result.code;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
+                                                              {
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Provider linked" :
+                                                                                                                                   L"Provider link failed (" + std::to_wstring(code) + L")");
+                                                              });
+                    }).detach();
+    }
+
+    void App::UnbindOAuthProvider()
+    {
+        const auto provider = SelectedOAuthProvider();
+        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+        std::thread([weak = get_weak(), dispatcher, provider]
+                    {
+                        bool ok = false;
+                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+                        if (auto app = weak.get())
+                        {
+                            try
+                            {
+                                const auto result = app->m_account->UnbindOAuthProvider(provider);
+                                ok = result.ok;
+                                code = result.code;
+                            }
+                            catch (...)
+                            {
+                            }
+                        }
+                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
+                                                              {
+                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ? L"Provider unlinked" :
+                                                                                                                                   L"Provider unlink failed (" + std::to_wstring(code) + L")");
+                                                              });
+                    }).detach();
+    }
+
+}

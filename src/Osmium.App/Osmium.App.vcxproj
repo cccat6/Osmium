@@ -125,6 +125,8 @@
     </ClCompile>
     <ClCompile Include="App.MessageCenter.cpp" />
     <ClCompile Include="App.AccountDevices.cpp" />
+    <ClCompile Include="App.AccountAuthentication.cpp" />
+    <ClCompile Include="App.AccountSecurity.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />
     <ClCompile Include="App.LocalDevice.cpp" />
