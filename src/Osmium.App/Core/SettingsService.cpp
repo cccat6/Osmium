@@ -823,6 +823,18 @@ namespace Osmium::Core
         WriteFileAtomically(path, Serialize(json));
     }
 
+    void SettingsService::SaveDismissedAnnouncements(std::span<const std::wstring> ids) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        JsonArray dismissed;
+        for (const std::wstring& id : ids) dismissed.Append(JsonValue::CreateStringValue(id));
+        json.Insert(L"dismissedAnnouncementIds", dismissed);
+        WriteFileAtomically(path, Serialize(json));
+    }
+
     void SettingsService::SavePerformanceOverlay(bool enabled) const
     {
         using namespace winrt::Windows::Data::Json;

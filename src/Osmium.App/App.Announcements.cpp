@@ -67,7 +67,7 @@ namespace winrt::Osmium::implementation
                 try
                 {
                     const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-                    settings.SaveSettings(app->m_settingsModel);
+                    settings.SaveDismissedAnnouncements(dismissed);
                 }
                 catch (...)
                 {
@@ -105,12 +105,17 @@ namespace winrt::Osmium::implementation
 
         try
         {
-            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-            auto announcements = ::Osmium::Core::AnnouncementService::FetchActive(settings);
-            dispatcher.TryEnqueue([weak, announcements = std::move(announcements)]() mutable
+            std::vector<::Osmium::Core::ServerAnnouncement> announcements;
             {
-                if (auto app = weak.get()) app->QueueAnnouncements(std::move(announcements));
-            });
+                const WorkerApartment apartment;
+                const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+                announcements = ::Osmium::Core::AnnouncementService::FetchActive(settings);
+            }
+            if (!dispatcher.TryEnqueue([weak, announcements = std::move(announcements)]() mutable
+                {
+                    if (auto app = weak.get()) app->QueueAnnouncements(std::move(announcements));
+                }))
+                OutputDebugStringW(L"Osmium could not dispatch the server announcements.\r\n");
         }
         catch (...)
         {
