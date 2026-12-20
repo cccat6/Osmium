@@ -32,6 +32,8 @@ namespace Osmium::UI::Xaml::Services
                     titleBar.ButtonHoverBackgroundColor(unset);
                     titleBar.ButtonPressedForegroundColor(unset);
                     titleBar.ButtonPressedBackgroundColor(unset);
+                    titleBar.ButtonInactiveForegroundColor(unset);
+                    titleBar.ButtonInactiveBackgroundColor(unset);
                     return;
                 }
 
@@ -54,6 +56,10 @@ namespace Osmium::UI::Xaml::Services
                 titleBar.ButtonHoverBackgroundColor(hover);
                 titleBar.ButtonPressedForegroundColor(foreground);
                 titleBar.ButtonPressedBackgroundColor(pressed);
+                titleBar.ButtonInactiveForegroundColor(dark
+                    ? winrt::Windows::UI::ColorHelper::FromArgb(140, 255, 255, 255)
+                    : winrt::Windows::UI::ColorHelper::FromArgb(140, 0, 0, 0));
+                titleBar.ButtonInactiveBackgroundColor(background);
             }
             catch (winrt::hresult_error const& error)
             {

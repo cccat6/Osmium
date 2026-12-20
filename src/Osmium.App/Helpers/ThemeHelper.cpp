@@ -162,6 +162,8 @@ namespace Osmium::Helpers
                 titleBar.ButtonHoverBackgroundColor(unset);
                 titleBar.ButtonPressedForegroundColor(unset);
                 titleBar.ButtonPressedBackgroundColor(unset);
+                titleBar.ButtonInactiveForegroundColor(unset);
+                titleBar.ButtonInactiveBackgroundColor(unset);
                 return;
             }
 
@@ -196,6 +198,10 @@ namespace Osmium::Helpers
             titleBar.ButtonHoverBackgroundColor(buttonHoverBackground);
             titleBar.ButtonPressedForegroundColor(buttonPressedForeground);
             titleBar.ButtonPressedBackgroundColor(buttonPressedBackground);
+            titleBar.ButtonInactiveForegroundColor(isDark
+                ? Windows::UI::ColorHelper::FromArgb(140, 255, 255, 255)
+                : Windows::UI::ColorHelper::FromArgb(140, 0, 0, 0));
+            titleBar.ButtonInactiveBackgroundColor(buttonBackground);
         }
         catch (...)
         {
