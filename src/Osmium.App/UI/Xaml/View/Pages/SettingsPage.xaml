@@ -270,6 +270,10 @@
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="VideoPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_Set_PerfOverlay_Title" loc:LiveLocalization.Key="Xaml_Set_PerfOverlay_Title" Glyph="&#xF4C8;">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.ShowPerformanceOverlay, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title" loc:LiveLocalization.Key="Xaml_Host_LimitVideoRates_Title">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                       IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />

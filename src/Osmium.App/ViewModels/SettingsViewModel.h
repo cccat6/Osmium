@@ -90,6 +90,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void AutomaticRelayFallback(bool value);
         bool ShowLaunchAnimation() const noexcept { return m_showLaunchAnimation; }
         void ShowLaunchAnimation(bool value);
+        bool ShowPerformanceOverlay() const noexcept { return m_showPerformanceOverlay; }
+        void ShowPerformanceOverlay(bool value);
         hstring BossKeyText() const { return m_bossKeyText; }
         void BossKeyText(hstring const& value);
         void ConnectionModeIndex(int32_t value);
@@ -275,6 +277,7 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_advHostCaptureModeIndex{};
         bool m_automaticRelayFallback{true};
         bool m_showLaunchAnimation{true};
+        bool m_showPerformanceOverlay{};
         hstring m_bossKeyText;
         bool m_allowRemoteControl{};
         bool m_closeToTray{};

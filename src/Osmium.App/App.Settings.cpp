@@ -178,6 +178,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
         m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
         m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
             m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
         m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
@@ -225,6 +226,7 @@ namespace winrt::Osmium::implementation
         {
             const auto languageIndex = m_settingsViewModel.LanguageIndex();
             const winrt::hstring language = languageIndex == 1 ? L"zh-CN" : languageIndex == 2 ? L"en-US" : L"auto";
+            const bool performanceOverlayChanged = m_settingsViewModel.ShowPerformanceOverlay() != m_settingsModel.ShowPerformanceOverlay;
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
             m_settingsModel = settings.ReadSettings();
             m_settingsModel.Language = std::wstring(language);
@@ -278,6 +280,8 @@ namespace winrt::Osmium::implementation
                 std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
+            if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
+            else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
             m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);

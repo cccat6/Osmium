@@ -248,6 +248,13 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AutomaticRelayFallback"});
     }
 
+    void SettingsViewModel::ShowPerformanceOverlay(bool value)
+    {
+        if (m_showPerformanceOverlay == value) return;
+        m_showPerformanceOverlay = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ShowPerformanceOverlay"});
+    }
+
     void SettingsViewModel::ShowLaunchAnimation(bool value)
     {
         if (m_showLaunchAnimation == value) return;

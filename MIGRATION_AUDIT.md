@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Performance HUD preference
+
+The Video settings panel exposes the existing performance HUD default. An unchanged session window no longer overwrites that default when saving its profile. Resource and project checks are static; interaction on Windows remains unverified.
+
 ## XAML project verification
 
 `scripts/verify-winui-project.ps1` checks source items, XAML companion files, `DependentUpon` metadata and common named event handlers. It verified 26 XAML classes and 226 handlers in the current source tree. A deliberately invalid fixture also produced the expected dependency and handler errors. This static check does not verify generated code or runtime behavior.

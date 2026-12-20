@@ -49,6 +49,7 @@ namespace Osmium.ViewModels
         Int32 AdvHostCaptureModeIndex;
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
+        Boolean ShowPerformanceOverlay;
         String BossKeyText;
         Boolean AllowRemoteControl;
         Boolean CloseToTray;
