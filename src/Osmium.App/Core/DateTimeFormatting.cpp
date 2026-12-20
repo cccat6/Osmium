@@ -32,7 +32,7 @@ namespace Osmium::Core
         const auto hour = digits(11, 2);
         const auto minute = digits(14, 2);
         const auto second = digits(17, 2);
-        if (!year || !month || !day || !hour || !minute || !second || *hour > 23 || *minute > 59 || *second > 59)
+        if (!year || !month || !day || !hour || !minute || !second || *year < 1 || *hour > 23 || *minute > 59 || *second > 59)
             return std::nullopt;
 
         const std::chrono::year_month_day date{std::chrono::year{*year}, std::chrono::month{static_cast<unsigned>(*month)},
@@ -71,10 +71,12 @@ namespace Osmium::Core
         }
         if (position != text.size()) return std::nullopt;
 
-        auto utc = std::chrono::sys_days{date} + std::chrono::hours{*hour} + std::chrono::minutes{*minute} +
-            std::chrono::seconds{*second} + std::chrono::nanoseconds{fractionalNanoseconds} -
-            std::chrono::minutes{offsetMinutes};
-        const auto value = winrt::clock::from_sys(utc);
+        // Keep the date at second precision until conversion to WinRT's 100 ns ticks.
+        // A nanosecond time_point cannot represent the full ISO year range.
+        const auto utc = std::chrono::sys_days{date} + std::chrono::hours{*hour} + std::chrono::minutes{*minute} +
+            std::chrono::seconds{*second} - std::chrono::minutes{offsetMinutes};
+        const auto value = winrt::clock::from_sys(utc) +
+            std::chrono::duration_cast<winrt::clock::duration>(std::chrono::nanoseconds{fractionalNanoseconds});
         return winrt::Windows::Foundation::DateTime{
             std::chrono::duration_cast<winrt::clock::duration>(value.time_since_epoch())};
     }

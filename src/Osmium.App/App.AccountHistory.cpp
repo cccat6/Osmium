@@ -65,8 +65,15 @@ namespace winrt::Osmium::implementation
         {
             const auto parsed = ::Osmium::Core::ParseIsoTimestamp(text);
             if (!parsed || !zone) return text;
-            return std::format(L"{:%Y-%m-%d %H:%M:%S}",
-                std::chrono::floor<std::chrono::seconds>(zone->to_local(::winrt::clock::to_sys(*parsed))));
+            try
+            {
+                return std::format(L"{:%Y-%m-%d %H:%M:%S}",
+                    std::chrono::floor<std::chrono::seconds>(zone->to_local(::winrt::clock::to_sys(*parsed))));
+            }
+            catch (const std::exception&)
+            {
+                return text;
+            }
         }
 
         std::wstring HistoryName(::Osmium::Core::AccountService& account, std::wstring const& id, std::wstring const& fallback)
@@ -262,17 +269,38 @@ namespace winrt::Osmium::implementation
             m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(), hstring{status});
             co_return;
         }
+        const auto rows = remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory();
+        const std::chrono::time_zone* zone = nullptr;
+        try { zone = std::chrono::current_zone(); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+        try
+        {
+            std::vector<::winrt::Osmium::ViewModels::AccountHistoryEntry> formatted;
+            formatted.reserve(page.rows.size());
+            for (const HistoryRecord& row : page.rows) formatted.push_back(FormatHistoryRecord(row, remote, *m_account, zone));
+            rows.ReplaceAll(formatted);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not display account history: " + ::winrt::to_string(error.message()));
+            m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(),
+                hstring{AccountError(::Osmium::Core::OsmiumErrorCode::InvalidResponse,
+                    ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ")});
+            co_return;
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(),
+                hstring{AccountError(::Osmium::Core::OsmiumErrorCode::InvalidResponse,
+                    ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_TabRemoteHistory" : L"Acc_TabHistory") + L": ")});
+            co_return;
+        }
         if (direction == 0) current.previous.clear();
         else if (direction > 0) current.previous.push_back(current.current);
         else current.previous.pop_back();
         current.current = cursor;
         current.next = std::move(page.next);
-        const auto rows = remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory();
-        rows.Clear();
-        const std::chrono::time_zone* zone = nullptr;
-        try { zone = std::chrono::current_zone(); }
-        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
-        for (const HistoryRecord& row : page.rows) rows.Append(FormatHistoryRecord(row, remote, *m_account, zone));
         const std::wstring status = page.rows.empty()
             ? ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_RemoteHistoryEmpty" : L"Acc_HistoryEmpty") : std::wstring{};
         m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(), hstring{status});
