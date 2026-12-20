@@ -222,7 +222,8 @@ namespace Osmium::Core
 
     void WindowBackgroundStore::Remove() const
     {
-        std::filesystem::remove(m_path);
+        // Remove the fallback first so a failed deletion cannot restore an older image on the next load.
         std::filesystem::remove(m_legacyPath);
+        std::filesystem::remove(m_path);
     }
 }
