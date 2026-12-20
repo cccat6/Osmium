@@ -164,6 +164,65 @@ foreach ($entry in $items.GetEnumerator()) {
     }
 }
 
+# Keep the C# capture/security page's migrated rows in their owning panel.
+# Structural XAML checks alone cannot detect an entire removed section.
+$settingsPath = Join-Path $project 'UI/Xaml/View/Pages/SettingsPage.xaml'
+[xml] $settingsXaml = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8
+$capturePanel = $settingsXaml.SelectSingleNode("//*[@*[local-name()='Name' and namespace-uri()='$xamlNamespace' and .='CaptureSecurityPanel']]")
+if (-not $capturePanel) {
+    $errorsFound.Add('SettingsPage is missing CaptureSecurityPanel')
+}
+else {
+    $requiredCaptureRows = @{
+        Xaml_HostVideo_Codec_Title = 'HostCodecIndex'
+        Xaml_HostVideo_Encoder_Title = 'HostEncoderIndex'
+        Xaml_Host_FixedFrameRate_Title = 'HostFixedFrameRate'
+        Xaml_Host_DisplayBehavior_Title = 'HostDisplayBehaviorIndex'
+        Xaml_Host_DeviceAlias_Title = 'LocalDeviceAlias'
+        Xaml_HostVideo_MaxResolution_Title = 'HostResolutionIndex'
+        Xaml_Host_LimitVideoRates_Title = 'HostLimitVideoRates'
+        Xaml_HostVideo_MaxFps_Title = 'HostFrameRateIndex'
+        Xaml_HostVideo_MaxBitrate_Title = 'HostMaxBitrate'
+        Xaml_Allow_remote_control_Title = 'AllowRemoteControl'
+        Xaml_Require_approval_for_incoming_sessions_Title = 'RequireApproval'
+        Xaml_Encrypt_remote_sessions_Title = 'EnableEncryption'
+        Xaml_Host_RowAudio_Title = 'HostCaptureAudio'
+        Xaml_Host_RowInput_Title = 'HostAllowInputControl'
+        Xaml_Host_RowCursor_Title = 'HostCaptureCursor'
+        Xaml_Host_RowWakeDisplayOnConnect_Title = 'HostWakeDisplayOnConnect'
+        Xaml_Host_RowDisableEnergySaver_Title = 'HostDisableEnergySaver'
+        Xaml_Host_RowAllowDriverMgmt_Title = 'HostAllowRemoteDriverMgmt'
+        Xaml_Host_RowRequireDriverConfirm_Title = 'HostRequireDriverConfirm'
+        Xaml_Allow_privacy_screen_Title = 'HostAllowPrivacyScreen'
+        Xaml_Use_a_privacy_wallpaper_Title = 'HostUsePrivacyWallpaper'
+        Xaml_Host_RowNotifyOnConnect_Title = 'HostNotifyOnConnect'
+        Xaml_Host_RowFlashTaskbarOnConnect_Title = 'HostFlashTaskbarOnConnect'
+        Xaml_Host_RowPopupWindowOnConnect_Title = 'HostPopupWindowOnConnect'
+        Xaml_Host_RowPopupWindowOnlyNonSameAccount_Title = 'HostPopupWindowOnlyNonSameAccount'
+        Xaml_Set_HostLockWindow_Title = 'HostLockWindowDuringRemote'
+        Xaml_Host_RowLockScreenAfterSession_Title = 'HostLockScreenAfterSession'
+    }
+    $rows = @{}
+    foreach ($node in $capturePanel.SelectNodes(".//*[@*[local-name()='Uid' and namespace-uri()='$xamlNamespace']]")) {
+        if ($node.LocalName -eq 'SettingsRowCard') {
+            $rows[$node.GetAttribute('Uid', $xamlNamespace)] = $node
+        }
+    }
+    foreach ($row in $requiredCaptureRows.GetEnumerator()) {
+        if (-not $rows.ContainsKey($row.Key) -or
+            -not $rows[$row.Key].OuterXml.Contains("ViewModel.$($row.Value)")) {
+            $errorsFound.Add("CaptureSecurityPanel missing $($row.Key) binding to $($row.Value)")
+        }
+    }
+    foreach ($uid in @('Xaml_Access_codes_Text', 'Xaml_Fixed_access_code_Header',
+        'Xaml_Use_fixed_access_code_Content', 'Xaml_Temporary_access_code_refresh_Header',
+        'Xaml_Privacy_wallpaper_Title')) {
+        if (-not $capturePanel.SelectSingleNode(".//*[@*[local-name()='Uid' and namespace-uri()='$xamlNamespace' and .='$uid']]")) {
+            $errorsFound.Add("CaptureSecurityPanel missing $uid")
+        }
+    }
+}
+
 $contractCount = 0
 $classPattern = [regex]::new('\bruntimeclass\s+(\w+)[^{]*\{')
 $memberPattern = [regex]::new('(?m)^\s*(?:(static|event)\s+)?[\w.<> ,]+\s+(\w+)\s*(\{[^{}]*\})?\s*;')
