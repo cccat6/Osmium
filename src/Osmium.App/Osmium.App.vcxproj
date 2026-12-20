@@ -146,8 +146,6 @@
     <ClCompile Include="App.TouchLayouts.cpp" />
     <ClCompile Include="App.BossKey.cpp" />
     <ClCompile Include="Core\BossKeyController.ixx" />
-    <ClCompile Include="Core\Utils\Message.cpp" />
-    <ClCompile Include="Core\Utils\Message.ixx" />
     <ClCompile Include="Core\Utils\Misc.cpp" />
     <ClCompile Include="Core\Utils\Misc.ixx" />
     <ClCompile Include="Helpers\WindowExBase.ixx" />

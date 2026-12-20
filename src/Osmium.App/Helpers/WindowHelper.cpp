@@ -11,7 +11,6 @@
 #pragma comment(lib, "bcrypt.lib")
 module Osmium.Helpers.WindowHelper;
 
-import Osmium.Core.Utils.Message;
 import Osmium.Helpers.ThemeHelper;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
@@ -19,7 +18,6 @@ import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Windows.Media.Core;
 import winrt.Windows.Media.Playback;
 
-using namespace ::Osmium::Core::Utils::Message;
 using namespace winrt;
 using namespace winrt::Windows::Foundation;
 using namespace winrt::Windows::Storage;

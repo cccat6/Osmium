@@ -5,7 +5,7 @@
 module Osmium.UI.Xaml.Control.Dialog.OperationProgressDialog;
 
 import winrt.Osmium.UI.Xaml.Control.Dialog;
-import Osmium.Core.Utils.Message;
+import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Control.Dialog.ContentDialogFactory;
 
 namespace Osmium::UI::Xaml::Control::Dialog
@@ -17,7 +17,7 @@ namespace Osmium::UI::Xaml::Control::Dialog
         m_content(winrt::Osmium::UI::Xaml::Control::Dialog::OperationProgressDialogContent{})
     {
         m_dialog.Title(winrt::box_value(title));
-        m_dialog.CloseButtonText(ResourceGetString(L"Dialog_Cancel"));
+        m_dialog.CloseButtonText(::winrt::hstring{::Osmium::Core::LocalizationService::GetString(L"Dialog_Cancel")});
         m_dialog.Content(m_content);
         m_content.SetDescription(description);
     }

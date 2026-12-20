@@ -3,7 +3,8 @@
 import std;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
-import Osmium.Core.Utils.Message;
+import Osmium.Core.LocalizationService;
+import winrt_base;
 
 export namespace Osmium::UI::Xaml::Control::Dialog
 {
@@ -17,7 +18,7 @@ export namespace Osmium::UI::Xaml::Control::Dialog
             winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog;
             dialog.XamlRoot(xamlRoot);
             dialog.DefaultButton(winrt::Microsoft::UI::Xaml::Controls::ContentDialogButton::Close);
-            dialog.CloseButtonText(ResourceGetString(L"Assist_OkBtn"));
+            dialog.CloseButtonText(::winrt::hstring{::Osmium::Core::LocalizationService::GetString(L"Assist_OkBtn")});
             dialog.IsPrimaryButtonEnabled(false);
             dialog.IsSecondaryButtonEnabled(false);
             return dialog;
