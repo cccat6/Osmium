@@ -248,6 +248,13 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AutomaticRelayFallback"});
     }
 
+    void SettingsViewModel::MuteOnFocusLoss(bool value)
+    {
+        if (m_muteOnFocusLoss == value) return;
+        m_muteOnFocusLoss = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
+    }
+
     void SettingsViewModel::ShowPerformanceOverlay(bool value)
     {
         if (m_showPerformanceOverlay == value) return;

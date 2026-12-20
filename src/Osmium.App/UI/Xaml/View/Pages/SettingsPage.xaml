@@ -18,6 +18,7 @@
                 <NavigationViewItem x:Uid="Xaml_Tab_CaptureSecurity_Content" loc:LiveLocalization.Key="Xaml_Tab_CaptureSecurity_Content" Tag="CaptureSecurity" />
                 <NavigationViewItem x:Uid="Xaml_Tab_RemotePower_Content" loc:LiveLocalization.Key="Xaml_Tab_RemotePower_Content" Tag="RemotePower" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Video_Content" loc:LiveLocalization.Key="Xaml_Tab_Video_Content" Tag="Video" />
+                <NavigationViewItem x:Uid="Xaml_Tab_AudioInput_Content" loc:LiveLocalization.Key="Xaml_Tab_AudioInput_Content" Tag="AudioInput" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Network_Content" loc:LiveLocalization.Key="Xaml_Tab_Network_Content" Tag="Network" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Devices_Content" loc:LiveLocalization.Key="Xaml_Tab_Devices_Content" Tag="Devices" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Advanced_Content" loc:LiveLocalization.Key="Xaml_Tab_Advanced_Content" Tag="Advanced" />
@@ -106,13 +107,6 @@
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_ShowLaunchAnimation_Title" loc:LiveLocalization.Key="Xaml_Set_ShowLaunchAnimation_Title">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowLaunchAnimation, Mode=TwoWay}" />
-                            </controls:SettingsRowCard>
-                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-                            <controls:SettingsRowCard x:Uid="Xaml_Set_BossKey_Title" loc:LiveLocalization.Key="Xaml_Set_BossKey_Title">
-                                <controls:SettingsRowCard.ActionContent>
-                                    <Button Content="{x:Bind ViewModel.BossKeyText, Mode=OneWay}" Tag="ConfigureBossKey"
-                                            Click="{x:Bind ViewModel.RequestAction}" />
-                                </controls:SettingsRowCard.ActionContent>
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Start_Osmium_when_I_sign_in_Title" loc:LiveLocalization.Key="Xaml_Start_Osmium_when_I_sign_in_Title" IsGrouped="True" ShowIcon="False">
@@ -300,6 +294,25 @@
                                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_FPS_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_FPS_Header" Text="{x:Bind ViewModel.HostMaxFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_bitrate_Kbps_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_bitrate_Kbps_Header" Text="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="AudioInputPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_MuteFocus_Title" loc:LiveLocalization.Key="Xaml_Set_MuteFocus_Title"
+                                                      IsGrouped="True" Glyph="&#xE74F;">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                              IsOn="{x:Bind ViewModel.MuteOnFocusLoss, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_BossKey_Title" loc:LiveLocalization.Key="Xaml_Set_BossKey_Title"
+                                                      IsGrouped="True" Glyph="&#xE496;">
+                                <controls:SettingsRowCard.ActionContent>
+                                    <Button Content="{x:Bind ViewModel.BossKeyText, Mode=OneWay}" Tag="ConfigureBossKey"
+                                            Click="{x:Bind ViewModel.RequestAction}" />
+                                </controls:SettingsRowCard.ActionContent>
+                            </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
                 </StackPanel>

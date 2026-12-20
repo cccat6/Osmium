@@ -6664,4 +6664,6 @@
   <data name="Set_SidebarSaveFailed" xml:space="preserve"><value>无法保存侧栏设置。</value></data>
   <data name="Home_ProfileReadFailed" xml:space="preserve"><value>无法读取本机资料。</value></data>
   <data name="Xaml_Set_PerfOverlay_Title.Title" xml:space="preserve"><value>默认显示性能监控悬浮窗</value></data>
+  <data name="Xaml_Tab_AudioInput_Content.Content" xml:space="preserve"><value>音频与输入</value></data>
+  <data name="Xaml_Set_MuteFocus_Title.Title" xml:space="preserve"><value>窗口失焦时自动静音</value></data>
 </root>

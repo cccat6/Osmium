@@ -32,6 +32,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             std::pair{ L"CaptureSecurity", CaptureSecurityPanel() },
             std::pair{ L"RemotePower", RemotePowerPanel() },
             std::pair{ L"Video", VideoPanel() },
+            std::pair{ L"AudioInput", AudioInputPanel() },
             std::pair{ L"Network", NetworkPanel() },
             std::pair{ L"Devices", DevicesPanel() },
             std::pair{ L"Advanced", AdvancedPanel() },

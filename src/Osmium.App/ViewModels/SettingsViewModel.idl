@@ -50,6 +50,7 @@ namespace Osmium.ViewModels
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
+        Boolean MuteOnFocusLoss;
         String BossKeyText;
         Boolean AllowRemoteControl;
         Boolean CloseToTray;

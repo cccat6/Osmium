@@ -179,6 +179,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
         m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+        m_settingsViewModel.MuteOnFocusLoss(m_settingsModel.MuteOnFocusLoss);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
             m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
         m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
@@ -280,6 +281,7 @@ namespace winrt::Osmium::implementation
                 std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
+            m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();

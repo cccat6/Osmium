@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Audio and input settings
+
+The Audio/Input section now exposes the existing focus-mute preference and the boss-key configuration. Other C# audio and input rows remain unverified or unmapped. Windows interaction remains pending.
+
 ## Performance HUD preference
 
 The Video settings panel exposes the existing performance HUD default. An unchanged session window no longer overwrites that default when saving its profile. Resource and project checks are static; interaction on Windows remains unverified.
