@@ -7,7 +7,8 @@
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBlock x:Uid="Xaml_Nav_MessageCenter_Text" loc:LiveLocalization.Key="Xaml_Nav_MessageCenter_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
             <Button Grid.Column="1" x:Uid="Xaml_MessageCenter_MarkAll" loc:LiveLocalization.Key="Xaml_MessageCenter_MarkAll" Tag="MarkAll" IsEnabled="{x:Bind ViewModel.CanMarkAllRead, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-            <Button Grid.Column="2" x:Uid="Xaml_MessageCenter_Refresh" loc:LiveLocalization.Key="Xaml_MessageCenter_Refresh" Tag="Refresh" Click="{x:Bind ViewModel.RequestAction}" />
+            <Button Grid.Column="2" x:Uid="Xaml_MessageCenter_Refresh" loc:LiveLocalization.Key="Xaml_MessageCenter_Refresh"
+                    Tag="Refresh" IsEnabled="{x:Bind ViewModel.CanRefresh, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
         </Grid>
         <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap"
                    Visibility="{x:Bind StatusVisibility(ViewModel.Status), Mode=OneWay}" />

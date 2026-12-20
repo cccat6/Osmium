@@ -62,6 +62,7 @@ export namespace winrt::Osmium::implementation
 
     private:
         enum class MessageCenterStatus { None, Loading, Empty, Failed, DeleteSignIn, DeleteFailed };
+        enum class MessageRefreshRequest { None, Background, Acknowledge };
         void SetMessageCenterStatus(MessageCenterStatus status);
         void RefreshMessageCenterStatus();
         enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
@@ -476,6 +477,7 @@ export namespace winrt::Osmium::implementation
         std::size_t m_messageImagesLoading{};
         AccountHistoryPager m_loginHistoryPager, m_remoteHistoryPager;
         std::uint64_t m_messageCenterRequest{};
+        MessageRefreshRequest m_messageCenterQueuedRefresh{MessageRefreshRequest::None};
         std::uint64_t m_backgroundRevision{};
         std::stop_source m_backgroundCancellation;
         std::optional<std::uint32_t> m_windowBackgroundAccent, m_appliedAccent;

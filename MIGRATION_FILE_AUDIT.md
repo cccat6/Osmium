@@ -129,7 +129,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/Services/PortMappingMessages.cs` | `src/Osmium.App/Core/PortMappingMessages.cpp`<br>`src/Osmium.App/Core/PortMappingMessages.ixx` | Candidate only; method audit pending |
 | `src/Osmium.App/Services/StartupWindowsUpdate.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Services/UpdateService.cs` | `UpdateDownloadClient.*`, `ReleaseIndex.*` | Current checks use signed release metadata. The unused legacy update service was removed. Runtime verification pending. |
-| `src/Osmium.App/Views/AccountPage.AuthFlows.cs` | — | Unreviewed; manual mapping required |
+| `src/Osmium.App/Views/AccountPage.AuthFlows.cs` | `AccountPage.xaml(.cpp/.h)`, `AccountViewModel.*`, `App.AccountAuthentication.cpp` | Partial: wizard navigation, Enter-key handling and validation are mapped. Remaining flow and runtime checks are pending. |
 | `src/Osmium.App/Views/AccountPage.OAuth.cs` | `App.AccountAuthentication.cpp`, `AccountPage.xaml`, `AccountViewModel.*` | Provider discovery now reports service and version errors, supports retry, and updates the localized UI. OAuth flows remain separately unverified. |
 | `src/Osmium.App/Views/AccountPage.Paging.cs` | `src/Osmium.App/App.AccountHistory.cpp`<br>`src/Osmium.App/App.AccountDevices.cpp`<br>`src/Osmium.App/ViewModels/AccountViewModel.*` | Partial: independent history cursors and loading guards, the 256-character cursor bound, 100-row display limit, and device-page offsets are mapped. History labels resolve normalized device IDs and host role without ASCII case sensitivity. Windows and service verification remain pending. |
 | `src/Osmium.App/Views/AccountPage.QrLogin.cs` | — | Unreviewed; manual mapping required |
@@ -332,13 +332,13 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/Services/InputDriverSetup.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Services/InterruptedSession.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Services/MessageCenterService.Read.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
-| `src/Osmium.App/Services/MessageCenterService.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/MessageCenterService.cs` | `Core/MessageCenterService.*`, `App.MessageCenter.cpp` | Partial: same-scope refreshes coalesce and retain a queued acknowledgement request. Cross-account and runtime behavior remain unverified. |
 | `src/Osmium.App/Services/StartupWindowsUpdate.Handoff.cs` | Candidate: `src/Osmium.App/Core/UpdateHandoff.cpp`, `src/Osmium.App/Core/UpdateTransaction.cpp`; method and runtime review pending |
 | `src/Osmium.App/Services/WindowBackgroundStore.cs` | `src/Osmium.App/Core/WindowBackground.cpp`<br>`src/Osmium.App/App.WindowBackground.cpp` | Static comparison: C++ loads its PNG first and decodes the C# `.img` file when no PNG exists. Removing a background removes both formats. Windows startup and import remain unverified |
 | `src/Osmium.App/Views/AccountPage.Agreements.cs` | `AccountPage.xaml`, `AccountViewModel.*`, `App.AccountAuthentication.cpp`, `AccountService.*` | Inline agreement links, explicit checks, loading and retry use the versioned manifest. Static review only; runtime verification pending. |
 | `src/Osmium.App/Views/AccountPage.AvatarReview.cs` | Candidate: `src/Osmium.App/App.AccountSecurity.cpp`, `src/Osmium.App/UI/Xaml/Control/Dialog/AvatarCropContent.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/LanDevicesPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/LanDevicesPage.xaml.cpp`; method and runtime review pending |
-| `src/Osmium.App/Views/MessageCenterPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/MessageCenterPage.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/MessageCenterPage.xaml.cs` | `MessageCenterPage.xaml(.cpp/.h)`, `App.MessageCenter.cpp` | Partial: list, delete feedback and refresh state are mapped. Windows interaction remains unverified. |
 | `src/Osmium.App/Views/MessagePreviewWindow.Images.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/MessageImagePreview.xaml.cpp`, `src/Osmium.App/App.MessageCenter.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/MessagePreviewWindow.LayoutShare.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/MessageDocumentContent.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/MessagePreviewWindow.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/MessagePreviewWindow.xaml.cpp`, `src/Osmium.App/UI/Xaml/Control/MessageDocumentContent.xaml.cpp`; method and runtime review pending |

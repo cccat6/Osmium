@@ -163,7 +163,18 @@ namespace winrt::Osmium::implementation
         const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
         const std::wstring cursor = append ? m_messageCenter->Cursor() : std::wstring{};
         if (append && (scope != m_messageCenterScope || cursor.empty() || m_messageCenterViewModel.IsLoading())) co_return;
-        if (scope != m_messageCenterScope) SetMessageCenterStatus(MessageCenterStatus::None);
+        if (!append && m_messageCenterViewModel.IsLoading() && scope == m_messageCenterScope)
+        {
+            if (acknowledge) m_messageCenterQueuedRefresh = MessageRefreshRequest::Acknowledge;
+            else if (m_messageCenterQueuedRefresh == MessageRefreshRequest::None)
+                m_messageCenterQueuedRefresh = MessageRefreshRequest::Background;
+            co_return;
+        }
+        if (scope != m_messageCenterScope)
+        {
+            m_messageCenterQueuedRefresh = MessageRefreshRequest::None;
+            SetMessageCenterStatus(MessageCenterStatus::None);
+        }
         m_messageCenterScope = scope;
         m_nextMessageCenterRefresh = std::chrono::steady_clock::now() + std::chrono::minutes(5);
         const std::uint64_t request = ++m_messageCenterRequest;
@@ -189,25 +200,28 @@ namespace winrt::Osmium::implementation
         }
         if (request != m_messageCenterRequest) co_return;
         m_messageCenterViewModel.IsLoading(false);
+        const MessageRefreshRequest queued = std::exchange(m_messageCenterQueuedRefresh, MessageRefreshRequest::None);
         if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
         try
         {
             if (!page)
             {
                 if (acknowledge) SetMessageCenterStatus(MessageCenterStatus::Failed);
-                co_return;
             }
-            m_messageCenter->ApplyPage(scope, std::move(*page), append, acknowledge);
-            if (!append)
+            else
             {
-                const std::optional<::Osmium::Core::CenterMessage> notification = m_messageCenter->TakeNotification();
-                if (notification && m_trayIcon)
-                    winrt::get_self<winrt::Osmium::UI::Shell::implementation::NotifyIconXamlHostWindow>(m_trayIcon)
-                        ->ShowNotification(hstring(notification->title), hstring(notification->preview));
+                m_messageCenter->ApplyPage(scope, std::move(*page), append, acknowledge);
+                if (!append)
+                {
+                    const std::optional<::Osmium::Core::CenterMessage> notification = m_messageCenter->TakeNotification();
+                    if (notification && m_trayIcon)
+                        winrt::get_self<winrt::Osmium::UI::Shell::implementation::NotifyIconXamlHostWindow>(m_trayIcon)
+                            ->ShowNotification(hstring(notification->title), hstring(notification->preview));
+                }
+                RenderMessageCenter();
+                SetMessageCenterStatus(m_messageCenter->Messages().empty() ? MessageCenterStatus::Empty : MessageCenterStatus::None);
+                SyncMessageCenterReads();
             }
-            RenderMessageCenter();
-            SetMessageCenterStatus(m_messageCenter->Messages().empty() ? MessageCenterStatus::Empty : MessageCenterStatus::None);
-            SyncMessageCenterReads();
         }
         catch (std::exception const& error)
         {
@@ -219,6 +233,8 @@ namespace winrt::Osmium::implementation
             SetMessageCenterStatus(MessageCenterStatus::Failed);
             if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
         }
+        if (queued != MessageRefreshRequest::None)
+            RefreshMessageCenter(false, queued == MessageRefreshRequest::Acknowledge);
     }
 
     winrt::fire_and_forget App::SyncMessageCenterReads()

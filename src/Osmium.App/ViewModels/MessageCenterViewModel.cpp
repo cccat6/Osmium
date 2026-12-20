@@ -36,6 +36,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_isLoading == value) return;
         m_isLoading = value;
         Notify(L"IsLoading");
+        Notify(L"CanRefresh");
         Notify(L"CanLoadMore");
     }
 

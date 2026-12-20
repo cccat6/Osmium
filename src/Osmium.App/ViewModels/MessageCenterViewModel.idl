@@ -10,6 +10,7 @@ namespace Osmium.ViewModels
         String Status;
         Boolean HasMore;
         Boolean IsLoading;
+        Boolean CanRefresh { get; };
         Boolean CanLoadMore { get; };
         Boolean CanMarkAllRead;
         Boolean HasNew;

@@ -17,6 +17,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool HasMore() const noexcept { return m_hasMore; }
         void HasMore(bool value);
         bool IsLoading() const noexcept { return m_isLoading; }
+        bool CanRefresh() const noexcept { return !m_isLoading; }
         void IsLoading(bool value);
         bool CanLoadMore() const noexcept { return m_hasMore && !m_isLoading; }
         bool CanMarkAllRead() const noexcept { return m_canMarkAllRead; }
