@@ -10,6 +10,7 @@ import winrt_base;
 import winrt.Windows.Data.Json;
 import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
+import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
@@ -422,6 +423,7 @@ export namespace winrt::Osmium::implementation
         void SaveThemePreference();
         void ApplyThemeToWindow(winrt::Microsoft::UI::Xaml::Window const& window);
         void ApplyThemeToManagedWindows();
+        void InitializeSystemAppearance();
         void ApplyUiDisplayMode();
         void BindHostSessionUi();
         void UpdateHostSessionUi();
@@ -465,6 +467,8 @@ export namespace winrt::Osmium::implementation
         winrt::Osmium::UI::Xaml::View::Windows::UpdateAnnouncementWindow m_updateAnnouncementWindow{ nullptr };
         winrt::Osmium::UI::Xaml::View::Windows::MainWindow m_window{ nullptr };
         winrt::Microsoft::Windows::AppLifecycle::AppInstance::Activated_revoker m_activationRevoker;
+        ::winrt::Windows::UI::ViewManagement::UISettings m_systemColorSettings{nullptr};
+        ::winrt::Windows::UI::ViewManagement::UISettings::ColorValuesChanged_revoker m_systemColorsChanged;
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_overviewViewModel{ nullptr };
         std::map<hstring, std::pair<hstring, hstring>> m_extendedDisplayRows;
         winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::ListEntry> m_extendedDisplayRowsView{ nullptr };

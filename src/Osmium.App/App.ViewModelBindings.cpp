@@ -113,6 +113,7 @@ namespace winrt::Osmium::implementation
                                                    if (auto self = weak.get()) self->HandleQuickLaunchAction(winrt::unbox_value<winrt::hstring>(args));
                                                });
 
+        InitializeSystemAppearance();
 
     }
 }

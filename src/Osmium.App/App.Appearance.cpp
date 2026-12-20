@@ -10,6 +10,7 @@ import std;
 import winrt_base;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Windowing;
+import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.Windows.AppLifecycle;
 import winrt.WinUI3Package;
 import winrt.Osmium.UI.Xaml.View.Windows;
@@ -52,6 +53,32 @@ namespace winrt::Osmium::implementation
                 incomplete = true;
                 if (logging) logging->Warn(std::format("Could not refresh {} localization: {}", section, error.what()));
             }
+        }
+    }
+
+    void App::InitializeSystemAppearance()
+    {
+        if (m_systemColorSettings || !m_window) return;
+        try
+        {
+            const ::winrt::Microsoft::UI::Dispatching::DispatcherQueue dispatcher = m_window.DispatcherQueue();
+            m_systemColorSettings = ::winrt::Windows::UI::ViewManagement::UISettings{};
+            // ColorValuesChanged can arrive on a background thread.
+            m_systemColorsChanged = m_systemColorSettings.ColorValuesChanged(::winrt::auto_revoke,
+                [weak = get_weak(), dispatcher](auto const&, auto const&)
+                {
+                    if (dispatcher) dispatcher.TryEnqueue([weak]
+                    {
+                        if (const ::winrt::com_ptr<App> app = weak.get(); app && !app->m_exiting)
+                            app->ApplyWindowAccent();
+                    });
+                });
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_systemColorSettings = nullptr;
+            if (m_logging) m_logging->Warn("Could not monitor system colors: " + ::winrt::to_string(error.message()));
+            else OutputDebugStringW(error.message().c_str());
         }
     }
 
