@@ -12,6 +12,7 @@ import std;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Foundation;
+import winrt.Windows.Foundation.Collections;
 import winrt.Windows.Globalization.DateTimeFormatting;
 import winrt.Windows.Storage.Streams;
 import Osmium.Core.LocalizationService;
@@ -26,6 +27,25 @@ namespace winrt::Osmium::implementation
 
     namespace
     {
+        ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter MessageDateFormatter(
+            ::Osmium::Core::LoggingService* logging)
+        {
+            using ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter;
+            using ::winrt::Windows::Foundation::Collections::IIterable;
+            using ::winrt::Windows::Foundation::Collections::IVector;
+            try
+            {
+                const IVector<::winrt::hstring> languages = ::winrt::single_threaded_vector<::winrt::hstring>(
+                    std::vector<::winrt::hstring>{::winrt::hstring{LocalizationService::ActiveLanguage()}});
+                return DateTimeFormatter{L"shortdate shorttime", languages.as<IIterable<::winrt::hstring>>()};
+            }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (logging) logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
+            }
+            return nullptr;
+        }
+
         std::wstring MessagePublishedText(std::int64_t milliseconds,
             ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter const& formatter)
         {
@@ -78,12 +98,8 @@ namespace winrt::Osmium::implementation
         if (!m_messageCenterViewModel) return;
         const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
         const auto entries = m_messageCenterViewModel.Messages();
-        ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
-        try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
-        catch (const ::winrt::hresult_error& error)
-        {
-            if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
-        }
+        const ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter =
+            MessageDateFormatter(m_logging.get());
         const std::wstring unreadFormat = LocalizationService::GetString(L"MessageCenter_UnreadTitleFmt");
         std::uint32_t index{};
         for (const ::Osmium::Core::CenterMessage& message : messages)
@@ -395,12 +411,8 @@ namespace winrt::Osmium::implementation
     void App::RefreshMessagePreviews()
     {
         if (!m_messageCenter) { CloseMessagePreviews(); return; }
-        ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
-        try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
-        catch (const ::winrt::hresult_error& error)
-        {
-            if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
-        }
+        const ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter =
+            MessageDateFormatter(m_logging.get());
         std::vector<std::int64_t> stale;
         for (const auto& [id, preview] : m_messagePreviews)
         {
@@ -437,12 +449,8 @@ namespace winrt::Osmium::implementation
         {
             const auto root = m_window.Content().as<::winrt::Microsoft::UI::Xaml::FrameworkElement>();
             ::winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{};
-            ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
-            try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
-            catch (const ::winrt::hresult_error& error)
-            {
-                if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
-            }
+            const ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter =
+                MessageDateFormatter(m_logging.get());
             const auto inserted = m_messagePreviews.emplace(id, MessagePreview{window, scope, std::stop_source{}, publishedAt});
             const std::stop_token cancellation = inserted.first->second.cancellation.get_token();
             window.Configure(hstring{title}, hstring{MessagePublishedText(publishedAt, formatter)}, root.ActualTheme());
