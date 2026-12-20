@@ -32,7 +32,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void SetLanRemoteService(std::shared_ptr<::Osmium::Core::LanRemoteService> service);
         void LanClientWindowOpened(std::wstring_view deviceId);
         void ApplySidebarVisibility(bool showLocalDevice, winrt::Windows::Foundation::Collections::IVectorView<hstring> const& visibleDeviceIds);
-        void UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId);
+        void UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId, bool canAnnotate);
         void UpdateLocalPresence(bool online, bool controlled, bool refresh);
         hstring SelectedPeerDeviceId() const
         {
@@ -41,6 +41,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::Osmium::UI::Xaml::View::Pages::PeerDevicePage PeerDetails();
         event_token PeerDeviceSelected(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
         void PeerDeviceSelected(event_token const& token) noexcept;
+        event_token DeviceAnnotationRequested(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        void DeviceAnnotationRequested(event_token const& token) noexcept;
         winrt::Windows::Foundation::IAsyncOperation<bool> ConfirmRemoteSessionAsync(hstring const& message);
         winrt::Windows::Foundation::IAsyncOperation<bool> ConfirmLocalQuickLaunchAsync(hstring const& appName, hstring const& message);
         winrt::Windows::Foundation::IAsyncOperation<bool> ConfirmLanPairingAsync(hstring const& message);
@@ -84,6 +86,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void AdvanceLaunchAnimation();
         void DismissLaunchAnimation() noexcept;
         void ApplySelection(hstring const& tag);
+        void SetAnnotationMenu(Microsoft::UI::Xaml::Controls::NavigationViewItem const& item, hstring const& deviceId, bool enabled);
         void UpdateHostLockDisplay();
         bool m_chromeInitialized{};
         double m_backgroundBrightness{0.5};
@@ -92,7 +95,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         hstring m_selectedPeerDeviceId;
         std::map<hstring, Microsoft::UI::Xaml::Controls::NavigationViewItem> m_peerItems;
         hstring m_localTagColor;
+        hstring m_localAnnotationId;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_peerDeviceSelected;
+        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_deviceAnnotationRequested;
         bool m_initialized{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_launchSplashTimer{ nullptr };
         std::chrono::steady_clock::time_point m_launchSplashStarted{};

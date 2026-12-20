@@ -129,6 +129,7 @@
     <ClCompile Include="App.AccountSecurity.cpp" />
     <ClCompile Include="App.Updates.cpp" />
     <ClCompile Include="App.Settings.cpp" />
+    <ClCompile Include="App.DeviceAnnotations.cpp" />
     <ClCompile Include="App.WindowBackground.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />
@@ -174,6 +175,8 @@
     <ClCompile Include="Core\AccountHttpClient.cpp" />
     <ClCompile Include="Core\AccountService.ixx" />
     <ClCompile Include="Core\AccountService.cpp" />
+    <ClCompile Include="Core\DeviceAnnotations.ixx" />
+    <ClCompile Include="Core\DeviceAnnotations.cpp" />
     <ClCompile Include="Core\AccountService.Extended.cpp" />
     <ClCompile Include="Core\SignalingClient.ixx" />
     <ClCompile Include="Core\SignalingClient.cpp" />
@@ -601,6 +604,9 @@
     <Midl Include="ViewModels\DeviceRenameDialogViewModel.idl" />
     <ClInclude Include="ViewModels\DeviceRenameDialogViewModel.h" />
     <ClCompile Include="ViewModels\DeviceRenameDialogViewModel.cpp" />
+    <Midl Include="ViewModels\DeviceAnnotationDialogViewModel.idl" />
+    <ClInclude Include="ViewModels\DeviceAnnotationDialogViewModel.h" />
+    <ClCompile Include="ViewModels\DeviceAnnotationDialogViewModel.cpp" />
     <Midl Include="ViewModels\PortMappingRuleDialogViewModel.idl" />
     <ClInclude Include="ViewModels\PortMappingRuleDialogViewModel.h" />
     <ClCompile Include="ViewModels\PortMappingRuleDialogViewModel.cpp" />

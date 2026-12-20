@@ -1,0 +1,14 @@
+namespace Osmium.ViewModels
+{
+    [default_interface]
+    runtimeclass DeviceAnnotationDialogViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
+    {
+        DeviceAnnotationDialogViewModel(String note, String tagColor);
+        String Note;
+        Int32 ColorIndex;
+        String ColorKey { get; };
+        String ErrorText;
+        Microsoft.UI.Xaml.Visibility ErrorVisibility { get; };
+        event Microsoft.UI.Xaml.Data.PropertyChangedEventHandler PropertyChanged;
+    }
+}

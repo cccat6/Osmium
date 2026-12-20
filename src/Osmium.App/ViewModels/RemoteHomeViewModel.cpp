@@ -30,6 +30,19 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_effectiveDeviceName.empty()) Notify(L"EffectiveDeviceName");
     }
 
+    void RemoteHomeViewModel::DeviceNote(hstring const& value)
+    {
+        if (m_deviceNote == value) return;
+        m_deviceNote = value;
+        Notify(L"DeviceNote");
+        Notify(L"DeviceNoteVisibility");
+    }
+
+    Microsoft::UI::Xaml::Visibility RemoteHomeViewModel::DeviceNoteVisibility() const noexcept
+    {
+        return m_deviceNote.empty() ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible;
+    }
+
     void RemoteHomeViewModel::EffectiveDeviceName(hstring const& value)
     {
         if (m_effectiveDeviceName == value) return;

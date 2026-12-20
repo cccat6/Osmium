@@ -1,5 +1,6 @@
 ﻿<Page
     x:Class="Osmium.UI.Xaml.View.Pages.PeerDevicePage"
+    xmlns:loc="using:Osmium.UI.Xaml.Control"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -59,6 +60,7 @@
                             <MenuFlyoutSeparator />
                             <MenuFlyoutItem x:Name="MenuRemoteUpdateItem" Click="RemoteUpdate_Click" Visibility="Collapsed" />
                             <MenuFlyoutItem x:Name="MenuRenameItem" Click="RenamePeerDevice_Click" />
+                            <MenuFlyoutItem x:Name="MenuAnnotationItem" x:Uid="Xaml_DeviceAnnotation_Edit_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Edit_Text" Click="AnnotateDevice_Click" />
                             <MenuFlyoutItem x:Name="MenuCopyIdItem" Click="CopyDeviceId_Click" />
                             <MenuFlyoutItem x:Name="MenuRefreshItem" Click="RefreshDevice_Click" />
                         </MenuFlyout>
@@ -347,6 +349,7 @@
                                     <MenuFlyout x:Name="DockMoreFlyout" Placement="BottomEdgeAlignedRight">
                                         <MenuFlyoutItem x:Name="FlyoutRemoteUpdate" Click="RemoteUpdate_Click" Visibility="Collapsed" />
                                         <MenuFlyoutItem x:Name="FlyoutRenameDevice" Click="RenamePeerDevice_Click" />
+                                        <MenuFlyoutItem x:Name="FlyoutAnnotation" x:Uid="Xaml_DeviceAnnotation_Edit_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Edit_Text" Click="AnnotateDevice_Click" />
                                         <MenuFlyoutItem x:Name="FlyoutCopyId" Click="CopyDeviceId_Click" />
                                         <MenuFlyoutItem x:Name="FlyoutRefresh" Click="RefreshDevice_Click" />
                                         <MenuFlyoutSeparator />
@@ -364,6 +367,8 @@
                         IsHitTestVisible="False" />
             </Grid>
 
+            <TextBlock x:Name="PeerDeviceNote" Visibility="Collapsed" TextWrapping="Wrap" IsTextSelectionEnabled="True"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <Border x:Name="ExtendedDisplayStatusCard" Style="{StaticResource OsmiumCardContainerStyle}"
                     Padding="18,14" Visibility="Collapsed">
                 <TextBlock x:Name="ExtendedDisplayStatus" TextWrapping="Wrap" />

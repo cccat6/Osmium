@@ -201,6 +201,10 @@ namespace winrt::Osmium::implementation
                                     {
                                         if (auto self = weak.get()) self->RefreshPeerDetails();
                                     });
+        m_window.DeviceAnnotationRequested([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (auto self = weak.get()) self->EditDeviceAnnotations(std::wstring(winrt::unbox_value<hstring>(args)));
+        });
         m_window.PeerDetails().ActionRequested([weak = get_weak()](auto const&, auto const& args)
                                                {
                                                    if (auto self = weak.get()) self->HandlePeerAction(winrt::unbox_value<hstring>(args));
@@ -2507,6 +2511,7 @@ namespace winrt::Osmium::implementation
             m_remoteConnectViewModel.RenameName(previous.Name() == renameName ? selected.Name() : renameName);
         }
         m_overviewViewModel.EffectiveDeviceName(L"");
+        m_overviewViewModel.DeviceNote(L"");
         if (m_account && m_account->IsLoggedIn() && !m_quickLaunchSigningOut)
         {
             for (auto const& device : devices)
@@ -2514,6 +2519,7 @@ namespace winrt::Osmium::implementation
                 if (device.deviceId == std::wstring_view(m_deviceId))
                 {
                     m_overviewViewModel.EffectiveDeviceName(device.deviceName);
+                    m_overviewViewModel.DeviceNote(device.note);
                     break;
                 }
             }
@@ -2528,7 +2534,8 @@ namespace winrt::Osmium::implementation
     {
         if (!m_window || !m_remoteConnectViewModel) return;
         auto entries = m_remoteConnectViewModel.AccountDevices();
-        m_window.UpdatePeerNavigation(entries.GetView(), m_deviceId);
+        m_window.UpdatePeerNavigation(entries.GetView(), m_deviceId,
+            m_account && m_account->IsLoggedIn() && !m_account->IsLocked());
         const bool hostStreaming = (m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming();
         m_window.UpdateLocalPresence(m_signaling && m_signaling->IsConnected(), hostStreaming, true);
         std::vector<hstring> visible;
@@ -2617,7 +2624,7 @@ namespace winrt::Osmium::implementation
         }
         m_window.PeerDetails().SetDevice(::Osmium::Core::DeviceIdentity::FormatDeviceId(device->deviceId), device->deviceName, device->osVersion,
                                          device->lastIp, lastActive, device->online, device->isBeingControlled, sessionTitle,
-                                         ::Osmium::Core::DeviceIdentity::FormatDeviceId(device->controllerDeviceId), wallpaperPath);
+                                         ::Osmium::Core::DeviceIdentity::FormatDeviceId(device->controllerDeviceId), wallpaperPath, device->note);
         RefreshPeerActions();
     }
 
@@ -2629,6 +2636,7 @@ namespace winrt::Osmium::implementation
         {
             m_window.PeerDetails().SetActions(false, false, false, false, 0, L"");
             m_window.PeerDetails().SetManagementActions(false, false, false, false, false, false, false);
+            m_window.PeerDetails().SetAnnotationAction(false);
             m_window.PeerDetails().SetRemoteUpdateAction(false, false);
             m_window.PeerDetails().SetExtendedDisplayAction(false, false, false, L"");
             return;
@@ -2649,6 +2657,7 @@ namespace winrt::Osmium::implementation
                 std::format(L"{:02}:{:02}", seconds / 60, seconds % 60);
         }
         auto page = m_window.PeerDetails();
+        page.SetAnnotationAction(authorized && !m_peerManagementBusy);
         const auto displays = m_remoteSessions ? m_remoteSessions->ActiveExtendedDisplays() :
             std::vector<::Osmium::Core::ActiveExtendedDisplay>{};
         const auto normalizedDeviceId = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(device->deviceId);
@@ -2695,6 +2704,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"Refresh") RefreshAccountDevices();
         else if (action == L"ManageDevices") m_window.NavigateTo(L"Account");
         else if (action == L"FileTransfer" && device->IsComputerDevice()) OpenPeerFileWorkspace(device->deviceId, device->deviceName);
+        else if (action == L"Annotate") EditDeviceAnnotations(device->deviceId);
         else if (action == L"Rename" || action == L"Wake" || action == L"Restart" || action == L"Shutdown") RunPeerManagement(action);
         else if (action == L"RemoteUpdate") RequestPeerRemoteUpdate();
         else if (action == L"InviteExtendedDisplay") InviteExtendedDisplay(*device);

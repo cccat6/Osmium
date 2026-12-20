@@ -222,6 +222,10 @@ export namespace winrt::Osmium::implementation
         void ConfigureHostDriverApproval();
         void RefreshPeerActions();
         void HandlePeerAction(hstring const& action);
+        winrt::fire_and_forget EditDeviceAnnotations(std::wstring deviceId);
+        winrt::fire_and_forget SubmitDeviceAnnotations(std::wstring deviceId, std::wstring userId,
+            Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
+            winrt::Osmium::ViewModels::DeviceAnnotationDialogViewModel viewModel);
         winrt::fire_and_forget RunPeerManagement(hstring action);
         winrt::fire_and_forget RequestPeerRemoteUpdate();
         winrt::fire_and_forget SubmitDeviceRename(hstring deviceId, hstring name, std::wstring userId, bool local,

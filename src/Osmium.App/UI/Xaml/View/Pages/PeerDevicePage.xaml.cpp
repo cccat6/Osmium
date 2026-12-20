@@ -82,7 +82,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         PeerStatePillText().Text(LocalizationService::GetString(m_streaming ? L"Status_Streaming" : m_online ? L"Status_Online" : L"Status_Offline"));
     }
 
-    void PeerDevicePage::SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath)
+    void PeerDevicePage::SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note)
     {
         ApplyLocalization();
         const bool changed = m_deviceId != deviceId;
@@ -91,6 +91,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_online = online;
         m_streaming = streaming;
         PeerDeviceNameText().Text(name);
+        PeerDeviceNote().Text(note);
+        PeerDeviceNote().Visibility(note.empty() ? Visibility::Collapsed : Visibility::Visible);
         PeerDeviceIdText().Text(deviceId);
         MetaOsValue().Text(os);
         MetaIpValue().Text(ip.empty() ? hstring(L"-") : ip);
@@ -251,6 +253,13 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ToolTipService::SetToolTip(DockShutdownBtn(), profileTip);
     }
 
+    void PeerDevicePage::SetAnnotationAction(bool enabled)
+    {
+        MenuAnnotationItem().IsEnabled(enabled);
+        FlyoutAnnotation().IsEnabled(enabled);
+    }
+
+    void PeerDevicePage::AnnotateDevice_Click(IInspectable const&, RoutedEventArgs const&) { Request(L"Annotate"); }
     void PeerDevicePage::RenamePeerDevice_Click(IInspectable const&, RoutedEventArgs const&) { Request(L"Rename"); }
     void PeerDevicePage::PowerWake_Click(IInspectable const&, RoutedEventArgs const&) { Request(L"Wake"); }
     void PeerDevicePage::PowerRestart_Click(IInspectable const&, RoutedEventArgs const&) { Request(L"Restart"); }

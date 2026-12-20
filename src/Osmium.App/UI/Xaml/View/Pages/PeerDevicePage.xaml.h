@@ -16,10 +16,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct PeerDevicePage : PeerDevicePageT<PeerDevicePage>
     {
         PeerDevicePage();
-        void SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath);
+        void SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note);
         void SetActions(bool computer, bool connect, bool disconnect, bool blacklist, int32_t cooldownSeconds, hstring const& duration);
         void SetManagementActions(bool rename, bool showWake, bool showOnlinePower, bool canWake, bool canOnlinePower, bool profileComplete, bool hasMacs);
         void SetRemoteUpdateAction(bool visible, bool enabled);
+        void SetAnnotationAction(bool enabled);
+        void AnnotateDevice_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetExtendedDisplayAction(bool visible, bool enabled, bool active, hstring const& description);
         void SetStatus(hstring const& message);
         void RemoteUpdate_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);

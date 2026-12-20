@@ -13,7 +13,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         hstring ToolTipText() const { return m_toolTipText; }
 
     private:
-        void RefreshTheme();
+        void UpdateTagColor();
         hstring m_name;
         hstring m_tagColor;
         hstring m_toolTipText;

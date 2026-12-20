@@ -22,11 +22,12 @@ namespace Osmium.UI.Xaml.View.Windows
         void SetBackground(Microsoft.UI.Xaml.Media.ImageSource image, Double brightness);
         void RefreshAccent();
         void ApplySidebarVisibility(Boolean showLocalDevice, Windows.Foundation.Collections.IVectorView<String> visibleDeviceIds);
-        void UpdatePeerNavigation(Windows.Foundation.Collections.IVectorView<Osmium.ViewModels.RemoteDeviceEntry> devices, String localDeviceId);
+        void UpdatePeerNavigation(Windows.Foundation.Collections.IVectorView<Osmium.ViewModels.RemoteDeviceEntry> devices, String localDeviceId, Boolean canAnnotate);
         void UpdateLocalPresence(Boolean online, Boolean controlled, Boolean refresh);
         String SelectedPeerDeviceId { get; };
         Osmium.UI.Xaml.View.Pages.PeerDevicePage PeerDetails { get; };
         event Windows.Foundation.EventHandler<Object> PeerDeviceSelected;
+        event Windows.Foundation.EventHandler<Object> DeviceAnnotationRequested;
         Windows.Foundation.IAsyncOperation<Boolean> ConfirmRemoteSessionAsync(String message);
         Windows.Foundation.IAsyncOperation<Boolean> ConfirmLanPairingAsync(String message);
         Windows.Foundation.IAsyncOperation<Boolean> ConfirmPortMappingAsync(String message);

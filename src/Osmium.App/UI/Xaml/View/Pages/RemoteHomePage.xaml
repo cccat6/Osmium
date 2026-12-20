@@ -40,11 +40,16 @@
                                             Click="HostAction_Click" Tag="ToggleAllowRemote"
                                             IsEnabled="{x:Bind CanChangeHost(ViewModel.IsHosting), Mode=OneWay}" />
                             <MenuFlyoutItem x:Uid="Xaml_Home_Reconnect_Text" loc:LiveLocalization.Key="Xaml_Home_Reconnect_Text" Click="HostAction_Click" Tag="ReconnectLocal" IsEnabled="{x:Bind ViewModel.CanReconnect, Mode=OneWay}" />
+                            <MenuFlyoutItem x:Uid="Xaml_DeviceAnnotation_Edit_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Edit_Text"
+                                            Click="HostAction_Click" Tag="AnnotateLocal"
+                                            Visibility="{x:Bind HostingVisibility(ViewModel.HasAccount), Mode=OneWay}" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
             </Grid>
 
+            <TextBlock Text="{x:Bind ViewModel.DeviceNote, Mode=OneWay}" Visibility="{x:Bind ViewModel.DeviceNoteVisibility, Mode=OneWay}"
+                       TextWrapping="Wrap" IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
             <InfoBar x:Name="SystemServiceBar" x:Uid="Xaml_Home_ServicePrompt" loc:LiveLocalization.Key="Xaml_Home_ServicePrompt" Severity="Warning"
                      IsOpen="{x:Bind ViewModel.ServicePromptVisible, Mode=OneWay}" IsClosable="True"
                      CloseButtonClick="SystemServiceBar_CloseButtonClick">

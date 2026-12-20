@@ -32,6 +32,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_exiting || HandleExtendedDisplayAction(action)) return;
         if (action == L"RenameLocalAccount") { RenameLocalAccountDevice(); return; }
+        if (action == L"AnnotateLocal") { EditDeviceAnnotations(std::wstring(m_deviceId)); return; }
         if (action == L"ReconnectLocal") { ReconnectLocalDevice(); return; }
         if (action == L"InstallService") { RunServiceInstaller(true); return; }
         if (action == L"RemoteConnect" || action == L"Settings" || action == L"Gamepad")

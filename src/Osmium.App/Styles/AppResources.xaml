@@ -25,6 +25,26 @@
             <TextBlock MaxWidth="380" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind ErrorText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind ErrorVisibility, Mode=OneWay}" />
         </StackPanel>
     </DataTemplate>
+    <DataTemplate x:Key="DeviceAnnotationDialogContentTemplate" x:DataType="vm:DeviceAnnotationDialogViewModel">
+        <StackPanel MinWidth="340" MaxWidth="400" Spacing="10">
+            <TextBox x:Uid="Xaml_DeviceAnnotation_Note_Header" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Note_Header"
+                     AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" MaxHeight="180" MaxLength="320"
+                     Text="{x:Bind Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+            <TextBlock x:Uid="Xaml_DeviceAnnotation_NoteHint_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_NoteHint_Text"
+                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <ComboBox x:Uid="Xaml_DeviceAnnotation_Color_Header" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Color_Header"
+                      HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ColorIndex, Mode=TwoWay}">
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_NoColor_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_NoColor_Content" />
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_Blue_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Blue_Content" Foreground="{ThemeResource OsmiumDeviceTagBlueBrush}" />
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_Green_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Green_Content" Foreground="{ThemeResource OsmiumDeviceTagGreenBrush}" />
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_Orange_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Orange_Content" Foreground="{ThemeResource OsmiumDeviceTagOrangeBrush}" />
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_Red_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Red_Content" Foreground="{ThemeResource OsmiumDeviceTagRedBrush}" />
+                <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_Purple_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Purple_Content" Foreground="{ThemeResource OsmiumDeviceTagPurpleBrush}" />
+            </ComboBox>
+            <TextBlock Text="{x:Bind ErrorText, Mode=OneWay}" Visibility="{x:Bind ErrorVisibility, Mode=OneWay}"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" FontSize="12" />
+        </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="PortMappingRuleDialogContentTemplate" x:DataType="vm:PortMappingRuleDialogViewModel">
         <StackPanel MinWidth="300" Spacing="10">
             <TextBox x:Uid="Xaml_PortMappingRule_Name_Header" loc:LiveLocalization.Key="Xaml_PortMappingRule_Name_Header" MaxLength="80" Text="{x:Bind Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />

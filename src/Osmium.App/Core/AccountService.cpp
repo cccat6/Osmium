@@ -7,6 +7,7 @@ module;
 
 module Osmium.Core.AccountService;
 import std;
+import Osmium.Core.DeviceAnnotations;
 import winrt.Windows.Data.Json;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.AccountHttpClient;
@@ -105,6 +106,7 @@ namespace Osmium::Core
                 entry.wolBroadcasts = ReadStringArray(device, L"wol_broadcasts");
                 entry.rawDeviceName = ReadString(device, L"raw_device_name");
                 entry.customName = ReadString(device, L"custom_name");
+                entry.note = ReadString(device, L"note");
                 entry.tagColor = ReadString(device, L"tag_color");
                 entry.activeSessionId = ReadString(device, L"active_session_id");
                 entry.controllerUserId = ReadString(device, L"controller_user_id");
@@ -1587,6 +1589,35 @@ namespace Osmium::Core
         auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
         if (result.ok) (void)RefreshDevices();
         return result;
+    }
+
+    AccountApiResult AccountService::UpdateDeviceAnnotations(std::wstring_view deviceId, std::wstring_view note,
+        std::wstring_view tagColor, std::wstring_view userId)
+    {
+        const std::wstring id = DeviceIdentity::NormalizeDeviceId(deviceId);
+        const std::optional<std::wstring> normalized = NormalizeDeviceNote(note);
+        if (id.size() < 6 || id.size() > 12 || !normalized || !IsDeviceTagColor(tagColor))
+            return {false, 400, std::nullopt, OsmiumErrorCode::InvalidInput, nullptr};
+
+        const AccountApiResult refreshed = EnsureLtoken();
+        if (!refreshed.ok) return refreshed;
+        std::wstring token;
+        {
+            const std::scoped_lock lock(tokenMutex_);
+            if (userId.empty() || userId_ != userId || locked_ || ltoken_.empty() ||
+                (ltokenExpiresAtUnix_ > 0 && std::chrono::duration_cast<std::chrono::seconds>(
+                    std::chrono::system_clock::now().time_since_epoch()).count() >= ltokenExpiresAtUnix_ - 180))
+                return {false, 401, std::nullopt, OsmiumErrorCode::AccountAuthRequired, nullptr};
+            token = ltoken_;
+        }
+        using namespace winrt::Windows::Data::Json;
+        JsonObject request;
+        request.Insert(L"device_id", JsonValue::CreateStringValue(id));
+        request.Insert(L"note", JsonValue::CreateStringValue(*normalized));
+        request.Insert(L"tag_color", tagColor.empty() ? JsonValue::CreateNullValue() : JsonValue::CreateStringValue(tagColor));
+        const auto response = http_.SendAuthenticated(L"POST", L"/api/account/devices/annotations", token,
+            request.Stringify().c_str(), false);
+        return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
 
     AccountApiResult AccountService::RemoveDevice(std::wstring_view deviceId)

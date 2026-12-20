@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Device annotations
+
+The device note and color dialog is available from the sidebar, peer page and local home page. The account service validates the note and color and checks the current account before submitting. Notes appear on the peer and local pages. The XAML and language resources were statically checked; Windows interaction, account API responses and persistence remain unverified.
+
 ## Sidebar device presence
 
 The sidebar now uses a XAML device label with online, offline and controlled states, local-device badges, accessible names and the five C# annotation colors. Account responses supply the color and controlled state; the existing UI timer refreshes local presence. Color editing and full interactive parity remain separate from this display change. Windows build and visual verification are pending.

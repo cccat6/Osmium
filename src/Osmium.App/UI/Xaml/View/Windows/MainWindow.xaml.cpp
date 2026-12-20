@@ -647,17 +647,55 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_peerDeviceSelected.remove(token);
     }
 
-    void MainWindow::UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId)
+    event_token MainWindow::DeviceAnnotationRequested(EventHandler<IInspectable> const& handler)
+    {
+        return m_deviceAnnotationRequested.add(handler);
+    }
+
+    void MainWindow::DeviceAnnotationRequested(event_token const& token) noexcept
+    {
+        m_deviceAnnotationRequested.remove(token);
+    }
+
+    void MainWindow::SetAnnotationMenu(NavigationViewItem const& item, hstring const& deviceId, bool enabled)
+    {
+        if (deviceId.empty())
+        {
+            item.ContextFlyout(nullptr);
+            return;
+        }
+        if (const MenuFlyout menu = item.ContextFlyout().try_as<MenuFlyout>())
+        {
+            const MenuFlyoutItem edit = menu.Items().GetAt(0).as<MenuFlyoutItem>();
+            edit.Text(LocalizationService::GetString(L"DeviceAnnotation_Edit"));
+            edit.IsEnabled(enabled);
+            return;
+        }
+        MenuFlyout menu;
+        MenuFlyoutItem edit;
+        edit.Text(LocalizationService::GetString(L"DeviceAnnotation_Edit"));
+        edit.IsEnabled(enabled);
+        edit.Click([weak = get_weak(), deviceId](auto const&, auto const&)
+        {
+            if (const auto self = weak.get()) self->m_deviceAnnotationRequested(*self, box_value(deviceId));
+        });
+        menu.Items().Append(edit);
+        item.ContextFlyout(menu);
+    }
+
+    void MainWindow::UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId, bool canAnnotate)
     {
         auto items = NavigationRoot().MenuItems();
         std::set<hstring> ids;
         m_localTagColor = L"";
+        hstring localAnnotationId;
         for (auto const& device : devices)
         {
             if (!device || device.DeviceId().empty()) continue;
             if (device.DeviceId() == localDeviceId)
             {
                 m_localTagColor = device.TagColor();
+                localAnnotationId = device.DeviceId();
                 continue;
             }
             const auto id = device.DeviceId();
@@ -673,6 +711,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 label->Update(device.Name(), device.Online(), false, device.IsBeingControlled(), device.TagColor(), true);
                 item.Content(label.as<::winrt::Osmium::UI::Xaml::Control::DevicePresenceLabel>());
                 ToolTipService::SetToolTip(item, box_value(label->ToolTipText()));
+                SetAnnotationMenu(item, id, canAnnotate);
                 // Keep same-account peers between the local entry and the Remote Assist section header.
                 items.InsertAt(static_cast<uint32_t>(m_peerItems.size() + 2), item);
                 m_peerItems.emplace(id, item);
@@ -685,6 +724,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                     ::winrt::get_self<::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel>(label);
                 implementation->Update(device.Name(), device.Online(), false, device.IsBeingControlled(), device.TagColor(), true);
                 ToolTipService::SetToolTip(it->second, box_value(implementation->ToolTipText()));
+                SetAnnotationMenu(it->second, id, canAnnotate);
             }
         }
         for (auto it = m_peerItems.begin(); it != m_peerItems.end();)
@@ -698,6 +738,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (items.IndexOf(it->second, index)) items.RemoveAt(index);
             it = m_peerItems.erase(it);
         }
+        if (m_localAnnotationId != localAnnotationId) LocalDeviceNavItem().ContextFlyout(nullptr);
+        m_localAnnotationId = localAnnotationId;
+        SetAnnotationMenu(LocalDeviceNavItem(), m_localAnnotationId, canAnnotate);
     }
 
     void MainWindow::UpdateLocalPresence(bool online, bool controlled, bool refresh)

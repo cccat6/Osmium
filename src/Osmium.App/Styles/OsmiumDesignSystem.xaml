@@ -2,6 +2,11 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="OsmiumDeviceTagBlueBrush" Color="#0059A8" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagGreenBrush" Color="#17663C" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagOrangeBrush" Color="#974509" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagRedBrush" Color="#A92932" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagPurpleBrush" Color="#6943A5" />
             <Color x:Key="OsmiumSidebarAccentColor">#0067C0</Color>
             <Color x:Key="OsmiumAccentColor">#0067C0</Color>
             <SolidColorBrush x:Key="OsmiumAccentBrush" Color="#0067C0" />
@@ -30,6 +35,11 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="OsmiumDeviceTagBlueBrush" Color="#82BFFF" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagGreenBrush" Color="#7CDAA0" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagOrangeBrush" Color="#FFC183" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagRedBrush" Color="#FF9DA4" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagPurpleBrush" Color="#C6ADFF" />
             <Color x:Key="OsmiumSidebarAccentColor">#FFFFFF</Color>
             <Color x:Key="OsmiumAccentColor">#60CDFF</Color>
             <SolidColorBrush x:Key="OsmiumAccentBrush" Color="#60CDFF" />
@@ -58,6 +68,11 @@
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Default">
+            <SolidColorBrush x:Key="OsmiumDeviceTagBlueBrush" Color="#0059A8" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagGreenBrush" Color="#17663C" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagOrangeBrush" Color="#974509" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagRedBrush" Color="#A92932" />
+            <SolidColorBrush x:Key="OsmiumDeviceTagPurpleBrush" Color="#6943A5" />
             <Color x:Key="OsmiumSidebarAccentColor">#0067C0</Color>
             <Color x:Key="OsmiumAccentColor">#0067C0</Color>
             <SolidColorBrush x:Key="OsmiumAccentBrush" Color="#0067C0" />

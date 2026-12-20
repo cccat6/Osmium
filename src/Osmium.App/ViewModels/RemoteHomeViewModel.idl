@@ -9,6 +9,8 @@ namespace Osmium.ViewModels
         String ProfileText;
         String DeviceName;
         String EffectiveDeviceName;
+        String DeviceNote;
+        Microsoft.UI.Xaml.Visibility DeviceNoteVisibility { get; };
         String AccessCode;
         String DeviceId;
         String DisplayedAccessCode { get; };

@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Device annotations
+
+`DeviceAnnotationDialogViewModel`, the shared XAML template and `App.DeviceAnnotations.cpp` implement the C# annotation dialog. `Core/DeviceAnnotations` validates Unicode note length and color keys. The account service submits the existing annotation request, and the sidebar, peer page and local home expose the dialog. Static checks passed; Windows and service verification remain pending.
+
 ## Integration of Windows changes through ce4c5f9
 
 The master parent is the reference for changes since 865d739. Its native, installer and resource updates have been merged. The former Windows C# project and its loose controls are available from that parent for comparison. Merging those sources into history does not establish C++ parity.

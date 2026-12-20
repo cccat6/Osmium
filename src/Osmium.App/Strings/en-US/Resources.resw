@@ -6649,4 +6649,14 @@ is controlling {1}</value></data>
   <data name="Xaml_About_Copyright_Text.Text" xml:space="preserve"><value>A project of Osmium Dev Team &amp; CodeCubist © All rights reserved.</value></data>
   <data name="Set_LocalLogsClearFailed" xml:space="preserve"><value>Could not clear local log files.</value></data>
   <data name="Xaml_Set_ConfirmRemoteWindowClose_Title.Title" xml:space="preserve"><value>Confirm before closing a remote window</value></data>
+  <data name="Xaml_DeviceAnnotation_Note_Header.Header" xml:space="preserve"><value>Device note</value></data>
+  <data name="Xaml_DeviceAnnotation_Color_Header.Header" xml:space="preserve"><value>Tag color</value></data>
+  <data name="Xaml_DeviceAnnotation_NoColor_Content.Content" xml:space="preserve"><value>Default color</value></data>
+  <data name="Xaml_DeviceAnnotation_Blue_Content.Content" xml:space="preserve"><value>Blue</value></data>
+  <data name="Xaml_DeviceAnnotation_Green_Content.Content" xml:space="preserve"><value>Green</value></data>
+  <data name="Xaml_DeviceAnnotation_Orange_Content.Content" xml:space="preserve"><value>Orange</value></data>
+  <data name="Xaml_DeviceAnnotation_Red_Content.Content" xml:space="preserve"><value>Red</value></data>
+  <data name="Xaml_DeviceAnnotation_Purple_Content.Content" xml:space="preserve"><value>Purple</value></data>
+  <data name="Xaml_DeviceAnnotation_NoteHint_Text.Text" xml:space="preserve"><value>The note can contain up to 160 characters</value></data>
+  <data name="Xaml_DeviceAnnotation_Edit_Text.Text" xml:space="preserve"><value>Note and color tag</value></data>
 </root>

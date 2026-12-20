@@ -13,7 +13,7 @@
                 <VisualState x:Name="Offline">
                     <VisualState.Setters>
                         <Setter Target="StatusDot.Fill" Value="{ThemeResource TextFillColorTertiaryBrush}" />
-                        <Setter Target="DeviceName.Foreground" Value="{ThemeResource TextFillColorTertiaryBrush}" />
+                        <Setter Target="DeviceName.Opacity" Value="0.55" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="Controlled">
@@ -23,6 +23,24 @@
                         <Setter Target="DeviceBadge.BorderBrush" Value="{ThemeResource OsmiumBadgeDangerFg}" />
                         <Setter Target="DeviceBadgeText.Foreground" Value="{ThemeResource OsmiumBadgeDangerFg}" />
                     </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+            <VisualStateGroup>
+                <VisualState x:Name="NoTag" />
+                <VisualState x:Name="blue">
+                    <VisualState.Setters><Setter Target="DeviceName.Foreground" Value="{ThemeResource OsmiumDeviceTagBlueBrush}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="green">
+                    <VisualState.Setters><Setter Target="DeviceName.Foreground" Value="{ThemeResource OsmiumDeviceTagGreenBrush}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="orange">
+                    <VisualState.Setters><Setter Target="DeviceName.Foreground" Value="{ThemeResource OsmiumDeviceTagOrangeBrush}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="red">
+                    <VisualState.Setters><Setter Target="DeviceName.Foreground" Value="{ThemeResource OsmiumDeviceTagRedBrush}" /></VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="purple">
+                    <VisualState.Setters><Setter Target="DeviceName.Foreground" Value="{ThemeResource OsmiumDeviceTagPurpleBrush}" /></VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
