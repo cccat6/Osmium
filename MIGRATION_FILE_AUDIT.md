@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Remaining account presentation gaps
+
+The signed-out mode selector and registration password confirmation are in place. The original two- and three-step wizard, progress indicators, transitions, and per-step feedback remain to be ported. The profile avatar preview, crop/change dialog, and pending-review presentation from `AccountPage.AvatarReview.cs` also remain unported. The current profile update path changes the username only.
+
 ## Signed-out account presentation
 
 The account page now offers separate password, QR, login-key, registration and recovery choices. The ViewModel owns the selected mode, clears transient inputs on return, and cancels QR sign-in when leaving that mode. Existing account actions and agreement checks remain in use. The original multi-step wizard, transitions and validation feedback still need detailed comparison and Windows interaction verification.
