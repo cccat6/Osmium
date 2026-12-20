@@ -16,7 +16,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void ShowFailure();
         void RefreshLocalizedLabels();
         void SetPublishedText(hstring const& value);
-        std::vector<::Osmium::UI::Xaml::Services::MessageImage> SetDocument(::Osmium::Core::CenterDocument const& document, hstring const& preview);
+        std::vector<::Osmium::UI::Xaml::Services::MessageImage> SetDocument(
+            ::Osmium::Core::CenterDocument const& document, hstring const& preview, std::stop_token cancellation);
 
     private:
         bool m_failed{};

@@ -79,7 +79,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     }
 
     std::vector<::Osmium::UI::Xaml::Services::MessageImage> MessagePreviewWindow::SetDocument(
-        ::Osmium::Core::CenterDocument const& document, hstring const& preview)
+        ::Osmium::Core::CenterDocument const& document, hstring const& preview, std::stop_token cancellation)
     {
         if (document.kind == L"avatar_rejected" || document.kind == L"layout_icon_rejected")
         {
@@ -91,7 +91,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         std::vector<::Osmium::UI::Xaml::Services::MessageImage> images =
             ::winrt::get_self<::winrt::Osmium::UI::Xaml::Control::implementation::MessageDocumentContent>(DocumentContent())
-                ->SetDocument(document);
+                ->SetDocument(document, preview, cancellation);
         m_hasDocument = true;
         m_failed = false;
         Loading().IsActive(false);

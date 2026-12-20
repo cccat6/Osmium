@@ -361,7 +361,7 @@ namespace winrt::Osmium::implementation
             SyncMessageCenterReads();
             std::vector<MessageImage> images =
                 ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(window)
-                    ->SetDocument(*document, hstring{previewText});
+                    ->SetDocument(*document, hstring{previewText}, cancellation);
             if (!images.empty()) LoadMessageCenterImages(std::move(images), cancellation);
         }
         catch (const ::winrt::hresult_error& error)

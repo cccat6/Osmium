@@ -181,8 +181,11 @@ namespace Osmium::Core
         const JsonObject sender = Object(data, L"sender");
         if (sender)
         {
+            document.hasSender = true;
             document.sender = Text(sender, L"username");
-            if (document.sender.empty()) document.sender = Text(sender, L"email");
+            document.senderEmail = Text(sender, L"email");
+            std::wstring avatar = Text(sender, L"avatar");
+            if (avatar.size() <= 92000) document.senderAvatar = std::move(avatar);
         }
         const JsonArray blocks = Array(data, L"blocks");
         if (!blocks) return std::nullopt;

@@ -9,8 +9,11 @@ import std;
 import winrt_base;
 import winrt.Windows.Foundation;
 import winrt.Windows.UI.Text;
+import winrt.Windows.Security.Cryptography;
+import winrt.Windows.Storage.Streams;
 import winrt.Microsoft.UI.Xaml.Documents;
 import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Microsoft.UI.Xaml.Automation;
 import Osmium.Core.LocalizationService;
 
@@ -43,13 +46,18 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         InitializeComponent();
     }
 
-    std::vector<MessageImage> MessageDocumentContent::SetDocument(::Osmium::Core::CenterDocument const& document)
+    std::vector<MessageImage> MessageDocumentContent::SetDocument(
+        ::Osmium::Core::CenterDocument const& document, hstring const& preview, std::stop_token cancellation)
     {
         DocumentBlocks().Children().Clear();
         m_sender = document.sender;
-        m_layoutName = document.layoutName;
+        m_senderEmail = document.senderEmail;
+        m_hasSender = document.hasSender;
+        m_layoutName = document.layoutName.empty() ? std::wstring(preview) : document.layoutName;
         m_accepted = document.accepted;
+        SenderPicture().ProfilePicture(nullptr);
         RefreshLocalizedLabels();
+        if (m_hasSender && !document.senderAvatar.empty()) LoadSenderAvatar(document.senderAvatar, cancellation);
 
         std::vector<MessageImage> images;
         for (const ::Osmium::Core::CenterBlock& block : document.blocks)
@@ -128,10 +136,12 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void MessageDocumentContent::RefreshLocalizedLabels()
     {
-        SenderText().Visibility(m_sender.empty() ? Visibility::Collapsed : Visibility::Visible);
-        SenderText().Text(hstring{m_sender.empty() ? std::wstring{} :
-            LocalizationService::GetString(L"MessageCenter_ShareSender") + L": " + m_sender});
-        const bool shared = !m_layoutName.empty();
+        SenderPanel().Visibility(m_hasSender ? Visibility::Visible : Visibility::Collapsed);
+        const std::wstring name = m_sender.empty() ? LocalizationService::GetString(L"MessageCenter_ShareSender") : m_sender;
+        SenderPicture().DisplayName(hstring{name});
+        SenderName().Text(hstring{name});
+        SenderEmail().Text(hstring{m_senderEmail.empty() ? LocalizationService::GetString(L"Acc_EmailUnbound") : m_senderEmail});
+        const bool shared = m_hasSender;
         ShareDescription().Visibility(shared ? Visibility::Visible : Visibility::Collapsed);
         ShareGuide().Visibility(shared ? Visibility::Visible : Visibility::Collapsed);
         if (shared)
@@ -139,6 +149,41 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             ShareDescription().Text(hstring{LocalizationService::Format(L"MessageCenter_ShareBody", std::array{m_layoutName})});
             ShareGuide().Text(hstring{LocalizationService::GetString(m_accepted
                 ? L"MessageCenter_ShareAccepted" : L"MessageCenter_ShareGuide")});
+        }
+    }
+
+    winrt::fire_and_forget MessageDocumentContent::LoadSenderAvatar(std::wstring avatar, std::stop_token cancellation)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<MessageDocumentContent> lifetime = get_strong();
+        const std::wstring_view data(avatar);
+        const std::size_t comma = data.find(L',');
+        if (data.size() > 92000 || comma == std::wstring_view::npos || cancellation.stop_requested()) co_return;
+        const std::wstring_view type = data.substr(0, comma);
+        if (type != L"data:image/png;base64" && type != L"data:image/jpeg;base64" && type != L"data:image/webp;base64") co_return;
+        try
+        {
+            const ::winrt::Windows::Storage::Streams::IBuffer bytes =
+                ::winrt::Windows::Security::Cryptography::CryptographicBuffer::DecodeFromBase64String(hstring{data.substr(comma + 1)});
+            if (bytes.Length() < 16 || bytes.Length() > 65536) co_return;
+            ::winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
+            ::winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
+            writer.WriteBuffer(bytes);
+            co_await writer.StoreAsync();
+            writer.DetachStream();
+            co_await stream.FlushAsync();
+            if (cancellation.stop_requested()) co_return;
+            stream.Seek(0);
+            ::winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
+            co_await image.SetSourceAsync(stream);
+            if (!cancellation.stop_requested()) SenderPicture().ProfilePicture(image);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW((L"Could not display message sender avatar: " + std::wstring(error.message()) + L"\r\n").c_str());
+        }
+        catch (const std::exception& error)
+        {
+            OutputDebugStringA(error.what());
         }
     }
 }

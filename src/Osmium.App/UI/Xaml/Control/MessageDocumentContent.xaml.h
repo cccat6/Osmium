@@ -12,13 +12,17 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     struct MessageDocumentContent : MessageDocumentContentT<MessageDocumentContent>
     {
         MessageDocumentContent();
-        std::vector<::Osmium::UI::Xaml::Services::MessageImage> SetDocument(::Osmium::Core::CenterDocument const& document);
+        std::vector<::Osmium::UI::Xaml::Services::MessageImage> SetDocument(
+            ::Osmium::Core::CenterDocument const& document, hstring const& preview, std::stop_token cancellation);
         void RefreshLocalizedLabels();
 
     private:
         std::wstring m_sender;
+        std::wstring m_senderEmail;
         std::wstring m_layoutName;
+        bool m_hasSender{};
         bool m_accepted{};
+        winrt::fire_and_forget LoadSenderAvatar(std::wstring avatar, std::stop_token cancellation);
     };
 }
 

@@ -16,7 +16,14 @@
     </UserControl.Resources>
     <ScrollViewer MaxHeight="480" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="10">
-            <TextBlock x:Name="SenderText" TextWrapping="Wrap" Visibility="Collapsed" />
+            <Grid x:Name="SenderPanel" ColumnDefinitions="Auto,*" ColumnSpacing="12" Visibility="Collapsed">
+                <PersonPicture x:Name="SenderPicture" Width="48" Height="48" />
+                <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                    <TextBlock x:Name="SenderName" FontWeight="SemiBold" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                    <TextBlock x:Name="SenderEmail" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                               TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+                </StackPanel>
+            </Grid>
             <StackPanel x:Name="DocumentBlocks" Spacing="10" />
             <TextBlock x:Name="ShareDescription" TextWrapping="Wrap" Visibility="Collapsed" />
             <TextBlock x:Name="ShareGuide" TextWrapping="Wrap" Visibility="Collapsed" />

@@ -49,7 +49,8 @@ export namespace Osmium::Core
     struct CenterDocument final
     {
         std::int64_t id{};
-        std::wstring sender, layoutName, kind;
+        std::wstring sender, senderEmail, senderAvatar, layoutName, kind;
+        bool hasSender{};
         std::vector<CenterBlock> blocks;
         bool accepted{};
     };
