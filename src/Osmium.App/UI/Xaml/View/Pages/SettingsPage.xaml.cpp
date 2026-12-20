@@ -137,27 +137,16 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         if (item && item.Tag()) m_viewModel.RequestNamedAction(unbox_value<hstring>(item.Tag()));
     }
 
-    void SettingsPage::AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
-    {
-        const Button button = sender.try_as<Button>();
-        const ::winrt::Microsoft::UI::Xaml::Media::SolidColorBrush brush =
-            button ? button.Background().try_as<::winrt::Microsoft::UI::Xaml::Media::SolidColorBrush>() : nullptr;
-        if (brush) WindowAccentPicker().Color(brush.Color());
-    }
-
     void SettingsPage::WindowAccent_Opened(::winrt::Windows::Foundation::IInspectable const&,
         ::winrt::Windows::Foundation::IInspectable const&)
     {
-        m_openingAccent = m_viewModel.WindowAccentArgb();
-        WindowAccentPicker().Color(::Osmium::UI::Xaml::Services::AccentColor(m_openingAccent));
+        WindowAccentPicker().Argb(m_viewModel.WindowAccentArgb());
     }
 
-    void SettingsPage::WindowAccent_Closed(::winrt::Windows::Foundation::IInspectable const&,
+    void SettingsPage::WindowAccent_Committed(::winrt::Windows::Foundation::IInspectable const&,
         ::winrt::Windows::Foundation::IInspectable const&)
     {
-        const uint32_t color = ::Osmium::UI::Xaml::Services::AccentArgb(WindowAccentPicker().Color());
-        if (color == m_openingAccent) return;
-        m_viewModel.WindowAccentArgb(color);
+        m_viewModel.WindowAccentArgb(WindowAccentPicker().Argb());
         m_viewModel.RequestNamedAction(L"SaveAccent");
     }
 

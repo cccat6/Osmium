@@ -450,6 +450,16 @@
     <ClCompile Include="UI\Xaml\Control\MessageDocumentContent.xaml.cpp">
       <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
     </ClCompile>
+    <Page Include="UI\Xaml\Control\ColorPickerButton.xaml" />
+    <Midl Include="UI\Xaml\Control\ColorPickerButton.idl">
+      <DependentUpon>UI\Xaml\Control\ColorPickerButton.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\ColorPickerButton.xaml.h">
+      <DependentUpon>UI\Xaml\Control\ColorPickerButton.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\ColorPickerButton.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\ColorPickerButton.xaml</DependentUpon>
+    </ClCompile>
     <Page Include="UI\Xaml\Control\LaunchSplashControl.xaml" />
     <Midl Include="UI\Xaml\Control\LaunchSplashControl.idl">
       <DependentUpon>UI\Xaml\Control\LaunchSplashControl.xaml</DependentUpon>

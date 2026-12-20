@@ -312,7 +312,7 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/App.BossKey.cs` | Candidate: `src/Osmium.App/App.BossKey.cpp`, `src/Osmium.App/Core/BossKeyController.ixx`; method and runtime review pending |
 | `src/Osmium.App/App.MessageCenter.cs` | Candidate: `src/Osmium.App/App.MessageCenter.cpp`; method and runtime review pending |
 | `src/Osmium.App/App.RemoteConnections.cs` | Unreviewed; mapping and behavior still need comparison |
-| `src/Osmium.App/Controls/ColorPickerButton.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml.cpp`; method and runtime review pending |
+| `src/Osmium.App/Controls/ColorPickerButton.xaml.cs` | `src/Osmium.App/UI/Xaml/Control/ColorPickerButton.xaml.cpp`<br>`src/Osmium.App/UI/Xaml/Control/ColorPickerButton.xaml` | Static comparison: preset palette, spectrum, hue, hex input, keyboard interaction and commit-on-close are mapped to the XAML control. Windows rendering and interaction remain unverified |
 | `src/Osmium.App/Controls/DevicePresenceLabel.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/DevicePresenceLabel.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Controls/DeviceTagColorPicker.xaml.cs` | Candidate: `src/Osmium.App/Styles/AppResources.xaml`, `src/Osmium.App/ViewModels/DeviceAnnotationDialogViewModel.cpp`; method and runtime review pending |
 | `src/Osmium.App/Controls/LaunchSplashControl.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/Control/LaunchSplashControl.xaml.cpp`; method and runtime review pending |

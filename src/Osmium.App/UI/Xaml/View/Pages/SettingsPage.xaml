@@ -20,14 +20,6 @@
                        Minimum="10" Maximum="460" MinWidth="280"
                        Value="{x:Bind CustomVideoFrameRate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
         </DataTemplate>
-        <Style x:Key="AccentSwatchStyle" TargetType="Button">
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="7" />
-        </Style>
         <Storyboard x:Key="SettingsTabEntrance">
             <DoubleAnimation Storyboard.TargetProperty="X" From="64" To="0" Duration="0:0:0.28" FillBehavior="Stop">
                 <DoubleAnimation.EasingFunction>
@@ -134,66 +126,9 @@
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_AccentColor_Title" loc:LiveLocalization.Key="Xaml_AccentColor_Title" IsGrouped="True" ShowIcon="False">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_AccentChoose_Content" loc:LiveLocalization.Key="Xaml_AccentChoose_Content"
-                                            IsEnabled="{Binding CanChooseAccent, Mode=OneWay}">
-                                        <Button.Flyout>
-                                            <Flyout Opened="WindowAccent_Opened" Closed="WindowAccent_Closed">
-                                                <StackPanel Padding="16" Spacing="12">
-                                                    <TextBlock x:Uid="Xaml_AccentPresets_Text" loc:LiveLocalization.Key="Xaml_AccentPresets_Text"
-                                                               FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                    <Grid ColumnSpacing="6" RowSpacing="6">
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <Grid.RowDefinitions>
-                                                            <RowDefinition Height="Auto" />
-                                                            <RowDefinition Height="Auto" />
-                                                        </Grid.RowDefinitions>
-                                                        <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#0078D7" automation:AutomationProperties.Name="#0078D7" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#00B7C3" automation:AutomationProperties.Name="#00B7C3" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#00CC6A" automation:AutomationProperties.Name="#00CC6A" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="3" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#107C10" automation:AutomationProperties.Name="#107C10" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="4" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#FFB900" automation:AutomationProperties.Name="#FFB900" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="5" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#FF8C00" automation:AutomationProperties.Name="#FF8C00" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="6" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#E81123" automation:AutomationProperties.Name="#E81123" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="0" Grid.Column="7" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#E3008C" automation:AutomationProperties.Name="#E3008C" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#8764B8" automation:AutomationProperties.Name="#8764B8" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#5C2D91" automation:AutomationProperties.Name="#5C2D91" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#6B69D6" automation:AutomationProperties.Name="#6B69D6" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="3" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#8E8E93" automation:AutomationProperties.Name="#8E8E93" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="4" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#B4B4B4" automation:AutomationProperties.Name="#B4B4B4" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="5" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#FFFFFF" automation:AutomationProperties.Name="#FFFFFF" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="6" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#1F1F1F" automation:AutomationProperties.Name="#1F1F1F" Click="AccentSwatch_Click" />
-                                                        <Button Grid.Row="1" Grid.Column="7" Style="{StaticResource AccentSwatchStyle}"
-                                                                Background="#000000" automation:AutomationProperties.Name="#000000" Click="AccentSwatch_Click" />
-                                                    </Grid>
-                                                    <ColorPicker x:Name="WindowAccentPicker" IsAlphaEnabled="False" />
-                                                </StackPanel>
-                                            </Flyout>
-                                        </Button.Flyout>
-                                    </Button>
+                                    <controls:ColorPickerButton x:Name="WindowAccentPicker" x:Uid="Xaml_AccentPicker_Header"
+                                        loc:LiveLocalization.Key="Xaml_AccentPicker_Header" PickerOpened="WindowAccent_Opened"
+                                        ColorCommitted="WindowAccent_Committed" IsEnabled="{Binding CanChooseAccent, Mode=OneWay}" />
                                     <Button x:Uid="Xaml_AccentReset_Content" loc:LiveLocalization.Key="Xaml_AccentReset_Content"
                                             Tag="ResetAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{Binding CanResetAccent, Mode=OneWay}" />
                                 </StackPanel>

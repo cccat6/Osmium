@@ -6916,4 +6916,6 @@ is controlling {1}</value></data>
   <data name="Xaml_Gamepad_LabelB_Text.Text" xml:space="preserve"><value>B</value></data>
   <data name="Xaml_Gamepad_LabelX_Text.Text" xml:space="preserve"><value>X</value></data>
   <data name="Xaml_Gamepad_LabelY_Text.Text" xml:space="preserve"><value>Y</value></data>
+  <data name="Xaml_AccentHex_Header.Header" xml:space="preserve"><value>Hex color</value></data>
+  <data name="Xaml_AccentPicker_Header.Header" xml:space="preserve"><value>Accent color</value></data>
 </root>

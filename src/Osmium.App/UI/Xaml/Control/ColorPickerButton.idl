@@ -1,0 +1,14 @@
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass ColorPickerButton : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        ColorPickerButton();
+        UInt32 Argb;
+        static Microsoft.UI.Xaml.DependencyProperty ArgbProperty { get; };
+        String Header;
+        static Microsoft.UI.Xaml.DependencyProperty HeaderProperty { get; };
+        event Windows.Foundation.EventHandler<Object> PickerOpened;
+        event Windows.Foundation.EventHandler<Object> ColorCommitted;
+    }
+}
