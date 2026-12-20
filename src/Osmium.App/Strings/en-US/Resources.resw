@@ -6659,4 +6659,6 @@ is controlling {1}</value></data>
   <data name="Xaml_DeviceAnnotation_Purple_Content.Content" xml:space="preserve"><value>Purple</value></data>
   <data name="Xaml_DeviceAnnotation_NoteHint_Text.Text" xml:space="preserve"><value>The note can contain up to 160 characters</value></data>
   <data name="Xaml_DeviceAnnotation_Edit_Text.Text" xml:space="preserve"><value>Note and color tag</value></data>
+  <data name="Xaml_Set_OpenLogDirBtn_Content.Content" xml:space="preserve"><value>Open Folder</value></data>
+  <data name="Set_LocalLogsOpenFailed" xml:space="preserve"><value>Could not open the local log folder.</value></data>
 </root>

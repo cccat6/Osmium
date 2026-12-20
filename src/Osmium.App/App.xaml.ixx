@@ -62,7 +62,7 @@ export namespace winrt::Osmium::implementation
     private:
         enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
         void RefreshUpdateStatus();
-        enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed };
+        enum class LocalLogStatus { None, Statistics, Cleared, Empty, Failed, OpenFailed };
         void RefreshLocalLogStatus();
         struct MessageImage final
         {
@@ -315,6 +315,7 @@ export namespace winrt::Osmium::implementation
         void DeleteCachedWallpaper();
         void EnsureWallpaperStore();
         void ClearLogs();
+        winrt::fire_and_forget OpenLogDirectory();
         void SaveShellCredential();
         void LoadShellCredential();
         void WakeDevice();

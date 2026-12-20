@@ -17,6 +17,7 @@ export namespace Osmium::Core
         void Error(std::string const& message);
         void RawNative(std::string const& message);
         std::vector<std::string> RecentLines() const;
+        std::filesystem::path const& LogDirectory() const noexcept { return directory_; }
         std::pair<int, std::uintmax_t> StorageStats();
         std::pair<int, std::uintmax_t> ClearLogs();
 

@@ -6659,4 +6659,6 @@
   <data name="Xaml_DeviceAnnotation_Purple_Content.Content" xml:space="preserve"><value>紫色</value></data>
   <data name="Xaml_DeviceAnnotation_NoteHint_Text.Text" xml:space="preserve"><value>备注最多160个字符</value></data>
   <data name="Xaml_DeviceAnnotation_Edit_Text.Text" xml:space="preserve"><value>备注和颜色标签</value></data>
+  <data name="Xaml_Set_OpenLogDirBtn_Content.Content" xml:space="preserve"><value>打开目录</value></data>
+  <data name="Set_LocalLogsOpenFailed" xml:space="preserve"><value>无法打开本地日志文件夹。</value></data>
 </root>

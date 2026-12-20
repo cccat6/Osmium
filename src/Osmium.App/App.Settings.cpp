@@ -1,5 +1,7 @@
 module;
 
+#include <windows.h>
+#include <shellapi.h>
 #include "XamlWorkaround.h"
 
 module Osmium.App;
@@ -49,6 +51,9 @@ namespace winrt::Osmium::implementation
         case LocalLogStatus::Failed:
             m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsClearFailed"));
             return;
+        case LocalLogStatus::OpenFailed:
+            m_settingsViewModel.LogStatus(LocalizationService::GetString(L"Set_LocalLogsOpenFailed"));
+            return;
         case LocalLogStatus::Statistics:
         case LocalLogStatus::Cleared:
             const std::array arguments{std::to_wstring(m_localLogResult.first),
@@ -56,6 +61,51 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.LogStatus(LocalizationService::Format(
                 m_localLogStatus == LocalLogStatus::Statistics ? L"Set_LocalLogsDescFmt" : L"Set_LocalLogsClearedFmt", arguments));
             return;
+        }
+    }
+
+    winrt::fire_and_forget App::OpenLogDirectory()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        std::filesystem::path directory;
+        try
+        {
+            if (!m_logging)
+            {
+                const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+                m_logging = std::make_unique<::Osmium::Core::LoggingService>(settings.DataDirectory());
+            }
+            directory = m_logging->LogDirectory();
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            m_localLogStatus = LocalLogStatus::OpenFailed;
+            RefreshLocalLogStatus();
+            co_return;
+        }
+
+        const ::winrt::apartment_context uiThread;
+        co_await ::winrt::resume_background();
+        std::error_code error;
+        std::filesystem::create_directories(directory, error);
+        co_await uiThread;
+        if (m_exiting) co_return;
+
+        const INT_PTR result = error ? 0 : reinterpret_cast<INT_PTR>(
+            ShellExecuteW(nullptr, L"open", directory.c_str(), nullptr, nullptr, SW_SHOWNORMAL));
+        if (error || result <= 32)
+        {
+            if (m_logging) m_logging->Warn("Could not open local log directory: " +
+                (error ? error.message() : std::to_string(result)));
+            m_localLogStatus = LocalLogStatus::OpenFailed;
+            RefreshLocalLogStatus();
+        }
+        else if (m_localLogStatus == LocalLogStatus::OpenFailed && m_logging)
+        {
+            m_localLogResult = m_logging->StorageStats();
+            m_localLogStatus = LocalLogStatus::Statistics;
+            RefreshLocalLogStatus();
         }
     }
 

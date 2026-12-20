@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Local log folder
+
+The C# open-folder action maps to `App::OpenLogDirectory`, using the directory exposed by `LoggingService`. The settings page provides the localized button and failure status. Static checks and Windows interaction verification are tracked separately.
+
 ## Device annotations
 
 `DeviceAnnotationDialogViewModel`, the shared XAML template and `App.DeviceAnnotations.cpp` implement the C# annotation dialog. `Core/DeviceAnnotations` validates Unicode note length and color keys. The account service submits the existing annotation request, and the sidebar, peer page and local home expose the dialog. Static checks passed; Windows and service verification remain pending.

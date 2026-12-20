@@ -1386,6 +1386,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"SaveShellCredential") SaveShellCredential();
         else if (action == L"LoadShellCredential") LoadShellCredential();
         else if (action == L"ClearLogs") ClearLogs();
+        else if (action == L"OpenLogDirectory") OpenLogDirectory();
         else if (action == L"WakeDevice") WakeDevice();
         else if (action == L"ConfigureBossKey") ConfigureBossKey();
     }

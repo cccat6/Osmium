@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Local log folder
+
+Settings now opens the directory owned by the logging service. Directory creation runs off the UI thread and failures use the localized log status. Explorer launch remains unverified on Windows.
+
 ## Device annotations
 
 The device note and color dialog is available from the sidebar, peer page and local home page. The account service validates the note and color and checks the current account before submitting. Notes appear on the peer and local pages. The XAML and language resources were statically checked; Windows interaction, account API responses and persistence remain unverified.
