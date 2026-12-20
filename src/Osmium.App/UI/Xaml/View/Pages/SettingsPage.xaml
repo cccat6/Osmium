@@ -625,13 +625,73 @@
                             <TextBlock x:Uid="Xaml_About_Platforms_Text" loc:LiveLocalization.Key="Xaml_About_Platforms_Text"
                                        FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
-                                <TextBlock x:Uid="Xaml_About_WebPlatform_Text" loc:LiveLocalization.Key="Xaml_About_WebPlatform_Text" />
-                                <TextBlock Grid.Column="1" x:Uid="Xaml_About_Windows_Text" loc:LiveLocalization.Key="Xaml_About_Windows_Text" />
-                                <TextBlock Grid.Row="1" x:Uid="Xaml_About_Android_Text" loc:LiveLocalization.Key="Xaml_About_Android_Text" />
-                                <TextBlock Grid.Row="1" Grid.Column="1" x:Uid="Xaml_About_Mac_Text" loc:LiveLocalization.Key="Xaml_About_Mac_Text" />
-                                <TextBlock Grid.Row="2" x:Uid="Xaml_About_Ios_Text" loc:LiveLocalization.Key="Xaml_About_Ios_Text" />
-                                <TextBlock Grid.Row="2" Grid.Column="1" x:Uid="Xaml_About_Linux_Text" loc:LiveLocalization.Key="Xaml_About_Linux_Text"
-                                           TextWrapping="Wrap" />
+                                <Grid Grid.Row="0" Grid.Column="0" ColumnDefinitions="24,*" ColumnSpacing="8">
+                                    <Viewbox Width="20" Height="20" VerticalAlignment="Center">
+                                        <Canvas Width="256" Height="256">
+                                            <Path Fill="#FFFFFF" Data="F1 M 128.003 199.216 c 39.335 0 71.221 -31.888 71.221 -71.223 S 167.338 56.77 128.003 56.77 S 56.78 88.658 56.78 127.993 s 31.887 71.223 71.222 71.223"/>
+                                            <Path Fill="#229342" Data="F1 M 35.89 92.997 Q 27.92 79.192 17.154 64.02 a 127.98 127.98 0 0 0 110.857 191.981 q 17.671 -24.785 23.996 -35.74 q 12.148 -21.042 31.423 -60.251 v -.015 a 63.993 63.993 0 0 1 -110.857 .017 Q 46.395 111.19 35.89 92.998"/>
+                                            <Path Fill="#FBC116" Data="F1 M 128.008 255.996 A 127.97 127.97 0 0 0 256 127.997 A 128 128 0 0 0 238.837 64 q -36.372 -3.585 -53.686 -3.585 q -19.632 0 -57.152 3.585 l -.014 .01 a 63.99 63.99 0 0 1 55.444 31.987 a 63.99 63.99 0 0 1 -.001 64.01 z"/>
+                                            <Path Fill="#1A73E8" Data="F1 M 128.003 178.677 c 27.984 0 50.669 -22.685 50.669 -50.67 s -22.685 -50.67 -50.67 -50.67 c -27.983 0 -50.669 22.686 -50.669 50.67 s 22.686 50.67 50.67 50.67"/>
+                                            <Path Fill="#E33B2E" Data="F1 M 128.003 64.004 H 238.84 a 127.973 127.973 0 0 0 -221.685 .015 l 55.419 95.99 l .015 .008 a 63.993 63.993 0 0 1 55.415 -96.014 z"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1" x:Uid="Xaml_About_WebPlatform_Text" loc:LiveLocalization.Key="Xaml_About_WebPlatform_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid Grid.Row="0" Grid.Column="1" ColumnDefinitions="24,*" ColumnSpacing="8">
+                                    <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                        <Canvas Width="128" Height="128">
+                                            <Path Data="F1 M 0 0 H 60.67 V 60.67 H 0 Z M 67.33 0 H 128 V 60.67 H 67.33 Z M 0 67.33 H 60.67 V 128 H 0 Z M 67.33 67.33 H 128 V 128 H 67.33 Z">
+                                                <Path.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#28A8EA" Offset="0.0"/>
+                                                        <GradientStop Color="#0078D4" Offset="1.0"/>
+                                                    </LinearGradientBrush>
+                                                </Path.Fill>
+                                            </Path>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1" x:Uid="Xaml_About_Windows_Text" loc:LiveLocalization.Key="Xaml_About_Windows_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid Grid.Row="1" Grid.Column="0" ColumnDefinitions="24,*" ColumnSpacing="8">
+                                    <Viewbox Width="22" Height="14" VerticalAlignment="Center">
+                                        <Canvas Width="256" Height="150">
+                                            <Path Fill="#3DDC84" Data="F1 M 255.285 143.47 c -.084 -.524 -.164 -1.042 -.251 -1.56 a 128.1 128.1 0 0 0 -12.794 -38.288 a 128.8 128.8 0 0 0 -23.45 -31.86 a 129.2 129.2 0 0 0 -22.713 -18.005 c .049 -.08 .09 -.168 .14 -.25 c 2.582 -4.461 5.172 -8.917 7.755 -13.38 l 7.576 -13.068 c 1.818 -3.126 3.632 -6.26 5.438 -9.386 q .643 -1.115 1.023 -2.297 a 11.78 11.78 0 0 0 -.36 -8.188 q -.32 -.76 -.743 -1.472 a 11.7 11.7 0 0 0 -4.08 -4.064 a 11.85 11.85 0 0 0 -5.005 -1.61 a 12 12 0 0 0 -2.218 .02 q -.912 .094 -1.814 .33 a 11.74 11.74 0 0 0 -7.154 5.467 c -1.814 3.127 -3.628 6.26 -5.438 9.386 l -7.576 13.069 c -2.583 4.462 -5.173 8.918 -7.755 13.38 c -.282 .487 -.567 .973 -.848 1.467 q -.586 -.237 -1.172 -.462 c -14.24 -5.43 -29.688 -8.4 -45.836 -8.4 c -.442 0 -.879 0 -1.324 .006 c -14.357 .143 -28.152 2.64 -41.022 7.12 a 119 119 0 0 0 -4.42 1.642 c -.262 -.455 -.532 -.911 -.79 -1.367 c -2.583 -4.462 -5.173 -8.918 -7.755 -13.38 l -7.576 -13.07 a 3915 3915 0 0 1 -5.439 -9.386 A 11.74 11.74 0 0 0 48.5 .048 a 11.7 11.7 0 0 0 -5.01 1.612 a 11.7 11.7 0 0 0 -4.077 4.063 c -.281 .474 -.532 .967 -.742 1.473 a 11.8 11.8 0 0 0 -.365 8.188 c .259 .786 .594 1.554 1.023 2.296 a 3973 3973 0 0 1 5.439 9.386 q 3.793 6.535 7.58 13.069 c 2.582 4.462 5.168 8.918 7.75 13.38 c .02 .038 .046 .075 .065 .112 A 129 129 0 0 0 45.32 64.38 a 129.7 129.7 0 0 0 -22.2 24.015 a 128 128 0 0 0 -9.34 15.24 a 128.2 128.2 0 0 0 -10.843 28.764 a 131 131 0 0 0 -1.951 9.524 c -.087 .518 -.167 1.042 -.247 1.56 A 125 125 0 0 0 0 149.118 h 256 q -.307 -2.837 -.734 -5.636 z"/>
+                                            <Path Fill="#202124" Data="F1 M 194.59 113.712 c 5.122 -3.41 5.867 -11.3 1.661 -17.62 c -4.203 -6.323 -11.763 -8.682 -16.883 -5.273 c -5.122 3.41 -5.868 11.3 -1.662 17.621 c 4.203 6.322 11.764 8.682 16.883 5.272 m -116.071 -5.25 c 4.206 -6.321 3.46 -14.21 -1.662 -17.62 c -5.123 -3.41 -12.68 -1.05 -16.886 5.27 c -4.203 6.323 -3.458 14.212 1.662 17.622 c 5.122 3.41 12.683 1.05 16.886 -5.272"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1" x:Uid="Xaml_About_Android_Text" loc:LiveLocalization.Key="Xaml_About_Android_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="24,*" ColumnSpacing="8">
+                                    <Viewbox Width="18" Height="18" VerticalAlignment="Center">
+                                        <Canvas Width="128" Height="128">
+                                            <Path Fill="#8E8E93" Data="F1 M 97.905 67.885 c .174 18.8 16.494 25.057 16.674 25.137 c -.138 .44 -2.607 8.916 -8.597 17.669 c -5.178 7.568 -10.553 15.108 -19.018 15.266 c -8.318 .152 -10.993 -4.934 -20.504 -4.934 c -9.508 0 -12.479 4.776 -20.354 5.086 c -8.172 .31 -14.395 -8.185 -19.616 -15.724 C 15.822 94.961 7.669 66.8 18.616 47.791 c 5.438 -9.44 15.158 -15.417 25.707 -15.571 c 8.024 -.153 15.598 5.398 20.503 5.398 c 4.902 0 14.106 -6.676 23.782 -5.696 c 4.051 .169 15.421 1.636 22.722 12.324 c -.587 .365 -13.566 7.921 -13.425 23.639 M 82.272 21.719 c 4.338 -5.251 7.258 -12.563 6.462 -19.836 c -6.254 .251 -13.816 4.167 -18.301 9.416 c -4.02 4.647 -7.54 12.087 -6.591 19.216 c 6.971 .54 14.091 -3.542 18.43 -8.796"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1" x:Uid="Xaml_About_Mac_Text" loc:LiveLocalization.Key="Xaml_About_Mac_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
+                                <Grid Grid.Row="2" Grid.Column="0">
+                                    <Viewbox Height="15" HorizontalAlignment="Left" AutomationProperties.Name="iOS" ToolTipService.ToolTip="iOS" VerticalAlignment="Center">
+                                        <Canvas Width="257" Height="128">
+                                            <Path Fill="{ThemeResource TextFillColorPrimaryBrush}" Data="F0 M 1.862 124.978 h 21.17 v -90.12 H 1.862 z M 12.405 23.04 c 6.631 0 11.817 -5.101 11.817 -11.477 C 24.222 5.1 19.036 0 12.405 0 C 5.858 0 0.672 5.101 0.672 11.563 c 0 6.376 5.186 11.477 11.733 11.477 z M 93.515 0.254 c -35.792 0 -58.238 24.401 -58.238 63.426 c 0 39.024 22.444 63.34 58.239 63.34 c 35.707 0 58.153 -24.316 58.153 -63.34 C 151.669 24.656 129.225 0.254 93.516 0.254 z M 93.516 18.959 c 21.85 0 35.793 17.344 35.793 44.72 c 0 27.291 -13.943 44.636 -35.792 44.636 c -21.935 0 -35.793 -17.344 -35.793 -44.636 c 0 -27.376 13.859 -44.72 35.793 -44.72 z M 160.6 90.46 c 0.935 22.616 19.469 36.558 47.695 36.558 c 29.672 0 48.377 -14.623 48.377 -37.919 c 0 -18.279 -10.542 -28.566 -35.453 -34.262 l -14.113 -3.23 c -15.049 -3.571 -21.255 -8.332 -21.255 -16.494 c 0 -10.203 9.352 -17.004 23.21 -17.004 c 14.028 0 23.635 6.887 24.656 18.364 h 20.914 c -0.51 -21.595 -18.364 -36.219 -45.4 -36.219 c -26.696 0 -45.655 14.708 -45.655 36.474 c 0 17.514 10.712 28.396 33.326 33.583 l 15.899 3.74 c 15.473 3.657 21.765 8.758 21.765 17.6 c 0 10.202 -10.288 17.514 -25.08 17.514 c -14.963 0 -26.27 -7.397 -27.63 -18.705 z"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                </Grid>
+                                <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="24,*" ColumnSpacing="8">
+                                    <Viewbox Width="20" Height="20" VerticalAlignment="Center">
+                                        <Canvas Width="48" Height="48">
+                                            <Path Fill="#ECEFF1" Data="F1 M 20.1 16.2 l .1 2.3 l -1.6 3 l -2.5 4.9 l -.5 4.1 l 1.8 5.8 l 4.1 2.3 h 6.2 l 5.8 -4.4 l 2.6 -6.9 l -6 -7.3 l -1.7 -4.1 z"/>
+                                            <Path Fill="#263238" Data="F1 M 34.3 21.9 c -1.6 -2.3 -2.9 -3.7 -3.6 -6.6 s .2 -2.1 -.4 -4.6 c -.3 -1.3 -.8 -2.2 -1.3 -2.9 c -.6 -.7 -1.3 -1.1 -1.7 -1.2 c -.9 -.5 -3 -1.3 -5.6 .1 c -2.7 1.4 -2.4 4.4 -1.9 10.5 c 0 .4 -.1 .9 -.3 1.3 c -.4 .9 -1.1 1.7 -1.7 2.4 c -.7 1 -1.4 2 -1.9 3.1 c -1.2 2.3 -2.3 5.2 -2 6.3 c .5 -.1 6.8 9.5 6.8 9.7 c .4 -.1 2.1 -.1 3.6 -.1 c 2.1 -.1 3.3 -.2 5 .2 c 0 -.3 -.1 -.6 -.1 -.9 c 0 -.6 .1 -1.1 .2 -1.8 c .1 -.5 .2 -1 .3 -1.6 c -1 .9 -2.8 1.9 -4.5 2.2 c -1.5 .3 -4 -.2 -5.2 -1.7 c .1 0 .3 0 .4 -.1 c .3 -.1 .6 -.2 .7 -.4 c .3 -.5 .1 -1 -.1 -1.3 s -1.7 -1.4 -2.4 -2 s -1.1 -.9 -1.5 -1.3 l -.8 -.8 c -.2 -.2 -.3 -.4 -.4 -.5 c -.2 -.5 -.3 -1.1 -.2 -1.9 c .1 -1.1 .5 -2 1 -3 c .2 -.4 .7 -1.2 .7 -1.2 s -1.7 4.2 -.8 5.5 c 0 0 .1 -1.3 .5 -2.6 c .3 -.9 .8 -2.2 1.4 -2.9 s 2.1 -3.3 2.2 -4.9 c 0 -.7 .1 -1.4 .1 -1.9 c -.4 -.4 6.6 -1.4 7 -.3 c .1 .4 1.5 4 2.3 5.9 c .4 .9 .9 1.7 1.2 2.7 c .3 1.1 .5 2.6 .5 4.1 c 0 .3 0 .8 -.1 1.3 c .2 0 4.1 -4.2 -.5 -7.7 c 0 0 2.8 1.3 2.9 3.9 c .1 2.1 -.8 3.8 -1 4.1 c .1 0 2.1 .9 2.2 .9 c .4 0 1.2 -.3 1.2 -.3 c .1 -.3 .4 -1.1 .4 -1.4 c .7 -2.3 -1 -6 -2.6 -8.3"/>
+                                            <Ellipse Fill="#ECEFF1" Canvas.Left="20.3" Canvas.Top="11.3" Width="2.6" Height="4.0"/>
+                                            <Ellipse Fill="#ECEFF1" Canvas.Left="24.4" Canvas.Top="10.9" Width="3.4" Height="4.6"/>
+                                            <Ellipse Fill="#212121" Canvas.Left="21.0" Canvas.Top="12.3" Width="1.4" Height="2.4"/>
+                                            <Ellipse Fill="#212121" Canvas.Left="25.0" Canvas.Top="12.3" Width="2.0" Height="2.6"/>
+                                            <Path Fill="#FFC107" Data="F1 M 39.3 35.6 c -.4 -.2 -1.1 -.5 -1.7 -1.4 c -.3 -.5 -.2 -1.9 -.7 -2.5 c -.3 -.4 -.7 -.2 -.8 -.2 c -.9 .2 -3 1.6 -4.4 0 c -.2 -.2 -.5 -.5 -1 -.5 s -.7 .2 -.9 .6 s -.2 .7 -.2 1.7 c 0 .8 0 1.7 -.1 2.4 c -.2 1.7 -.5 2.7 -.5 3.7 c 0 1.1 .3 1.8 .7 2.1 c .3 .3 .8 .5 1.9 .5 s 1.8 -.4 2.5 -1.1 c .5 -.5 .9 -.7 2.3 -1.7 c 1.1 -.7 2.8 -1.6 3.1 -1.9 c .2 -.2 .5 -.3 .5 -.9 c 0 -.5 -.4 -.7 -.7 -.8 m -20.1 .3 c -1 -1.6 -1.1 -1.9 -1.8 -2.9 c -.6 -1 -1.9 -2.9 -2.7 -2.9 c -.6 0 -.9 .3 -1.3 .7 s -.8 1.3 -1.5 1.8 c -.6 .5 -2.3 .4 -2.7 1 s .4 1.5 .4 3 c 0 .6 -.5 1 -.6 1.4 c -.1 .5 -.2 .8 0 1.2 c .4 .6 .9 .8 4.3 1.5 c 1.8 .4 3.5 1.4 4.6 1.5 s 3 0 3 -2.7 c .1 -1.6 -.8 -2 -1.7 -3.6 m 1.9 -18.1 c -.6 -.4 -1.1 -.8 -1.1 -1.4 s .4 -.8 1 -1.3 c .1 -.1 1.2 -1.1 2.3 -1.1 s 2.4 .7 2.9 .9 c .9 .2 1.8 .4 1.7 1.1 c -.1 1 -.2 1.2 -1.2 1.7 c -.7 .2 -2 1.3 -2.9 1.3 c -.4 0 -1 0 -1.4 -.1 c -.3 -.1 -.8 -.6 -1.3 -1.1"/>
+                                            <Path Fill="#634703" Data="F1 M 20.9 17 c .2 .2 .5 .4 .8 .5 c .2 .1 .5 .2 .5 .2 h .9 c .5 0 1.2 -.2 1.9 -.6 c .7 -.3 .8 -.5 1.3 -.7 c .5 -.3 1 -.6 .8 -.7 s -.4 0 -1.1 .4 c -.6 .4 -1.1 .6 -1.7 .9 c -.3 .1 -.7 .3 -1 .3 h -.9 c -.3 0 -.5 -.1 -.8 -.2 c -.2 -.1 -.3 -.2 -.4 -.2 c -.2 -.1 -.6 -.5 -.8 -.6 c 0 0 -.2 0 -.1 .1 z m 3 -2.2 c .1 .2 .3 .2 .4 .3 s .2 .1 .2 .1 c .1 -.1 0 -.3 -.1 -.3 c 0 -.2 -.5 -.2 -.5 -.1 m -1.6 .2 c 0 .1 .2 .2 .2 .1 c .1 -.1 .2 -.2 .3 -.2 c .2 -.1 .1 -.2 -.2 -.2 c -.2 .1 -.2 .2 -.3 .3"/>
+                                            <Path Fill="#455A64" Data="F1 M 32 32.7 v .3 c .2 .4 .7 .5 1.1 .5 c .6 0 1.2 -.4 1.5 -.8 c 0 -.1 .1 -.2 .2 -.3 c .2 -.3 .3 -.5 .4 -.6 c 0 0 -.1 -.1 -.1 -.2 c -.1 -.2 -.4 -.4 -.8 -.5 c -.3 -.1 -.8 -.2 -1 -.2 c -.9 -.1 -1.4 .2 -1.7 .5 c 0 0 .1 0 .1 .1 c .2 .2 .3 .4 .3 .7 c .1 .2 0 .3 0 .5"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <TextBlock Grid.Column="1" x:Uid="Xaml_About_Linux_Text" loc:LiveLocalization.Key="Xaml_About_Linux_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </Grid>
                             </Grid>
                         </StackPanel>
                     </Border>
