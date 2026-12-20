@@ -121,43 +121,75 @@ namespace winrt::Osmium::implementation
 
     void App::ApplyLanguagePreference(std::wstring_view language)
     {
+        bool languageApplied = false;
         try
         {
             const std::wstring resolved = ::Osmium::Core::LocalizationService::ApplyUiLanguage(language);
             m_activeUiLanguage = resolved;
-            m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
+            languageApplied = true;
+            m_localizationRefreshIncomplete = !::winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(::winrt::hstring{resolved});
             RefreshDeviceSummary();
             if (m_settingsViewModel && m_settingsViewModel.EncoderGpuOptions().Size()) RefreshGpuOptions();
             if (m_account && m_account->IsLoggedIn()) ApplyAccountDeviceList(m_account->Devices());
             RefreshManagedDeviceLabels();
             RefreshAccountHistoryLanguage();
             RefreshMessagePreviews();
-        RefreshMessageCenterStatus();
+            RefreshMessageCenterStatus();
             RenderMessageCenter();
             if (m_window) RefreshSidebarNavigation();
-            if (m_announcementWindow) m_announcementWindow.RefreshLocalizedLabels();
-            if (m_updateAnnouncementWindow) m_updateAnnouncementWindow.RefreshLocalizedLabels();
-            for (const auto& [id, window] : m_shellWindows)
-                if (window) window.RefreshLocalizedLabels();
-            for (const auto& [id, window] : m_remoteTerminalWindows)
-                if (window) window.RefreshLocalizedLabels();
-            if (m_remoteSessionWindow) m_remoteSessionWindow.RefreshLocalizedLabels();
-            if (m_pendingRemoteConnectionWindow) m_pendingRemoteConnectionWindow.RefreshLocalizedLabels();
-            for (const auto& [id, window] : m_clientSessionWindows)
-                if (window) window.RefreshLocalizedLabels();
-            if (!m_localizationRefreshIncomplete) m_appliedLanguagePreference = language;
         }
-        catch (winrt::hresult_error const& error)
+        catch (const ::winrt::hresult_error& error)
         {
             m_localizationRefreshIncomplete = true;
-            if (m_logging) m_logging->Warn("Could not refresh localized controls: " + winrt::to_string(error.message()));
+            if (m_logging) m_logging->Warn("Could not refresh localized controls: " + ::winrt::to_string(error.message()));
         }
-        catch (std::exception const& error)
+        catch (const std::exception& error)
         {
             m_localizationRefreshIncomplete = true;
             if (m_logging) m_logging->Warn(error.what());
         }
-        RefreshLocalizedState();
+
+        if (languageApplied)
+        {
+            // A window may have closed while its labels were being refreshed.
+            const auto refreshWindow = [this](const auto& window, std::string_view name)
+            {
+                if (!window) return;
+                try { window.RefreshLocalizedLabels(); }
+                catch (const ::winrt::hresult_error& error)
+                {
+                    m_localizationRefreshIncomplete = true;
+                    if (m_logging) m_logging->Warn(std::format("Could not refresh {} localization: {}", name, ::winrt::to_string(error.message())));
+                }
+                catch (const std::exception& error)
+                {
+                    m_localizationRefreshIncomplete = true;
+                    if (m_logging) m_logging->Warn(std::format("Could not refresh {} localization: {}", name, error.what()));
+                }
+            };
+            refreshWindow(m_announcementWindow, "announcement");
+            refreshWindow(m_updateAnnouncementWindow, "update announcement");
+            for (const auto& [id, window] : m_shellWindows) refreshWindow(window, "shell assistance");
+            for (const auto& [id, window] : m_remoteTerminalWindows) refreshWindow(window, "terminal");
+            refreshWindow(m_remoteSessionWindow, "session");
+            refreshWindow(m_pendingRemoteConnectionWindow, "pending session");
+            for (const auto& [id, window] : m_clientSessionWindows) refreshWindow(window, "client session");
+        }
+
+        if (!m_localizationRefreshIncomplete) m_appliedLanguagePreference = language;
+        try { RefreshLocalizedState(); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_localizationRefreshIncomplete = true;
+            if (m_settingsViewModel) m_settingsViewModel.LanguageRestartRequired(true);
+            if (m_logging) m_logging->Warn("Could not refresh localized view models: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            m_localizationRefreshIncomplete = true;
+            if (m_settingsViewModel) m_settingsViewModel.LanguageRestartRequired(true);
+            if (m_logging) m_logging->Warn(error.what());
+        }
     }
 
     void App::SaveThemePreference()
