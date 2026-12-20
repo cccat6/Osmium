@@ -256,6 +256,10 @@ export namespace winrt::Osmium::implementation
             Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
             winrt::Osmium::ViewModels::DeviceRenameDialogViewModel viewModel);
         void UpdateAccountProfile();
+        winrt::fire_and_forget ChangeAccountAvatar();
+        void UpdateAvatarReview();
+        void TickAvatarReview();
+        winrt::fire_and_forget PollAvatarReview(std::wstring userId, std::wstring reviewId);
         void SendRemotePower(std::wstring const& action);
         void RefreshQuickLaunchApps();
         void UpdateQuickLaunchAppPresentation();
@@ -510,6 +514,10 @@ export namespace winrt::Osmium::implementation
         std::uint64_t m_lastWsAuthRotateTickMs{};
         bool m_oauthLookupStarted{};
         bool m_accountAgreementPrompt{};
+        bool m_accountAvatarEditing{};
+        bool m_avatarReviewPolling{};
+        std::wstring m_avatarReviewId;
+        std::chrono::steady_clock::time_point m_avatarReviewNextCheck{};
         UpdateCheckState m_updateCheckState{UpdateCheckState::Idle};
         std::wstring m_availableUpdateVersion;
         std::wstring m_availableUpdateBuild;

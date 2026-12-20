@@ -1,8 +1,10 @@
 ﻿# Per-file Windows C# migration audit
 
-## Remaining account presentation gaps
+## Account presentation
 
-The signed-out mode selector and registration password confirmation are in place. The original two- and three-step wizard, progress indicators, transitions, and per-step feedback remain to be ported. The profile avatar preview, crop/change dialog, and pending-review presentation from `AccountPage.AvatarReview.cs` also remain unported. The current profile update path changes the username only.
+The signed-out mode selector and registration password confirmation are in place. The original two- and three-step wizard, progress indicators, transitions, and per-step feedback remain to be ported.
+
+The profile avatar now loads from the stored account data. The crop editor supports drag, zoom, rotation and reset, and produces a bounded JPEG for the existing profile API. Review state is persisted, displayed with elapsed time, and refreshed while pending. The Windows build, image interactions, server responses and review transitions remain unverified.
 
 ## Signed-out account presentation
 

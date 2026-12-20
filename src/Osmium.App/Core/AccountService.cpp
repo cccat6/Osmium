@@ -867,6 +867,7 @@ namespace Osmium::Core
             ltokenExpiresAtUnix_ = ltokenLifetime > 0 ? now + ltokenLifetime : 0;
             recoveryEmail_ = ReadString(loginData, L"recovery_email");
             avatarData_ = ReadString(loginData, L"avatar_data");
+            avatarReview_ = ReadAvatarReview(loginData);
             hasEmail_ = !loginData.HasKey(L"has_email") || ReadBool(loginData, L"has_email");
             hasRecoveryEmail_ = ReadBool(loginData, L"has_recovery_email");
             hasPassword_ = !loginData.HasKey(L"has_password") || ReadBool(loginData, L"has_password");
@@ -1028,6 +1029,7 @@ namespace Osmium::Core
             recoveryEmail_ = std::move(nextRecoveryEmail);
             if (!nextUsername.empty()) username_ = std::move(nextUsername);
             avatarData_ = std::move(nextAvatarData);
+            avatarReview_ = ReadAvatarReview(data);
             accountStatus_ = std::move(nextAccountStatus);
             locked_ = locked;
             lockedAt_ = std::move(nextLockedAt);
@@ -1275,6 +1277,11 @@ namespace Osmium::Core
 
     AccountApiResult AccountService::RefreshAccountStatus()
     {
+        std::uint64_t sessionRevision{};
+        {
+            std::lock_guard lock(tokenMutex_);
+            sessionRevision = authSessionRevision_;
+        }
         if (!EnsureLtoken().ok)
             return {false, 403, std::nullopt, OsmiumErrorCode::AccountAuthRequired, nullptr};
         const auto response = http_.SendAuthenticated(L"GET", L"/api/account/status", CurrentLtoken(), {}, true);
@@ -1296,6 +1303,8 @@ namespace Osmium::Core
         auto lockedAt = ReadString(data, L"locked_at");
         {
             std::lock_guard lock(tokenMutex_);
+            if (authSessionRevision_ != sessionRevision || ltoken_.empty())
+                return {false, 403, std::nullopt, OsmiumErrorCode::Forbidden, nullptr};
             if (!userId.empty()) userId_ = std::move(userId);
             hasEmail_ = hasEmail;
             hasRecoveryEmail_ = hasRecoveryEmail;
@@ -1305,6 +1314,7 @@ namespace Osmium::Core
             recoveryEmail_ = std::move(recoveryEmail);
             if (!username.empty()) username_ = std::move(username);
             avatarData_ = std::move(avatarData);
+            avatarReview_ = ReadAvatarReview(data);
             accountStatus_ = std::move(accountStatus);
             locked_ = locked;
             lockedAt_ = std::move(lockedAt);
@@ -1654,32 +1664,6 @@ namespace Osmium::Core
         return result;
     }
 
-    AccountApiResult AccountService::UpdateUsername(std::wstring_view username)
-    {
-        std::wstring normalized(username);
-        while (!normalized.empty() && iswspace(normalized.front())) normalized.erase(normalized.begin());
-        while (!normalized.empty() && iswspace(normalized.back())) normalized.pop_back();
-        winrt::Windows::Data::Json::JsonObject request;
-        request.Insert(L"username", winrt::Windows::Data::Json::JsonValue::CreateStringValue(normalized));
-        request.Insert(L"avatar_data", winrt::Windows::Data::Json::JsonValue::CreateNullValue());
-        const auto response = http_.SendAuthenticated(L"POST", L"/api/account/profile", CurrentLtoken(),
-            request.Stringify().c_str(), false);
-        auto result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
-        if (result.ok && result.data && result.data.ValueType() == winrt::Windows::Data::Json::JsonValueType::Object)
-        {
-            const auto data = result.data.GetObject();
-            const auto returnedName = ReadString(data, L"username");
-            auto avatarData = ReadString(data, L"avatar_data");
-            {
-                std::lock_guard lock(tokenMutex_);
-                if (!returnedName.empty()) username_ = returnedName;
-                avatarData_ = std::move(avatarData);
-            }
-            PersistSession();
-        }
-        return result;
-    }
-
     AccountApiResult AccountService::GetTouchLayouts(std::optional<std::wstring_view> cursor)
     {
         const auto path = LayoutQuery(L"/api/account/touch-layouts", {{L"version", L"2"}, {L"cursor", cursor}});
@@ -1794,6 +1778,7 @@ namespace Osmium::Core
         using namespace winrt::Windows::Data::Json;
         JsonObject session;
         std::wstring savedUserId, savedEmail, savedRecoveryEmail, savedUsername, savedAvatarData, savedStoken;
+        std::optional<AvatarReview> savedReview;
         long long savedStokenExpiry{};
         bool savedHasRecoveryEmail{}, savedHasEmail{}, savedHasPassword{}, savedTwoFaEnabled{};
         {
@@ -1803,6 +1788,7 @@ namespace Osmium::Core
             savedRecoveryEmail = recoveryEmail_;
             savedUsername = username_;
             savedAvatarData = avatarData_;
+            savedReview = avatarReview_;
             savedHasRecoveryEmail = hasRecoveryEmail_;
             savedHasEmail = hasEmail_;
             savedHasPassword = hasPassword_;
@@ -1817,6 +1803,15 @@ namespace Osmium::Core
         session.Insert(L"Username", JsonValue::CreateStringValue(savedUsername));
         if (savedAvatarData.empty()) session.Insert(L"AvatarData", JsonValue::CreateNullValue());
         else session.Insert(L"AvatarData", JsonValue::CreateStringValue(savedAvatarData));
+        if (savedReview)
+        {
+            JsonObject review;
+            review.Insert(L"id", JsonValue::CreateStringValue(savedReview->id));
+            review.Insert(L"state", JsonValue::CreateStringValue(savedReview->state));
+            review.Insert(L"submitted", JsonValue::CreateNumberValue(0));
+            review.Insert(L"server_time", JsonValue::CreateNumberValue(static_cast<double>(savedReview->ElapsedMilliseconds())));
+            session.Insert(L"avatar_review", review);
+        }
         session.Insert(L"Stoken", JsonValue::CreateStringValue(savedStoken));
         session.Insert(L"StokenExpiresAtUnix", JsonValue::CreateNumberValue(static_cast<double>(savedStokenExpiry)));
         session.Insert(L"HasEmail", JsonValue::CreateBooleanValue(savedHasEmail));
@@ -1887,6 +1882,7 @@ namespace Osmium::Core
             recoveryEmail_ = savedHasRecoveryEmail ? savedRecoveryEmail : std::wstring{};
             username_ = savedUsername;
             avatarData_ = savedAvatarData;
+            avatarReview_ = ReadAvatarReview(session);
             hasEmail_ = savedHasEmail;
             hasRecoveryEmail_ = savedHasRecoveryEmail;
             hasPassword_ = savedHasPassword;
@@ -1932,6 +1928,7 @@ namespace Osmium::Core
             stokenExpiresAtUnix_ = 0;
             ltokenExpiresAtUnix_ = 0;
             userId_.clear();
+            avatarReview_.reset();
             if (clearAccountDetails)
             {
                 email_.clear();
@@ -2030,6 +2027,28 @@ namespace Osmium::Core
     {
         std::lock_guard lock(tokenMutex_);
         return username_;
+    }
+
+    std::optional<AvatarReview> AccountService::ReadAvatarReview(
+        winrt::Windows::Data::Json::JsonObject const& object)
+    {
+        if (!object.HasKey(L"avatar_review")) return std::nullopt;
+        const auto value = object.GetNamedValue(L"avatar_review");
+        if (value.ValueType() != winrt::Windows::Data::Json::JsonValueType::Object) return std::nullopt;
+        const auto review = value.GetObject();
+        AvatarReview result;
+        result.id = ReadString(review, L"id");
+        result.state = ReadString(review, L"state");
+        if (result.id.empty() || result.state.empty()) return std::nullopt;
+        result.elapsedAtReceipt = std::clamp(ReadInteger(review, L"server_time") - ReadInteger(review, L"submitted"), 0LL, 359999000LL);
+        result.received = std::chrono::steady_clock::now();
+        return result;
+    }
+
+    std::optional<AvatarReview> AccountService::GetAvatarReview() const
+    {
+        std::lock_guard lock(tokenMutex_);
+        return avatarReview_;
     }
 
     std::wstring AccountService::AvatarData() const

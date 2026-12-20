@@ -1,6 +1,7 @@
 module;
 
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 
 module Osmium.App;
 
@@ -9,6 +10,10 @@ import winrt_base;
 import winrt.Windows.Data.Json;
 import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
+import winrt.Windows.Graphics.Imaging;
+import winrt.Microsoft.Windows.Storage.Pickers;
+import winrt.Osmium.UI.Xaml.Control.Dialog;
+import Osmium.Core.AvatarImage;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.AccountService;
@@ -18,6 +23,172 @@ import Osmium.Core.QuickLaunchHostService;
 namespace winrt::Osmium::implementation
 {
     using ::Osmium::Core::LocalizationService;
+    void App::UpdateAvatarReview()
+    {
+        const std::optional<::Osmium::Core::AvatarReview> review =
+            m_account && m_account->IsLoggedIn() ? m_account->GetAvatarReview() : std::nullopt;
+        if (review && review->Pending())
+        {
+            if (m_avatarReviewId != review->id)
+            {
+                m_avatarReviewId = review->id;
+                m_avatarReviewNextCheck = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+            }
+            const std::int64_t seconds = review->ElapsedMilliseconds() / 1000;
+            m_accountViewModel.SetAvatarReview(true, ::winrt::hstring{
+                std::format(L"{:02}:{:02}", (seconds / 60) % 60, seconds % 60)});
+            return;
+        }
+
+        const bool finished = !m_avatarReviewId.empty() && m_account && m_account->IsLoggedIn() &&
+            (!review || review->id == m_avatarReviewId);
+        m_avatarReviewId.clear();
+        m_accountViewModel.SetAvatarReview(false, L"");
+        if (finished)
+        {
+            const wchar_t* key = !review ? L"Acc_AvatarReviewUnavailable" :
+                review->state == L"approved" ? L"Acc_AvatarReviewApproved" :
+                review->state == L"rejected" ? L"Acc_AvatarReviewRejected" : L"Acc_AvatarReviewUnavailable";
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(key));
+        }
+    }
+
+    void App::TickAvatarReview()
+    {
+        if (m_avatarReviewId.empty()) return;
+        UpdateAvatarReview();
+        if (m_avatarReviewId.empty() || m_avatarReviewPolling ||
+            std::chrono::steady_clock::now() < m_avatarReviewNextCheck || m_exiting) return;
+        m_avatarReviewNextCheck = std::chrono::steady_clock::now() + std::chrono::seconds(15);
+        PollAvatarReview(m_account->UserId(), m_avatarReviewId);
+    }
+
+    winrt::fire_and_forget App::PollAvatarReview(std::wstring userId, std::wstring reviewId)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        m_avatarReviewPolling = true;
+        const auto resetPolling = wil::scope_exit([this] { m_avatarReviewPolling = false; });
+        const ::winrt::apartment_context uiThread;
+        bool ok{};
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            if (m_account->IsLoggedIn() && m_account->UserId() == userId)
+                ok = m_account->RefreshAccountStatus().ok;
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Avatar review refresh failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(std::string("Avatar review refresh failed: ") + error.what());
+        }
+        co_await uiThread;
+        if (m_exiting || !m_account->IsLoggedIn() || m_account->UserId() != userId || m_avatarReviewId != reviewId) co_return;
+        if (ok)
+        {
+            m_accountViewModel.SetAvatarData(m_account->AvatarData());
+            UpdateAvatarReview();
+        }
+    }
+
+    winrt::fire_and_forget App::ChangeAccountAvatar()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_accountAvatarEditing || !m_account || !m_account->IsLoggedIn() ||
+            m_account->IsLocked() || !m_window || m_overviewViewModel.IsHosting()) co_return;
+
+        using namespace ::winrt::Microsoft::UI::Xaml;
+        using namespace ::winrt::Microsoft::UI::Xaml::Controls;
+        const FrameworkElement content = m_window.Content().try_as<FrameworkElement>();
+        if (!content || !content.XamlRoot()) co_return;
+
+        const std::wstring userId = m_account->UserId();
+        m_accountAvatarEditing = true;
+        const auto resetEditing = wil::scope_exit([this] { m_accountAvatarEditing = false; });
+        try
+        {
+            ::winrt::Microsoft::Windows::Storage::Pickers::FileOpenPicker picker{m_window.AppWindow().Id()};
+            for (wchar_t const* extension : {L".png", L".jpg", L".jpeg", L".webp", L".bmp"})
+                picker.FileTypeFilter().Append(extension);
+            const auto file = co_await picker.PickSingleFileAsync();
+            if (!file || m_exiting || !m_account->IsLoggedIn() || m_account->UserId() != userId) co_return;
+
+            const ::winrt::Windows::Graphics::Imaging::SoftwareBitmap bitmap =
+                co_await ::Osmium::Core::LoadAvatarImageAsync(std::wstring(file.Path()));
+            const ::winrt::Osmium::UI::Xaml::Control::Dialog::AvatarCropContent editor{};
+            co_await editor.SetImageAsync(bitmap);
+            if (m_exiting || !m_account->IsLoggedIn() || m_account->UserId() != userId) co_return;
+
+            ContentDialog dialog;
+            dialog.XamlRoot(content.XamlRoot());
+            dialog.RequestedTheme(content.ActualTheme());
+            dialog.Title(box_value(hstring{LocalizationService::GetString(L"Acc_AvatarCropTitle")}));
+            dialog.PrimaryButtonText(hstring{LocalizationService::GetString(L"Acc_AvatarCropConfirmBtn")});
+            dialog.CloseButtonText(hstring{LocalizationService::GetString(L"Dialog_Cancel")});
+            dialog.DefaultButton(ContentDialogButton::Primary);
+            dialog.Content(editor);
+            if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) co_return;
+
+            const hstring data = co_await editor.CreateAvatarAsync();
+            if (m_exiting || !m_account->IsLoggedIn() || m_account->IsLocked() || m_account->UserId() != userId ||
+                m_overviewViewModel.IsHosting()) co_return;
+            const std::wstring avatar(data);
+            const ::winrt::apartment_context uiThread;
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
+            bool ok{};
+            int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+            unsigned httpStatus{};
+            std::optional<unsigned long long> retryAfter;
+            co_await ::winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                if (m_account->IsLoggedIn() && m_account->UserId() == userId)
+                {
+                    const ::Osmium::Core::AccountApiResult result = m_account->UpdateProfile(std::nullopt, std::wstring_view(avatar));
+                    ok = result.ok;
+                    code = result.code;
+                    httpStatus = result.httpStatusCode;
+                    retryAfter = result.retryAfterSeconds;
+                }
+            }
+            catch (::winrt::hresult_error const& error)
+            {
+                if (m_logging) m_logging->Warn("Avatar update failed: " + ::winrt::to_string(error.message()));
+            }
+            catch (std::exception const& error)
+            {
+                if (m_logging) m_logging->Warn(std::string("Avatar update failed: ") + error.what());
+            }
+            co_await uiThread;
+            if (!m_exiting && m_account->IsLoggedIn() && m_account->UserId() == userId)
+            {
+                if (ok)
+                {
+                    m_accountViewModel.SetAvatarData(m_account->AvatarData());
+                    UpdateAvatarReview();
+                }
+                const std::optional<::Osmium::Core::AvatarReview> review = m_account->GetAvatarReview();
+                if (!ok || !review || !review->Pending())
+                    m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_MsgProfileUpdated") :
+                        m_account->FormatFriendlyError(code, httpStatus, retryAfter));
+            }
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (!m_exiting) m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"));
+            if (m_logging) m_logging->Warn("Avatar editor failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            if (!m_exiting) m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"));
+            if (m_logging) m_logging->Warn(std::string("Avatar editor failed: ") + error.what());
+        }
+    }
+
     void App::SignOut()
     {
         CloseMessagePreviews();
@@ -78,6 +249,7 @@ namespace winrt::Osmium::implementation
                                                                   {
                                                                       const std::wstring success = LocalizationService::GetString(resultKey);
                                                                       app->m_accountViewModel.SetAvatarData(app->m_account->IsLoggedIn() ? app->m_account->AvatarData() : std::wstring{});
+                                                                      app->UpdateAvatarReview();
                                                                       if (signingOut)
                                                                       {
                                                                           app->m_quickLaunchSigningOut = false;

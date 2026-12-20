@@ -4718,6 +4718,11 @@ Pairing code {2}</value></data>
   <data name="Xaml_Account_history_Text.Text" xml:space="preserve">
     <value>Account history</value>
   </data>
+  <data name="Xaml_AvatarReviewPending.Text" xml:space="preserve"><value>In review</value></data>
+  <data name="Xaml_AccountChangeAvatar.Content" xml:space="preserve"><value>Change Avatar</value></data>
+  <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>Drag to reposition, scroll or slide to zoom</value></data>
+  <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>Rotate</value></data>
+  <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>Reset</value></data>
   <data name="Xaml_AccountConfirmPassword.Header" xml:space="preserve"><value>Confirm Password</value></data>
   <data name="Xaml_AccountPasswordMismatch.Text" xml:space="preserve"><value>Passwords do not match</value></data>
   <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>Sign In</value></data>

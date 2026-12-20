@@ -81,9 +81,14 @@ namespace Osmium::Core
     AccountApiResult AccountService::UpdateProfile(std::optional<std::wstring_view> username,
         std::optional<std::wstring_view> avatarData)
     {
+        std::uint64_t sessionRevision{};
+        {
+            std::lock_guard lock(tokenMutex_);
+            sessionRevision = authSessionRevision_;
+        }
         JsonObject body;
-        body.Insert(L"username", username ? JsonValue::CreateStringValue(Trim(*username)) : JsonValue::CreateNullValue());
-        body.Insert(L"avatar_data", avatarData ? JsonValue::CreateStringValue(*avatarData) : JsonValue::CreateNullValue());
+        if (username) body.Insert(L"username", JsonValue::CreateStringValue(Trim(*username)));
+        if (avatarData) body.Insert(L"avatar_data", JsonValue::CreateStringValue(*avatarData));
         auto result = SendAuthenticatedRequest(L"POST", L"/api/account/profile", body);
         if (result.ok && result.data && result.data.ValueType() == winrt::Windows::Data::Json::JsonValueType::Object)
         {
@@ -96,8 +101,11 @@ namespace Osmium::Core
                 avatarData = data.GetNamedString(L"avatar_data");
             {
                 std::lock_guard lock(tokenMutex_);
+                if (authSessionRevision_ != sessionRevision || ltoken_.empty())
+                    return {false, 403, std::nullopt, OsmiumErrorCode::Forbidden, nullptr};
                 if (username) username_ = std::move(*username);
                 if (avatarData) avatarData_ = std::move(*avatarData);
+                avatarReview_ = ReadAvatarReview(data);
             }
             PersistSession();
         }

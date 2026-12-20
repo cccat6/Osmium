@@ -26,6 +26,21 @@ export namespace Osmium::Core
         bool operator==(MessageCenterScope const&) const = default;
     };
 
+    struct AvatarReview final
+    {
+        std::wstring id, state;
+        std::int64_t elapsedAtReceipt{};
+        std::chrono::steady_clock::time_point received{};
+
+        bool Pending() const noexcept { return state == L"pending"; }
+        std::int64_t ElapsedMilliseconds() const noexcept
+        {
+            const auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now() - received).count();
+            return std::clamp<std::int64_t>(elapsedAtReceipt + elapsed, 0, 359999000);
+        }
+    };
+
     class AccountService final
     {
     public:
@@ -100,7 +115,6 @@ export namespace Osmium::Core
             std::wstring_view tagColor, std::wstring_view userId);
         AccountApiResult RemoveDevice(std::wstring_view deviceId);
         AccountApiResult RequestDeviceUpdate(std::wstring_view deviceId);
-        AccountApiResult UpdateUsername(std::wstring_view username);
         AccountApiResult UpdateProfile(std::optional<std::wstring_view> username, std::optional<std::wstring_view> avatarData);
         AccountApiResult DeleteAccount(std::wstring_view password);
         AccountApiResult GetDevicesPage(int offset = 0);
@@ -145,6 +159,7 @@ export namespace Osmium::Core
         std::wstring Email() const;
         std::wstring Username() const;
         std::wstring AvatarData() const;
+        std::optional<AvatarReview> GetAvatarReview() const;
         std::wstring UserId() const;
         std::wstring CurrentLtoken() const;
         bool HasEmail() const;
@@ -154,6 +169,7 @@ export namespace Osmium::Core
         void SetLtokenChangedHandler(LtokenChangedHandler handler);
 
     private:
+        static std::optional<AvatarReview> ReadAvatarReview(winrt::Windows::Data::Json::JsonObject const& object);
         AccountApiResult SendMessageCenterRequest(MessageCenterScope const& scope, std::wstring_view path,
             std::optional<winrt::Windows::Data::Json::JsonObject> body = std::nullopt);
         AccountHttpResponse SendAgreementRequest(std::wstring_view path, std::wstring_view body, bool retryTransient);
@@ -189,6 +205,7 @@ export namespace Osmium::Core
         std::wstring ltoken_;
         std::wstring recoveryEmail_;
         std::wstring avatarData_;
+        std::optional<AvatarReview> avatarReview_;
         bool hasEmail_{true};
         bool hasRecoveryEmail_{};
         bool hasPassword_{true};

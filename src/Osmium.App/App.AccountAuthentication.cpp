@@ -141,6 +141,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"ConfirmRecoveryLogin") ConfirmRecoveryLogin();
         else if (action == L"SignOut") SignOut();
         else if (action == L"UpdateAccountProfile") UpdateAccountProfile();
+        else if (action == L"ChangeAccountAvatar") ChangeAccountAvatar();
         else if (action == L"RefreshBlacklist") RefreshBlacklist();
         else if (action == L"RemoveBlacklistUser") RemoveBlacklistUser();
         else if (action == L"RefreshAccountHistory") RefreshAccountHistory();

@@ -274,6 +274,8 @@
     <ClCompile Include="Core\TextEncoding.cpp" />
     <ClCompile Include="Core\ImageDownload.ixx" />
     <ClCompile Include="Core\ImageDownload.cpp" />
+    <ClCompile Include="Core\AvatarImage.ixx" />
+    <ClCompile Include="Core\AvatarImage.cpp" />
     <ClCompile Include="Core\WindowBackground.ixx" />
     <ClCompile Include="Core\WindowBackground.cpp" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.ixx" />
@@ -445,6 +447,16 @@
     </ClInclude>
     <ClCompile Include="UI\Xaml\Control\DevicePresenceLabel.xaml.cpp">
       <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
+    </ClCompile>
+    <Page Include="UI\Xaml\Control\Dialog\AvatarCropContent.xaml" />
+    <Midl Include="UI\Xaml\Control\Dialog\AvatarCropContent.idl">
+      <DependentUpon>UI\Xaml\Control\Dialog\AvatarCropContent.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\Dialog\AvatarCropContent.xaml.h">
+      <DependentUpon>UI\Xaml\Control\Dialog\AvatarCropContent.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\Dialog\AvatarCropContent.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\Dialog\AvatarCropContent.xaml</DependentUpon>
     </ClCompile>
     <Page Include="UI\Xaml\Control\Dialog\OperationProgressDialogContent.xaml" />
     <Midl Include="UI\Xaml\Control\Dialog\OperationProgressDialogContent.idl">

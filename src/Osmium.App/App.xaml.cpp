@@ -183,6 +183,7 @@ namespace winrt::Osmium::implementation
                                 if (auto self = weak.get())
                                 {
                                     self->RefreshConnectCooldown();
+                                    self->TickAvatarReview();
                                     self->RefreshFileWorkspaceQueue();
                                     self->RefreshPortMappings();
                                     const bool hostStreaming = (self->m_remoteSessions && self->m_remoteSessions->IsHostStreaming()) ||
@@ -1576,6 +1577,7 @@ namespace winrt::Osmium::implementation
     {
         m_accountViewModel.IsSignedIn(m_account && m_account->IsLoggedIn());
         m_accountViewModel.SetAvatarData(m_account && m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
+        UpdateAvatarReview();
         StartLtokenRefresh();
         RefreshConnectCooldown();
         UpdateQuickLaunchPolicy();
@@ -2746,7 +2748,7 @@ namespace winrt::Osmium::implementation
                         {
                             try
                             {
-                                const auto result = app->m_account->UpdateUsername(username);
+                                const auto result = app->m_account->UpdateProfile(std::wstring_view(username), std::nullopt);
                                 ok = result.ok;
                                 code = result.code;
                             }
@@ -2760,7 +2762,12 @@ namespace winrt::Osmium::implementation
                                                                   {
                                                                       app->m_accountViewModel.AccountStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateProfileUpdated") :
                                                                                                             L"Profile update failed (" + std::to_wstring(code) + L")");
-                                                                      if (ok) app->m_accountViewModel.AccountUsername(app->m_account->Username());
+                                                                      if (ok)
+                                                                      {
+                                                                          app->m_accountViewModel.AccountUsername(app->m_account->Username());
+                                                                          app->m_accountViewModel.SetAvatarData(app->m_account->AvatarData());
+                                                                          app->UpdateAvatarReview();
+                                                                      }
                                                                   }
                                                               });
                     }).detach();
@@ -3975,6 +3982,7 @@ namespace winrt::Osmium::implementation
             m_accountViewModel.AccountEmail(m_account->Email());
             m_accountViewModel.AccountUsername(m_account->Username());
             m_accountViewModel.SetAvatarData(m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
+            UpdateAvatarReview();
             m_accountViewModel.IsSignedIn(m_account->IsLoggedIn());
             m_accountViewModel.AccountStatus(m_account->IsLoggedIn()
                 ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",

@@ -1,0 +1,10 @@
+namespace Osmium.UI.Xaml.Control.Dialog
+{
+    [default_interface]
+    runtimeclass AvatarCropContent : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        AvatarCropContent();
+        Windows.Foundation.IAsyncAction SetImageAsync(Windows.Graphics.Imaging.SoftwareBitmap bitmap);
+        Windows.Foundation.IAsyncOperation<String> CreateAvatarAsync();
+    }
+}

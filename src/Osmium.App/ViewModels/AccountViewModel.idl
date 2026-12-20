@@ -60,6 +60,10 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Media.ImageSource AvatarSource { get; };
         Microsoft.UI.Xaml.Visibility AvatarVisibility { get; };
         Microsoft.UI.Xaml.Visibility AvatarFallbackVisibility { get; };
+        Double AvatarSize { get; };
+        Microsoft.UI.Xaml.Visibility AvatarReviewVisibility { get; };
+        String AvatarReviewElapsed { get; };
+        void SetAvatarReview(Boolean pending, String elapsed);
         String BlacklistStatus;
         String AccountHistoryStatus;
         Int32 OauthProviderIndex;

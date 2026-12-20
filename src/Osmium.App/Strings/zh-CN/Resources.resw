@@ -4718,6 +4718,11 @@
   <data name="Xaml_Account_history_Text.Text" xml:space="preserve">
     <value>账户历史记录</value>
   </data>
+  <data name="Xaml_AvatarReviewPending.Text" xml:space="preserve"><value>审核中</value></data>
+  <data name="Xaml_AccountChangeAvatar.Content" xml:space="preserve"><value>更换头像</value></data>
+  <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>拖动调整位置，滚轮或滑块缩放</value></data>
+  <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>旋转</value></data>
+  <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>重置</value></data>
   <data name="Xaml_AccountConfirmPassword.Header" xml:space="preserve"><value>确认密码</value></data>
   <data name="Xaml_AccountPasswordMismatch.Text" xml:space="preserve"><value>两次输入的密码不一致</value></data>
   <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>登录现有账户</value></data>

@@ -358,6 +358,27 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_avatarSource ? ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed : ::winrt::Microsoft::UI::Xaml::Visibility::Visible;
     }
 
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AvatarReviewVisibility() const noexcept
+    {
+        return m_avatarReviewPending ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
+            ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
+    void AccountViewModel::SetAvatarReview(bool pending, hstring const& elapsed)
+    {
+        if (m_avatarReviewPending != pending)
+        {
+            m_avatarReviewPending = pending;
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarSize"});
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarReviewVisibility"});
+        }
+        if (m_avatarReviewElapsed != elapsed)
+        {
+            m_avatarReviewElapsed = elapsed;
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarReviewElapsed"});
+        }
+    }
+
     ::winrt::fire_and_forget AccountViewModel::LoadAvatarAsync(hstring data)
     {
         const ::winrt::com_ptr<AccountViewModel> lifetime = get_strong();

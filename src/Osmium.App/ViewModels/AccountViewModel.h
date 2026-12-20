@@ -108,6 +108,10 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::Microsoft::UI::Xaml::Media::ImageSource AvatarSource() const { return m_avatarSource; }
         ::winrt::Microsoft::UI::Xaml::Visibility AvatarVisibility() const noexcept;
         ::winrt::Microsoft::UI::Xaml::Visibility AvatarFallbackVisibility() const noexcept;
+        double AvatarSize() const noexcept { return m_avatarReviewPending ? 62 : 48; }
+        ::winrt::Microsoft::UI::Xaml::Visibility AvatarReviewVisibility() const noexcept;
+        hstring AvatarReviewElapsed() const { return m_avatarReviewElapsed; }
+        void SetAvatarReview(bool pending, hstring const& elapsed);
         void AccountUsername(hstring const& value);
         hstring BlacklistStatus() const { return m_blacklistStatus; }
         void BlacklistStatus(hstring const& value);
@@ -221,6 +225,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_accountUsername{};
         hstring m_avatarData{};
         ::winrt::Microsoft::UI::Xaml::Media::ImageSource m_avatarSource{nullptr};
+        bool m_avatarReviewPending{};
+        hstring m_avatarReviewElapsed{};
         hstring m_blacklistStatus{};
         hstring m_accountHistoryStatus{};
         int32_t m_oauthProviderIndex{};
