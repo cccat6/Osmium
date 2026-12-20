@@ -294,6 +294,12 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void ColorPickerButton::OnFlyoutClosed(IInspectable const&, IInspectable const&)
     {
+        if (m_spectrumPointerId || m_huePointerId)
+        {
+            m_spectrumPointerId.reset();
+            m_huePointerId.reset();
+            CommitHsv();
+        }
         if (const std::optional<std::uint32_t> color = ParseHex(std::wstring_view(HexBox().Text()))) Argb(*color);
         SetHexText(hstring{Hex(Argb())});
         if (Argb() != m_openingColor) m_colorCommitted(*this, nullptr);
@@ -306,51 +312,67 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void ColorPickerButton::OnSpectrumPointerPressed(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        m_draggingSpectrum = true;
+        if (m_spectrumPointerId || !SpectrumCanvas().CapturePointer(args.Pointer())) return;
+        m_spectrumPointerId = args.Pointer().PointerId();
         SpectrumFocusTarget().Focus(FocusState::Pointer);
-        SpectrumCanvas().CapturePointer(args.Pointer());
         UpdateSpectrum(args.GetCurrentPoint(SpectrumCanvas()).Position());
         args.Handled(true);
     }
     void ColorPickerButton::OnSpectrumPointerMoved(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (m_draggingSpectrum) { UpdateSpectrum(args.GetCurrentPoint(SpectrumCanvas()).Position()); args.Handled(true); }
+        if (m_spectrumPointerId && *m_spectrumPointerId == args.Pointer().PointerId())
+        {
+            UpdateSpectrum(args.GetCurrentPoint(SpectrumCanvas()).Position());
+            args.Handled(true);
+        }
     }
     void ColorPickerButton::OnSpectrumPointerReleased(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (!m_draggingSpectrum) return;
-        m_draggingSpectrum = false;
+        if (!m_spectrumPointerId || *m_spectrumPointerId != args.Pointer().PointerId()) return;
+        m_spectrumPointerId.reset();
         SpectrumCanvas().ReleasePointerCapture(args.Pointer());
         CommitHsv();
         args.Handled(true);
     }
-    void ColorPickerButton::OnSpectrumPointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const&)
+    void ColorPickerButton::OnSpectrumPointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (m_draggingSpectrum) { m_draggingSpectrum = false; CommitHsv(); }
+        if (m_spectrumPointerId && *m_spectrumPointerId == args.Pointer().PointerId())
+        {
+            m_spectrumPointerId.reset();
+            CommitHsv();
+        }
     }
     void ColorPickerButton::OnHuePointerPressed(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        m_draggingHue = true;
+        if (m_huePointerId || !HueCanvas().CapturePointer(args.Pointer())) return;
+        m_huePointerId = args.Pointer().PointerId();
         HueFocusTarget().Focus(FocusState::Pointer);
-        HueCanvas().CapturePointer(args.Pointer());
         UpdateHue(args.GetCurrentPoint(HueCanvas()).Position());
         args.Handled(true);
     }
     void ColorPickerButton::OnHuePointerMoved(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (m_draggingHue) { UpdateHue(args.GetCurrentPoint(HueCanvas()).Position()); args.Handled(true); }
+        if (m_huePointerId && *m_huePointerId == args.Pointer().PointerId())
+        {
+            UpdateHue(args.GetCurrentPoint(HueCanvas()).Position());
+            args.Handled(true);
+        }
     }
     void ColorPickerButton::OnHuePointerReleased(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (!m_draggingHue) return;
-        m_draggingHue = false;
+        if (!m_huePointerId || *m_huePointerId != args.Pointer().PointerId()) return;
+        m_huePointerId.reset();
         HueCanvas().ReleasePointerCapture(args.Pointer());
         CommitHsv();
         args.Handled(true);
     }
-    void ColorPickerButton::OnHuePointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const&)
+    void ColorPickerButton::OnHuePointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        if (m_draggingHue) { m_draggingHue = false; CommitHsv(); }
+        if (m_huePointerId && *m_huePointerId == args.Pointer().PointerId())
+        {
+            m_huePointerId.reset();
+            CommitHsv();
+        }
     }
 
     void ColorPickerButton::OnSpectrumKeyDown(IInspectable const&, KeyRoutedEventArgs const& args)

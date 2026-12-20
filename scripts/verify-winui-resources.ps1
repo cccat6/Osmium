@@ -174,12 +174,27 @@ foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
 }
 # Check literal keys and both branches of simple conditional expressions.
 $literalKey = [regex]::new('(?:LocalizationService::(?:GetString|Format)|SetLocalizedAccountStatus(?:Format)?)\(\s*L"([^"]+)"\s*(?=[,)])')
+# Dynamic LiveLocalization keys are returned by view models and page helpers.
+$liveKeyLiteral = [regex]::new('L"(Xaml_[A-Za-z0-9_]+)"')
 $conditionalKeys = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*[^();]*?\?\s*L"([^"]+)"\s*:\s*L"([^"]+)"')
 # Session status keys also appear in lookup tables and local variables.
 $sessionKey = [regex]::new('L"((?:Session_|Ui_State)[A-Za-z0-9_]+)"')
 $literalCount = 0
 foreach ($file in $sourceFiles) {
     $source = [IO.File]::ReadAllText($file.FullName)
+    foreach ($match in $liveKeyLiteral.Matches($source)) {
+        $uid = $match.Groups[1].Value
+        if (-not $propertiesByUid.ContainsKey($uid)) {
+            $errorsFound.Add("$($file.FullName): missing live localization properties for $uid")
+        }
+        else {
+            foreach ($property in $propertiesByUid[$uid]) {
+                if ($property -cnotin $liveProperties) {
+                    $errorsFound.Add("$($file.FullName): unsupported live localization property $uid.$property")
+                }
+            }
+        }
+    }
     foreach ($match in $sessionKey.Matches($source)) {
         $key = $match.Groups[1].Value
         if (-not $resources['en-US'].Contains($key)) {

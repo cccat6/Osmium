@@ -66,7 +66,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         double m_hue{}, m_saturation{}, m_value{};
         uint32_t m_openingColor{};
         int m_selectedSwatch{-1};
-        bool m_syncing{}, m_updating{}, m_draggingSpectrum{}, m_draggingHue{};
+        bool m_syncing{}, m_updating{};
+        std::optional<std::uint32_t> m_spectrumPointerId, m_huePointerId;
         event<::winrt::Windows::Foundation::EventHandler<::winrt::Windows::Foundation::IInspectable>> m_pickerOpened, m_colorCommitted;
     };
 }
