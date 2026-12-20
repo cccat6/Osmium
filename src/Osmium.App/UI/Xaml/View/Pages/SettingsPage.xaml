@@ -646,12 +646,16 @@
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
-                    <controls:SettingsRowCard x:Uid="Xaml_Set_PerfOverlay_Title" loc:LiveLocalization.Key="Xaml_Set_PerfOverlay_Title" Glyph="&#xF4C8;">
-                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
-                                      IsOn="{x:Bind ViewModel.ShowPerformanceOverlay, Mode=TwoWay}" />
-                    </controls:SettingsRowCard>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_PerfOverlay_Title" loc:LiveLocalization.Key="Xaml_Set_PerfOverlay_Title" IsGrouped="True" Glyph="&#xF4C8;">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowPerformanceOverlay, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Osd_PositionLock_Title" loc:LiveLocalization.Key="Xaml_Osd_PositionLock_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.OsdPositionLocked, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Video_ConnectionWarnings_Title" loc:LiveLocalization.Key="Xaml_Video_ConnectionWarnings_Title" IsGrouped="True" ShowIcon="False">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                               IsOn="{x:Bind ViewModel.ShowConnectionWarnings, Mode=TwoWay}" />

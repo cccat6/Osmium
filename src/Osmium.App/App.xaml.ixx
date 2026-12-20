@@ -375,6 +375,8 @@ export namespace winrt::Osmium::implementation
         bool ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings);
         void SaveMediaPreferences(bool performanceOverlay);
         void SaveGeneralPreferences();
+        void SaveOsdPositionPreference();
+        void ApplyOsdPositionLock(bool locked);
         void LoadAdvancedSettingsViewModel();
         void SaveAdvancedSettings();
         void ResetAdvancedSettings();

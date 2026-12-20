@@ -173,6 +173,43 @@ namespace Osmium::Core
             return std::isfinite(number) ? number : fallback;
         }
 
+        std::wstring NormalizeOsdDeviceId(std::wstring_view id)
+        {
+            if (!id.starts_with(L"lan:")) return DeviceIdentity::NormalizeDeviceId(id);
+            if (id.size() != 68 || !std::ranges::all_of(id.substr(4), [](wchar_t c)
+                { return (c >= L'0' && c <= L'9') || (c >= L'A' && c <= L'F'); })) return {};
+            return std::wstring(id);
+        }
+
+        std::optional<RemoteOsdPosition> ReadOsdPosition(JsonObject const& layout, winrt::hstring const& key)
+        {
+            using winrt::Windows::Data::Json::JsonValueType;
+            if (!layout || !layout.HasKey(key) || layout.GetNamedValue(key).ValueType() != JsonValueType::Object) return std::nullopt;
+            const JsonObject position = layout.GetNamedObject(key);
+            const double missing = std::numeric_limits<double>::quiet_NaN();
+            const double x = ReadReal(position, L"x", missing), y = ReadReal(position, L"y", missing);
+            if (!std::isfinite(x) || !std::isfinite(y)) return std::nullopt;
+            return RemoteOsdPosition{std::clamp(x, 0.0, 1.0), std::clamp(y, 0.0, 1.0)};
+        }
+
+        JsonObject WriteOsdLayout(RemoteOsdLayout const& layout)
+        {
+            using namespace winrt::Windows::Data::Json;
+            const auto position = [](RemoteOsdPosition const& value)
+            {
+                JsonObject result;
+                result.Insert(L"x", JsonValue::CreateNumberValue(value.X));
+                result.Insert(L"y", JsonValue::CreateNumberValue(value.Y));
+                return result;
+            };
+            JsonObject result;
+            if (layout.Performance) result.Insert(L"performance", position(*layout.Performance));
+            else result.Insert(L"performance", JsonValue::CreateNullValue());
+            if (layout.Network) result.Insert(L"network", position(*layout.Network));
+            else result.Insert(L"network", JsonValue::CreateNullValue());
+            return result;
+        }
+
         std::wstring FormatRecentSessionTimestamp(winrt::Windows::Foundation::DateTime const& value)
         {
             const auto utc = winrt::clock::to_sys(value);
@@ -442,7 +479,7 @@ namespace Osmium::Core
         READ_STRING(PreferredEncoderGpuId); READ_STRING(PreferredEncoderGpuName);
         READ_STRING(PreferredDecoderGpuId); READ_STRING(PreferredDecoderGpuName);
         READ_BOOL(EnableVsync); READ_BOOL(EnableFramePacing); READ_BOOL(EnableHdr); READ_BOOL(EnableYuv444);
-        READ_BOOL(ShowPerformanceOverlay); READ_BOOL(ShowNetworkOsd); READ_INT(ClientScalePercent); READ_BOOL(ShowConnectionWarnings);
+        READ_BOOL(ShowPerformanceOverlay); READ_BOOL(ShowNetworkOsd); READ_BOOL(OsdPositionLocked); READ_INT(ClientScalePercent); READ_BOOL(ShowConnectionWarnings);
         READ_BOOL(ShowConfigurationWarnings); READ_BOOL(MuteHostSpeakers); READ_BOOL(MuteOnFocusLoss);
         READ_STRING(PreferredLocalMicDeviceId); READ_BOOL(AbsoluteMouseMode); READ_BOOL(AbsoluteTouchMode);
         READ_BOOL(SwapMouseButtons); READ_BOOL(ReverseScrollDirection); READ_BOOL(MultiController);
@@ -546,6 +583,19 @@ namespace Osmium::Core
                 value.Height = ReadInteger(item, L"height", value.Height);
                 value.IsMaximized = ReadBoolean(item, L"isMaximized", value.IsMaximized);
                 settings.RemoteSessionWindowSizes.emplace(std::wstring(pair.Key()), value);
+            }
+        }
+        if (json.HasKey(L"remoteSessionOsdLayouts") && json.GetNamedValue(L"remoteSessionOsdLayouts").ValueType() == JsonValueType::Object)
+        {
+            const JsonObject layouts = json.GetNamedObject(L"remoteSessionOsdLayouts");
+            for (const auto& pair : layouts)
+            {
+                if (pair.Value().ValueType() != JsonValueType::Object) continue;
+                const std::wstring id = NormalizeOsdDeviceId(pair.Key());
+                if (id.empty()) continue;
+                const JsonObject item = pair.Value().GetObject();
+                const RemoteOsdLayout layout{ReadOsdPosition(item, L"performance"), ReadOsdPosition(item, L"network")};
+                if (layout.Performance || layout.Network) settings.RemoteSessionOsdLayouts.emplace(id, layout);
             }
         }
         settings.ConnectionMode = ReadEnum(json, L"connectionMode", settings.ConnectionMode,
@@ -654,7 +704,7 @@ namespace Osmium::Core
         WRITE_STRING(PreferredEncoderGpuId); WRITE_STRING(PreferredEncoderGpuName);
         WRITE_STRING(PreferredDecoderGpuId); WRITE_STRING(PreferredDecoderGpuName);
         WRITE_BOOL(EnableVsync); WRITE_BOOL(EnableFramePacing); WRITE_BOOL(EnableHdr); WRITE_BOOL(EnableYuv444);
-        WRITE_BOOL(ShowPerformanceOverlay); WRITE_INT(ClientScalePercent); WRITE_BOOL(ShowConnectionWarnings);
+        WRITE_BOOL(ShowPerformanceOverlay); WRITE_BOOL(OsdPositionLocked); WRITE_INT(ClientScalePercent); WRITE_BOOL(ShowConnectionWarnings);
         WRITE_BOOL(ShowConfigurationWarnings); WRITE_BOOL(MuteHostSpeakers); WRITE_BOOL(MuteOnFocusLoss);
         WRITE_STRING(PreferredLocalMicDeviceId); WRITE_BOOL(AbsoluteMouseMode); WRITE_BOOL(AbsoluteTouchMode);
         WRITE_BOOL(SwapMouseButtons); WRITE_BOOL(ReverseScrollDirection); WRITE_BOOL(MultiController);
@@ -749,6 +799,9 @@ namespace Osmium::Core
             windowSizes.Insert(deviceId, item);
         }
         json.Insert(L"remoteSessionWindowSizes", windowSizes);
+        JsonObject osdLayouts;
+        for (const auto& [id, layout] : settings.RemoteSessionOsdLayouts) osdLayouts.Insert(id, WriteOsdLayout(layout));
+        json.Insert(L"remoteSessionOsdLayouts", osdLayouts);
         json.Insert(L"connectionMode", JsonValue::CreateStringValue(WriteEnum(settings.ConnectionMode,
             {{L"Auto", RemoteConnectionMode::Auto}, {L"PunchOnly", RemoteConnectionMode::PunchOnly}, {L"DirectOnly", RemoteConnectionMode::DirectOnly}, {L"RelayOnly", RemoteConnectionMode::RelayOnly}})));
         json.Insert(L"relayOnly", JsonValue::CreateBooleanValue(settings.RelayOnly()));
@@ -832,6 +885,33 @@ namespace Osmium::Core
         JsonArray dismissed;
         for (const std::wstring& id : ids) dismissed.Append(JsonValue::CreateStringValue(id));
         json.Insert(L"dismissedAnnouncementIds", dismissed);
+        WriteFileAtomically(path, Serialize(json));
+    }
+
+    void SettingsService::SaveOsdPositionLocked(bool locked) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        json.Insert(L"osdPositionLocked", JsonValue::CreateBooleanValue(locked));
+        WriteFileAtomically(path, Serialize(json));
+    }
+
+    void SettingsService::SaveSessionOsdLayout(std::wstring_view deviceId, RemoteOsdLayout const& layout) const
+    {
+        using namespace winrt::Windows::Data::Json;
+        const std::wstring id = NormalizeOsdDeviceId(deviceId);
+        if (id.empty()) return;
+        const auto path = dataDirectory_ / L"settings.json";
+        auto json = Parse(ReadFile(path));
+        if (!json) json = JsonObject{};
+        JsonObject layouts = json.HasKey(L"remoteSessionOsdLayouts") &&
+            json.GetNamedValue(L"remoteSessionOsdLayouts").ValueType() == JsonValueType::Object
+            ? json.GetNamedObject(L"remoteSessionOsdLayouts") : JsonObject{};
+        if (layout.Performance || layout.Network) layouts.Insert(id, WriteOsdLayout(layout));
+        else if (layouts.HasKey(id)) layouts.Remove(id);
+        json.Insert(L"remoteSessionOsdLayouts", layouts);
         WriteFileAtomically(path, Serialize(json));
     }
 

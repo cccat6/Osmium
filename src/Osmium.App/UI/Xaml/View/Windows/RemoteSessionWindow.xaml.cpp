@@ -165,6 +165,12 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         RefreshPerformanceHudResources();
         using Core::LocalizationService;
+        m_mouseStatusStrings = {hstring{LocalizationService::GetString(L"Session_MouseCaptured")},
+            hstring{LocalizationService::GetString(L"Session_MouseCapturePaused")},
+            hstring{LocalizationService::GetString(L"Session_MouseController")},
+            hstring{LocalizationService::GetString(L"Session_MouseVirtual")},
+            hstring{LocalizationService::GetString(L"Session_MouseSmart")}};
+        UpdateMouseStatus();
         const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
         const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
         winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenRevealButton(), box_value(showBar));
@@ -218,6 +224,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_relayBitrateLimitKbps = initialSnapshot.relayBitrateLimitKbps;
         m_isLan = m_session->IsLan();
         m_profile = m_session->Profile();
+        InitializeOsdPositions();
         const auto& preferences = m_session->Preferences();
         m_fpsPreference = preferences.Fps;
         m_scalePercent = std::clamp(preferences.ClientScalePercent, 25, 100);
@@ -345,6 +352,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (m_closed) return;
         StopDesktopPair(false);
         m_closed = true;
+        try { FinishOsdDrag(true); } catch (const winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
         try
         {
             if (m_timer) m_timer.Stop();
@@ -386,6 +394,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void RemoteSessionWindow::Tick()
     {
         if (!m_session || m_closed) return;
+        UpdateOsdInteraction();
         CheckSessionVirtualDisplayRequestTimeout();
         UpdateDesktopPair();
         if (m_fullscreenBarHideAt && std::chrono::steady_clock::now() >= *m_fullscreenBarHideAt)
@@ -519,6 +528,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void RemoteSessionWindow::SessionMenu_Opening(IInspectable const&, IInspectable const&)
     {
+        OsdPositionLockItem().IsChecked(m_osdPositionLocked);
+        OsdPositionResetItem().IsEnabled(!m_osdPositionLocked && (m_osdLayout.Performance || m_osdLayout.Network));
         m_menuOpen = true;
         m_fullscreenBarHideAt.reset();
         ReleaseInput();
@@ -1786,7 +1797,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         const bool wantsRelative = m_profile.mouseMode == 1 || (m_profile.mouseMode == 2 && smartFresh && m_hostStatus.SmartMouse->Mode == 2);
         const auto hwnd = winrt::Microsoft::UI::GetWindowFromWindowId(AppWindow().Id());
         if (!CanInput() || !m_firstFrame || !HasInputFocus() || m_pendingDisplayIndex >= 0 ||
-            m_hostStatus.RequiresSecureDesktopInput() || m_capturePaused || m_panning || m_desktopPairRequested ||
+            m_hostStatus.RequiresSecureDesktopInput() || m_capturePaused || m_panning || m_desktopPairRequested || m_osdHovered || m_osdDrag ||
             !Core::SessionMouseCapture::IsForeground(hwnd) || !wantsRelative)
         {
             const bool restore = m_mouseCapture.Active() && m_profile.mouseMode == 2 && smartFresh && !wantsRelative;
@@ -1856,6 +1867,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                                                       static_cast<int>(std::lround((origin.X + localX) * scale)), static_cast<int>(std::lround((origin.Y + localY) * scale)));
     }
 
+    void RemoteSessionWindow::UpdateMouseStatus()
+    {
+        const std::size_t index = m_mouseCapture.Active() ? 0 : m_capturePaused ? 1 :
+            m_profile.mouseMode == 0 ? 2 : m_profile.mouseMode == 1 ? 3 : 4;
+        m_viewModel.MouseStatus(m_mouseStatusStrings[index]);
+    }
+
     void RemoteSessionWindow::ApplyRemoteCursor()
     {
         if (m_closed) return;
@@ -1865,8 +1883,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                                        m_hostStatus.SmartMouse->DisplayIndex == m_hostStatus.ActiveDisplayIndex &&
                                        m_hostStatus.SmartMouse->Visibility == 2 && std::chrono::steady_clock::now() - m_smartMouseReceived < std::chrono::milliseconds(3500));
         const int shape = hide ? -3 : m_cursorShape;
-        m_viewModel.MouseStatus(captured ? L"Mouse captured · Ctrl+Alt+Shift+M" : m_capturePaused ? L"Mouse capture paused" :
-                                m_profile.mouseMode == 0 ? L"Controller mouse" : m_profile.mouseMode == 1 ? L"Virtual mouse" : L"Smart mouse");
+        UpdateMouseStatus();
         if (m_appliedCursorShape == shape) return;
         m_appliedCursorShape = shape;
         try

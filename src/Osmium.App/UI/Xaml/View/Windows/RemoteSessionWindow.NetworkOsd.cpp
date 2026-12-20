@@ -101,36 +101,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         overlay.Visibility(visible ? Visibility::Visible : Visibility::Collapsed);
         if (!visible) return;
 
-        const auto size = m_networkOsdSize == NetworkOsdSize::Small ? winrt::Windows::Foundation::Size{166, 90} :
-            m_networkOsdSize == NetworkOsdSize::Large ? winrt::Windows::Foundation::Size{278, 148} :
-            winrt::Windows::Foundation::Size{220, 116};
-        double right = 14, bottom = 12;
-        double width = std::max(0.0, VideoStage().ActualWidth() - 2 * right);
-        double height = std::max(0.0, VideoStage().ActualHeight() - 2 * bottom);
-        if (TransferNotice().Visibility() == Visibility::Visible)
-        {
-            const double side = TransferNotice().ActualWidth() + 8;
-            const double above = TransferNotice().ActualHeight() + 8;
-            if (width - side >= size.Width || height - above < size.Height)
-            {
-                right += side;
-                width -= side;
-            }
-            else
-            {
-                bottom += above;
-                height -= above;
-            }
-        }
-        overlay.Margin(Thickness{0, 0, right, bottom});
-        overlay.Width(std::clamp(width, 0.0, static_cast<double>(size.Width)));
-        overlay.Height(std::clamp(height, 0.0, static_cast<double>(size.Height)));
+        overlay.Margin(Thickness{14, 12, 14, 12});
         const double fontSize = m_networkOsdSize == NetworkOsdSize::Small ? 10 :
             m_networkOsdSize == NetworkOsdSize::Large ? 13 : 11;
         NetworkOsdTitle().FontSize(fontSize);
         NetworkOsdLatency().FontSize(fontSize);
         NetworkOsdBitrate().FontSize(fontSize - 1);
         NetworkOsdLoss().FontSize(fontSize - 1);
+        LayoutOsdPositions();
     }
 
     void RemoteSessionWindow::SampleNetworkOsd(OsmiumClientStats const& stats)

@@ -6389,6 +6389,10 @@
   <data name="InputSetup_RemoveFailed" xml:space="preserve"><value>未能卸载{0}。请关闭正在使用该驱动的应用后重试。</value></data>
   <data name="Startup_UpdateRecoveryFailed" xml:space="preserve"><value>上次更新尚未恢复，更新器无法启动。请保留原安装目录，将完整便携版解压到新目录后运行Osmium.exe。</value></data>
   <data name="Session_ScaleFixedFmt" xml:space="preserve"><value>固定分辨率上限 - {0}×{1}</value></data>
+  <data name="Xaml_Osd_PositionLock_Title.Title" xml:space="preserve"><value>锁定屏显位置</value></data>
+  <data name="Xaml_Osd_PositionLock_Title.Description" xml:space="preserve"><value>锁定后鼠标操作可穿透浮窗。解锁后可分别拖动性能和网络屏显。</value></data>
+  <data name="Session_MouseCaptured" xml:space="preserve"><value>鼠标已锁定 · Ctrl+Alt+Shift+M</value></data>
+  <data name="Session_MouseCapturePaused" xml:space="preserve"><value>鼠标锁定已暂停</value></data>
   <data name="Session_OsdPositionLock" xml:space="preserve"><value>锁定OSD位置</value></data>
   <data name="Session_OsdPositionReset" xml:space="preserve"><value>重置OSD位置</value></data>
   <data name="Set_OsdPositionLockDesc" xml:space="preserve"><value>锁定后鼠标操作可穿透浮窗。解锁后可分别拖动性能和网络OSD。</value></data>
@@ -6847,4 +6851,6 @@
   <data name="Xaml_HostVideo_MaxBitrate_Title.Title" xml:space="preserve"><value>最大码率上限</value></data>
   <data name="Xaml_Host_DeviceAlias_Title.Title" xml:space="preserve"><value>本机显示名称</value></data>
   <data name="Xaml_Host_SettingsLocked_Text.Text" xml:space="preserve"><value>会话进行期间无法修改主机设置。</value></data>
+  <data name="Xaml_Osd_PositionLock_Text.Text" xml:space="preserve"><value>锁定屏显位置</value></data>
+  <data name="Xaml_Osd_PositionReset_Text.Text" xml:space="preserve"><value>重置屏显位置</value></data>
 </root>

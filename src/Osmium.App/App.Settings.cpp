@@ -60,6 +60,11 @@ namespace winrt::Osmium::implementation
             L"EnableHdr", L"EnableYuv444", L"ShowConnectionWarnings", L"ShowConfigurationWarnings",
             L"ShowPerformanceOverlay", L"MuteOnFocusLoss", L"MuteHostSpeakers", L"AbsoluteMouseMode",
             L"AbsoluteTouchMode", L"SwapMouseButtons", L"ReverseScrollDirection", L"MultiController"};
+        if (m_settingsViewModelInitialized && !m_exiting && name == L"OsdPositionLocked")
+        {
+            SaveOsdPositionPreference();
+            return;
+        }
         if (m_settingsViewModelInitialized && !m_exiting &&
             (name == L"CloseToTray" || name == L"HideToTrayOnMinimize" || name == L"ConfirmRemoteWindowClose" ||
              name == L"ShowLaunchAnimation" || name == L"KeepAwake" || name == L"UiDisplayModeIndex"))
@@ -332,6 +337,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ShowConfigurationWarnings(m_settingsModel.ShowConfigurationWarnings);
         m_settingsViewModel.SetVideoBitrate(m_settingsModel.BitrateKbps, m_settingsModel.AutoAdjustBitrate, m_settingsModel.UnlockBitrate);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+        m_settingsViewModel.OsdPositionLocked(m_settingsModel.OsdPositionLocked);
         m_settingsViewModel.MuteHostSpeakers(m_settingsModel.MuteHostSpeakers);
         m_settingsViewModel.AbsoluteMouseMode(m_settingsModel.AbsoluteMouseMode);
         m_settingsViewModel.AbsoluteTouchMode(m_settingsModel.AbsoluteTouchMode);
@@ -384,6 +390,40 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
                                                profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
         m_settingsViewModelInitialized = true;
+    }
+
+    void App::ApplyOsdPositionLock(bool locked)
+    {
+        const auto apply = [locked](::winrt::Osmium::UI::Xaml::View::Windows::RemoteSessionWindow const& window)
+        {
+            if (window) window.SetOsdPositionLocked(locked);
+        };
+        apply(m_remoteSessionWindow);
+        apply(m_pendingRemoteConnectionWindow);
+        for (const auto& [id, window] : m_clientSessionWindows) apply(window);
+    }
+
+    void App::SaveOsdPositionPreference()
+    {
+        const bool locked = m_settingsViewModel.OsdPositionLocked();
+        if (locked == m_settingsModel.OsdPositionLocked) return;
+        try
+        {
+            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+            settings.SaveOsdPositionLocked(locked);
+            m_settingsModel.OsdPositionLocked = locked;
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_settingsViewModel.OsdPositionLocked(m_settingsModel.OsdPositionLocked);
+            ShowErrorDialog(error.message());
+        }
+        catch (const std::exception& error)
+        {
+            m_settingsViewModel.OsdPositionLocked(m_settingsModel.OsdPositionLocked);
+            ShowErrorDialog(::winrt::to_hstring(error.what()));
+        }
+        ApplyOsdPositionLock(m_settingsModel.OsdPositionLocked);
     }
 
     void App::SaveGeneralPreferences()

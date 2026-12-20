@@ -118,6 +118,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             return;
         }
         m_viewModel.ShowStats(visible);
+        LayoutOsdPositions();
         m_performanceHudPreferenceChanged(*this, box_value(visible));
     }
 

@@ -65,6 +65,8 @@ export namespace Osmium::Core
         void SaveSettings(OsmiumSettings const& settings) const;
         void SaveNetworkOsd(bool enabled, NetworkOsdSize size) const;
         void SaveOsdDetailLevel(OsdDetailLevel level) const;
+        void SaveOsdPositionLocked(bool locked) const;
+        void SaveSessionOsdLayout(std::wstring_view deviceId, RemoteOsdLayout const& layout) const;
         void SavePerformanceOverlay(bool enabled) const;
         void SaveDismissedAnnouncements(std::span<const std::wstring> ids) const;
         void SaveLastAnnouncedUpdateVersion(std::wstring_view version) const;

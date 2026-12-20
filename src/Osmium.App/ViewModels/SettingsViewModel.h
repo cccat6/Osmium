@@ -181,6 +181,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void ShowConnectionWarnings(bool value);
         bool ShowConfigurationWarnings() const noexcept { return m_showConfigurationWarnings; }
         void ShowConfigurationWarnings(bool value);
+        bool OsdPositionLocked() const noexcept { return m_osdPositionLocked; }
+        void OsdPositionLocked(bool value);
         bool ShowPerformanceOverlay() const noexcept { return m_showPerformanceOverlay; }
         void ShowPerformanceOverlay(bool value);
         bool MuteHostSpeakers() const noexcept { return m_muteHostSpeakers; }
@@ -441,6 +443,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_enableYuv444{};
         bool m_showConnectionWarnings{};
         bool m_showConfigurationWarnings{};
+        bool m_osdPositionLocked{};
         bool m_showPerformanceOverlay{};
         bool m_muteHostSpeakers{};
         bool m_absoluteMouseMode{};

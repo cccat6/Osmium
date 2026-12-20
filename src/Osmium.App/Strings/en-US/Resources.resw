@@ -6389,6 +6389,10 @@ Pairing code {2}</value></data>
   <data name="InputSetup_RemoveFailed" xml:space="preserve"><value>Could not remove {0}. Close any applications using this driver and retry.</value></data>
   <data name="Startup_UpdateRecoveryFailed" xml:space="preserve"><value>The updater could not start to recover an interrupted update. Keep the original installation folder intact. Extract the full portable package to a new folder and run Osmium.exe there.</value></data>
   <data name="Session_ScaleFixedFmt" xml:space="preserve"><value>Fixed resolution limit - {0}×{1}</value></data>
+  <data name="Xaml_Osd_PositionLock_Title.Title" xml:space="preserve"><value>Lock OSD positions</value></data>
+  <data name="Xaml_Osd_PositionLock_Title.Description" xml:space="preserve"><value>When locked, mouse input passes through both overlays. Unlock to drag the performance and network overlays separately.</value></data>
+  <data name="Session_MouseCaptured" xml:space="preserve"><value>Mouse captured · Ctrl+Alt+Shift+M</value></data>
+  <data name="Session_MouseCapturePaused" xml:space="preserve"><value>Mouse capture paused</value></data>
   <data name="Session_OsdPositionLock" xml:space="preserve"><value>Lock OSD positions</value></data>
   <data name="Session_OsdPositionReset" xml:space="preserve"><value>Reset OSD positions</value></data>
   <data name="Set_OsdPositionLockDesc" xml:space="preserve"><value>When locked, mouse input passes through both overlays. Unlock to drag the performance and network overlays separately.</value></data>
@@ -6847,4 +6851,6 @@ is controlling {1}</value></data>
   <data name="Xaml_HostVideo_MaxBitrate_Title.Title" xml:space="preserve"><value>Max Bitrate Cap</value></data>
   <data name="Xaml_Host_DeviceAlias_Title.Title" xml:space="preserve"><value>Device Display Name</value></data>
   <data name="Xaml_Host_SettingsLocked_Text.Text" xml:space="preserve"><value>Host settings are unavailable while a session is active.</value></data>
+  <data name="Xaml_Osd_PositionLock_Text.Text" xml:space="preserve"><value>Lock OSD positions</value></data>
+  <data name="Xaml_Osd_PositionReset_Text.Text" xml:space="preserve"><value>Reset OSD positions</value></data>
 </root>

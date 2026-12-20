@@ -60,6 +60,18 @@ export namespace Osmium::Core
         bool IsMaximized{ true };
     };
 
+    struct RemoteOsdPosition final
+    {
+        double X{1}, Y{1};
+        bool operator==(RemoteOsdPosition const&) const = default;
+    };
+
+    struct RemoteOsdLayout final
+    {
+        std::optional<RemoteOsdPosition> Performance, Network;
+        bool operator==(RemoteOsdLayout const&) const = default;
+    };
+
     struct RemoteSessionWindowSize final
     {
         int Width{};
@@ -141,6 +153,7 @@ export namespace Osmium::Core
         bool EnableYuv444{};
         bool ShowPerformanceOverlay{};
         bool ShowNetworkOsd{};
+        bool OsdPositionLocked{};
         NetworkOsdSize NetworkOverlaySize{NetworkOsdSize::Medium};
         OsdDetailLevel OsdDetailLevel{ OsdDetailLevel::Standard };
         int ClientScalePercent{ 100 };
@@ -224,6 +237,7 @@ export namespace Osmium::Core
         std::vector<RecentSessionRecord> RecentSessions;
         std::map<std::wstring, RemoteSessionProfile, std::less<>> RemoteSessionProfiles;
         std::map<std::wstring, RemoteSessionWindowSize, std::less<>> RemoteSessionWindowSizes;
+        std::map<std::wstring, RemoteOsdLayout, std::less<>> RemoteSessionOsdLayouts;
 
         bool RelayOnly() const noexcept { return ConnectionMode == RemoteConnectionMode::RelayOnly; }
         void RelayOnly(bool value) noexcept;

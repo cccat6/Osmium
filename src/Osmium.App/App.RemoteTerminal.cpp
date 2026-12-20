@@ -14,6 +14,8 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Osmium.UI.Xaml.View.Windows;
 import Osmium.Core.DeviceIdentity;
+import Osmium.Core.SettingsService;
+import Osmium.Core.Engine;
 import Osmium.Core.EmbeddedClientSession;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.PortMappingBridge;
@@ -32,6 +34,29 @@ namespace winrt::Osmium::implementation
             ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window);
         implementation->SetBossKeyController(m_bossKey.get());
         implementation->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        window.SetOsdPositionLocked(m_settingsModel.OsdPositionLocked);
+        window.OsdPositionLockRequested([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (const ::winrt::com_ptr<App> app = weak.get(); app && !app->m_exiting)
+                app->m_settingsViewModel.OsdPositionLocked(::winrt::unbox_value<bool>(args));
+        });
+        window.OsdLayoutSaved([weak = get_weak()](auto const&, auto const&)
+        {
+            if (const ::winrt::com_ptr<App> app = weak.get(); app && !app->m_exiting)
+            {
+                try
+                {
+                    const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+                    ::Osmium::Core::OsmiumSettings current = settings.ReadSettings();
+                    app->m_settingsModel.RemoteSessionOsdLayouts = std::move(current.RemoteSessionOsdLayouts);
+                }
+                catch (const ::winrt::hresult_error& error)
+                {
+                    if (app->m_logging) app->m_logging->Warn(::winrt::to_string(error.message()));
+                }
+                catch (const std::exception& error) { if (app->m_logging) app->m_logging->Warn(error.what()); }
+            }
+        });
         window.PerformanceHudPreferenceChanged([weak = get_weak()](auto const&, auto const& args)
         {
             if (const auto app = weak.get())

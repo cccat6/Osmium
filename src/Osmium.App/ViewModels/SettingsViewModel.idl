@@ -73,6 +73,7 @@ namespace Osmium.ViewModels
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
+        Boolean OsdPositionLocked;
         Double VideoBitrate;
         Double VideoBitrateMaximum { get; };
         Boolean AutoAdjustBitrate;

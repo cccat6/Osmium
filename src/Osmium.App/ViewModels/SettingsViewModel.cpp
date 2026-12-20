@@ -785,6 +785,13 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"ShowConfigurationWarnings");
     }
 
+    void SettingsViewModel::OsdPositionLocked(bool value)
+    {
+        if (m_osdPositionLocked == value) return;
+        m_osdPositionLocked = value;
+        Notify(L"OsdPositionLocked");
+    }
+
     void SettingsViewModel::ShowPerformanceOverlay(bool value)
     {
         if (m_showPerformanceOverlay == value) return;

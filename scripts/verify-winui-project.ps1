@@ -248,6 +248,7 @@ $requiredSettingsPanels = @{
         Xaml_Video_Hdr_Title = 'EnableHdr'
         Xaml_Video_Yuv444_Title = 'EnableYuv444'
         Xaml_Set_PerfOverlay_Title = 'ShowPerformanceOverlay'
+        Xaml_Osd_PositionLock_Title = 'OsdPositionLocked'
         Xaml_Video_ConnectionWarnings_Title = 'ShowConnectionWarnings'
         Xaml_Video_ConfigurationWarnings_Title = 'ShowConfigurationWarnings'
     }

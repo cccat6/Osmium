@@ -12,6 +12,9 @@ namespace Osmium.UI.Xaml.View.Windows
         void ShowConnectionFailure(String message);
         void RefreshLocalizedLabels();
         void SetBossKeyHidden(Boolean hidden);
+        void SetOsdPositionLocked(Boolean locked);
+        event Windows.Foundation.EventHandler<Object> OsdPositionLockRequested;
+        event Windows.Foundation.EventHandler<Object> OsdLayoutSaved;
         event Windows.Foundation.EventHandler<Object> RemoteTerminalRequested;
         event Windows.Foundation.EventHandler<Object> PerformanceHudPreferenceChanged;
         Osmium.ViewModels.RemoteSessionViewModel ViewModel{ get; };

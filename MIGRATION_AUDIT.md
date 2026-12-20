@@ -361,3 +361,8 @@ LAN host setup, discovery, pairing, manual probing, peer-detail/management views
 - `MainWindow` is a `WindowEx` runtimeclass. Its local `WindowExBase` initializes border/titlebar properties after XAML construction; `AccountChallengePresenter` now accepts `WindowEx`, takes its dispatcher from `WindowEx.Window()`, and retains the XAML content root for theming. App explicitly queries the WindowEx wrapper.
 - The follow-up titlebar diagnostics are addressed by importing `Microsoft.UI.Xaml.Media`, fully qualifying pointer event arguments, and making the XAML-wired display-tab handlers public on the implementation class. The display-tab layout remains XAML-driven.
 - Static XML parsing, English/Chinese resource-key parity and `git diff --check` pass. No compilation or runtime test was run; generated IDL/XAML projections and the remaining solution build state still need the user's local build.
+## OSD 位置设置与本地化
+
+设置页和会话菜单共用 OSD 位置锁定偏好。性能与网络浮层支持分别拖动、按设备保存和复位，窗口间同步锁定状态。鼠标状态及设置说明使用双语资源。布局根据窗口尺寸重新计算。
+
+项目结构、资源和差异静态检查通过。仍需在 Windows 验证多窗口同步、拖动时输入隔离、缩放、重启恢复和复位。未执行编译或运行测试。

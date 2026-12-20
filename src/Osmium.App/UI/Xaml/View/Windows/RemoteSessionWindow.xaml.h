@@ -34,6 +34,20 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void RefreshLocalizedLabels();
         void CancelConnection_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetBossKeyHidden(bool hidden);
+        void SetOsdPositionLocked(bool locked);
+        winrt::event_token OsdPositionLockRequested(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        void OsdPositionLockRequested(winrt::event_token const& token) noexcept;
+        winrt::event_token OsdLayoutSaved(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
+        void OsdLayoutSaved(winrt::event_token const& token) noexcept;
+        void OsdPositionLock_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void OsdPositionReset_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Osd_PointerEntered(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerExited(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerPressed(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerMoved(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerReleased(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_PointerCanceled(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
+        void Osd_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
         void SetBossKeyController(::Osmium::Core::BossKeyController* controller) noexcept;
         void SetConfirmRemoteWindowClose(bool value) noexcept { m_confirmRemoteWindowClose = value; }
         winrt::event_token RemoteTerminalRequested(
@@ -125,8 +139,21 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void UpdatePerformanceHudMenu();
         void SetPerformanceHudVisible(bool visible);
         void RefreshPerformanceHudResources();
+        void UpdateMouseStatus();
         void UpdatePerformanceHud(::OsmiumClientStats const& stats, std::int64_t elapsedSeconds);
         void LayoutNetworkOsd();
+        void InitializeOsdPositions();
+        void LayoutOsdPositions();
+        void UpdateOsdInteraction();
+        void FinishOsdDrag(bool releaseCapture);
+        void SaveOsdLayout();
+        struct OsdDrag
+        {
+            Microsoft::UI::Xaml::FrameworkElement Panel{nullptr};
+            Microsoft::UI::Xaml::Input::Pointer PointerRef{nullptr};
+            Windows::Foundation::Point Press{}, Grab{};
+            bool Performance{}, Moved{};
+        };
         void SampleNetworkOsd(::OsmiumClientStats const& stats);
         void SaveNetworkOsd() noexcept;
         void DrawNetworkOsd();
@@ -249,6 +276,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             int Route;
         };
         std::deque<NetworkSample> m_networkSamples;
+        ::Osmium::Core::RemoteOsdLayout m_osdLayout;
+        std::optional<OsdDrag> m_osdDrag;
+        Microsoft::UI::Xaml::FrameworkElement m_osdHovered{nullptr};
+        bool m_osdPositionLocked{};
+        winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_osdPositionLockRequested, m_osdLayoutSaved;
         bool m_showNetworkOsd{}, m_automaticRelayFallback{ true };
         ::Osmium::Core::NetworkOsdSize m_networkOsdSize{ ::Osmium::Core::NetworkOsdSize::Medium };
         ::Osmium::Core::OsdDetailLevel m_osdDetailLevel{ ::Osmium::Core::OsdDetailLevel::Standard };
@@ -259,6 +291,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             std::wstring m_loss, m_detailedLoss, m_decode, m_codec, m_duration;
         };
         PerformanceHudResources m_hudStrings;
+        std::array<::winrt::hstring, 5> m_mouseStatusStrings;
         float m_panX{}, m_panY{};
         winrt::Windows::Foundation::Point m_panLast{};
         bool m_panning{}, m_menuOpen{}, m_restoredDisplay{};
