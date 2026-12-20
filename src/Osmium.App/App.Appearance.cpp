@@ -42,6 +42,7 @@ namespace winrt::Osmium::implementation
         UpdateAccountHistoryPresentation(true);
         UpdateSystemServiceStatus(m_systemServiceStatus);
         UpdateProfilePresentation(m_profileDisplayState);
+        if (m_overviewViewModel) RefreshHomeHostPresentation();
         RefreshConnectCooldown(true);
         m_accountViewModel.RefreshRegistrationLocalization();
         m_settingsViewModel.RefreshBackgroundLocalization();
