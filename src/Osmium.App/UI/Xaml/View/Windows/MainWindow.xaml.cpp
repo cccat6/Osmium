@@ -60,8 +60,12 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         {
             Root().Background(Application::Current().Resources().Lookup(box_value(L"ApplicationPageBackgroundThemeBrush")).as<Media::Brush>());
         }
-        ExtendsContentIntoTitleBar(true);
-        SetTitleBar(AppTitleBar());
+        if (::winrt::Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported())
+        {
+            ExtendsContentIntoTitleBar(true);
+            SetTitleBar(AppTitleBar());
+        }
+        else AppTitleBar().Visibility(Visibility::Collapsed);
 
         m_initialized = true;
         NavigateTo(L"Overview");

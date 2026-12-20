@@ -105,8 +105,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (!captchaUri || Lower(captchaUri.SchemeName()) != L"https")
             throw winrt::hresult_invalid_argument(L"Captcha URL must use HTTPS");
         m_captchaUri = captchaUri;
-        ExtendsContentIntoTitleBar(true);
-        SetTitleBar(AppTitleBar());
+        if (::winrt::Microsoft::UI::Windowing::AppWindowTitleBar::IsCustomizationSupported())
+        {
+            ExtendsContentIntoTitleBar(true);
+            SetTitleBar(AppTitleBar());
+        }
         Notify(L"TitleBarVisibility");
         const auto appWindow = AppWindow();
         const auto icon = ::Osmium::Core::ExecutableDirectory() / L"osmium.ico";
