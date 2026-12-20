@@ -6925,4 +6925,6 @@ is controlling {1}</value></data>
   <data name="Xaml_Acc_CrossBorder_Content.Content" xml:space="preserve"><value>Cross-border transfers</value></data>
   <data name="Xaml_Acc_Recipients_Content.Content" xml:space="preserve"><value>Third parties and recipients</value></data>
   <data name="Xaml_Acc_AgreementsRetry_Content.Content" xml:space="preserve"><value>Retry loading agreements</value></data>
+  <data name="Session_ClipboardFileNeedsSharing" xml:space="preserve"><value>Turn on clipboard sharing first</value></data>
+  <data name="Session_ClipboardFileCancelled" xml:space="preserve"><value>File paste cancelled</value></data>
 </root>

@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [string] $ProjectDirectory = (Join-Path $PSScriptRoot '../src/Osmium.App')
+    [string] $ProjectDirectory = (Join-Path $PSScriptRoot '../src/Osmium.App'),
+    [string] $UpstreamRef = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,24 @@ foreach ($language in @('en-US', 'zh-CN')) {
     }
     $resources[$language] = $keys
     $values[$language] = $strings
+}
+
+# Values may be adapted to the C++ formatter. Check upstream key coverage when requested.
+if ($UpstreamRef) {
+    $prefix = (& git -C $project rev-parse --show-prefix)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the project path in Git.' }
+    foreach ($language in @('en-US', 'zh-CN')) {
+        $reference = '{0}:{1}Strings/{2}/Resources.resw' -f $UpstreamRef, $prefix, $language
+        $source = & git -C $project show $reference
+        if ($LASTEXITCODE -ne 0) { throw "Could not read upstream resources: $reference" }
+        [xml] $upstream = ($source -join [Environment]::NewLine).TrimStart([char]0xFEFF)
+        foreach ($entry in $upstream.root.data) {
+            $key = [string] $entry.name
+            if (-not $resources[$language].Contains($key)) {
+                $errorsFound.Add("$language missing upstream resource: $key")
+            }
+        }
+    }
 }
 
 foreach ($key in $resources['en-US']) {

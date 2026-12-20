@@ -6925,4 +6925,6 @@
   <data name="Xaml_Acc_CrossBorder_Content.Content" xml:space="preserve"><value>跨境传输告知书</value></data>
   <data name="Xaml_Acc_Recipients_Content.Content" xml:space="preserve"><value>第三方及接收方清单</value></data>
   <data name="Xaml_Acc_AgreementsRetry_Content.Content" xml:space="preserve"><value>重新加载协议</value></data>
+  <data name="Session_ClipboardFileNeedsSharing" xml:space="preserve"><value>请先开启共享剪贴板</value></data>
+  <data name="Session_ClipboardFileCancelled" xml:space="preserve"><value>已取消文件粘贴</value></data>
 </root>
