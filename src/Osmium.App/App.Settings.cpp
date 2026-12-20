@@ -593,6 +593,7 @@ namespace winrt::Osmium::implementation
 
     void App::SaveGeneralPreferences()
     {
+        ::winrt::hstring failure;
         try
         {
             const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
@@ -618,9 +619,22 @@ namespace winrt::Osmium::implementation
             if (closeChanged) ApplyRemoteClosePreference();
             if (awakeChanged && m_sleepPrevention) m_sleepPrevention->SetEnabled(settings.KeepAwake);
             if (modeChanged) ApplyUiDisplayMode();
+            return;
         }
-        catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }
-        catch (const std::exception& error) { ShowErrorDialog(::winrt::to_hstring(error.what())); }
+        catch (const ::winrt::hresult_error& error) { failure = error.message(); }
+        catch (const std::exception& error) { failure = ::winrt::to_hstring(error.what()); }
+        {
+            // Updating the bindings must not trigger another save while restoring the last applied values.
+            const bool initialized = std::exchange(m_settingsViewModelInitialized, false);
+            const auto restore = wil::scope_exit([this, initialized] { m_settingsViewModelInitialized = initialized; });
+            m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
+            m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
+            m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+            m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+            m_settingsViewModel.KeepAwake(m_settingsModel.KeepAwake);
+            m_settingsViewModel.UiDisplayModeIndex(static_cast<int32_t>(m_settingsModel.UiDisplayMode));
+        }
+        ShowErrorDialog(failure);
     }
 
     bool App::ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings)
