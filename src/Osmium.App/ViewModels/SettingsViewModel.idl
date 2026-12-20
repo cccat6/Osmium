@@ -68,6 +68,14 @@ namespace Osmium.ViewModels
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
+        Int32 StreamWindowModeIndex;
+        Int32 RemoteDisplayModeIndex;
+        Boolean EnableVsync;
+        Boolean EnableFramePacing;
+        Boolean EnableHdr;
+        Boolean EnableYuv444;
+        Boolean ShowConnectionWarnings;
+        Boolean ShowConfigurationWarnings;
         Boolean MuteOnFocusLoss;
         String BossKeyText;
         Boolean AllowRemoteControl;

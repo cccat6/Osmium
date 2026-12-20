@@ -112,6 +112,22 @@ namespace winrt::Osmium::ViewModels::implementation
         void AutomaticRelayFallback(bool value);
         bool ShowLaunchAnimation() const noexcept { return m_showLaunchAnimation; }
         void ShowLaunchAnimation(bool value);
+        int32_t StreamWindowModeIndex() const noexcept { return m_streamWindowModeIndex; }
+        void StreamWindowModeIndex(int32_t value);
+        int32_t RemoteDisplayModeIndex() const noexcept { return m_remoteDisplayModeIndex; }
+        void RemoteDisplayModeIndex(int32_t value);
+        bool EnableVsync() const noexcept { return m_enableVsync; }
+        void EnableVsync(bool value);
+        bool EnableFramePacing() const noexcept { return m_enableFramePacing; }
+        void EnableFramePacing(bool value);
+        bool EnableHdr() const noexcept { return m_enableHdr; }
+        void EnableHdr(bool value);
+        bool EnableYuv444() const noexcept { return m_enableYuv444; }
+        void EnableYuv444(bool value);
+        bool ShowConnectionWarnings() const noexcept { return m_showConnectionWarnings; }
+        void ShowConnectionWarnings(bool value);
+        bool ShowConfigurationWarnings() const noexcept { return m_showConfigurationWarnings; }
+        void ShowConfigurationWarnings(bool value);
         bool ShowPerformanceOverlay() const noexcept { return m_showPerformanceOverlay; }
         void ShowPerformanceOverlay(bool value);
         bool MuteOnFocusLoss() const noexcept { return m_muteOnFocusLoss; }
@@ -310,6 +326,14 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_advHostCaptureModeIndex{};
         bool m_automaticRelayFallback{true};
         bool m_showLaunchAnimation{true};
+        int32_t m_streamWindowModeIndex{};
+        int32_t m_remoteDisplayModeIndex{};
+        bool m_enableVsync{};
+        bool m_enableFramePacing{};
+        bool m_enableHdr{};
+        bool m_enableYuv444{};
+        bool m_showConnectionWarnings{};
+        bool m_showConfigurationWarnings{};
         bool m_showPerformanceOverlay{};
         bool m_muteOnFocusLoss{};
         hstring m_bossKeyText;

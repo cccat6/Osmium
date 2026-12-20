@@ -6778,4 +6778,21 @@
   <data name="Xaml_Host_RowNotifyOnConnect_Title.Description" xml:space="preserve"><value>当有远程设备连接控制本机时，在屏幕右下角弹出Windows默认通知提醒</value></data>
   <data name="Xaml_Host_RowFlashTaskbarOnConnect_Title.Description" xml:space="preserve"><value>被控连接后任务栏上的Osmium窗口标签常亮红色，手动对焦窗口一次或断开后自动恢复常规</value></data>
   <data name="Xaml_Set_ConnectionMode_Title.Description" xml:space="preserve"><value>本机主动远控其他设备时的连线策略；仅打洞或仅直连35秒未连上会回到自动。</value></data>
+  <data name="Xaml_Video_WindowMode_Title.Title" xml:space="preserve"><value>串流窗口模式</value></data>
+  <data name="Xaml_Video_DisplayMode_Title.Title" xml:space="preserve"><value>屏幕比例</value></data>
+  <data name="Xaml_Video_DisplayMode_Title.Description" xml:space="preserve"><value>保持被控端比例、拉伸填充窗口，或按1:1像素显示</value></data>
+  <data name="Xaml_Video_Vsync_Title.Title" xml:space="preserve"><value>垂直同步</value></data>
+  <data name="Xaml_Video_FramePacing_Title.Title" xml:space="preserve"><value>帧平滑</value></data>
+  <data name="Xaml_Video_FramePacing_Title.Description" xml:space="preserve"><value>降低画面微卡顿，需开启垂直同步</value></data>
+  <data name="Xaml_Video_Hdr_Title.Title" xml:space="preserve"><value>启用HDR 10-bit色彩</value></data>
+  <data name="Xaml_Video_Hdr_Title.Description" xml:space="preserve"><value>需被控端开启Windows HDR后才可生效</value></data>
+  <data name="Xaml_Video_Yuv444_Title.Title" xml:space="preserve"><value>启用YUV 4:4:4无损色度采样</value></data>
+  <data name="Xaml_Video_ConnectionWarnings_Title.Title" xml:space="preserve"><value>显示网络波动警告</value></data>
+  <data name="Xaml_Video_ConfigurationWarnings_Title.Title" xml:space="preserve"><value>显示解码与配置警告</value></data>
+  <data name="Xaml_Video_Fullscreen_Content.Content" xml:space="preserve"><value>独占全屏</value></data>
+  <data name="Xaml_Video_Borderless_Content.Content" xml:space="preserve"><value>无边框全屏窗口</value></data>
+  <data name="Xaml_Video_Windowed_Content.Content" xml:space="preserve"><value>标准窗口</value></data>
+  <data name="Xaml_Video_Fit_Content.Content" xml:space="preserve"><value>自适应（保持被控端比例）</value></data>
+  <data name="Xaml_Video_Stretch_Content.Content" xml:space="preserve"><value>拉伸填充</value></data>
+  <data name="Xaml_Video_Original_Content.Content" xml:space="preserve"><value>原始分辨率（1:1）</value></data>
 </root>

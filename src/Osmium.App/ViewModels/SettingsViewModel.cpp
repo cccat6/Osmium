@@ -336,6 +336,62 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
     }
 
+    void SettingsViewModel::StreamWindowModeIndex(int32_t value)
+    {
+        if (m_streamWindowModeIndex == value) return;
+        m_streamWindowModeIndex = value;
+        Notify(L"StreamWindowModeIndex");
+    }
+
+    void SettingsViewModel::RemoteDisplayModeIndex(int32_t value)
+    {
+        if (m_remoteDisplayModeIndex == value) return;
+        m_remoteDisplayModeIndex = value;
+        Notify(L"RemoteDisplayModeIndex");
+    }
+
+    void SettingsViewModel::EnableVsync(bool value)
+    {
+        if (m_enableVsync == value) return;
+        m_enableVsync = value;
+        Notify(L"EnableVsync");
+    }
+
+    void SettingsViewModel::EnableFramePacing(bool value)
+    {
+        if (m_enableFramePacing == value) return;
+        m_enableFramePacing = value;
+        Notify(L"EnableFramePacing");
+    }
+
+    void SettingsViewModel::EnableHdr(bool value)
+    {
+        if (m_enableHdr == value) return;
+        m_enableHdr = value;
+        Notify(L"EnableHdr");
+    }
+
+    void SettingsViewModel::EnableYuv444(bool value)
+    {
+        if (m_enableYuv444 == value) return;
+        m_enableYuv444 = value;
+        Notify(L"EnableYuv444");
+    }
+
+    void SettingsViewModel::ShowConnectionWarnings(bool value)
+    {
+        if (m_showConnectionWarnings == value) return;
+        m_showConnectionWarnings = value;
+        Notify(L"ShowConnectionWarnings");
+    }
+
+    void SettingsViewModel::ShowConfigurationWarnings(bool value)
+    {
+        if (m_showConfigurationWarnings == value) return;
+        m_showConfigurationWarnings = value;
+        Notify(L"ShowConfigurationWarnings");
+    }
+
     void SettingsViewModel::ShowPerformanceOverlay(bool value)
     {
         if (m_showPerformanceOverlay == value) return;

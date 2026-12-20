@@ -6778,4 +6778,21 @@ is controlling {1}</value></data>
   <data name="Xaml_Host_RowNotifyOnConnect_Title.Description" xml:space="preserve"><value>Display a native Windows bottom-right toast alert when a controller connects to this computer</value></data>
   <data name="Xaml_Host_RowFlashTaskbarOnConnect_Title.Description" xml:space="preserve"><value>Keep Osmium's taskbar button highlighted in solid red until you manually focus the window once or disconnect</value></data>
   <data name="Xaml_Set_ConnectionMode_Title.Description" xml:space="preserve"><value>How this computer reaches other devices when it starts a remote session. Punch-only and Direct-only fall back to Automatic after 35 seconds.</value></data>
+  <data name="Xaml_Video_WindowMode_Title.Title" xml:space="preserve"><value>Stream Window Mode</value></data>
+  <data name="Xaml_Video_DisplayMode_Title.Title" xml:space="preserve"><value>Display aspect ratio</value></data>
+  <data name="Xaml_Video_DisplayMode_Title.Description" xml:space="preserve"><value>Keep the host aspect, fill the window, or show 1:1 pixels</value></data>
+  <data name="Xaml_Video_Vsync_Title.Title" xml:space="preserve"><value>Vertical Sync</value></data>
+  <data name="Xaml_Video_FramePacing_Title.Title" xml:space="preserve"><value>Frame Pacing</value></data>
+  <data name="Xaml_Video_FramePacing_Title.Description" xml:space="preserve"><value>Reduce micro-stutter when V-Sync is active</value></data>
+  <data name="Xaml_Video_Hdr_Title.Title" xml:space="preserve"><value>Enable HDR 10-bit</value></data>
+  <data name="Xaml_Video_Hdr_Title.Description" xml:space="preserve"><value>Effective only when Windows HDR is enabled on the host</value></data>
+  <data name="Xaml_Video_Yuv444_Title.Title" xml:space="preserve"><value>Enable YUV 4:4:4 Chroma</value></data>
+  <data name="Xaml_Video_ConnectionWarnings_Title.Title" xml:space="preserve"><value>Show Connection Warnings</value></data>
+  <data name="Xaml_Video_ConfigurationWarnings_Title.Title" xml:space="preserve"><value>Show Configuration Warnings</value></data>
+  <data name="Xaml_Video_Fullscreen_Content.Content" xml:space="preserve"><value>Exclusive Fullscreen</value></data>
+  <data name="Xaml_Video_Borderless_Content.Content" xml:space="preserve"><value>Borderless Windowed</value></data>
+  <data name="Xaml_Video_Windowed_Content.Content" xml:space="preserve"><value>Windowed</value></data>
+  <data name="Xaml_Video_Fit_Content.Content" xml:space="preserve"><value>Fit (keep host aspect)</value></data>
+  <data name="Xaml_Video_Stretch_Content.Content" xml:space="preserve"><value>Stretch to fill</value></data>
+  <data name="Xaml_Video_Original_Content.Content" xml:space="preserve"><value>Original resolution (1:1)</value></data>
 </root>

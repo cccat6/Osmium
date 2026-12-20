@@ -286,6 +286,34 @@
                     </controls:SettingsRowCard>
                 </StackPanel>
                 <StackPanel x:Name="CaptureSecurityPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title" loc:LiveLocalization.Key="Xaml_Host_LimitVideoRates_Title">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_FixedFrameRate_Title" loc:LiveLocalization.Key="Xaml_Host_FixedFrameRate_Title">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.HostFixedFrameRate, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
+                                  IsEnabled="{x:Bind ViewModel.HostDisplayBehaviorEnabled, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind ViewModel.HostDisplayBehaviorIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorUnchanged_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorUnchanged_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorExtend_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorExtend_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorPrimary_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorPrimary_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorOnly_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorOnly_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
+                        <StackPanel Spacing="10">
+                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_width_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_width_Header" Text="{x:Bind ViewModel.HostMaxWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_height_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_height_Header" Text="{x:Bind ViewModel.HostMaxHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HostVideoRateLimitsVisibility, Mode=OneWay}">
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_FPS_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_FPS_Header" Text="{x:Bind ViewModel.HostMaxFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_bitrate_Kbps_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_bitrate_Kbps_Header" Text="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_control_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_control_Title" IsGrouped="True" Glyph="&#xEABB;">
@@ -415,36 +443,63 @@
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="VideoPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_WindowMode_Title" loc:LiveLocalization.Key="Xaml_Video_WindowMode_Title" Glyph="&#xE685;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                  SelectedIndex="{x:Bind ViewModel.StreamWindowModeIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Video_Fullscreen_Content" loc:LiveLocalization.Key="Xaml_Video_Fullscreen_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Video_Borderless_Content" loc:LiveLocalization.Key="Xaml_Video_Borderless_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Video_Windowed_Content" loc:LiveLocalization.Key="Xaml_Video_Windowed_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_DisplayMode_Title" loc:LiveLocalization.Key="Xaml_Video_DisplayMode_Title" Glyph="&#xE740;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
+                                  SelectedIndex="{x:Bind ViewModel.RemoteDisplayModeIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Video_Fit_Content" loc:LiveLocalization.Key="Xaml_Video_Fit_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Video_Stretch_Content" loc:LiveLocalization.Key="Xaml_Video_Stretch_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Video_Original_Content" loc:LiveLocalization.Key="Xaml_Video_Original_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_Vsync_Title" loc:LiveLocalization.Key="Xaml_Video_Vsync_Title" IsGrouped="True" ShowIcon="False">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.EnableVsync, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_FramePacing_Title" loc:LiveLocalization.Key="Xaml_Video_FramePacing_Title" IsGrouped="True" ShowIcon="False">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.EnableFramePacing, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.EnableVsync, Mode=OneWay}" />
+                    </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_Hdr_Title" loc:LiveLocalization.Key="Xaml_Video_Hdr_Title" IsGrouped="True" ShowIcon="False">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.EnableHdr, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_Yuv444_Title" loc:LiveLocalization.Key="Xaml_Video_Yuv444_Title" IsGrouped="True" ShowIcon="False">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.EnableYuv444, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
                     <controls:SettingsRowCard x:Uid="Xaml_Set_PerfOverlay_Title" loc:LiveLocalization.Key="Xaml_Set_PerfOverlay_Title" Glyph="&#xF4C8;">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                       IsOn="{x:Bind ViewModel.ShowPerformanceOverlay, Mode=TwoWay}" />
                     </controls:SettingsRowCard>
-                    <controls:SettingsRowCard x:Uid="Xaml_Host_LimitVideoRates_Title" loc:LiveLocalization.Key="Xaml_Host_LimitVideoRates_Title">
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_ConnectionWarnings_Title" loc:LiveLocalization.Key="Xaml_Video_ConnectionWarnings_Title" IsGrouped="True" ShowIcon="False">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
-                                      IsOn="{x:Bind ViewModel.HostLimitVideoRates, Mode=TwoWay}" />
+                                      IsOn="{x:Bind ViewModel.ShowConnectionWarnings, Mode=TwoWay}" />
                     </controls:SettingsRowCard>
-                    <controls:SettingsRowCard x:Uid="Xaml_Host_FixedFrameRate_Title" loc:LiveLocalization.Key="Xaml_Host_FixedFrameRate_Title">
+                    <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_ConfigurationWarnings_Title" loc:LiveLocalization.Key="Xaml_Video_ConfigurationWarnings_Title" IsGrouped="True" ShowIcon="False">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
-                                      IsOn="{x:Bind ViewModel.HostFixedFrameRate, Mode=TwoWay}" />
+                                      IsOn="{x:Bind ViewModel.ShowConfigurationWarnings, Mode=TwoWay}" />
                     </controls:SettingsRowCard>
-                    <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;">
-                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
-                                  IsEnabled="{x:Bind ViewModel.HostDisplayBehaviorEnabled, Mode=OneWay}"
-                                  SelectedIndex="{x:Bind ViewModel.HostDisplayBehaviorIndex, Mode=TwoWay}">
-                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorUnchanged_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorUnchanged_Content" />
-                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorExtend_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorExtend_Content" />
-                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorPrimary_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorPrimary_Content" />
-                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorOnly_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorOnly_Content" />
-                        </ComboBox>
-                    </controls:SettingsRowCard>
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                        <StackPanel Spacing="10">
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_width_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_width_Header" Text="{x:Bind ViewModel.HostMaxWidth, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_height_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_height_Header" Text="{x:Bind ViewModel.HostMaxHeight, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.HostVideoRateLimitsVisibility, Mode=OneWay}">
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_FPS_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_FPS_Header" Text="{x:Bind ViewModel.HostMaxFps, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Maximum_host_bitrate_Kbps_Header" loc:LiveLocalization.Key="Xaml_Maximum_host_bitrate_Kbps_Header" Text="{x:Bind ViewModel.HostMaxBitrate, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
                         </StackPanel>
                     </Border>
                 </StackPanel>

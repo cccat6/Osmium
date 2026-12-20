@@ -186,6 +186,15 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
         m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
         m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        m_settingsViewModel.StreamWindowModeIndex(static_cast<int>(m_settingsModel.WindowMode));
+        const int displayMode = static_cast<int>(m_settingsModel.DisplayMode);
+        m_settingsViewModel.RemoteDisplayModeIndex(displayMode <= 2 ? displayMode : -1);
+        m_settingsViewModel.EnableVsync(m_settingsModel.EnableVsync);
+        m_settingsViewModel.EnableFramePacing(m_settingsModel.EnableFramePacing);
+        m_settingsViewModel.EnableHdr(m_settingsModel.EnableHdr);
+        m_settingsViewModel.EnableYuv444(m_settingsModel.EnableYuv444);
+        m_settingsViewModel.ShowConnectionWarnings(m_settingsModel.ShowConnectionWarnings);
+        m_settingsViewModel.ShowConfigurationWarnings(m_settingsModel.ShowConfigurationWarnings);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
         m_settingsViewModel.MuteOnFocusLoss(m_settingsModel.MuteOnFocusLoss);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
@@ -292,6 +301,18 @@ namespace winrt::Osmium::implementation
             m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+            const int windowMode = m_settingsViewModel.StreamWindowModeIndex();
+            if (windowMode >= 0 && windowMode <= 2)
+                m_settingsModel.WindowMode = static_cast<::Osmium::Core::StreamWindowMode>(windowMode);
+            const int displayMode = m_settingsViewModel.RemoteDisplayModeIndex();
+            if (displayMode >= 0 && displayMode <= 2)
+                m_settingsModel.DisplayMode = static_cast<::Osmium::Core::RemoteDisplayMode>(displayMode);
+            m_settingsModel.EnableVsync = m_settingsViewModel.EnableVsync();
+            m_settingsModel.EnableFramePacing = m_settingsViewModel.EnableFramePacing();
+            m_settingsModel.EnableHdr = m_settingsViewModel.EnableHdr();
+            m_settingsModel.EnableYuv444 = m_settingsViewModel.EnableYuv444();
+            m_settingsModel.ShowConnectionWarnings = m_settingsViewModel.ShowConnectionWarnings();
+            m_settingsModel.ShowConfigurationWarnings = m_settingsViewModel.ShowConfigurationWarnings();
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
             m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
