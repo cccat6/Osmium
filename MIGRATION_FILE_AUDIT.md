@@ -1,5 +1,11 @@
 ﻿# Per-file Windows C# migration audit
 
+## Message preview presentation
+
+- `MessagePreviewWindow.cs` maps to `MessagePreviewWindow.xaml(.cpp)` and `MessageDocumentContent.xaml(.cpp)`. The renderer preserves headings, inline formatting, links, rules and rejected-message previews. HTTPS scheme matching is case-insensitive.
+- `MessagePreviewWindow.Images.cs` maps to `MessageImagePreview.xaml(.cpp)` and the application-owned image queue. Loading, failure, animation and cancellation remain subject to Windows interaction testing.
+- `MessagePreviewWindow.LayoutShare.cs` maps to the sender card and localized guidance in `MessageDocumentContent`. The bounded avatar decode uses both 144-pixel dimensions. Windows rendering remains unverified.
+
 ## Settings device roster and language refresh
 
 Settings now displays the shared account-device management page, including refresh, paging, existing device actions, and per-device sidebar visibility. The local preference is persisted and the sidebar updates immediately. The list uses the account page's 100-row pagination; the C# settings page rendered its full cached roster. Account changes invalidate outstanding device-page requests and clear the old entries.
@@ -119,7 +125,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/MainWindow.xaml.cs` | `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.idl`<br>`src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml`<br>`src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.cpp/.h`<br>`src/Osmium.App/Helpers/WindowExBase.ixx` | The C++ runtimeclass and XAML root derive from `WinUI3Package.WindowEx`; `WindowExBase` applies border/titlebar defaults after XAML construction. Main-window chrome restores the legacy 44-DIP title strip, pane widths, navigation theme colors, grouped/dynamic navigation, and remote-lock overlay hierarchy. Static lock labels are XAML-localized; C++ updates session data and retains the disconnect lifecycle. `AccountChallengePresenter` accepts the wrapper and dispatches through its inner XAML `Window`. Remaining dialog and owner API parity requires method-level review |
 | `src/Osmium.App/Program.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Services/AnnouncementService.cs` | `src/Osmium.App/Core/AnnouncementService.cpp`<br>`src/Osmium.App/Core/AnnouncementService.ixx` | Candidate only; method audit pending |
-| `src/Osmium.App/Services/LocalizationService.cs` | `src/Osmium.App/Core/LocalizationService.cpp`<br>`src/Osmium.App/Core/LocalizationService.ixx` | Candidate only; method audit pending |
+| `src/Osmium.App/Services/LocalizationService.cs` | `src/Osmium.App/Core/LocalizationService.cpp`<br>`src/Osmium.App/Core/LocalizationService.ixx`<br>`UI/Xaml/Control/LiveLocalization.cpp` | Static comparison: language resolution follows the user default UI language, PRI lookup has embedded bilingual fallback, and App refreshes localized presentation explicitly. Fixed XAML options replace `SetComboItems`. Windows language switching and fallback remain unverified |
 | `src/Osmium.App/Services/PortMappingMessages.cs` | `src/Osmium.App/Core/PortMappingMessages.cpp`<br>`src/Osmium.App/Core/PortMappingMessages.ixx` | Candidate only; method audit pending |
 | `src/Osmium.App/Services/StartupWindowsUpdate.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Services/UpdateService.cs` | `src/Osmium.App/Core/UpdateService.cpp`<br>`src/Osmium.App/Core/UpdateService.ixx` | Candidate only; method audit pending |

@@ -29,11 +29,12 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         std::optional<::winrt::Windows::Foundation::Uri> MessageHttpsUri(std::wstring_view value)
         {
-            if (value.size() > 2048 || !value.starts_with(L"https://")) return std::nullopt;
+            if (value.empty() || value.size() > 2048) return std::nullopt;
             try
             {
                 const ::winrt::Windows::Foundation::Uri uri{hstring{value}};
-                if (uri.SchemeName() != L"https" || uri.Host().empty() ||
+                const hstring scheme = uri.SchemeName();
+                if (CompareStringOrdinal(scheme.c_str(), -1, L"https", -1, TRUE) != CSTR_EQUAL || uri.Host().empty() ||
                     !uri.UserName().empty() || !uri.Password().empty()) return std::nullopt;
                 return uri;
             }
@@ -169,6 +170,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             stream.Seek(0);
             ::winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
             image.DecodePixelWidth(144);
+            image.DecodePixelHeight(144);
             co_await image.SetSourceAsync(stream);
             if (!cancellation.stop_requested()) SenderPicture().ProfilePicture(image);
         }
