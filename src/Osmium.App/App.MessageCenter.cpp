@@ -9,7 +9,9 @@ import std;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Documents;
 import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Foundation;
+import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.Text;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.MessageCenterService;
@@ -20,6 +22,12 @@ namespace winrt::Osmium::implementation
 
     namespace
     {
+        struct CancelMessageImages final
+        {
+            std::stop_source source;
+            ~CancelMessageImages() { source.request_stop(); }
+        };
+
         std::optional<winrt::Windows::Foundation::Uri> MessageHttpsUri(std::wstring_view value)
         {
             if (value.size() > 2048 || !value.starts_with(L"https://")) return std::nullopt;
@@ -161,6 +169,48 @@ namespace winrt::Osmium::implementation
             SyncMessageCenterReads();
     }
 
+    winrt::fire_and_forget App::LoadMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation)
+    {
+        const auto lifetime = get_strong();
+        const winrt::apartment_context uiThread;
+        for (const MessageImage& item : images)
+        {
+            if (m_exiting || cancellation.stop_requested() || !m_messageCenter) co_return;
+            std::vector<std::uint8_t> bytes;
+            co_await winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                bytes = m_messageCenter->FetchImage(item.url, cancellation);
+            }
+            catch (winrt::hresult_error const&) { bytes.clear(); }
+            catch (std::exception const&) { bytes.clear(); }
+            co_await uiThread;
+            if (m_exiting || cancellation.stop_requested()) co_return;
+            if (bytes.empty()) continue;
+            try
+            {
+                winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
+                winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
+                writer.WriteBytes(bytes);
+                co_await writer.StoreAsync();
+                writer.DetachStream();
+                co_await stream.FlushAsync();
+                stream.Seek(0);
+                winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
+                co_await bitmap.SetSourceAsync(stream);
+                if (cancellation.stop_requested()) co_return;
+                item.image.Source(bitmap);
+                item.image.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+            }
+            catch (winrt::hresult_error const& error)
+            {
+                if (m_logging) m_logging->Warn("Message image could not be decoded: " + winrt::to_string(error.message()));
+            }
+        }
+    }
+
     winrt::fire_and_forget App::OpenMessageCenterMessage(std::int64_t id)
     {
         const auto lifetime = get_strong();
@@ -208,6 +258,8 @@ namespace winrt::Osmium::implementation
             dialog.CloseButtonText(hstring(LocalizationService::GetString(L"Dialog_Close")));
             StackPanel panel;
             panel.Spacing(10);
+            CancelMessageImages imageLifetime;
+            std::vector<MessageImage> images;
             if (!document->sender.empty())
             {
                 TextBlock sender;
@@ -216,14 +268,19 @@ namespace winrt::Osmium::implementation
             }
             for (const ::Osmium::Core::CenterBlock& block : document->blocks)
             {
-                TextBlock paragraph;
-                paragraph.TextWrapping(TextWrapping::Wrap);
-                paragraph.IsTextSelectionEnabled(true);
-                paragraph.Margin(Thickness{static_cast<double>(block.indent * 16 + (block.kind == L"quote" ? 12 : 0)), 0, 0, 0});
-                paragraph.FontSize(block.kind == L"heading" ? (block.level <= 2 ? 21 : 17) : 14);
-                if (block.kind == L"heading" || block.kind == L"code")
-                    paragraph.FontWeight(winrt::Windows::UI::Text::FontWeight{600});
-                if (block.kind == L"quote") paragraph.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
+                const auto makeParagraph = [&block]
+                {
+                    TextBlock paragraph;
+                    paragraph.TextWrapping(TextWrapping::Wrap);
+                    paragraph.IsTextSelectionEnabled(true);
+                    paragraph.Margin(Thickness{static_cast<double>(block.indent * 16 + (block.kind == L"quote" ? 12 : 0)), 0, 0, 0});
+                    paragraph.FontSize(block.kind == L"heading" ? (block.level <= 2 ? 21 : 17) : 14);
+                    if (block.kind == L"heading" || block.kind == L"code")
+                        paragraph.FontWeight(winrt::Windows::UI::Text::FontWeight{600});
+                    if (block.kind == L"quote") paragraph.FontStyle(winrt::Windows::UI::Text::FontStyle::Italic);
+                    return paragraph;
+                };
+                TextBlock paragraph = makeParagraph();
                 if (!block.marker.empty())
                 {
                     Run marker;
@@ -232,6 +289,23 @@ namespace winrt::Osmium::implementation
                 }
                 for (const ::Osmium::Core::CenterRun& part : block.runs)
                 {
+                    if (const std::optional<winrt::Windows::Foundation::Uri> uri = MessageHttpsUri(part.image))
+                    {
+                        if (paragraph.Inlines().Size()) panel.Children().Append(paragraph);
+                        Image image;
+                        image.MaxHeight(520);
+                        image.MaxWidth(640);
+                        image.HorizontalAlignment(HorizontalAlignment::Left);
+                        image.Visibility(Visibility::Collapsed);
+                        TextBlock fallback;
+                        fallback.TextWrapping(TextWrapping::Wrap);
+                        fallback.Text(hstring(part.text.empty() ? LocalizationService::GetString(L"MessageCenter_ImageFailed") : part.text));
+                        panel.Children().Append(image);
+                        panel.Children().Append(fallback);
+                        images.push_back({image, fallback, std::wstring(uri->AbsoluteUri())});
+                        paragraph = makeParagraph();
+                        continue;
+                    }
                     Run run;
                     run.Text(hstring(part.text));
                     if (part.bold) run.FontWeight(winrt::Windows::UI::Text::FontWeight{700});
@@ -246,7 +320,7 @@ namespace winrt::Osmium::implementation
                     }
                     else paragraph.Inlines().Append(run);
                 }
-                panel.Children().Append(paragraph);
+                if (paragraph.Inlines().Size()) panel.Children().Append(paragraph);
             }
             if (!document->layoutName.empty())
             {
@@ -265,6 +339,7 @@ namespace winrt::Osmium::implementation
             scroll.MaxHeight(480);
             scroll.Content(panel);
             dialog.Content(scroll);
+            if (!images.empty()) LoadMessageCenterImages(std::move(images), imageLifetime.source.get_token());
             co_await dialog.ShowAsync();
         }
         catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }

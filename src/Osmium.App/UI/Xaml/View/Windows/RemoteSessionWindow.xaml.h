@@ -214,6 +214,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         std::set<std::uint16_t> m_shortcutKeys;
         int m_cursorShape{ -1 }, m_appliedCursorShape{ -2 };
         bool m_capturePaused{}, m_captureVisualActive{}, m_firstFrame{}, m_linkInterrupted{};
+        std::chrono::steady_clock::time_point m_nextRecoveryPoll{};
+        std::int32_t m_recoveryActions{};
         bool m_bossKeyHidden{};
         std::uint64_t m_nextKeyboardHookAttempt{};
         std::string m_lastHostStatus, m_lastSystemDisplay;

@@ -15,6 +15,8 @@ export namespace Osmium::Core
     class EmbeddedClientSession final : public std::enable_shared_from_this<EmbeddedClientSession>
     {
     public:
+        static constexpr std::int32_t LostReturnPath = 8;
+        static constexpr std::int32_t StalledMedia = 16;
         struct Snapshot
         {
             OsmiumClientStats stats{};
@@ -105,6 +107,14 @@ export namespace Osmium::Core
         bool StopRequested() const noexcept
         {
             return stopRequested_.load(std::memory_order_acquire);
+        }
+
+        std::int32_t PollRecovery(bool visible)
+        {
+            std::scoped_lock lock(handleMutex_);
+            if (!handle_ || phase_ != Phase::Running || StopRequested()) return 0;
+            return engine_.CallEmbedded<decltype(&Osmium_ClientPollRecovery)>(
+                "Osmium_ClientPollRecovery", handle_, visible ? 1 : 0);
         }
 
         std::int32_t LocalMicState()

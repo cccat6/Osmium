@@ -540,6 +540,7 @@ export
         __declspec(dllimport) void Osmium_ClientReleaseHeldInput(void* clientHandle, std::int32_t includeKeys);
         __declspec(dllimport) void Osmium_ClientSendMouseWheel(void* clientHandle, std::int16_t deltaX, std::int16_t deltaY);
         __declspec(dllimport) void Osmium_ClientPollInput(void* clientHandle, std::int32_t windowFocused);
+        __declspec(dllimport) std::int32_t Osmium_ClientPollRecovery(void* clientHandle, std::int32_t visible);
         __declspec(dllimport) void Osmium_ClientSetOverlayVisible(void* clientHandle, std::int32_t visible);
         __declspec(dllimport) void Osmium_ClientSetVsync(void* clientHandle, std::int32_t enableVsync);
         /// Local playback volume in [0, 1]. It never reaches the host: the host keeps

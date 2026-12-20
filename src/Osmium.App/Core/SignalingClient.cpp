@@ -14,6 +14,7 @@ import Osmium.Core.WakeOnLan;
 import winrt.Windows.Data.Json;
 import Osmium.Core.DeviceIdentity;
 import Osmium.Core.OsmiumSettings;
+import Osmium.Core.ServiceAutoStart;
 
 namespace Osmium::Core
 {
@@ -170,6 +171,7 @@ namespace Osmium::Core
             worker_.request_stop();
             worker_.join();
         }
+        CloseNativeHandle(std::exchange(m_onlineMarker, nullptr));
         connected_ = false;
         m_guestControllerPolicy = false;
         m_accountAuthenticated = false;
@@ -1036,6 +1038,9 @@ namespace Osmium::Core
                                 m_guestControllerPolicy = json.GetNamedBoolean(L"guestControllerEnabled", false);
                                 m_accountAuthenticated = accountAuthenticated;
                                 connected_ = true;
+                                CloseNativeHandle(std::exchange(m_onlineMarker, nullptr));
+                                const std::pair<std::wstring, std::wstring> identity = DeviceIdentitySnapshot();
+                                m_onlineMarker = CreateDeviceOnlineMarker(identity.second);
                                 supportsSessionEndAck_ = json.GetNamedBoolean(L"sessionEndAck", false);
                                 const auto stunHost = json.GetNamedString(L"stunHost", L"");
                                 const auto stunPort = json.GetNamedNumber(L"stunPort", 3478);
@@ -1274,6 +1279,7 @@ namespace Osmium::Core
                 }
                 Log(std::string("Signaling reconnect: ") + error.what());
             }
+            CloseNativeHandle(std::exchange(m_onlineMarker, nullptr));
             for (int i = 0; i < 20 && !stopToken.stop_requested() && generation == m_reconnectGeneration.load(); ++i)
                 std::this_thread::sleep_for(std::chrono::milliseconds(100));
         }

@@ -414,6 +414,13 @@ if (-not (Test-Path (Join-Path $appOutDir "Osmium.exe"))) {
     Fail "Osmium.exe was not produced in $appOutDir"
 }
 Write-Ok "Osmium.exe produced"
+$cliArgs = @((Join-Path $repoRoot "Osmium.slnx"), "-target:Osmium_Cli", "/m", "/nologo", "/v:m",
+    "/p:Configuration=$Configuration", "/p:Platform=$targetPlatform")
+$code = Invoke-Exe -Exe $msbuild -Arguments $cliArgs -WorkingDirectory $repoRoot -CleanEnvironment:$needsCleanEnv
+if ($code -ne 0 -or -not (Test-Path (Join-Path $appOutDir "Osmium-cli.exe"))) {
+    Fail "Osmium-cli.exe was not produced in $appOutDir."
+}
+Write-Ok "Osmium-cli.exe produced"
 
 # 4) Installer --------------------------------------------------------------
 $version = Get-AppVersion

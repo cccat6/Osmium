@@ -30,8 +30,8 @@ export namespace Osmium::Core
         int hostDisplayIndex{};
         int hostMaxWidth{1920};
         int hostMaxHeight{1080};
-        int hostMaxFps{60};
-        int hostMaxBitrateKbps{12000};
+        int hostMaxFps{120};
+        int hostMaxBitrateKbps{60000};
         bool hostLimitVideoRates{};
         bool hostCaptureAudio{true};
         bool hostAllowInputControl{true};
@@ -56,6 +56,7 @@ export namespace Osmium::Core
         SettingsService(std::filesystem::path const& executableDirectory,
             std::filesystem::path const& dataDirectoryOverride, bool serviceHostMode);
         void EnsureIdentity() const;
+        bool HasStoredIdentity() const;
         std::filesystem::path const& DataDirectory() const noexcept { return dataDirectory_; }
         bool IsServiceHostMode() const noexcept { return serviceHostMode_; }
         std::filesystem::path IdentityFilePath() const;

@@ -1,5 +1,6 @@
 #include "XamlWorkaround.h"
 #include "ViewModels/MessageCenterViewModel.h"
+import winrt.Microsoft.UI.Xaml.Controls;
 #if __has_include("ViewModels/MessageCenterViewModel.g.cpp")
 #include "ViewModels/MessageCenterViewModel.g.cpp"
 #endif

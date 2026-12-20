@@ -15,6 +15,9 @@ if ($env:OSMIUM_WINDOWS_UPDATE_PUBLIC_KEY_FILE) {
 }
 $osmiumUpdateApp = (Resolve-Path -LiteralPath $AppDirectory).Path.TrimEnd([IO.Path]::DirectorySeparatorChar)
 $osmiumUpdateExe = Get-Item -LiteralPath (Join-Path $osmiumUpdateApp 'Osmium.exe')
+if (!(Test-Path -LiteralPath (Join-Path $osmiumUpdateApp 'Osmium-cli.exe') -PathType Leaf)) {
+    throw 'The Windows update requires Osmium-cli.exe.'
+}
 if ($osmiumUpdateExe.VersionInfo.FileVersion -ne $Version) {
     throw 'The Windows update version must match the built executable.'
 }

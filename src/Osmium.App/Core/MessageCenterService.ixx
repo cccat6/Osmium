@@ -62,6 +62,7 @@ export namespace Osmium::Core
         bool IsCurrent(MessageCenterScope const& scope) const;
         std::optional<CenterPage> FetchPage(MessageCenterScope const& scope, std::wstring_view cursor, bool chinese);
         std::optional<CenterDocument> FetchDocument(MessageCenterScope const& scope, std::int64_t id, bool chinese);
+        std::vector<std::uint8_t> FetchImage(std::wstring_view url, std::stop_token cancellation) const;
         bool Delete(MessageCenterScope const& scope, std::int64_t id);
         void ApplyPage(MessageCenterScope const& scope, CenterPage page, bool append, bool acknowledge);
         std::span<CenterMessage const> Messages() const noexcept { return m_messages; }

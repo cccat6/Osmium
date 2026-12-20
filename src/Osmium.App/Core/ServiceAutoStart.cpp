@@ -5,6 +5,8 @@ module;
 #include <shellapi.h>
 #include <sddl.h>
 #include <aclapi.h>
+#include <bcrypt.h>
+#include <wincrypt.h>
 
 module Osmium.Core.ServiceAutoStart;
 import std;
@@ -22,6 +24,26 @@ namespace Osmium::Core
         constexpr wchar_t IdentityName[] = L"osmium_identity.svc.dat";
         constexpr wchar_t SessionName[] = L"osmium_account_session.svc.dat";
         constexpr wchar_t PrivacyWallpaperName[] = L"privacy-wallpaper.jpg";
+
+        std::wstring OnlineMarkerName(std::wstring_view deviceSecret)
+        {
+            if (deviceSecret.empty()) return {};
+            std::string input = "Osmium.Status.v1:" + winrt::to_string(winrt::hstring(deviceSecret));
+            std::array<unsigned char, 32> hash{};
+            DWORD size = static_cast<DWORD>(hash.size());
+            const BOOL success = CryptHashCertificate2(BCRYPT_SHA256_ALGORITHM, 0, nullptr,
+                reinterpret_cast<BYTE const*>(input.data()), static_cast<DWORD>(input.size()), hash.data(), &size);
+            SecureZeroMemory(input.data(), input.size());
+            if (!success || size != hash.size()) return {};
+            constexpr wchar_t hex[] = L"0123456789ABCDEF";
+            std::wstring name = L"Global\\OsmiumConnected-";
+            for (const unsigned char byte : hash)
+            {
+                name.push_back(hex[byte >> 4]);
+                name.push_back(hex[byte & 15]);
+            }
+            return name;
+        }
 
         std::filesystem::path InstallDirectory()
         {
@@ -51,11 +73,47 @@ namespace Osmium::Core
             return elevated;
         }
 
+        std::wstring CurrentUserSid()
+        {
+            HANDLE rawToken{};
+            if (!OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &rawToken)) return {};
+            const std::unique_ptr<void, decltype(&CloseHandle)> token(rawToken, CloseHandle);
+            DWORD size{};
+            GetTokenInformation(token.get(), TokenUser, nullptr, 0, &size);
+            if (!size) return {};
+            std::vector<std::byte> buffer(size);
+            if (!GetTokenInformation(token.get(), TokenUser, buffer.data(), size, &size)) return {};
+            const TOKEN_USER* user = reinterpret_cast<TOKEN_USER const*>(buffer.data());
+            LPWSTR rawSid{};
+            if (!ConvertSidToStringSidW(user->User.Sid, &rawSid)) return {};
+            const std::unique_ptr<wchar_t, decltype(&LocalFree)> sid(rawSid, LocalFree);
+            return std::wstring(sid.get());
+        }
+
+        std::wstring ValidatedSid(std::wstring_view value)
+        {
+            if (value.empty()) return {};
+            PSID rawSid{};
+            const std::wstring text(value);
+            if (!ConvertStringSidToSidW(text.c_str(), &rawSid)) return {};
+            const std::unique_ptr<void, decltype(&LocalFree)> sid(rawSid, LocalFree);
+            LPWSTR rawText{};
+            if (!IsValidSid(sid.get()) || !ConvertSidToStringSidW(sid.get(), &rawText)) return {};
+            const std::unique_ptr<wchar_t, decltype(&LocalFree)> canonical(rawText, LocalFree);
+            return std::wstring(canonical.get());
+        }
+
         bool RestartElevated(bool enable, std::filesystem::path const& sourceDataDirectory = {})
         {
             const auto executable = InstallDirectory() / L"Osmium.exe";
             std::wstring command = L"\"" + executable.native() + L"\" " +
                 (enable ? L"--enable-boot-service" : L"--disable-boot-service");
+            if (enable)
+            {
+                const std::wstring sid = CurrentUserSid();
+                if (sid.empty()) return false;
+                command += L" --owner-sid " + sid;
+            }
             if (!sourceDataDirectory.empty())
             {
                 command += L" --data-dir \"" + sourceDataDirectory.native() + L"\"";
@@ -134,17 +192,24 @@ namespace Osmium::Core
         }
     }
 
-    bool EnableServiceAutoStart(std::filesystem::path const& sourceDataDirectory)
+    bool EnableServiceAutoStart(std::filesystem::path const& sourceDataDirectory, std::wstring_view ownerSid)
     {
         if (!IsElevated()) return RestartElevated(true, sourceDataDirectory);
         const auto profile = DefaultProfileDirectory();
         std::error_code error;
         std::filesystem::create_directories(profile, error);
         if (error) return false;
+        const std::wstring requestedOwner = ownerSid.empty() ? CurrentUserSid() : std::wstring(ownerSid);
+        const std::wstring owner = ValidatedSid(requestedOwner);
+        if (owner.empty()) return false;
+        const std::wstring acl = L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1301bf;;;" + owner + L")";
         PSECURITY_DESCRIPTOR descriptor = nullptr;
-        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)", SDDL_REVISION_1, &descriptor, nullptr)) return false;
-        const BOOL aclApplied = SetFileSecurityW(profile.c_str(), DACL_SECURITY_INFORMATION, descriptor);
+        if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(acl.c_str(), SDDL_REVISION_1, &descriptor, nullptr)) return false;
+        PACL dacl{};
+        BOOL present{}, defaulted{};
+        const bool aclApplied = GetSecurityDescriptorDacl(descriptor, &present, &dacl, &defaulted) && present &&
+            SetNamedSecurityInfoW(const_cast<wchar_t*>(profile.c_str()), SE_FILE_OBJECT,
+                DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION, nullptr, nullptr, dacl, nullptr) == ERROR_SUCCESS;
         LocalFree(descriptor);
         if (!aclApplied) return false;
 
@@ -245,6 +310,33 @@ namespace Osmium::Core
     }
 
     bool IsCurrentProcessElevated() noexcept { return IsElevated(); }
+
+    void* CreateDeviceOnlineMarker(std::wstring_view deviceSecret) noexcept
+    {
+        try
+        {
+            const std::wstring name = OnlineMarkerName(deviceSecret);
+            return name.empty() ? nullptr : CreateSharedEvent(name, true, true);
+        }
+        catch (std::exception const&) { return nullptr; }
+        catch (winrt::hresult_error const&) { return nullptr; }
+    }
+
+    bool IsDeviceOnline(std::wstring_view deviceSecret) noexcept
+    {
+        try
+        {
+            const std::wstring name = OnlineMarkerName(deviceSecret);
+            if (name.empty()) return false;
+            const HANDLE event = OpenEventW(SYNCHRONIZE, FALSE, name.c_str());
+            if (!event) return false;
+            const bool online = WaitForSingleObject(event, 0) == WAIT_OBJECT_0;
+            CloseHandle(event);
+            return online;
+        }
+        catch (std::exception const&) { return false; }
+        catch (winrt::hresult_error const&) { return false; }
+    }
 
     std::filesystem::path GetServiceProfileDirectory()
     {

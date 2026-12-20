@@ -385,6 +385,14 @@ namespace Osmium::Core
         dataDirectory_ = std::filesystem::path(folder.get()) / L"Osmium";
     }
 
+    bool SettingsService::HasStoredIdentity() const
+    {
+        winrt::Windows::Data::Json::JsonObject identity = ReadEncryptedIdentity(IdentityFilePath());
+        if (!identity) identity = Parse(ReadFile(dataDirectory_ / L"identity.json"));
+        return identity && ReadString(identity, L"deviceId").size() == 9 &&
+            ReadString(identity, L"deviceSecret").size() >= 16;
+    }
+
     void SettingsService::EnsureIdentity() const
     {
         if (serviceHostMode_) return;
@@ -982,7 +990,7 @@ namespace Osmium::Core
     void SettingsService::SaveAccessCodeSettings(winrt::hstring const& fixedCode, bool useFixedCode,
         winrt::hstring const& refreshPolicy) const
     {
-        if (fixedCode.size() > 32) winrt::throw_hresult(E_INVALIDARG);
+        if (fixedCode.size() > 128) winrt::throw_hresult(E_INVALIDARG);
         if (refreshPolicy != L"ManualOnly" && refreshPolicy != L"AfterEachSession" &&
             refreshPolicy != L"OnAppStartup") winrt::throw_hresult(E_INVALIDARG);
         auto identity = ReadEncryptedIdentity(IdentityFilePath());

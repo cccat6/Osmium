@@ -415,7 +415,17 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_firstFrame = snapshot.firstFrame;
         if (m_hostStatus.NativeWidth <= 0 || m_hostStatus.NativeHeight <= 0)
             UpdateNativeResolution(snapshot.stats.nativeWidth, snapshot.stats.nativeHeight);
-        const bool interrupted = snapshot.stats.linkSilentMs > 2500;
+        const auto now = std::chrono::steady_clock::now();
+        if (now >= m_nextRecoveryPoll)
+        {
+            const auto presenter = AppWindow().Presenter().try_as<Microsoft::UI::Windowing::OverlappedPresenter>();
+            const bool visible = AppWindow().IsVisible() && !m_bossKeyHidden &&
+                (!presenter || presenter.State() != Microsoft::UI::Windowing::OverlappedPresenterState::Minimized);
+            m_recoveryActions = m_session->PollRecovery(visible);
+            m_nextRecoveryPoll = now + std::chrono::milliseconds(500);
+        }
+        const bool interrupted = snapshot.stats.linkSilentMs > 2500 ||
+            (m_recoveryActions & (Core::EmbeddedClientSession::LostReturnPath | Core::EmbeddedClientSession::StalledMedia)) != 0;
         if (m_linkInterrupted != interrupted)
         {
             if (interrupted) ReleaseInput();
@@ -445,7 +455,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         {
             m_viewModel.Waiting(false);
             ConnectionProgressRing().IsActive(false);
-            m_viewModel.StatusText(snapshot.stats.linkSilentMs > 2500 ? L"Connection interrupted" : L"Connected");
+            m_viewModel.StatusText(interrupted ? hstring(Core::LocalizationService::GetString(L"Session_LinkInterrupted")) :
+                hstring(Core::LocalizationService::GetString(L"Session_Connected")));
         }
         if (snapshot.stats.videoWidth > 0 && snapshot.stats.videoHeight > 0)
         {

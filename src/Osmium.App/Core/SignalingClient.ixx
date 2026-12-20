@@ -144,6 +144,7 @@ export namespace Osmium::Core
         std::vector<std::wstring> wolBroadcasts_;
         std::mutex socketMutex_;
         void* socket_{};
+        void* m_onlineMarker{};
         std::atomic_bool connected_{};
         std::atomic_bool m_guestControllerPolicy{};
         std::atomic_bool m_accountAuthenticated{};

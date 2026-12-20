@@ -206,6 +206,10 @@ jobs:
         shell: pwsh
         run: msbuild src\Osmium.App\Osmium.App.vcxproj /restore /m /p:Configuration=$env:BUILD_CONFIGURATION /p:Platform=$env:TARGET_PLATFORM
 
+      - name: Build Osmium CLI
+        shell: pwsh
+        run: msbuild Osmium.slnx -target:Osmium_Cli /m /p:Configuration=$env:BUILD_CONFIGURATION /p:Platform=$env:TARGET_PLATFORM
+
       - name: Locate and verify build output directory
         id: locate
         shell: pwsh

@@ -12,6 +12,7 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.Windows.AppLifecycle;
 import Osmium.Core.Engine;
 import Osmium.Core.BossKeyController;
@@ -57,6 +58,12 @@ export namespace winrt::Osmium::implementation
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
 
     private:
+        struct MessageImage final
+        {
+            winrt::Microsoft::UI::Xaml::Controls::Image image;
+            winrt::Microsoft::UI::Xaml::Controls::TextBlock fallback;
+            std::wstring url;
+        };
         ::Osmium::Core::AccountApiResult ResolveCaptcha(::Osmium::Core::AccountApiResult result, bool applyLoginSession = false);
         static std::wstring AccountError(int code, std::wstring_view prefix);
         void InitializeAccount();
@@ -132,6 +139,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget RefreshMessageCenter(bool append, bool acknowledge = true);
         winrt::fire_and_forget SyncMessageCenterReads();
         winrt::fire_and_forget OpenMessageCenterMessage(std::int64_t id);
+        winrt::fire_and_forget LoadMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation);
         winrt::fire_and_forget DeleteMessageCenterMessage(std::int64_t id);
         void HandleSettingsAction(winrt::hstring const& action);
         void HandleFileTransferAction(winrt::hstring const& action);

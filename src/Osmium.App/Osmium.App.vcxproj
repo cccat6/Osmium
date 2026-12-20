@@ -156,6 +156,8 @@
     <ClCompile Include="Core\AppRuntime.ixx" />
     <ClCompile Include="Core\SettingsService.ixx" />
     <ClCompile Include="Core\SettingsService.cpp" />
+    <ClCompile Include="Core\DeploymentCli.ixx" />
+    <ClCompile Include="Core\DeploymentCli.cpp" />
     <ClCompile Include="Core\MessageCenterService.ixx" />
     <ClCompile Include="Core\MessageCenterService.cpp" />
     <ClCompile Include="Core\DeviceIdentity.cpp" />

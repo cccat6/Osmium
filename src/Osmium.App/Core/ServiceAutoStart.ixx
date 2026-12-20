@@ -9,13 +9,15 @@ export namespace Osmium::Core
     inline constexpr wchar_t ServiceHostForceYieldEventName[] = L"Global\\OsmiumServiceHostForceYield";
     inline constexpr wchar_t ServiceHostStreamingEventName[] = L"Global\\OsmiumServiceHostStreaming";
     inline constexpr wchar_t DesktopUiActiveMutexName[] = L"Global\\OsmiumDesktopUiActive";
-    bool EnableServiceAutoStart(std::filesystem::path const& sourceDataDirectory = {});
+    bool EnableServiceAutoStart(std::filesystem::path const& sourceDataDirectory = {}, std::wstring_view ownerSid = {});
     bool DisableServiceAutoStart();
     bool IsServiceAutoStartEnabled() noexcept;
     bool IsCurrentProcessElevated() noexcept;
     std::filesystem::path GetServiceProfileDirectory();
     bool IsDesktopUiActive() noexcept;
     bool IsServiceHostStreaming() noexcept;
+    void* CreateDeviceOnlineMarker(std::wstring_view deviceSecret) noexcept;
+    bool IsDeviceOnline(std::wstring_view deviceSecret) noexcept;
     void SignalServiceHostYield(bool force) noexcept;
     void* AcquireDesktopUiActiveMutex() noexcept;
     void* CreateSharedEvent(std::wstring_view name, bool manualReset, bool initialState) noexcept;

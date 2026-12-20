@@ -20,4 +20,5 @@
     <BuildDependency Project="native/osmium-vdd/OsmiumVdd.vcxproj" />
   </Project>
   <Project Path="src/Osmium.Updater/Osmium.Updater.vcxproj" Id="a8ba3f5d-f215-4f04-aed6-b27bd16c33cb" />
+  <Project Path="src/Osmium.Cli/Osmium.Cli.vcxproj" Id="f95c0370-0eef-466f-831a-7451b54b7653" />
 </Solution>

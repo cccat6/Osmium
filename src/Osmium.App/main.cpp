@@ -14,6 +14,7 @@ import Osmium.Core.LocalizationService;
 import Osmium.Core.AppVersionInfo;
 import Osmium.Core.ServiceAutoStart;
 import Osmium.Core.SettingsService;
+import Osmium.Core.DeploymentCli;
 import Osmium.Core.ServiceBootHostSupervisor;
 import Osmium.Core.ServiceHostRuntime;
 import Osmium.Core.StartupService;
@@ -213,6 +214,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         const std::unique_ptr<wchar_t*, decltype(&LocalFree)> argumentStorage(arguments, LocalFree);
         if (arguments)
         {
+            if (argumentCount > 1 && std::wstring_view(arguments[1]) == L"--deployment-cli")
+                return Osmium::Core::RunDeploymentCli({arguments + 2, static_cast<std::size_t>(argumentCount - 2)});
             if (argumentCount > 1 && std::wstring_view(arguments[1]) == L"--display-recovery")
             {
                 if (argumentCount != 5) return 1;
@@ -244,8 +247,11 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                 }
                 if (argument == L"--enable-boot-service" || argument == L"--disable-boot-service")
                 {
+                    std::wstring_view ownerSid;
+                    for (int arg = 1; arg + 1 < argumentCount; ++arg)
+                        if (std::wstring_view(arguments[arg]) == L"--owner-sid") ownerSid = arguments[++arg];
                     const bool result = argument == L"--enable-boot-service"
-                        ? Osmium::Core::EnableServiceAutoStart()
+                        ? Osmium::Core::EnableServiceAutoStart({}, ownerSid)
                         : Osmium::Core::DisableServiceAutoStart();
                     return result ? 0 : 1;
                 }
