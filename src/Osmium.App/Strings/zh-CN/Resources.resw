@@ -6438,6 +6438,9 @@
   <data name="Acc_AgreementsTitle" xml:space="preserve"><value>确认账号协议</value></data>
   <data name="Xaml_Nav_MessageCenter_Content.Content" xml:space="preserve"><value>消息中心</value></data>
   <data name="Xaml_Nav_MessageCenter_Text.Text" xml:space="preserve"><value>消息中心</value></data>
+  <data name="Xaml_MessageCenter_MarkAll.Content" xml:space="preserve"><value>一键已读</value></data>
+  <data name="Xaml_MessageCenter_Refresh.Content" xml:space="preserve"><value>刷新</value></data>
+  <data name="Xaml_MessageCenter_More.Content" xml:space="preserve"><value>加载更多</value></data>
   <data name="Xaml_MessageCenter_Delete.Text" xml:space="preserve"><value>删除消息</value></data>
   <data name="Session_LinkInterrupted" xml:space="preserve"><value>连接已中断</value></data>
   <data name="Session_Connected" xml:space="preserve"><value>已连接</value></data>

@@ -12,10 +12,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         MessageCenterPage();
         winrt::Osmium::ViewModels::MessageCenterViewModel ViewModel() const { return m_viewModel; }
-        hstring MarkAllLabel() const;
-        hstring RefreshLabel() const;
-        hstring MoreLabel() const;
         Microsoft::UI::Xaml::Visibility MoreVisibility(bool value) const noexcept;
+        Microsoft::UI::Xaml::Visibility StatusVisibility(::winrt::hstring const& value) const noexcept;
         void Message_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Controls::ItemClickEventArgs const& args);
         void Delete_Click(Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);
     private:

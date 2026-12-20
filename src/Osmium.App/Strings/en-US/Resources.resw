@@ -6438,6 +6438,9 @@ is controlling {1}</value></data>
   <data name="Acc_AgreementsTitle" xml:space="preserve"><value>Review account agreements</value></data>
   <data name="Xaml_Nav_MessageCenter_Content.Content" xml:space="preserve"><value>Message center</value></data>
   <data name="Xaml_Nav_MessageCenter_Text.Text" xml:space="preserve"><value>Message center</value></data>
+  <data name="Xaml_MessageCenter_MarkAll.Content" xml:space="preserve"><value>Mark all as read</value></data>
+  <data name="Xaml_MessageCenter_Refresh.Content" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Xaml_MessageCenter_More.Content" xml:space="preserve"><value>Load more</value></data>
   <data name="Xaml_MessageCenter_Delete.Text" xml:space="preserve"><value>Delete message</value></data>
   <data name="Session_LinkInterrupted" xml:space="preserve"><value>Connection interrupted</value></data>
   <data name="Session_Connected" xml:space="preserve"><value>Connected</value></data>

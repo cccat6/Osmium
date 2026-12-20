@@ -5,8 +5,6 @@
 #include "UI/Xaml/View/Pages/MessageCenterPage.g.cpp"
 #endif
 
-import Osmium.Core.LocalizationService;
-
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     using namespace Microsoft::UI::Xaml;
@@ -14,10 +12,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using namespace Windows::Foundation;
 
     MessageCenterPage::MessageCenterPage() { InitializeComponent(); }
-    hstring MessageCenterPage::MarkAllLabel() const { return ::Osmium::Core::LocalizationService::GetString(L"MessageCenter_MarkAllRead"); }
-    hstring MessageCenterPage::RefreshLabel() const { return ::Osmium::Core::LocalizationService::GetString(L"MessageCenter_Refresh"); }
-    hstring MessageCenterPage::MoreLabel() const { return ::Osmium::Core::LocalizationService::GetString(L"MessageCenter_More"); }
     Visibility MessageCenterPage::MoreVisibility(bool value) const noexcept { return value ? Visibility::Visible : Visibility::Collapsed; }
+    Visibility MessageCenterPage::StatusVisibility(::winrt::hstring const& value) const noexcept { return value.empty() ? Visibility::Collapsed : Visibility::Visible; }
 
     void MessageCenterPage::Message_Click(IInspectable const&, ItemClickEventArgs const& args)
     {

@@ -6,10 +6,11 @@
     <Grid Padding="24,16" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
         <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
             <TextBlock x:Uid="Xaml_Nav_MessageCenter_Text" loc:LiveLocalization.Key="Xaml_Nav_MessageCenter_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
-            <Button Grid.Column="1" Content="{x:Bind MarkAllLabel}" Tag="MarkAll" IsEnabled="{x:Bind ViewModel.CanMarkAllRead, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-            <Button Grid.Column="2" Content="{x:Bind RefreshLabel}" Tag="Refresh" Click="{x:Bind ViewModel.RequestAction}" />
+            <Button Grid.Column="1" x:Uid="Xaml_MessageCenter_MarkAll" loc:LiveLocalization.Key="Xaml_MessageCenter_MarkAll" Tag="MarkAll" IsEnabled="{x:Bind ViewModel.CanMarkAllRead, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+            <Button Grid.Column="2" x:Uid="Xaml_MessageCenter_Refresh" loc:LiveLocalization.Key="Xaml_MessageCenter_Refresh" Tag="Refresh" Click="{x:Bind ViewModel.RequestAction}" />
         </Grid>
-        <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap" />
+        <TextBlock Grid.Row="1" Text="{x:Bind ViewModel.Status, Mode=OneWay}" TextWrapping="Wrap"
+                   Visibility="{x:Bind StatusVisibility(ViewModel.Status), Mode=OneWay}" />
         <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.Messages}" IsItemClickEnabled="True" SelectionMode="None" ItemClick="Message_Click">
             <ListView.ItemContainerStyle>
                 <Style TargetType="ListViewItem">
@@ -43,6 +44,6 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <Button Grid.Row="3" Content="{x:Bind MoreLabel}" Tag="More" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind MoreVisibility(ViewModel.HasMore), Mode=OneWay}" />
+        <Button Grid.Row="3" x:Uid="Xaml_MessageCenter_More" loc:LiveLocalization.Key="Xaml_MessageCenter_More" Tag="More" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind MoreVisibility(ViewModel.HasMore), Mode=OneWay}" />
     </Grid>
 </Page>
