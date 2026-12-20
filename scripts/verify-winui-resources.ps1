@@ -114,11 +114,21 @@ foreach ($directory in @('Core', 'UI', 'ViewModels', 'Helpers', 'Factory')) {
             Where-Object { $_.Extension -in @('.cpp', '.ixx', '.h') }
     }
 }
-# Only complete string literals are checked. Concatenated keys are resolved at runtime.
+# Check literal keys and both branches of simple conditional expressions.
 $literalKey = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*L"([^"]+)"\s*(?=[,)])')
+$conditionalKeys = [regex]::new('LocalizationService::(?:GetString|Format)\(\s*[^();]*?\?\s*L"([^"]+)"\s*:\s*L"([^"]+)"')
 $literalCount = 0
 foreach ($file in $sourceFiles) {
-    foreach ($match in $literalKey.Matches([IO.File]::ReadAllText($file.FullName))) {
+    $source = [IO.File]::ReadAllText($file.FullName)
+    foreach ($match in $conditionalKeys.Matches($source)) {
+        foreach ($group in @($match.Groups[1], $match.Groups[2])) {
+            $literalCount++
+            if (-not $resources['en-US'].Contains($group.Value)) {
+                $errorsFound.Add("$($file.FullName): missing resource $($group.Value)")
+            }
+        }
+    }
+    foreach ($match in $literalKey.Matches($source)) {
         $literalCount++
         $key = $match.Groups[1].Value
         if (-not $resources['en-US'].Contains($key)) {
