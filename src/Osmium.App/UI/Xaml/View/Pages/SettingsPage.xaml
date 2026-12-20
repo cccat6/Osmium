@@ -568,14 +568,24 @@
                         </StackPanel>
                     </Border>
                     <controls:SettingsRowCard x:Uid="Xaml_Gpu_Encoder_Title" loc:LiveLocalization.Key="Xaml_Gpu_Encoder_Title" Glyph="&#xE950;">
-                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
-                                  ItemsSource="{Binding EncoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
-                                  SelectedIndex="{Binding EncoderGpuIndex, Mode=TwoWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ProgressRing Width="20" Height="20" IsActive="{Binding GpuOptionsLoading, Mode=OneWay}"
+                                          Visibility="{x:Bind BooleanVisibility(ViewModel.GpuOptionsLoading), Mode=OneWay}" />
+                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
+                                      ItemsSource="{Binding EncoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                      IsEnabled="{Binding CanSelectGpu, Mode=OneWay}"
+                                      SelectedIndex="{Binding EncoderGpuIndex, Mode=TwoWay}" />
+                        </StackPanel>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Gpu_Decoder_Title" loc:LiveLocalization.Key="Xaml_Gpu_Decoder_Title" Glyph="&#xE950;">
-                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
-                                  ItemsSource="{Binding DecoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
-                                  SelectedIndex="{Binding DecoderGpuIndex, Mode=TwoWay}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ProgressRing Width="20" Height="20" IsActive="{Binding GpuOptionsLoading, Mode=OneWay}"
+                                          Visibility="{x:Bind BooleanVisibility(ViewModel.GpuOptionsLoading), Mode=OneWay}" />
+                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
+                                      ItemsSource="{Binding DecoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                      IsEnabled="{Binding CanSelectGpu, Mode=OneWay}"
+                                      SelectedIndex="{Binding DecoderGpuIndex, Mode=TwoWay}" />
+                        </StackPanel>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Media_Codec_Title" loc:LiveLocalization.Key="Xaml_Media_Codec_Title" Glyph="&#xE9F5;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{Binding VideoCodecIndex, Mode=TwoWay}">

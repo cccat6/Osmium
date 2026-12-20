@@ -343,6 +343,9 @@ namespace winrt::Osmium::ViewModels::implementation
         void WakeBroadcast(hstring const& value);
         hstring WakeResult() const { return m_wakeResult; }
         void WakeResult(hstring const& value);
+        bool GpuOptionsLoading() const noexcept { return m_gpuOptionsLoading; }
+        void GpuOptionsLoading(bool value);
+        bool CanSelectGpu() const noexcept { return !m_gpuOptionsLoading; }
         bool LocalLogBusy() const noexcept { return m_localLogBusy; }
         void LocalLogBusy(bool value);
         bool CanClearLocalLogs() const noexcept { return !m_localLogBusy; }
@@ -382,6 +385,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_backgroundHasAccent{}, m_hasManualAccent{}, m_windowBackgroundBusy{};
         hstring m_backgroundErrorKey{};
         bool m_localLogBusy{};
+        bool m_gpuOptionsLoading{};
         hstring m_backgroundUrl{};
         bool m_useBackgroundAccent{true};
         int32_t m_languageIndex{};

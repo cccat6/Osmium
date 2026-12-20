@@ -394,7 +394,7 @@ export namespace winrt::Osmium::implementation
         void LoadShellCredential();
         void WakeDevice();
         void OnSettingsOpened();
-        void RefreshGpuOptions();
+        winrt::fire_and_forget RefreshGpuOptions();
         void RefreshVideoDisplayOptions();
         void ApplyRemoteClosePreference();
         void ApplyConnectionWarningPreference();

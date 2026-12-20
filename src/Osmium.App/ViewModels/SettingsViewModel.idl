@@ -96,6 +96,8 @@ namespace Osmium.ViewModels
         void SetVideoFrameRate(Int32 value);
         void RefreshVideoLocalization();
         Int32 StreamWindowModeIndex;
+        Boolean GpuOptionsLoading;
+        Boolean CanSelectGpu { get; };
         Windows.Foundation.Collections.IObservableVector<ListEntry> EncoderGpuOptions { get; };
         Windows.Foundation.Collections.IObservableVector<ListEntry> DecoderGpuOptions { get; };
         Int32 EncoderGpuIndex;

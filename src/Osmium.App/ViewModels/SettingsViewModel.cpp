@@ -1301,6 +1301,14 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"LogDescription");
     }
 
+    void SettingsViewModel::GpuOptionsLoading(bool value)
+    {
+        if (m_gpuOptionsLoading == value) return;
+        m_gpuOptionsLoading = value;
+        Notify(L"GpuOptionsLoading");
+        Notify(L"CanSelectGpu");
+    }
+
     void SettingsViewModel::LocalLogBusy(bool value)
     {
         if (m_localLogBusy == value) return;

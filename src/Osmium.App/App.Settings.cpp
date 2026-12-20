@@ -156,14 +156,43 @@ namespace winrt::Osmium::implementation
         ::winrt::get_self<SettingsImplementation>(m_settingsViewModel)->SetNativeDisplayModes(modes);
     }
 
-    void App::RefreshGpuOptions()
+    winrt::fire_and_forget App::RefreshGpuOptions()
     {
-        if (!m_engine) return;
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_engine || !m_settingsViewModel || m_settingsViewModel.GpuOptionsLoading()) co_return;
+        m_settingsViewModel.GpuOptionsLoading(true);
+        ::Osmium::Core::Engine* const engine = m_engine.get();
+        const ::winrt::apartment_context uiThread;
+        std::vector<::OsmiumGpuInfo> graphics;
+        bool failed = false;
+        std::string failure;
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            graphics = engine->ReadGraphics();
+        }
+        catch (const ::winrt::hresult_error& error) { failed = true; failure = ::winrt::to_string(error.message()); }
+        catch (const std::exception& error) { failed = true; failure = error.what(); }
+        catch (...) { failed = true; failure = "Could not enumerate graphics adapters."; }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        m_settingsViewModel.GpuOptionsLoading(false);
+        if (m_exiting) co_return;
+        if (failed)
+        {
+            if (m_logging) m_logging->Warn(failure);
+            co_return;
+        }
+
         m_refreshingGpuOptions = true;
         const auto resetRefreshing = wil::scope_exit([this] { m_refreshingGpuOptions = false; });
         try
         {
-            const std::vector<::OsmiumGpuInfo> graphics = m_engine->ReadGraphics();
             std::vector<std::wstring> names;
             names.reserve(graphics.size());
             for (const ::OsmiumGpuInfo& gpu : graphics) names.push_back(::Osmium::Core::DecodeUtf8(gpu.name));
