@@ -4,6 +4,7 @@ Checks the WinUI source and project relationships without compiling.
 .DESCRIPTION
 Checks XAML companion files, DependentUpon metadata, common named event handlers
 and the presence of C++ accessors for IDL properties and events.
+Also checks that IDL methods have C++ definitions or inline implementations.
 Generated code, inherited handlers and runtime behavior still require a solution build and UI testing.
 #>
 [CmdletBinding()]
@@ -54,6 +55,8 @@ if (-not $metadataCompile -or -not $metadataCompile.GetAttribute('Condition').Co
 $items = [System.Collections.Generic.Dictionary[string, System.Xml.XmlElement]]::new([StringComparer]::OrdinalIgnoreCase)
 $definitions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $definitionPattern = [regex]::new('\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\s*\(')
+$methodDefinitions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+$methodDefinitionPattern = [regex]::new('\b(\w+)::(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?(?:noexcept(?:\([^)]*\))?\s*)?(?:\{|:)')
 
 foreach ($item in $projectXml.SelectNodes('//*[@Include]')) {
     if ($item.LocalName -notin @('Page', 'ApplicationDefinition', 'Midl', 'ClInclude', 'ClCompile')) { continue }
@@ -73,6 +76,9 @@ foreach ($item in $projectXml.SelectNodes('//*[@Include]')) {
         $source = [IO.File]::ReadAllText($fullPath)
         foreach ($match in $definitionPattern.Matches($source)) {
             [void] $definitions.Add($match.Groups[1].Value + '::' + $match.Groups[2].Value)
+        }
+        foreach ($match in $methodDefinitionPattern.Matches($source)) {
+            [void] $methodDefinitions.Add($match.Groups[1].Value + '::' + $match.Groups[2].Value)
         }
     }
 }
@@ -428,6 +434,8 @@ foreach ($panel in $requiredSettingsPanels.GetEnumerator()) {
 }
 
 $contractCount = 0
+$methodCount = 0
+$methodPattern = [regex]::new('(?m)^[ 	]*(?:static[ 	]+)?[\w.<> ,]+[ 	]+(\w+)[ 	]*\([^;{}]*\)[ 	]*;')
 $classPattern = [regex]::new('\bruntimeclass\s+(\w+)[^{]*\{')
 $memberPattern = [regex]::new('(?m)^\s*(?:(static|event)\s+)?[\w.<> ,]+\s+(\w+)\s*(\{[^{}]*\})?\s*;')
 foreach ($entry in $items.GetEnumerator()) {
@@ -460,6 +468,16 @@ foreach ($entry in $items.GetEnumerator()) {
             continue
         }
         $body = $idl.Substring($position, $end - $position - 1)
+        $className = $class.Groups[1].Value
+        foreach ($method in $methodPattern.Matches($body)) {
+            $name = $method.Groups[1].Value
+            if ($name -eq $className) { continue } # Constructors are handled by C++/WinRT activation.
+            $methodCount++
+            $inline = '\b' + [regex]::Escape($name) + '\s*\([^;{}]*\)\s*(?:const\s*)?(?:noexcept\s*)?(?:\{|=\s*(?:default|delete))'
+            if (-not $methodDefinitions.Contains("${className}::$name") -and $header -notmatch $inline) {
+                $errorsFound.Add("$($entry.Key): missing C++ definition for ${className}::$name")
+            }
+        }
         foreach ($member in $memberPattern.Matches($body)) {
             $kind = $member.Groups[1].Value
             $name = $member.Groups[2].Value
@@ -478,4 +496,4 @@ foreach ($entry in $items.GetEnumerator()) {
 }
 
 if ($errorsFound.Count) { throw ($errorsFound -join [Environment]::NewLine) }
-Write-Output "Verified $pageCount XAML classes, $eventCount event handlers and $contractCount IDL properties/events."
+Write-Output "Verified $pageCount XAML classes, $eventCount event handlers, $contractCount IDL properties/events and $methodCount IDL methods."
