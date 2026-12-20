@@ -24,6 +24,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
         std::chrono::steady_clock::time_point m_deadline{};
         Microsoft::UI::Dispatching::DispatcherQueueTimer m_timer{ nullptr };
+        bool m_important{};
         bool m_hadCountdown{};
         bool m_completedByUser{};
         bool m_forceClosing{};
