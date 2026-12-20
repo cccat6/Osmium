@@ -24,7 +24,14 @@ export namespace Osmium::Core
     enum class OsdDetailLevel { Compact = 0, Standard = 1, Detailed = 2 };
     enum class RemoteMouseMode { ControllerMouse = 0, VirtualMouse = 1, SmartMode = 2 };
     enum class FileTransferDirection { Bidirectional = 0, ControllerToHostOnly = 1, HostToControllerOnly = 2 };
-    enum class HostDisplayBehavior { Unchanged = 0, Extend = 1, Primary = 2, Only = 3 };
+    enum class HostDisplayBehavior { Unchanged = 0, Extend = 1, Primary = 2, Only = 3, Mirrored = 4 };
+
+    // Mirrored is retained for legacy settings but is not supported by the current engine.
+    constexpr bool RequiresHostVirtualDisplay(HostDisplayBehavior behavior) noexcept
+    {
+        return behavior == HostDisplayBehavior::Extend || behavior == HostDisplayBehavior::Primary ||
+            behavior == HostDisplayBehavior::Only;
+    }
 
     struct RecentSessionRecord final
     {

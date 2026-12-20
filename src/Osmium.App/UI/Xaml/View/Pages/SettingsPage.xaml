@@ -220,6 +220,7 @@
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorExtend_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorExtend_Content" />
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorPrimary_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorPrimary_Content" />
                             <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorOnly_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorOnly_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Host_DisplayBehaviorMirrored_Content" loc:LiveLocalization.Key="Xaml_Host_DisplayBehaviorMirrored_Content" IsEnabled="False" />
                         </ComboBox>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Host_DeviceAlias_Title" loc:LiveLocalization.Key="Xaml_Host_DeviceAlias_Title" Glyph="&#xE491;">

@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Legacy display preference
+
+The settings reader accepts the C# string enum and the earlier numeric encoding. The mirrored value is preserved and shown as unavailable in the C++ settings UI. The current engine leaves the display unchanged for this value. Mirrored behavior remains unimplemented and requires separate validation.
+
 ## Upstream de1b3ca6
 
 The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` affects only the Flutter mobile session rail and its swipe preview. There are no Windows source or resource changes in this interval. Windows behavior and build verification remain separate from this merge.

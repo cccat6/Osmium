@@ -788,7 +788,7 @@ namespace winrt::Osmium::implementation
                 m_settingsModel.HostMaxWidth = m_settingsViewModel.HostMaxWidth();
                 m_settingsModel.HostMaxHeight = m_settingsViewModel.HostMaxHeight();
                 m_settingsModel.HostDisplayBehaviorMode = static_cast<::Osmium::Core::HostDisplayBehavior>(
-                    std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+                    std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 4));
             }
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
@@ -915,7 +915,7 @@ namespace winrt::Osmium::implementation
         if (!m_identityInitialized || m_exiting) return;
         const auto previous = m_settingsModel.HostDisplayBehaviorMode;
         const auto mode = static_cast<::Osmium::Core::HostDisplayBehavior>(
-            std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+            std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 4));
         if (mode == previous) return;
         if ((m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
         {

@@ -1010,7 +1010,7 @@ namespace Osmium::Core
                 std::make_error_code(std::errc::operation_canceled), "LAN host session cancelled");
             if (!identities.Find(fingerprint, true)) throw LanRemoteException(L"Lan_ErrorNotPaired");
             if (!EffectiveAllowRemoteControl()) throw LanRemoteException(L"Lan_ErrorUnavailable");
-            if (preferences.HostDisplayBehaviorMode != HostDisplayBehavior::Unchanged)
+            if (RequiresHostVirtualDisplay(preferences.HostDisplayBehaviorMode))
             {
                 if (!SupportsVirtualDisplay() || !engine_.EnsureVirtualDisplayDriverInstalled())
                     throw LanRemoteException(L"Lan_ErrorUnavailable");
@@ -2374,7 +2374,7 @@ namespace Osmium::Core
             if (session->cancelled) throw std::runtime_error("Host session cancelled");
             session->sessionKey.clear();
             std::optional<OsmiumVirtualDisplayInfo> displayBehavior;
-            if (preferences.HostDisplayBehaviorMode != HostDisplayBehavior::Unchanged)
+            if (RequiresHostVirtualDisplay(preferences.HostDisplayBehaviorMode))
             {
                 if (!SupportsVirtualDisplay() || !engine_.EnsureVirtualDisplayDriverInstalled())
                 {

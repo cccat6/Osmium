@@ -6944,4 +6944,5 @@ is controlling {1}</value></data>
   <data name="Xaml_Set_ShowSidebarDevices_Title.Description" xml:space="preserve"><value>Display other devices signed into the same account in the left sidebar</value></data>
   <data name="Xaml_Set_ShowLocalDevice_Title.Title" xml:space="preserve"><value>Show this device in sidebar</value></data>
   <data name="Xaml_Set_ShowLocalDevice_Title.Description" xml:space="preserve"><value>When off, other devices are shown directly; this device is still shown if no other devices are available</value></data>
+  <data name="Xaml_Host_DisplayBehaviorMirrored_Content.Content" xml:space="preserve"><value>High-res, high-refresh local mirror (unavailable)</value></data>
 </root>
