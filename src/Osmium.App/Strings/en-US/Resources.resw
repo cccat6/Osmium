@@ -876,6 +876,8 @@ Allow connection?</value>
   </data>
   <data name="Xaml_AccountRowTouchLayouts.Title" xml:space="preserve"><value>Key layouts</value></data>
   <data name="Xaml_AccountManageTouchLayouts.Content" xml:space="preserve"><value>Manage layouts</value></data>
+  <data name="Xaml_Layouts_Mine_Content.Content" xml:space="preserve"><value>Your listings</value></data>
+  <data name="Xaml_Layouts_DeleteListing_Content.Content" xml:space="preserve"><value>Delete listing</value></data>
   <data name="Layouts_Title" xml:space="preserve">
     <value>Key layouts</value>
   </data>

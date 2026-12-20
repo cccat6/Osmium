@@ -43,6 +43,7 @@ namespace winrt::Osmium::implementation
         UpdateSystemServiceStatus(m_systemServiceStatus);
         UpdateProfilePresentation(m_profileDisplayState);
         if (m_overviewViewModel) RefreshHomeHostPresentation();
+        RefreshTouchLayoutLabels();
         RefreshConnectCooldown(true);
         m_accountViewModel.RefreshRegistrationLocalization();
         m_settingsViewModel.RefreshBackgroundLocalization();

@@ -293,10 +293,15 @@ export namespace winrt::Osmium::implementation
             AccountHistoryDisplay display{AccountHistoryDisplay::None};
             int errorCode{};
         };
+        void RefreshTouchLayoutLabels();
+        void SetTouchLayoutStatusKey(std::wstring_view key);
+        void SetTouchLayoutStatusText(std::wstring_view text);
         winrt::fire_and_forget ShowTouchLayoutsDialog();
-        winrt::fire_and_forget LoadTouchLayouts(bool reset, bool next = false);
+        winrt::fire_and_forget LoadTouchLayouts(bool reset, bool next = false, std::wstring completionKey = {});
         winrt::fire_and_forget ImportSelectedTouchLayout();
         winrt::Windows::Foundation::IAsyncAction ChangeSelectedTouchLayout(bool remove);
+        winrt::Windows::Foundation::IAsyncAction DeleteSelectedPublishedTouchLayout();
+        winrt::fire_and_forget RunDeletePublishedTouchLayout();
         winrt::fire_and_forget RunTouchLayoutChange(bool remove);
         void RenameAccountDevice();
         void RemoveAccountDevice();
@@ -468,9 +473,17 @@ export namespace winrt::Osmium::implementation
         bool m_connectCancelRequested{}, m_remoteConnectionWindowPending{};
         std::optional<std::wstring> m_touchLayoutCursor, m_touchLayoutNext;
         std::vector<std::optional<std::wstring>> m_touchLayoutHistory;
+        struct TouchLayoutSummary
+        {
+            std::wstring Key;
+            std::array<std::wstring, 3> Arguments;
+            std::size_t Count{};
+        };
+        static std::wstring FormatTouchLayoutSummary(TouchLayoutSummary const& summary);
+        std::map<std::wstring, TouchLayoutSummary, std::less<>> m_touchLayoutSummaries;
         std::map<std::wstring, std::wstring, std::less<>> m_ownedTouchLayoutPayloads;
         std::optional<std::int64_t> m_touchLayoutRevision;
-        std::wstring m_touchLayoutListOwner;
+        std::wstring m_touchLayoutListOwner, m_touchLayoutStatusKey;
         std::uint64_t m_touchLayoutRequest{};
         bool m_touchLayoutMutationBusy{};
         std::unique_ptr<::Osmium::Core::QuickLaunchHostService> m_quickLaunchHost;

@@ -145,6 +145,7 @@ export namespace Osmium::Core
         AccountApiResult GetSharedTouchLayout(std::wstring_view view, std::wstring_view id);
         AccountApiResult GetTouchLayoutGames(std::optional<std::wstring_view> cursor, std::wstring_view search);
         AccountApiResult ImportTouchLayout(std::wstring_view view, std::wstring_view id);
+        AccountApiResult DeletePublishedTouchLayout(std::wstring_view id);
         std::vector<AccountDevice> Devices() const;
         std::optional<AccountDevice> FindDevice(std::wstring_view deviceId) const;
         bool ApplyDeviceSync(winrt::Windows::Data::Json::JsonObject const& message);

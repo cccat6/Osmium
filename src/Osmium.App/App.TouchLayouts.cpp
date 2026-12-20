@@ -22,6 +22,50 @@ namespace winrt::Osmium::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
+    std::wstring App::FormatTouchLayoutSummary(TouchLayoutSummary const& summary)
+    {
+        if (summary.Key.empty()) return {};
+        return summary.Count ? LocalizationService::Format(summary.Key, std::span{summary.Arguments}.first(summary.Count)) :
+            LocalizationService::GetString(summary.Key);
+    }
+
+    void App::SetTouchLayoutStatusKey(std::wstring_view key)
+    {
+        m_touchLayoutStatusKey = key;
+        m_touchLayoutsViewModel.TouchLayoutStatus(key.empty() ? std::wstring{} : LocalizationService::GetString(key));
+    }
+
+    void App::SetTouchLayoutStatusText(std::wstring_view text)
+    {
+        m_touchLayoutStatusKey.clear();
+        m_touchLayoutsViewModel.TouchLayoutStatus(hstring{text});
+    }
+
+    void App::RefreshTouchLayoutLabels()
+    {
+        if (!m_touchLayoutsViewModel) return;
+        if (!m_touchLayoutStatusKey.empty())
+            m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(m_touchLayoutStatusKey));
+        if (m_touchLayoutSummaries.empty()) return;
+        const auto entries = m_touchLayoutsViewModel.Layouts();
+        const auto selected = m_touchLayoutsViewModel.SelectedLayouts();
+        const std::wstring selectedId = selected ? std::wstring(selected.Id()) : std::wstring{};
+        winrt::Osmium::ViewModels::ListEntry newSelection = selected;
+        for (std::uint32_t i = 0; i < entries.Size(); ++i)
+        {
+            const winrt::Osmium::ViewModels::ListEntry entry = entries.GetAt(i);
+            const auto found = m_touchLayoutSummaries.find(std::wstring_view(entry.Id()));
+            if (found == m_touchLayoutSummaries.end()) continue;
+            const std::wstring summary = FormatTouchLayoutSummary(found->second);
+            if (std::wstring_view(entry.Subtitle()) == summary) continue;
+            const winrt::Osmium::ViewModels::ListEntry replacement{entry.Id(), entry.DisplayText()};
+            replacement.Subtitle(hstring(summary));
+            entries.SetAt(i, replacement);
+            if (std::wstring_view(replacement.Id()) == selectedId) newSelection = replacement;
+        }
+        if (newSelection) m_touchLayoutsViewModel.SelectedLayouts(newSelection);
+    }
+
     winrt::fire_and_forget App::ShowTouchLayoutsDialog()
     {
         [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
@@ -33,6 +77,7 @@ namespace winrt::Osmium::implementation
                 if (m_exiting || action.empty()) co_return;
                 if (action == L"RenameSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
                 else if (action == L"DeleteSelectedTouchLayout") co_await ChangeSelectedTouchLayout(true);
+                else if (action == L"DeletePublishedTouchLayout") co_await DeleteSelectedPublishedTouchLayout();
                 else co_return;
             }
         }
@@ -40,7 +85,7 @@ namespace winrt::Osmium::implementation
         catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
     }
 
-    winrt::fire_and_forget App::LoadTouchLayouts(bool reset, bool next)
+    winrt::fire_and_forget App::LoadTouchLayouts(bool reset, bool next, std::wstring completionKey)
     {
         auto lifetime = get_strong();
         if (m_exiting || !m_account || !m_account->IsLoggedIn() || m_account->IsLocked() || m_quickLaunchSigningOut)
@@ -49,9 +94,10 @@ namespace winrt::Osmium::implementation
             m_touchLayoutsViewModel.SelectedLayouts(nullptr);
             m_touchLayoutsViewModel.Layouts().Clear();
             m_touchLayoutListOwner.clear();
+            m_touchLayoutSummaries.clear();
             m_ownedTouchLayoutPayloads.clear();
             m_touchLayoutRevision.reset();
-            m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(L"Layouts_SignInRequired"));
+            SetTouchLayoutStatusKey(L"Layouts_SignInRequired");
             co_return;
         }
 
@@ -65,6 +111,7 @@ namespace winrt::Osmium::implementation
             m_ownedTouchLayoutPayloads.clear();
             m_touchLayoutRevision.reset();
             m_touchLayoutListOwner.clear();
+            m_touchLayoutSummaries.clear();
         }
         else if (next)
         {
@@ -85,11 +132,12 @@ namespace winrt::Osmium::implementation
         const auto first = query.find_first_not_of(L" \t\r\n");
         query = first == std::wstring::npos ? std::wstring{} :
             query.substr(first, query.find_last_not_of(L" \t\r\n") - first + 1);
-        m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(L"Layouts_Loading"));
+        SetTouchLayoutStatusKey(L"Layouts_Loading");
 
         const winrt::apartment_context ui;
         co_await winrt::resume_background();
-        std::vector<std::pair<std::wstring, std::wstring>> rows;
+        struct LayoutRow { std::wstring Id, Name; TouchLayoutSummary Summary; };
+        std::vector<LayoutRow> rows;
         std::map<std::wstring, std::wstring, std::less<>> payloads;
         std::optional<std::wstring> nextCursor;
         std::optional<std::int64_t> revision;
@@ -99,7 +147,7 @@ namespace winrt::Osmium::implementation
             const auto after = cursor ? std::optional<std::wstring_view>(*cursor) : std::nullopt;
             const auto search = mode == 2 && !query.empty() ? std::optional<std::wstring_view>(query) : std::nullopt;
             const auto result = mode == 0 ? m_account->GetTouchLayouts(after) :
-                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : L"market", after, search, std::nullopt);
+                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", after, search, std::nullopt);
             if (!result.ok) error = result.code;
             else if (result.data && result.data.ValueType() == JsonValueType::Object)
             {
@@ -123,9 +171,14 @@ namespace winrt::Osmium::implementation
                     {
                         if (value.ValueType() != JsonValueType::Object) continue;
                         const auto item = value.GetObject();
-                        const std::wstring id(item.GetNamedString(L"id", L""));
+                        const auto text = [&item](wchar_t const* key)
+                        {
+                            const auto value = item.GetNamedValue(key, nullptr);
+                            return value && value.ValueType() == JsonValueType::String ? std::wstring(value.GetString()) : std::wstring{};
+                        };
+                        const std::wstring id = text(L"id");
                         if (id.empty()) continue;
-                        auto name = std::wstring(item.GetNamedString(L"name", L""));
+                        std::wstring name = text(L"name");
                         if (mode == 0)
                         {
                             const auto buttons = item.GetNamedValue(L"buttons", nullptr);
@@ -139,12 +192,29 @@ namespace winrt::Osmium::implementation
                                 payloads.emplace(id, std::wstring(editable.Stringify()));
                             }
                         }
-                        else if (mode == 2)
+                        TouchLayoutSummary summary;
+                        if (mode == 2)
                         {
-                            const auto game = item.GetNamedString(L"game", L"");
-                            if (!game.empty()) name += L" · " + std::wstring(game);
+                            const std::wstring game = text(L"game");
+                            const auto count = [&item](wchar_t const* key)
+                            {
+                                const auto value = item.GetNamedValue(key, nullptr);
+                                const double number = value && value.ValueType() == JsonValueType::Number ? value.GetNumber() : 0;
+                                return std::to_wstring(std::isfinite(number) ? static_cast<int>(std::clamp(number, 0.0, 2147483647.0)) : 0);
+                            };
+                            summary.Key = L"Layouts_Engagement";
+                            summary.Arguments = {game, count(L"uses"), count(L"shares")};
+                            summary.Count = 3;
                         }
-                        rows.emplace_back(id, name.empty() ? id : std::move(name));
+                        else if (mode == 3)
+                        {
+                            const std::wstring status = text(L"status");
+                            const std::wstring_view key = status == L"published" ? L"Layouts_Published" :
+                                status == L"pending" ? L"Layouts_IconPending" : status == L"icon_rejected" ? L"Layouts_IconUpdateRejected" :
+                                status == L"unavailable" ? L"Layouts_IconUnavailable" : L"Layouts_Rejected";
+                            summary.Key = key;
+                        }
+                        rows.push_back({id, name.empty() ? id : std::move(name), std::move(summary)});
                     }
                     error = OsmiumErrorCode::Ok;
                 }
@@ -157,20 +227,27 @@ namespace winrt::Osmium::implementation
             m_quickLaunchSigningOut || mode != m_touchLayoutsViewModel.TouchLayoutModeIndex()) co_return;
         if (error != OsmiumErrorCode::Ok)
         {
-            m_touchLayoutsViewModel.TouchLayoutStatus(AccountError(error, L""));
+            SetTouchLayoutStatusText(AccountError(error, L""));
             co_return;
         }
         m_touchLayoutsViewModel.SelectedLayouts(nullptr);
         m_touchLayoutsViewModel.Layouts().Clear();
-        for (auto const& [id, name] : rows)
-            m_touchLayoutsViewModel.Layouts().Append(winrt::Osmium::ViewModels::ListEntry{hstring(id), hstring(name)});
+        m_touchLayoutSummaries.clear();
+        for (LayoutRow& row : rows)
+        {
+            const winrt::Osmium::ViewModels::ListEntry entry{hstring(row.Id), hstring(row.Name)};
+            entry.Subtitle(hstring(FormatTouchLayoutSummary(row.Summary)));
+            if (!row.Summary.Key.empty()) m_touchLayoutSummaries.emplace(row.Id, std::move(row.Summary));
+            m_touchLayoutsViewModel.Layouts().Append(entry);
+        }
         m_touchLayoutCursor = std::move(cursor);
         m_touchLayoutNext = std::move(nextCursor);
         m_touchLayoutHistory = std::move(history);
         m_touchLayoutRevision = revision;
         m_ownedTouchLayoutPayloads = std::move(payloads);
         m_touchLayoutListOwner = owner;
-        m_touchLayoutsViewModel.TouchLayoutStatus(rows.empty() ? LocalizationService::GetString(L"Layouts_Empty") : std::wstring{});
+        SetTouchLayoutStatusKey(!completionKey.empty() ? std::wstring_view(completionKey) :
+            rows.empty() ? L"Layouts_Empty" : L"");
     }
 
     winrt::fire_and_forget App::ImportSelectedTouchLayout()
@@ -192,12 +269,54 @@ namespace winrt::Osmium::implementation
         co_await ui;
         m_touchLayoutMutationBusy = false;
         if (m_exiting || owner != m_account->UserId() || m_quickLaunchSigningOut) co_return;
-        if (!result.ok) m_touchLayoutsViewModel.TouchLayoutStatus(AccountError(result.code, L""));
+        if (!result.ok) SetTouchLayoutStatusText(AccountError(result.code, L""));
         else
         {
-            LoadTouchLayouts(true);
-            m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(L"Layouts_Imported"));
+            LoadTouchLayouts(true, false, L"Layouts_Imported");
         }
+    }
+
+    winrt::fire_and_forget App::RunDeletePublishedTouchLayout()
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        try { co_await DeleteSelectedPublishedTouchLayout(); }
+        catch (const winrt::hresult_error& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+    }
+
+    winrt::Windows::Foundation::IAsyncAction App::DeleteSelectedPublishedTouchLayout()
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_touchLayoutMutationBusy || !m_account || !m_account->IsLoggedIn() ||
+            m_account->IsLocked() || m_quickLaunchSigningOut || m_touchLayoutsViewModel.TouchLayoutModeIndex() != 3 ||
+            m_touchLayoutListOwner != m_account->UserId()) co_return;
+        const winrt::Osmium::ViewModels::ListEntry item = m_touchLayoutsViewModel.SelectedLayouts();
+        if (!item) co_return;
+        const std::wstring owner = m_touchLayoutListOwner, id(item.Id());
+        const auto root = m_window.XamlRoot();
+        if (!root) co_return;
+        m_touchLayoutMutationBusy = true;
+        struct ClearBusy { bool& Busy; ~ClearBusy() { Busy = false; } } clearBusy{m_touchLayoutMutationBusy};
+        ContentDialog dialog;
+        dialog.XamlRoot(root);
+        dialog.RequestedTheme(m_window.Content().as<FrameworkElement>().ActualTheme());
+        dialog.Title(box_value(hstring{LocalizationService::GetString(L"Layouts_DeleteListing")}));
+        dialog.Content(box_value(hstring{LocalizationService::GetString(L"Layouts_DeleteListingPrompt")}));
+        dialog.ContentTemplate(Application::Current().Resources().Lookup(box_value(L"OsmiumDialogMessageTemplate")).as<DataTemplate>());
+        dialog.PrimaryButtonText(hstring{LocalizationService::GetString(L"Layouts_DeleteListing")});
+        dialog.CloseButtonText(hstring{LocalizationService::GetString(L"Dialog_Cancel")});
+        dialog.DefaultButton(ContentDialogButton::Close);
+        if (co_await dialog.ShowAsync() != ContentDialogResult::Primary || m_exiting || !m_account ||
+            m_account->IsLocked() || owner != m_account->UserId() || m_quickLaunchSigningOut) co_return;
+        const winrt::apartment_context ui;
+        co_await winrt::resume_background();
+        AccountApiResult result;
+        try { result = m_account->DeletePublishedTouchLayout(id); }
+        catch (...) { result.code = OsmiumErrorCode::NetworkError; }
+        co_await ui;
+        if (m_exiting || owner != m_account->UserId() || m_quickLaunchSigningOut) co_return;
+        if (result.ok) LoadTouchLayouts(true, false, L"Layouts_ListingDeleted");
+        else SetTouchLayoutStatusText(AccountError(result.code, L""));
     }
 
     winrt::fire_and_forget App::RunTouchLayoutChange(bool remove)
@@ -220,7 +339,7 @@ namespace winrt::Osmium::implementation
         const auto found = m_ownedTouchLayoutPayloads.find(id);
         if (found == m_ownedTouchLayoutPayloads.end())
         {
-            m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(L"Layouts_ReadOnly"));
+            SetTouchLayoutStatusKey(L"Layouts_ReadOnly");
             co_return;
         }
         auto payload = found->second;
@@ -281,12 +400,12 @@ namespace winrt::Osmium::implementation
             if (m_exiting || owner != m_account->UserId() || m_quickLaunchSigningOut) co_return;
             if (result.ok) LoadTouchLayouts(true);
             else if (result.httpStatusCode == 409)
-                m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(L"Layouts_Conflict"));
-            else m_touchLayoutsViewModel.TouchLayoutStatus(AccountError(result.code, L""));
+                SetTouchLayoutStatusKey(L"Layouts_Conflict");
+            else SetTouchLayoutStatusText(AccountError(result.code, L""));
         }
         catch (...)
         {
-            if (!m_exiting) m_touchLayoutsViewModel.TouchLayoutStatus(AccountError(OsmiumErrorCode::NetworkError, L""));
+            if (!m_exiting) SetTouchLayoutStatusText(AccountError(OsmiumErrorCode::NetworkError, L""));
         }
     }
 }

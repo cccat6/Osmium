@@ -24,7 +24,12 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         Microsoft::UI::Xaml::Visibility SharedActionsVisibility() const noexcept
         {
-            return m_touchLayoutModeIndex == 0 ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible;
+            return m_touchLayoutModeIndex == 1 || m_touchLayoutModeIndex == 2
+                ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        Microsoft::UI::Xaml::Visibility ListingActionsVisibility() const noexcept
+        {
+            return m_touchLayoutModeIndex == 3 ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
         }
         hstring TouchLayoutSearch() const { return m_touchLayoutSearch; }
         void TouchLayoutSearch(hstring const& value);

@@ -4,7 +4,11 @@
     </ResourceDictionary.MergedDictionaries>
 
     <DataTemplate x:Key="TouchLayoutListEntryTemplate" x:DataType="vm:ListEntry">
-        <TextBlock Text="{x:Bind DisplayText}" />
+        <StackPanel>
+            <TextBlock Text="{x:Bind DisplayText}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Subtitle}" TextWrapping="Wrap" FontSize="12"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        </StackPanel>
     </DataTemplate>
     <DataTemplate x:Key="TouchLayoutsContentTemplate" x:DataType="vm:TouchLayoutsViewModel">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -14,6 +18,7 @@
                 <ComboBoxItem x:Uid="Xaml_Layouts_My_Content" loc:LiveLocalization.Key="Xaml_Layouts_My_Content" />
                 <ComboBoxItem x:Uid="Xaml_Layouts_Inbox_Content" loc:LiveLocalization.Key="Xaml_Layouts_Inbox_Content" />
                 <ComboBoxItem x:Uid="Xaml_Layouts_Market_Content" loc:LiveLocalization.Key="Xaml_Layouts_Market_Content" />
+                <ComboBoxItem x:Uid="Xaml_Layouts_Mine_Content" loc:LiveLocalization.Key="Xaml_Layouts_Mine_Content" />
             </ComboBox>
             <controls:VerticallyAlignedTextBox x:Uid="Xaml_Search_marketplace_Header" loc:LiveLocalization.Key="Xaml_Search_marketplace_Header" Text="{x:Bind TouchLayoutSearch, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -25,6 +30,9 @@
                         Click="{x:Bind RequestAction}" />
                 <Button x:Uid="Xaml_TouchLayouts_Rename" loc:LiveLocalization.Key="Xaml_TouchLayouts_Rename" Tag="RenameSelectedTouchLayout"
                         Visibility="{x:Bind OwnedActionsVisibility, Mode=OneWay}"
+                        Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_Layouts_DeleteListing_Content" loc:LiveLocalization.Key="Xaml_Layouts_DeleteListing_Content"
+                        Tag="DeletePublishedTouchLayout" Visibility="{x:Bind ListingActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
                 <Button x:Uid="Xaml_TouchLayouts_Delete" loc:LiveLocalization.Key="Xaml_TouchLayouts_Delete" Tag="DeleteSelectedTouchLayout"
                         Visibility="{x:Bind OwnedActionsVisibility, Mode=OneWay}"

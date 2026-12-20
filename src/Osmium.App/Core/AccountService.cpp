@@ -1721,6 +1721,15 @@ namespace Osmium::Core
         return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
     }
 
+    AccountApiResult AccountService::DeletePublishedTouchLayout(std::wstring_view id)
+    {
+        using namespace winrt::Windows::Data::Json;
+        JsonObject body;
+        body.Insert(L"id", JsonValue::CreateStringValue(id));
+        const auto response = http_.SendAuthenticated(L"POST", L"/api/account/layout-exchange/delete", CurrentLtoken(), body.Stringify().c_str());
+        return ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
+    }
+
     RemotePowerResult AccountService::SendRemotePower(std::wstring_view deviceId, std::wstring_view action)
     {
         if (!EnsureLtoken().ok)

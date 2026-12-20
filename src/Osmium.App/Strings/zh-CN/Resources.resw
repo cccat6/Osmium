@@ -878,6 +878,8 @@
   </data>
   <data name="Xaml_AccountRowTouchLayouts.Title" xml:space="preserve"><value>键位模板</value></data>
   <data name="Xaml_AccountManageTouchLayouts.Content" xml:space="preserve"><value>管理模板</value></data>
+  <data name="Xaml_Layouts_Mine_Content.Content" xml:space="preserve"><value>发布记录</value></data>
+  <data name="Xaml_Layouts_DeleteListing_Content.Content" xml:space="preserve"><value>删除发布</value></data>
   <data name="Layouts_Title" xml:space="preserve">
     <value>键位模板</value>
   </data>
