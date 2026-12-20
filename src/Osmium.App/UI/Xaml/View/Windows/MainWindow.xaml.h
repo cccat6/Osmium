@@ -29,6 +29,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         Microsoft::UI::Xaml::Visibility SectionVisibility(hstring const& section, hstring const& selectedSection) const noexcept;
         void NavigateTo(hstring const& section);
         void NavigateToSettings(hstring const& initialTab);
+        void NavigateToAccount(hstring const& initialTab);
         void SetBackground(Microsoft::UI::Xaml::Media::ImageSource const& image, double brightness);
         void RefreshAccent();
         void SetLanRemoteService(std::shared_ptr<::Osmium::Core::LanRemoteService> service);
@@ -105,6 +106,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         double m_backgroundBrightness{0.5};
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_userInteraction;
         hstring m_selectedSection{ L"Overview" };
+        hstring m_pendingAccountTab;
         hstring m_selectedPeerDeviceId;
         std::map<hstring, Microsoft::UI::Xaml::Controls::NavigationViewItem> m_peerItems;
         hstring m_localTagColor;

@@ -550,6 +550,17 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (!initialTab.empty()) SettingsPage().SelectTab(initialTab);
     }
 
+    void MainWindow::NavigateToAccount(hstring const& initialTab)
+    {
+        if (m_selectedSection == L"Account")
+        {
+            if (!initialTab.empty()) AccountPage().SelectTab(initialTab);
+            return;
+        }
+        m_pendingAccountTab = initialTab;
+        NavigateTo(L"Account");
+    }
+
     void MainWindow::NavigateTo(hstring const& section)
     {
         for (auto const& items : { NavigationRoot().MenuItems(), NavigationRoot().FooterMenuItems() })
@@ -755,7 +766,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_selectedSection = section;
         m_propertyChanged(*this, PropertyChangedEventArgs{ L"SelectedSection" });
         AnimateSidebarSelection(previousTag, tag);
-        if (section == L"Account") AccountPage().ViewModel().RequestNamedAction(L"LoadAccountAgreements");
+        if (section == L"Account")
+        {
+            AccountPage().SelectTab(std::exchange(m_pendingAccountTab, hstring{}));
+            AccountPage().ViewModel().RequestNamedAction(L"LoadAccountAgreements");
+        }
         if (section == L"MessageCenter") MessageCenterPage().ViewModel().RequestRefresh();
         if (section == L"Lan") static_cast<void>(LanDevicesPage().ViewModel().RefreshAsync());
         else

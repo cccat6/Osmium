@@ -298,7 +298,7 @@ namespace winrt::Osmium::implementation
                                                              ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(self->m_remoteConnectViewModel.TargetDeviceId());
                                                          self->ConnectSelectedDevice(sameAccountConnect);
                                                      }
-                                                     else if (action == L"SignIn") self->m_window.NavigateTo(L"Account");
+                                                     else if (action == L"SignIn") self->m_window.NavigateToAccount(L"");
                                                      else if (action == L"Cancel") self->CancelClientConnect();
                                                      else if (action == L"Refresh") self->RefreshAccountDevices();
                                                      else if (action == L"DeviceDetails")
@@ -1233,7 +1233,7 @@ namespace winrt::Osmium::implementation
     {
         if (action == L"SignIn")
         {
-            m_window.NavigateTo(L"Account"); return;
+            m_window.NavigateToAccount(L""); return;
         }
         if (action == L"Cancel")
         {

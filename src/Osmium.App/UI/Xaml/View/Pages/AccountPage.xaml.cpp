@@ -191,6 +191,19 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         return AccountVisibility(!signedIn);
     }
 
+    void AccountPage::SelectTab(hstring const& tab)
+    {
+        const hstring target = tab == L"Devices" || tab == L"History" || tab == L"RemoteHistory" ? tab : hstring{L"Profile"};
+        for (const ::winrt::Windows::Foundation::IInspectable& entry : AccountNavigation().MenuItems())
+        {
+            const NavigationViewItem item = entry.try_as<NavigationViewItem>();
+            if (!item || unbox_value_or<hstring>(item.Tag(), L"") != target) continue;
+            if (AccountNavigation().SelectedItem() == item) ApplyAccountTab(target);
+            else AccountNavigation().SelectedItem(item);
+            return;
+        }
+    }
+
     void AccountPage::AccountNavigation_SelectionChanged(NavigationView const&, NavigationViewSelectionChangedEventArgs const& args)
     {
         const NavigationViewItem item = args.SelectedItem().try_as<NavigationViewItem>();
