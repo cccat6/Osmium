@@ -109,6 +109,7 @@ namespace winrt::Osmium::ViewModels::implementation
     Visibility GamepadMapperViewModel::StatusVisibility() const { return Visible(!m_status.empty()); }
     Visibility GamepadMapperViewModel::ListeningVisibility() const { return Visible(!m_listening.empty()); }
     Visibility GamepadMapperViewModel::SwapVisibility() const { return Visible(m_settings.SwapFaceButtons); }
+    Visibility GamepadMapperViewModel::NormalFaceVisibility() const { return Visible(!m_settings.SwapFaceButtons); }
 
     void GamepadMapperViewModel::SetStatus(std::wstring_view value)
     {
@@ -156,6 +157,7 @@ namespace winrt::Osmium::ViewModels::implementation
             Notify(L"GamepadMouse");
             Notify(L"BackgroundGamepad");
             Notify(L"SwapVisibility");
+            Notify(L"NormalFaceVisibility");
             Notify(L"BindingHint");
             RefreshGamepads();
             if (!m_timer)
@@ -224,6 +226,7 @@ namespace winrt::Osmium::ViewModels::implementation
             m_settings = std::move(updated);
             Notify(property);
             Notify(L"SwapVisibility");
+            Notify(L"NormalFaceVisibility");
             m_behaviorChanged(*this, nullptr);
         }
         catch (...) { Notify(property); SetStatus(LocalizationService::GetString(L"Gamepad_ApplyFail")); }
@@ -344,19 +347,6 @@ namespace winrt::Osmium::ViewModels::implementation
         auto token = Token(key);
         result += token.empty() ? std::wstring_view(L"-") : token;
         return hstring(result);
-    }
-
-    hstring GamepadMapperViewModel::FaceLabel(hstring const& key, bool swapped) const
-    {
-        std::wstring name(key);
-        if (swapped)
-        {
-            if (name == L"A") name = L"B";
-            else if (name == L"B") name = L"A";
-            else if (name == L"X") name = L"Y";
-            else if (name == L"Y") name = L"X";
-        }
-        return hstring(LocalizationService::GetString(L"Gamepad_Label" + name));
     }
 
     std::wstring GamepadMapperViewModel::Capture(OsmiumGamepadLiveState const& state) const

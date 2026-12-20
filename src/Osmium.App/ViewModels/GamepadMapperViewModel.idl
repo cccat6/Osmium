@@ -13,6 +13,7 @@ namespace Osmium.ViewModels
         String BindingHint { get; };
         Microsoft.UI.Xaml.Visibility ListeningVisibility { get; };
         Microsoft.UI.Xaml.Visibility SwapVisibility { get; };
+        Microsoft.UI.Xaml.Visibility NormalFaceVisibility { get; };
         Int32 BindingRevision { get; };
         Int32 VisualRevision { get; };
         Boolean MultiController;
@@ -26,7 +27,6 @@ namespace Osmium.ViewModels
         Double LeftTriggerWidth { get; };
         Double RightTriggerWidth { get; };
         String TokenLabel(String key, Int32 revision);
-        String FaceLabel(String key, Boolean swapped);
         Microsoft.UI.Xaml.Media.Brush PartBackground(String key, Int32 revision);
         Microsoft.UI.Xaml.Media.Brush PartBorder(String key, Int32 revision);
         Microsoft.UI.Xaml.Media.Brush PartForeground(String key, Int32 revision);

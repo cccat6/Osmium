@@ -6912,4 +6912,8 @@
   <data name="Xaml_Set_SwapFace_Title.Title" xml:space="preserve"><value>交换手柄A/B与X/Y按键</value></data>
   <data name="Xaml_Set_GamepadMouse_Title.Title" xml:space="preserve"><value>长按Start键启用手柄鼠标</value></data>
   <data name="Xaml_Set_BgGamepad_Title.Title" xml:space="preserve"><value>窗口失焦时保持手柄输入</value></data>
+  <data name="Xaml_Gamepad_LabelA_Text.Text" xml:space="preserve"><value>A</value></data>
+  <data name="Xaml_Gamepad_LabelB_Text.Text" xml:space="preserve"><value>B</value></data>
+  <data name="Xaml_Gamepad_LabelX_Text.Text" xml:space="preserve"><value>X</value></data>
+  <data name="Xaml_Gamepad_LabelY_Text.Text" xml:space="preserve"><value>Y</value></data>
 </root>

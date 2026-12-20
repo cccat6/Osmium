@@ -29,6 +29,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring BindingHint() const;
         Microsoft::UI::Xaml::Visibility ListeningVisibility() const;
         Microsoft::UI::Xaml::Visibility SwapVisibility() const;
+        Microsoft::UI::Xaml::Visibility NormalFaceVisibility() const;
         int32_t BindingRevision() const noexcept { return m_bindingRevision; }
         int32_t VisualRevision() const noexcept { return m_visualRevision; }
         bool MultiController() const noexcept { return m_settings.MultiController; }
@@ -46,7 +47,6 @@ namespace winrt::Osmium::ViewModels::implementation
         double LeftTriggerWidth() const noexcept { return m_motion[4]; }
         double RightTriggerWidth() const noexcept { return m_motion[5]; }
         hstring TokenLabel(hstring const& key, int32_t revision) const;
-        hstring FaceLabel(hstring const& key, bool swapped) const;
         Microsoft::UI::Xaml::Media::Brush PartBackground(hstring const& key, int32_t revision) const;
         Microsoft::UI::Xaml::Media::Brush PartBorder(hstring const& key, int32_t revision) const;
         Microsoft::UI::Xaml::Media::Brush PartForeground(hstring const& key, int32_t revision) const;
