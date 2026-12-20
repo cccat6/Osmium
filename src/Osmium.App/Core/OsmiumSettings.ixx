@@ -178,6 +178,7 @@ export namespace Osmium::Core
         bool KeepAwake{ true };
         bool CloseToTray{};
         bool HideToTrayOnMinimize{};
+        bool ConfirmRemoteWindowClose{true};
         bool HostNotifyOnConnect{ true };
         bool HostFlashTaskbarOnConnect{ true };
         bool HostLockWindowDuringRemote{};

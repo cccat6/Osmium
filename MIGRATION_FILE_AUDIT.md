@@ -210,3 +210,7 @@ No build was run, per the current toolchain constraint. The remaining work is to
 ## Settings About and local log presentation
 
 The C# Settings About card maps to `SettingsPage.xaml`, `SettingsViewModel.*` and `App.Updates.cpp`. Version and build values come from `AppVersionInfo`; project links use XAML navigation. Local log status maps to `App.Settings.cpp` and `ByteSizeFormatter.ixx`. Both languages and XAML UIDs are statically checked. Windows build and interactive verification remain pending.
+
+## Window close confirmation
+
+`SettingsPage.xaml`, `SettingsViewModel.*`, `OsmiumSettings.ixx`, and `SettingsService.cpp` carry the C# `ConfirmRemoteWindowClose` preference. `RemoteSessionWindow.CloseConfirmation.cpp` owns the system close dialog and restores interaction after cancellation. The preference is applied to existing windows when settings are saved. Windows build and interaction tests remain pending.

@@ -28,13 +28,28 @@ namespace winrt::Osmium::implementation
     {
         if (!window) return;
         ApplyThemeToWindow(window);
-        winrt::get_self<winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window)
-            ->SetBossKeyController(m_bossKey.get());
+        ::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow* const implementation =
+            ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window);
+        implementation->SetBossKeyController(m_bossKey.get());
+        implementation->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
         window.RemoteTerminalRequested([weak = get_weak()](auto const&, auto const& args)
                                        {
                                            if (auto app = weak.get())
                                                app->OpenRemoteTerminal(std::wstring(winrt::unbox_value<winrt::hstring>(args)));
                                        });
+    }
+
+    void App::ApplyRemoteClosePreference()
+    {
+        const auto apply = [this](winrt::Osmium::UI::Xaml::View::Windows::RemoteSessionWindow const& window)
+        {
+            if (window)
+                winrt::get_self<winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window)
+                    ->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        };
+        apply(m_remoteSessionWindow);
+        apply(m_pendingRemoteConnectionWindow);
+        for (const auto& [id, window] : m_clientSessionWindows) apply(window);
     }
 
     void App::OpenRemoteTerminal(std::wstring sessionId)

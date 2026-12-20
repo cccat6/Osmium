@@ -645,6 +645,7 @@
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.TitleBar.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.Immersive.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.KeyboardHook.cpp" />
+    <ClCompile Include="UI\Xaml\View\Windows\RemoteSessionWindow.CloseConfirmation.cpp" />
     <Midl Include="UI\Xaml\View\Windows\RemoteSessionWindow.idl">
       <DependentUpon>UI\Xaml\View\Windows\RemoteSessionWindow.xaml</DependentUpon>
     </Midl>

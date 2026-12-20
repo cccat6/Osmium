@@ -100,6 +100,10 @@
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HideToTrayOnMinimize, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Set_ConfirmRemoteWindowClose_Title" loc:LiveLocalization.Key="Xaml_Set_ConfirmRemoteWindowClose_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ConfirmRemoteWindowClose, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_ShowLaunchAnimation_Title" loc:LiveLocalization.Key="Xaml_Set_ShowLaunchAnimation_Title">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowLaunchAnimation, Mode=TwoWay}" />
                             </controls:SettingsRowCard>

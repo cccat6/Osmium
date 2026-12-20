@@ -4385,6 +4385,7 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
             m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
             m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
+            m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
             m_settingsViewModel.ShowSameAccountDevicesInSidebar(m_settingsModel.ShowSameAccountDevicesInSidebar);
             m_settingsViewModel.ShowLocalDeviceInSidebar(m_settingsModel.ShowLocalDeviceInSidebar);
             m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));

@@ -99,6 +99,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void CloseToTray(bool value);
         bool HideToTrayOnMinimize() const { return m_hideToTrayOnMinimize; }
         void HideToTrayOnMinimize(bool value);
+        bool ConfirmRemoteWindowClose() const noexcept { return m_confirmRemoteWindowClose; }
+        void ConfirmRemoteWindowClose(bool value);
         bool KeepAwake() const { return m_keepAwake; }
         void KeepAwake(bool value);
         bool ShowSameAccountDevicesInSidebar() const { return m_showSameAccountDevicesInSidebar; }
@@ -277,6 +279,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_allowRemoteControl{};
         bool m_closeToTray{};
         bool m_hideToTrayOnMinimize{};
+        bool m_confirmRemoteWindowClose{true};
         bool m_keepAwake{true};
         bool m_showSameAccountDevicesInSidebar{true};
         bool m_showLocalDeviceInSidebar{true};

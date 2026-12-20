@@ -283,6 +283,13 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HideToTrayOnMinimize"});
     }
 
+    void SettingsViewModel::ConfirmRemoteWindowClose(bool value)
+    {
+        if (m_confirmRemoteWindowClose == value) return;
+        m_confirmRemoteWindowClose = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ConfirmRemoteWindowClose"});
+    }
+
     void SettingsViewModel::KeepAwake(bool value)
     {
         if (m_keepAwake == value) return;

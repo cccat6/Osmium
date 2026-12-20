@@ -315,6 +315,7 @@ export namespace winrt::Osmium::implementation
         void LoadShellCredential();
         void WakeDevice();
         void OnSettingsOpened();
+        void ApplyRemoteClosePreference();
         void SavePreferences();
         void LoadAdvancedSettingsViewModel();
         void SaveAdvancedSettings();

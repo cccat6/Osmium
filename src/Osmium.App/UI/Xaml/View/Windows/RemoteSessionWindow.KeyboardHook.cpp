@@ -445,7 +445,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     bool RemoteSessionWindow::CanForwardKeyboardInput() const noexcept
     {
-        return m_started && m_focused && !m_closed && !m_menuOpen && !m_virtualDisplayDialogOpen &&
+        return m_started && m_focused && !m_closed && !m_closeConfirmationOpen && !m_menuOpen && !m_virtualDisplayDialogOpen &&
             !m_keyboardTextDialogOpen && !m_linkInterrupted && !m_bossKeyHidden && m_session &&
             !m_session->StopRequested() && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
     }

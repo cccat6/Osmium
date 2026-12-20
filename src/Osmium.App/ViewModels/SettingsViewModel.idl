@@ -53,6 +53,7 @@ namespace Osmium.ViewModels
         Boolean AllowRemoteControl;
         Boolean CloseToTray;
         Boolean HideToTrayOnMinimize;
+        Boolean ConfirmRemoteWindowClose;
         Boolean KeepAwake;
         Boolean ShowSameAccountDevicesInSidebar;
         Boolean ShowLocalDeviceInSidebar;

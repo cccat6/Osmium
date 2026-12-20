@@ -116,6 +116,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         InitializeNetworkOsd();
         RefreshLocalizedLabels();
+        AppWindow().Closing({get_weak(), &RemoteSessionWindow::OnWindowClosing});
         Closed([weak = get_weak()](auto const&, auto const&)
                {
                    if (auto self = weak.get()) self->Stop();
@@ -387,7 +388,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     bool RemoteSessionWindow::CanInput() const noexcept
     {
-        return m_started && m_focused && !m_closed && !m_menuOpen && !m_virtualDisplayDialogOpen && !(m_fullscreen && m_pointerInFullscreenBar) && !m_linkInterrupted && !m_bossKeyHidden && m_session && !m_session->StopRequested() && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
+        return m_started && m_focused && !m_closed && !m_closeConfirmationOpen && !m_menuOpen && !m_virtualDisplayDialogOpen && !(m_fullscreen && m_pointerInFullscreenBar) && !m_linkInterrupted && !m_bossKeyHidden && m_session && !m_session->StopRequested() && !m_session->ViewOnly() && m_hostStatus.InputAllowed;
     }
 
     void RemoteSessionWindow::Tick()

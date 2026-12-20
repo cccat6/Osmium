@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Window close confirmation follow-up
+
+The close-confirmation preference defaults to enabled and is read and written with the existing settings. The settings page controls the preference for new and open windows. System close requests show a localized dialog; cancellation restores the window's input focus handling. Static review only, with Windows interaction and build verification pending.
+
 ## Settings About and local logs follow-up
 
 The About panel now displays the product logo, version, build identifier, project links, supported platforms and copyright alongside the update check. The check button is disabled while checking, and failures are localized with diagnostic details logged. Local log statistics and clear results use the existing translated format strings and a shared byte-size formatter. Windows build, link navigation, live language switching and runtime behavior remain unverified.

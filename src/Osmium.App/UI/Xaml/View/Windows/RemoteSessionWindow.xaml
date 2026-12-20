@@ -7,6 +7,10 @@
     <Grid x:Name="Root" RowDefinitions="Auto,*" Background="Black" RequestedTheme="Dark"
           Loaded="Root_Loaded">
         <Grid.Resources>
+            <ContentDialog x:Key="ConfirmWindowCloseDialog" DefaultButton="Close" />
+            <DataTemplate x:Key="ConfirmWindowCloseContent">
+                <TextBlock Text="{Binding}" FontSize="13" MaxWidth="400" TextWrapping="Wrap" />
+            </DataTemplate>
             <ContentDialog x:Key="SessionVirtualDisplayDialog"
                            x:Uid="Xaml_SessionVirtualDisplayDialog" loc:LiveLocalization.Key="Xaml_SessionVirtualDisplayDialog"
                            DefaultButton="Primary"

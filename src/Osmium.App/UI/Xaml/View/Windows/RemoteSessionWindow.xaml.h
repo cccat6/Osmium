@@ -35,6 +35,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void CancelConnection_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetBossKeyHidden(bool hidden);
         void SetBossKeyController(::Osmium::Core::BossKeyController* controller) noexcept;
+        void SetConfirmRemoteWindowClose(bool value) noexcept { m_confirmRemoteWindowClose = value; }
         winrt::event_token RemoteTerminalRequested(
             winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
         void RemoteTerminalRequested(winrt::event_token const& token);
@@ -96,6 +97,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void DisplayTab_PointerExited(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
 
     private:
+        void OnWindowClosing(Microsoft::UI::Windowing::AppWindow const& sender,
+            Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args);
+        winrt::fire_and_forget ConfirmWindowClose();
         struct SessionKeyboardHook;
         struct SessionKeyboardHookDeleter
         {
@@ -272,6 +276,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         bool m_loaded{};
         bool m_started{};
         bool m_closed{};
+        bool m_confirmRemoteWindowClose{true};
+        bool m_closeConfirmationOpen{};
+        bool m_closeConfirmed{};
         bool m_isLan{};
         bool m_focused{ true };
         bool m_fullscreen{};

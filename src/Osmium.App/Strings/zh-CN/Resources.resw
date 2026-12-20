@@ -6648,4 +6648,5 @@
   <data name="Xaml_About_Linux_Text.Text" xml:space="preserve"><value>Linux（Ubuntu、Debian等）</value></data>
   <data name="Xaml_About_Copyright_Text.Text" xml:space="preserve"><value>Osmium开发团队与CodeCubist项目 © 保留所有权利。</value></data>
   <data name="Set_LocalLogsClearFailed" xml:space="preserve"><value>无法清理本地日志文件。</value></data>
+  <data name="Xaml_Set_ConfirmRemoteWindowClose_Title.Title" xml:space="preserve"><value>关闭远控窗口前确认</value></data>
 </root>

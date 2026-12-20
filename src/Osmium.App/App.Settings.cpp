@@ -94,6 +94,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.ConnectionMode = static_cast<::Osmium::Core::RemoteConnectionMode>(std::clamp(m_settingsViewModel.ConnectionModeIndex(), 0, 3));
             m_settingsModel.CloseToTray = m_settingsViewModel.CloseToTray();
             m_settingsModel.HideToTrayOnMinimize = m_settingsViewModel.HideToTrayOnMinimize();
+            m_settingsModel.ConfirmRemoteWindowClose = m_settingsViewModel.ConfirmRemoteWindowClose();
             m_settingsModel.AllowRemoteControl = m_settingsViewModel.AllowRemoteControl();
             m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval() && !m_settingsViewModel.UseFixedAccessCode();
             m_settingsModel.EnableEncryption = m_settingsViewModel.EnableEncryption();
@@ -141,6 +142,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
             m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
             settings.SaveSettings(m_settingsModel);
+            ApplyRemoteClosePreference();
             if (m_settingsModel.Language != m_appliedLanguagePreference || m_localizationRefreshIncomplete)
                 ApplyLanguagePreference(m_settingsModel.Language);
             else
