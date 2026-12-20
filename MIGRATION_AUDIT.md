@@ -1,5 +1,22 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Follow-up against master ac438fd3
+
+The C++ branch merged the upstream changes through `ac438fd3`. The merge commits preserve the native per-session callback binding. This section records source changes and remaining verification, without claiming runtime parity.
+
+| Area | Current source coverage | Remaining verification or work |
+| --- | --- | --- |
+| Relay transport | Queue feedback, send-window sampling, direct auxiliary chunk routing, and native frame-drop notifications are connected. | Exercise packet loss, high latency, clipboard during wallpaper transfer, and concurrent sessions. |
+| Account agreements | The nine protected anonymous requests carry the accepted document hashes. The account flow loads the manifest, displays links and consent controls, and invalidates consent on HTTP 428. | Verify server responses, cancellation, and changed documents against a live service. |
+| Message center | Sidebar, unread badge, paging, previews, HTTPS images, deletion confirmation, local read state and cloud read synchronization are connected. | Verify actual API payloads, notification activation, cross-device synchronization, and shared-layout navigation. |
+| Host configuration | Access mode precedence and rate-limit defaults are aligned in the source. Service installation passes the original user SID and applies a restricted profile ACL. | Verify standard-user elevation, service handoff, and persisted settings on Windows. |
+| Deployment | `Osmium-cli.exe` is in the solution and release checks. It forwards to the app's deployment command handler. | Verify CLI exit codes, redirected input, architecture, installation, and service configuration on x64 and ARM64. |
+| Session continuity | The window polls the native health API and suppresses input during interrupted media. | Automatic reconnect, fullscreen and port-mapping restoration, interrupted-session recovery, and dual-end tests remain open. |
+| Localization | The resource verifier checks XAML UIDs and both language key sets. Update and message-center UI are registered in the project. | Existing XAML language selection still requires restart. Runtime language switching and per-page visual comparison remain open. |
+| Update UI | Manual checks show a localized window for a verified release. | Check the complete update and rollback flow, and compare announcement behavior with the C# client. |
+
+Static checks ran `scripts/verify-winui-resources.ps1`, XML parsing, PowerShell syntax parsing, and `git diff --check`. No solution build or runtime verification was performed in this pass.
+
 Updated: 2026-12-11
 Branch: `feat/cpp`
 Historical local HEAD: `9e93ae0`
