@@ -14,6 +14,8 @@ Message read-sync retries use the existing UI timer and reset on scope changes. 
 
 Deleted messages are tracked for the current scope, filtered from later pages and removed from open previews. Missing entries are treated as removed only when the loaded page range establishes that they are absent, following the C# behavior.
 
+Share and rejection documents can now be displayed without body blocks. The parser checks the document kind against the message ID and accepts rule blocks without inline runs. Service payload and Windows rendering checks remain pending.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.

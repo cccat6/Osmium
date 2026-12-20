@@ -188,8 +188,16 @@ namespace Osmium::Core
             std::wstring avatar = Text(sender, L"avatar");
             if (avatar.size() <= 92000) document.senderAvatar = std::move(avatar);
         }
+        const bool rejected = document.kind == L"avatar_rejected" || document.kind == L"layout_icon_rejected";
+        const bool privateDocument = document.hasSender || rejected || document.kind == L"login_ip";
+        if ((id < 0) != privateDocument) return std::nullopt;
         const JsonArray blocks = Array(data, L"blocks");
-        if (!blocks) return std::nullopt;
+        // Sender cards and rejection notices do not require body blocks.
+        if (!blocks)
+        {
+            if (document.hasSender || rejected) return document;
+            return std::nullopt;
+        }
         for (const IJsonValue& blockValue : blocks)
         {
             if (blockValue.ValueType() != JsonValueType::Object) return std::nullopt;
@@ -200,7 +208,12 @@ namespace Osmium::Core
             result.level = static_cast<int>(std::clamp<std::int64_t>(Number(block, L"level"), 0, 6));
             result.indent = static_cast<int>(std::clamp<std::int64_t>(Number(block, L"indent"), 0, 8));
             const JsonArray runs = Array(block, L"runs");
-            if (!runs) return std::nullopt;
+            if (!runs)
+            {
+                if (result.kind != L"rule") return std::nullopt;
+                document.blocks.push_back(std::move(result));
+                continue;
+            }
             for (const IJsonValue& runValue : runs)
             {
                 if (runValue.ValueType() != JsonValueType::Object) return std::nullopt;
