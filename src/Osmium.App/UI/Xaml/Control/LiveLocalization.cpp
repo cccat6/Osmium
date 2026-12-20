@@ -206,7 +206,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                                 const hstring path{std::wstring(entry.key) + L"/" + std::wstring(pathProperty)};
                                 if (const ResourceCandidate candidate = resources.TryGetValue(path, context))
                                     return std::wstring(candidate.ValueAsString());
-                                return std::nullopt;
+                                // Unpackaged deployments may not have a PRI candidate for this key.
                             }
                             catch (hresult_error const& error)
                             {

@@ -142,19 +142,27 @@ namespace Osmium::Core
         {
             StringCache& cache = LocalizedStrings();
             std::uint64_t generation;
+            std::wstring language;
             {
                 const std::scoped_lock lock(cache.m_mutex);
                 const auto found = cache.m_strings.find(key);
                 if (found != cache.m_strings.end()) return found->second;
                 generation = cache.m_generation;
+                language = cache.m_language;
             }
+            if (language.empty()) language = SystemResourceLanguage();
             std::wstring value;
             try
             {
-                using winrt::Microsoft::Windows::ApplicationModel::Resources::ResourceLoader;
-                // The default MRT context matches the language selected for XAML x:Uid.
-                ResourceLoader loader;
-                value = loader.GetString(winrt::hstring(key));
+                using namespace ::winrt::Microsoft::Windows::ApplicationModel::Resources;
+                const ResourceManager manager{ResourceLoader::GetDefaultResourceFilePath()};
+                const ResourceMap resources = manager.MainResourceMap().GetSubtree(L"Resources");
+                const ResourceContext context = manager.CreateResourceContext();
+                context.QualifierValues().Insert(L"Language", ::winrt::hstring{language});
+                std::wstring path(key);
+                std::replace(path.begin(), path.end(), L'.', L'/');
+                if (const ResourceCandidate candidate = resources.TryGetValue(::winrt::hstring{path}, context))
+                    value = candidate.ValueAsString();
             }
             catch (winrt::hresult_error const& error)
             {
@@ -162,7 +170,7 @@ namespace Osmium::Core
             }
             if (value.empty())
             {
-                if (const std::optional<std::wstring> embedded = GetEmbeddedString(key, ActiveLanguage())) value = *embedded;
+                if (const std::optional<std::wstring> embedded = GetEmbeddedString(key, language)) value = *embedded;
             }
             if (value.empty()) return std::wstring(key);
             {
