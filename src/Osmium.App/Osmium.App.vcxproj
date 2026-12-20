@@ -131,6 +131,8 @@
     <ClCompile Include="App.Settings.cpp" />
     <ClCompile Include="App.DeviceAnnotations.cpp" />
     <ClCompile Include="App.DevicePresentation.cpp" />
+    <ClCompile Include="App.Dialogs.cpp" />
+    <ClCompile Include="App.ViewModelBindings.cpp" />
     <ClCompile Include="App.WindowBackground.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />

@@ -207,9 +207,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget InviteExtendedDisplay(::Osmium::Core::AccountDevice device);
         winrt::fire_and_forget InstallExtendedDisplayDriver();
         winrt::fire_and_forget ArrangeExtendedDisplays();
-        void ShowErrorDialog(winrt::hstring const& message);
-        void ShowErrorDialog(wchar_t const* message);
-        void ShowErrorDialog(std::wstring message);
+        void ShowErrorDialog(std::wstring_view message);
         winrt::fire_and_forget ShowErrorDialogAsync(std::wstring message);
         winrt::fire_and_forget FetchStartupAnnouncements();
         void RefreshOAuthProviders();
@@ -218,6 +216,7 @@ export namespace winrt::Osmium::implementation
         void RefreshPeerDetails();
         void RefreshSidebarNavigation();
         void SaveSidebarPreference(hstring const& propertyName);
+        void HandleSettingsPropertyChanged(hstring const& propertyName);
         void SaveHostDisplayBehavior();
         void ConfigureHostDriverApproval();
         void RefreshPeerActions();

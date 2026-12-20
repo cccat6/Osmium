@@ -26,6 +26,24 @@ import Osmium.Core.StartupService;
 
 namespace winrt::Osmium::implementation
 {
+    void App::HandleSettingsPropertyChanged(hstring const& name)
+    {
+        if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
+            SaveSidebarPreference(name);
+        else if (name == L"HostDisplayBehaviorIndex")
+            SaveHostDisplayBehavior();
+        else if (name == L"LanguageIndex")
+            SaveLanguagePreference();
+        else if (name == L"ThemeIndex")
+            SaveThemePreference();
+        else if (name == L"UseBackgroundAccent")
+            SaveBackgroundAccentPreference();
+        else if (name == L"AdvancedSettingsUnlocked")
+            HandleAdvancedSettingsUnlockedChanged();
+        else if (std::wstring_view(name).starts_with(L"Adv") && !std::wstring_view(name).starts_with(L"Advanced"))
+            SaveAdvancedSettings();
+    }
+
     void App::OnSettingsOpened()
     {
         RefreshShellCredentialList();

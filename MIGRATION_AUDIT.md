@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Application binding and dialog refactor
+
+ViewModel event registration is in `App.ViewModelBindings.cpp`, and settings property dispatch is in `App.Settings.cpp`. Error dialog presentation is in `App.Dialogs.cpp`, with owned messages across suspension and diagnostics when display fails. Windows build and dialog interaction remain unverified.
+
 ## Device presentation refactor
 
 Device-list presentation, sidebar preferences and peer details now live in `App.DevicePresentation.cpp`. Single-device lookups copy the requested record under the account's device lock. Sidebar save errors are localized and no longer roll back a successful save when refreshing the sidebar.
