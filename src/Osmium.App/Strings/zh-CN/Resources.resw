@@ -6775,4 +6775,7 @@
   <data name="Xaml_BackgroundFile_Text.Text" xml:space="preserve"><value>选择本地图片</value></data>
   <data name="Xaml_BackgroundUrl_Text.Text" xml:space="preserve"><value>使用图片链接</value></data>
   <data name="Xaml_Set_LocalLogs_Title.Title" xml:space="preserve"><value>本机运行日志</value></data>
+  <data name="Xaml_Host_RowNotifyOnConnect_Title.Description" xml:space="preserve"><value>当有远程设备连接控制本机时，在屏幕右下角弹出Windows默认通知提醒</value></data>
+  <data name="Xaml_Host_RowFlashTaskbarOnConnect_Title.Description" xml:space="preserve"><value>被控连接后任务栏上的Osmium窗口标签常亮红色，手动对焦窗口一次或断开后自动恢复常规</value></data>
+  <data name="Xaml_Set_ConnectionMode_Title.Description" xml:space="preserve"><value>本机主动远控其他设备时的连线策略；仅打洞或仅直连35秒未连上会回到自动。</value></data>
 </root>

@@ -6775,4 +6775,7 @@ is controlling {1}</value></data>
   <data name="Xaml_BackgroundFile_Text.Text" xml:space="preserve"><value>Choose a local image</value></data>
   <data name="Xaml_BackgroundUrl_Text.Text" xml:space="preserve"><value>Use an image URL</value></data>
   <data name="Xaml_Set_LocalLogs_Title.Title" xml:space="preserve"><value>Local diagnostic logs</value></data>
+  <data name="Xaml_Host_RowNotifyOnConnect_Title.Description" xml:space="preserve"><value>Display a native Windows bottom-right toast alert when a controller connects to this computer</value></data>
+  <data name="Xaml_Host_RowFlashTaskbarOnConnect_Title.Description" xml:space="preserve"><value>Keep Osmium's taskbar button highlighted in solid red until you manually focus the window once or disconnect</value></data>
+  <data name="Xaml_Set_ConnectionMode_Title.Description" xml:space="preserve"><value>How this computer reaches other devices when it starts a remote session. Punch-only and Direct-only fall back to Automatic after 35 seconds.</value></data>
 </root>
