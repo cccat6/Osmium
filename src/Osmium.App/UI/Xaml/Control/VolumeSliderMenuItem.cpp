@@ -6,81 +6,81 @@
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
-    using namespace Microsoft::UI::Xaml;
-    using namespace Microsoft::UI::Xaml::Controls;
-    using Windows::Foundation::IInspectable;
-
     VolumeSliderMenuItem::VolumeSliderMenuItem()
     {
-        DefaultStyleKey(winrt::box_value(winrt::xaml_typename<class_type>()));
+        DefaultStyleKey(::winrt::box_value(::winrt::xaml_typename<class_type>()));
         IsTabStop(false);
         UseSystemFocusVisuals(false);
     }
 
     double VolumeSliderMenuItem::Volume()
     {
-        return slider_ ? slider_.Value() : volume_;
+        return m_slider ? m_slider.Value() : m_volume;
     }
 
     void VolumeSliderMenuItem::Volume(double value)
     {
-        volume_ = value;
+        m_volume = value;
         SetSliderValue();
     }
 
-    winrt::hstring VolumeSliderMenuItem::ValueLabel()
+    ::winrt::hstring VolumeSliderMenuItem::ValueLabel()
     {
-        return valueLabel_;
+        return m_valueLabel;
     }
 
-    void VolumeSliderMenuItem::ValueLabel(winrt::hstring const& value)
+    void VolumeSliderMenuItem::ValueLabel(::winrt::hstring const& value)
     {
-        valueLabel_ = value;
-        if (valueText_) valueText_.Text(valueLabel_);
+        m_valueLabel = value;
+        if (m_valueText) m_valueText.Text(m_valueLabel);
     }
 
-    winrt::event_token VolumeSliderMenuItem::VolumeChanged(Primitives::RangeBaseValueChangedEventHandler const& handler)
+    ::winrt::event_token VolumeSliderMenuItem::VolumeChanged(::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventHandler const& handler)
     {
-        return volumeChanged_.add(handler);
+        return m_volumeChanged.add(handler);
     }
 
-    void VolumeSliderMenuItem::VolumeChanged(winrt::event_token const& token) noexcept
+    void VolumeSliderMenuItem::VolumeChanged(::winrt::event_token const& token) noexcept
     {
-        volumeChanged_.remove(token);
+        m_volumeChanged.remove(token);
     }
 
     void VolumeSliderMenuItem::SetSliderValue()
     {
-        if (!slider_) return;
+        if (!m_slider) return;
         struct RestoreFlag
         {
             bool& flag;
             bool previous;
             ~RestoreFlag() { flag = previous; }
-        } restore{syncingValue_, std::exchange(syncingValue_, true)};
-        slider_.Value(volume_);
+        } restore{m_syncingValue, std::exchange(m_syncingValue, true)};
+        m_slider.Value(m_volume);
     }
 
     void VolumeSliderMenuItem::OnApplyTemplate()
     {
-        sliderChanged_.revoke();
-        slider_ = nullptr;
-        valueText_ = nullptr;
+        m_sliderChanged.revoke();
+        m_slider = nullptr;
+        m_valueText = nullptr;
         VolumeSliderMenuItemT<VolumeSliderMenuItem>::OnApplyTemplate();
-        slider_ = GetTemplateChild(L"PART_Slider").try_as<Slider>();
-        valueText_ = GetTemplateChild(L"PART_Value").try_as<TextBlock>();
-        if (slider_)
+        m_slider = GetTemplateChild(L"PART_Slider").try_as<::winrt::Microsoft::UI::Xaml::Controls::Slider>();
+        m_valueText = GetTemplateChild(L"PART_Value").try_as<::winrt::Microsoft::UI::Xaml::Controls::TextBlock>();
+        if (m_slider)
         {
-            sliderChanged_ = slider_.ValueChanged(winrt::auto_revoke, [weak = get_weak()](IInspectable const&, Primitives::RangeBaseValueChangedEventArgs const& args)
-            {
-                if (auto self = weak.get(); self && !self->syncingValue_)
-                {
-                    self->volume_ = args.NewValue();
-                    self->volumeChanged_(*self, args);
-                }
-            });
+            m_sliderChanged = m_slider.ValueChanged(::winrt::auto_revoke, { get_weak(), &VolumeSliderMenuItem::OnSliderValueChanged });
             SetSliderValue();
         }
-        if (valueText_) valueText_.Text(valueLabel_);
+        if (m_valueText) m_valueText.Text(m_valueLabel);
+    }
+
+    void VolumeSliderMenuItem::OnSliderValueChanged(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& args)
+    {
+        if (m_syncingValue)
+        {
+            return;
+        }
+
+        m_volume = args.NewValue();
+        m_volumeChanged(*this, args);
     }
 }

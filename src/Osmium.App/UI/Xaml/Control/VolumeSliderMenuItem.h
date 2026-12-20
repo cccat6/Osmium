@@ -16,21 +16,22 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         VolumeSliderMenuItem();
         double Volume();
         void Volume(double value);
-        winrt::hstring ValueLabel();
-        void ValueLabel(winrt::hstring const& value);
-        winrt::event_token VolumeChanged(Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventHandler const& handler);
-        void VolumeChanged(winrt::event_token const& token) noexcept;
+        ::winrt::hstring ValueLabel();
+        void ValueLabel(::winrt::hstring const& value);
+        ::winrt::event_token VolumeChanged(::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventHandler const& handler);
+        void VolumeChanged(::winrt::event_token const& token) noexcept;
         void OnApplyTemplate();
 
     private:
         void SetSliderValue();
-        Microsoft::UI::Xaml::Controls::Slider slider_{nullptr};
-        Microsoft::UI::Xaml::Controls::TextBlock valueText_{nullptr};
-        Microsoft::UI::Xaml::Controls::Primitives::RangeBase::ValueChanged_revoker sliderChanged_;
-        winrt::event<Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventHandler> volumeChanged_;
-        double volume_{100};
-        winrt::hstring valueLabel_{L"100%"};
-        bool syncingValue_{};
+        void OnSliderValueChanged(::winrt::Windows::Foundation::IInspectable const& sender, ::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& args);
+        ::winrt::Microsoft::UI::Xaml::Controls::Slider m_slider{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Controls::TextBlock m_valueText{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBase::ValueChanged_revoker m_sliderChanged;
+        ::winrt::event<::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventHandler> m_volumeChanged;
+        double m_volume{100};
+        ::winrt::hstring m_valueLabel{L"100%"};
+        bool m_syncingValue{};
     };
 }
 

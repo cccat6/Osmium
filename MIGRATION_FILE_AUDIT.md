@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Reusable text and volume controls
+
+`VerticallyAlignedTextBox` binds the stock template's content and placeholder alignment to `VerticalContentAlignment`, matching the C# control. `VolumeSliderMenuItem` retains the slider value and label before template realization, revokes the old slider subscription on retemplating, and suppresses change notifications for programmatic updates. Its event handler now uses a native weak delegate and its members use the `m_` prefix. Source comparison only, with build and interaction verification pending.
+
 ## Local log folder
 
 The C# open-folder action maps to `App::OpenLogDirectory`, using the directory exposed by `LoggingService`. The settings page provides the localized button and failure status. Static checks and Windows interaction verification are tracked separately.
