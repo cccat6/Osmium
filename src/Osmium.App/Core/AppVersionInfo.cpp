@@ -64,18 +64,24 @@ namespace Osmium::Core
 
     std::optional<FourPartVersion> AppVersionInfo::ParseFourPart(std::wstring_view raw)
     {
-        while (!raw.empty() && iswspace(raw.front())) raw.remove_prefix(1);
-        while (!raw.empty() && iswspace(raw.back())) raw.remove_suffix(1);
-        if (!raw.empty() && (raw.front() == L'v' || raw.front() == L'V')) raw.remove_prefix(1);
-        const auto suffix = raw.find_first_of(L"+-");
-        if (suffix != std::wstring_view::npos) raw = raw.substr(0, suffix);
+        const auto trim = [](std::wstring_view value)
+        {
+            while (!value.empty() && std::iswspace(value.front())) value.remove_prefix(1);
+            while (!value.empty() && std::iswspace(value.back())) value.remove_suffix(1);
+            return value;
+        };
+
+        raw = trim(raw);
+        while (!raw.empty() && (raw.front() == L'v' || raw.front() == L'V')) raw.remove_prefix(1);
+        raw = trim(raw.substr(0, raw.find_first_of(L"+-")));
+
         std::array<int, 4> fields{};
         std::size_t count = 0;
         while (!raw.empty())
         {
             if (count == fields.size()) return std::nullopt;
-            const auto separator = raw.find(L'.');
-            const auto token = raw.substr(0, separator);
+            const std::size_t separator = raw.find(L'.');
+            const std::wstring_view token = trim(raw.substr(0, separator));
             if (token.empty()) return std::nullopt;
             int value = 0;
             for (wchar_t ch : token)
@@ -89,7 +95,8 @@ namespace Osmium::Core
             if (separator + 1 == raw.size()) return std::nullopt;
             raw.remove_prefix(separator + 1);
         }
-        if (count == 0) return std::nullopt;
+        // System.Version requires at least major and minor components.
+        if (count < 2) return std::nullopt;
         return FourPartVersion{fields[0], fields[1], fields[2], fields[3]};
     }
 
