@@ -7,6 +7,7 @@
 import std;
 import Osmium.UI.Xaml.Services.ImageDataService;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
+import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
@@ -190,10 +191,149 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_authMode != AuthMode::Select && m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
     }
 
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AuthWizardVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return (m_authMode == AuthMode::Password || m_authMode == AuthMode::Register) &&
+            m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AuthIdentityVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return AuthWizardVisibility() == Visibility::Visible && m_authStep == AuthStep::Identity ?
+            Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AuthVerificationVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return AuthWizardVisibility() == Visibility::Visible && m_authMode == AuthMode::Register && m_authStep == AuthStep::Verification ?
+            Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AuthPasswordVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return AuthWizardVisibility() == Visibility::Visible && m_authStep == AuthStep::Password ?
+            Visibility::Visible : Visibility::Collapsed;
+    }
+
+    void AccountViewModel::SetAuthStep(AuthStep step)
+    {
+        if (m_authStep == step) return;
+        m_authStep = step;
+        NotifyAuthVisibility();
+    }
+
+    void AccountViewModel::AdvanceAuthStep(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        if (m_authStep == AuthStep::Identity && (m_authMode == AuthMode::Password || m_authMode == AuthMode::Register))
+        {
+            if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
+            {
+                AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail"));
+                return;
+            }
+            if (m_authMode == AuthMode::Password)
+            {
+                AccountStatus(L"");
+                SetAuthStep(AuthStep::Password);
+            }
+            else m_actions.RequestNamedAction(L"PrepareRegistrationStep");
+        }
+        else if (m_authStep == AuthStep::Verification && m_authMode == AuthMode::Register)
+        {
+            const std::wstring_view code{m_registrationCode};
+            if (code.size() != 6 || !std::ranges::all_of(code, [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }))
+            {
+                AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrEnterOtpFirst"));
+                return;
+            }
+            AccountStatus(L"");
+            SetAuthStep(AuthStep::Password);
+        }
+    }
+
+    hstring AccountViewModel::RegistrationCooldownText() const
+    {
+        if (!m_registrationCooldown) return {};
+        const std::array arguments{std::to_wstring(m_registrationCooldown)};
+        return ::Osmium::Core::LocalizationService::Format(L"Acc_OtpResendCooldownFmt", arguments);
+    }
+
+    void AccountViewModel::SetRegistrationCooldown(std::int32_t seconds)
+    {
+        seconds = std::max(0, seconds);
+        if (m_registrationCooldown == seconds) return;
+        m_registrationCooldown = seconds;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanResendRegistrationCode"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
+    }
+
+    void AccountViewModel::RefreshRegistrationLocalization()
+    {
+        if (m_registrationCooldown)
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
+    }
+
+    void AccountViewModel::RegistrationCodeRejected(hstring const& email)
+    {
+        if (m_authMode != AuthMode::Register || m_authStep != AuthStep::Password || m_accountEmail != email ||
+            !m_registrationRequiresCode) return;
+        RegistrationCode(L"");
+        SetAuthStep(AuthStep::Verification);
+    }
+
+    void AccountViewModel::SubmitAuth(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        if (m_authStep != AuthStep::Password || (m_authMode != AuthMode::Password && m_authMode != AuthMode::Register)) return;
+        if (m_accountPassword.size() < 8 || m_accountPassword.size() > 128)
+        {
+            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordLength"));
+            return;
+        }
+        if (m_authMode == AuthMode::Register && !CanCompleteRegistration())
+        {
+            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordMismatch"));
+            return;
+        }
+        if (m_authMode == AuthMode::Register && m_registrationRequiresCode && m_registrationCode.empty())
+        {
+            SetAuthStep(AuthStep::Verification);
+            return;
+        }
+        m_actions.RequestNamedAction(m_authMode == AuthMode::Password ? L"SignIn" : L"CompleteRegistration");
+    }
+
+    void AccountViewModel::UseExistingRegistrationCode(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        if (m_authMode != AuthMode::Register || m_authStep != AuthStep::Identity) return;
+        if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
+        {
+            AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail"));
+            return;
+        }
+        m_actions.RequestNamedAction(L"PrepareRegistrationWithCode");
+    }
+
+    void AccountViewModel::RegistrationPrepared(hstring const& email, hstring const& username, bool requiresCode)
+    {
+        if (m_authMode != AuthMode::Register || m_authStep != AuthStep::Identity || m_accountEmail != email) return;
+        m_registrationRequiresCode = requiresCode;
+        if (m_registrationUsername.empty()) RegistrationUsername(username);
+        AccountStatus(L"");
+        SetAuthStep(requiresCode ? AuthStep::Verification : AuthStep::Password);
+    }
+
     void AccountViewModel::NotifyAuthVisibility()
     {
         for (wchar_t const* name : { L"AuthModeSelectionVisibility", L"CredentialsVisibility", L"PasswordSignInVisibility",
-            L"RegistrationVisibility", L"LoginKeySignInVisibility", L"QrSignInVisibility", L"RecoveryVisibility", L"AuthBackVisibility" })
+            L"RegistrationVisibility", L"LoginKeySignInVisibility", L"QrSignInVisibility", L"RecoveryVisibility", L"AuthBackVisibility", L"AuthWizardVisibility",
+            L"AuthIdentityVisibility", L"AuthVerificationVisibility", L"AuthPasswordVisibility", L"AuthStepNumber", L"AuthStepCount" })
         {
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ name });
         }
@@ -203,6 +343,8 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_authMode == mode) return;
         m_authMode = mode;
+        m_authStep = AuthStep::Identity;
+        m_registrationRequiresCode = true;
         NotifyAuthVisibility();
     }
 
@@ -214,6 +356,14 @@ namespace winrt::Osmium::ViewModels::implementation
         const hstring tag = unbox_value_or<hstring>(element.Tag(), L"");
         if (tag == L"Select")
         {
+            if (m_authStep != AuthStep::Identity)
+            {
+                AccountPassword(L"");
+                RegistrationPasswordConfirmation(L"");
+                SetAuthStep(m_authStep == AuthStep::Password && m_authMode == AuthMode::Register && m_registrationRequiresCode
+                    ? AuthStep::Verification : AuthStep::Identity);
+                return;
+            }
             if (m_authMode == AuthMode::Qr) m_actions.RequestNamedAction(L"CancelQrLogin");
             AccountPassword(L"");
             RegistrationPasswordConfirmation(L"");

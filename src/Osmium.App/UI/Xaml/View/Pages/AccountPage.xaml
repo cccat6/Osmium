@@ -128,32 +128,58 @@
                     </Border>
                     <Button x:Uid="Xaml_AccountAuthBack" loc:LiveLocalization.Key="Xaml_AccountAuthBack" Tag="Select"
                             Visibility="{x:Bind ViewModel.AuthBackVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.SelectAuthMode}" />
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.CredentialsVisibility, Mode=OneWay}">
-                        <StackPanel Spacing="10">
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </StackPanel>
-                            <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" loc:LiveLocalization.Key="Xaml_Account_password_Header" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
-                            <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
-                                <controls:TogglePasswordBox x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"
-                                                            Password="{x:Bind ViewModel.RegistrationPasswordConfirmation, Mode=TwoWay}" />
-                                <TextBlock x:Uid="Xaml_AccountPasswordMismatch" loc:LiveLocalization.Key="Xaml_AccountPasswordMismatch"
-                                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
-                                           Visibility="{x:Bind ViewModel.RegistrationPasswordMismatchVisibility, Mode=OneWay}" />
-                            </StackPanel>
-                            <StackPanel Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" Spacing="8">
-                                <Button x:Uid="Xaml_Acc_ModeLogin_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLogin_Content" x:Name="loginButton" Tag="SignIn" Click="{x:Bind ViewModel.RequestAction}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.AuthWizardVisibility, Mode=OneWay}">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                                <TextBlock x:Uid="Xaml_AccountWizardAccount" loc:LiveLocalization.Key="Xaml_AccountWizardAccount" />
+                                <TextBlock x:Uid="Xaml_AccountWizardPassword" loc:LiveLocalization.Key="Xaml_AccountWizardPassword" Grid.Column="1"
+                                           Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" />
+                                <TextBlock x:Uid="Xaml_AccountWizardVerify" loc:LiveLocalization.Key="Xaml_AccountWizardVerify" Grid.Column="1"
+                                           Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" />
+                                <TextBlock x:Uid="Xaml_AccountWizardSetPassword" loc:LiveLocalization.Key="Xaml_AccountWizardSetPassword" Grid.Column="2"
+                                           Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" />
+                            </Grid>
+                            <ProgressBar Minimum="0" Maximum="{x:Bind ViewModel.AuthStepCount, Mode=OneWay}"
+                                         Value="{x:Bind ViewModel.AuthStepNumber, Mode=OneWay}" />
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthIdentityVisibility, Mode=OneWay}">
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
+                                    <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}">
                                     <Button x:Uid="Xaml_Sign_in_with_Google_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_Google_Content" Tag="OAuth:google" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthGoogleVisibility, Mode=OneWay}" />
                                     <Button x:Uid="Xaml_Sign_in_with_QQ_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_QQ_Content" Tag="OAuth:qq" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthQqVisibility, Mode=OneWay}" />
                                     <Button x:Uid="Xaml_Sign_in_with_WeChat_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_WeChat_Content" Tag="OAuth:wechat" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthWechatVisibility, Mode=OneWay}" />
                                 </StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
+                                    <Button x:Uid="Xaml_AccountWizardHaveCode" loc:LiveLocalization.Key="Xaml_AccountWizardHaveCode"
+                                            Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.UseExistingRegistrationCode}" />
+                                </StackPanel>
                             </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
-                                <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content" x:Name="sendRegistrationCodeButton" Tag="SendRegistrationCode" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Acc_ModeRegister_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeRegister_Content" x:Name="completeRegistrationButton" Tag="CompleteRegistration" IsEnabled="{x:Bind ViewModel.CanCompleteRegistration, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthVerificationVisibility, Mode=OneWay}">
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content"
+                                        Tag="SendRegistrationCode" IsEnabled="{x:Bind ViewModel.CanResendRegistrationCode, Mode=OneWay}"
+                                        Click="{x:Bind ViewModel.RequestAction}" />
+                                <TextBlock Text="{x:Bind ViewModel.RegistrationCooldownText, Mode=OneWay}" VerticalAlignment="Center" />
+                                    <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthPasswordVisibility, Mode=OneWay}">
+                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" loc:LiveLocalization.Key="Xaml_Account_password_Header"
+                                        MaxLength="128" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
+                                <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
+                                    <controls:TogglePasswordBox x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"
+                                            MaxLength="128" Password="{x:Bind ViewModel.RegistrationPasswordConfirmation, Mode=TwoWay}" />
+                                    <TextBlock x:Uid="Xaml_AccountPasswordMismatch" loc:LiveLocalization.Key="Xaml_AccountPasswordMismatch"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="{x:Bind ViewModel.RegistrationPasswordMismatchVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                                <Button x:Uid="Xaml_Acc_ModeLogin_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLogin_Content"
+                                        Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.SubmitAuth}" />
+                                <Button x:Uid="Xaml_Acc_ModeRegister_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeRegister_Content"
+                                        Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" IsEnabled="{x:Bind ViewModel.CanCompleteRegistration, Mode=OneWay}" Click="{x:Bind ViewModel.SubmitAuth}" />
                             </StackPanel>
                         </StackPanel>
                     </Border>

@@ -2,6 +2,7 @@ module;
 
 #include <windows.h>
 #include <shellapi.h>
+#include <bcrypt.h>
 
 #undef GetObject
 
@@ -2023,6 +2024,18 @@ namespace Osmium::Core
         std::lock_guard lock(tokenMutex_);
         return email_;
     }
+    std::wstring AccountService::GenerateUsername()
+    {
+        constexpr std::wstring_view alphabet = L"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        std::array<std::uint8_t, 6> random{};
+        if (BCryptGenRandom(nullptr, random.data(), static_cast<ULONG>(random.size()),
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG) < 0) throw std::runtime_error("Username generation failed");
+        std::wstring username = L"Osmium-";
+        username.reserve(username.size() + random.size());
+        for (const std::uint8_t value : random) username.push_back(alphabet[value % alphabet.size()]);
+        return username;
+    }
+
     std::wstring AccountService::Username() const
     {
         std::lock_guard lock(tokenMutex_);

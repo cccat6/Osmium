@@ -75,6 +75,21 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Visibility RecoveryVisibility() const noexcept { return AuthModeVisibility(AuthMode::Recovery); }
         Microsoft::UI::Xaml::Visibility AuthBackVisibility() const noexcept;
         void SelectAuthMode(::winrt::Windows::Foundation::IInspectable const& sender, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void AdvanceAuthStep(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void SubmitAuth(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void UseExistingRegistrationCode(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void RegistrationPrepared(hstring const& email, hstring const& username, bool requiresCode);
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthWizardVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthIdentityVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthVerificationVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AuthPasswordVisibility() const noexcept;
+        double AuthStepNumber() const noexcept { return m_authMode == AuthMode::Password && m_authStep == AuthStep::Password ? 2 : static_cast<int>(m_authStep) + 1; }
+        double AuthStepCount() const noexcept { return m_authMode == AuthMode::Register ? 3 : 2; }
+        bool CanResendRegistrationCode() const noexcept { return m_registrationCooldown == 0; }
+        hstring RegistrationCooldownText() const;
+        void SetRegistrationCooldown(std::int32_t seconds);
+        void RefreshRegistrationLocalization();
+        void RegistrationCodeRejected(hstring const& email);
         hstring TwoFaCode() const { return m_twoFaCode; }
         void TwoFaCode(hstring const& value);
         Microsoft::UI::Xaml::Visibility TwoFaCodeVisibility() const { return m_twoFaCodeVisibility; }
@@ -180,6 +195,11 @@ namespace winrt::Osmium::ViewModels::implementation
 
     private:
         enum class AuthMode { Select, Password, Register, LoginKey, Qr, Recovery };
+        enum class AuthStep { Identity, Verification, Password };
+        void SetAuthStep(AuthStep step);
+        AuthStep m_authStep{AuthStep::Identity};
+        bool m_registrationRequiresCode{true};
+        std::int32_t m_registrationCooldown{};
         Microsoft::UI::Xaml::Visibility AuthModeVisibility(AuthMode mode) const noexcept;
         void SetAuthMode(AuthMode mode);
         void NotifyAuthVisibility();

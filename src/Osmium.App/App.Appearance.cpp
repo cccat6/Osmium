@@ -40,6 +40,7 @@ namespace winrt::Osmium::implementation
         UpdateSystemServiceStatus(m_systemServiceStatus);
         UpdateProfilePresentation(m_profileDisplayState);
         RefreshConnectCooldown(true);
+        m_accountViewModel.RefreshRegistrationLocalization();
     }
 
     void App::SaveLanguagePreference()

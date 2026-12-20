@@ -60,6 +60,7 @@ export namespace Osmium::Core
             winrt::Windows::Data::Json::JsonObject const& body);
         AccountApiResult Login(std::wstring_view email, std::wstring_view password);
         AccountApiResult GetRegistrationConfig();
+        static std::wstring GenerateUsername();
         AccountApiResult SendRegistrationCode(std::wstring_view email);
         AccountApiResult ConfirmRegistration(std::wstring_view email, std::wstring_view username,
             std::wstring_view password, std::wstring_view code);

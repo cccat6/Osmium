@@ -303,6 +303,10 @@ export namespace winrt::Osmium::implementation
         void ConfirmPasswordReset();
         void ConfirmRecoveryLogin();
         void SendRegistrationCode();
+        winrt::fire_and_forget PrepareRegistrationStep(bool useExistingCode);
+        int RegistrationCooldownSeconds(std::wstring_view email) const;
+        void SetRegistrationCooldown(std::wstring_view email, unsigned long long seconds);
+        void TickRegistrationCooldown();
         void CompleteRegistration();
         void VerifyTwoFa();
         void SignInWithKey();
@@ -514,6 +518,10 @@ export namespace winrt::Osmium::implementation
         std::uint64_t m_lastWsAuthRotateTickMs{};
         bool m_oauthLookupStarted{};
         bool m_accountAgreementPrompt{};
+        bool m_registrationPreparing{};
+        bool m_registrationSending{};
+        bool m_registrationSubmitting{};
+        std::map<std::wstring, std::chrono::steady_clock::time_point, std::less<>> m_registrationCooldowns;
         bool m_accountAvatarEditing{};
         bool m_avatarReviewPolling{};
         std::wstring m_avatarReviewId;

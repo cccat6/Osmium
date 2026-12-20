@@ -4723,6 +4723,12 @@
   <data name="Xaml_AvatarCropHint.Text" xml:space="preserve"><value>拖动调整位置，滚轮或滑块缩放</value></data>
   <data name="Xaml_AvatarCropRotate.Content" xml:space="preserve"><value>旋转</value></data>
   <data name="Xaml_AvatarCropReset.Content" xml:space="preserve"><value>重置</value></data>
+  <data name="Xaml_AccountWizardAccount.Text" xml:space="preserve"><value>账户邮箱</value></data>
+  <data name="Xaml_AccountWizardPassword.Text" xml:space="preserve"><value>验证密码</value></data>
+  <data name="Xaml_AccountWizardVerify.Text" xml:space="preserve"><value>邮箱验证</value></data>
+  <data name="Xaml_AccountWizardSetPassword.Text" xml:space="preserve"><value>设置密码</value></data>
+  <data name="Xaml_AccountWizardNext.Content" xml:space="preserve"><value>下一步</value></data>
+  <data name="Xaml_AccountWizardHaveCode.Content" xml:space="preserve"><value>已有验证码？直接输入</value></data>
   <data name="Xaml_AccountConfirmPassword.Header" xml:space="preserve"><value>确认密码</value></data>
   <data name="Xaml_AccountPasswordMismatch.Text" xml:space="preserve"><value>两次输入的密码不一致</value></data>
   <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>登录现有账户</value></data>

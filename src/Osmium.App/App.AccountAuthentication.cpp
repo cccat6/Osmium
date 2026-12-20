@@ -1,6 +1,7 @@
 module;
 
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 
 module Osmium.App;
 
@@ -113,6 +114,7 @@ namespace winrt::Osmium::implementation
     {
         const std::wstring_view name{action};
         const bool requiresAgreements = name == L"SignIn" || name == L"SendRegistrationCode" ||
+            name == L"PrepareRegistrationStep" || name == L"PrepareRegistrationWithCode" ||
             name == L"CompleteRegistration" || name == L"SignInWithKey" || name == L"VerifyTwoFa" ||
             name == L"StartQrLogin" || name == L"SendRecoveryLoginCode" || name == L"ConfirmRecoveryLogin" ||
             name.starts_with(L"OAuth:");
@@ -123,6 +125,8 @@ namespace winrt::Osmium::implementation
         }
         if (action == L"SignIn") SignIn();
         else if (action == L"SendRegistrationCode") SendRegistrationCode();
+        else if (action == L"PrepareRegistrationStep") PrepareRegistrationStep(false);
+        else if (action == L"PrepareRegistrationWithCode") PrepareRegistrationStep(true);
         else if (action == L"CompleteRegistration") CompleteRegistration();
         else if (action == L"SignInWithKey") SignInWithKey();
         else if (action == L"VerifyTwoFa") VerifyTwoFa();
@@ -417,6 +421,109 @@ namespace winrt::Osmium::implementation
                     }).detach();
     }
 
+    namespace
+    {
+        std::wstring RegistrationEmailKey(std::wstring_view email)
+        {
+            const auto first = email.find_first_not_of(L" \t\r\n");
+            if (first == std::wstring_view::npos) return {};
+            const auto last = email.find_last_not_of(L" \t\r\n");
+            std::wstring key(email.substr(first, last - first + 1));
+            std::ranges::transform(key, key.begin(), [](wchar_t ch) { return static_cast<wchar_t>(std::towlower(ch)); });
+            return key;
+        }
+    }
+
+    int App::RegistrationCooldownSeconds(std::wstring_view email) const
+    {
+        const auto found = m_registrationCooldowns.find(RegistrationEmailKey(email));
+        if (found == m_registrationCooldowns.end()) return 0;
+        const auto remaining = found->second - std::chrono::steady_clock::now();
+        return remaining > std::chrono::steady_clock::duration::zero()
+            ? static_cast<int>(std::chrono::ceil<std::chrono::seconds>(remaining).count()) : 0;
+    }
+
+    void App::SetRegistrationCooldown(std::wstring_view email, unsigned long long seconds)
+    {
+        const auto duration = std::chrono::seconds(std::min(seconds ? seconds : 60ULL, 86400ULL));
+        m_registrationCooldowns.insert_or_assign(RegistrationEmailKey(email), std::chrono::steady_clock::now() + duration);
+        TickRegistrationCooldown();
+    }
+
+    void App::TickRegistrationCooldown()
+    {
+        if (m_registrationCooldowns.empty() && m_accountViewModel.CanResendRegistrationCode()) return;
+        const auto now = std::chrono::steady_clock::now();
+        std::erase_if(m_registrationCooldowns, [now](auto const& entry) { return entry.second <= now; });
+        m_accountViewModel.SetRegistrationCooldown(RegistrationCooldownSeconds(std::wstring_view(m_accountViewModel.AccountEmail())));
+    }
+
+    winrt::fire_and_forget App::PrepareRegistrationStep(bool useExistingCode)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_registrationPreparing) co_return;
+        try
+        {
+            InitializeAccount();
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            m_accountViewModel.AccountStatus(error.message());
+            co_return;
+        }
+        const std::wstring email(m_accountViewModel.AccountEmail());
+        std::wstring username(m_accountViewModel.RegistrationUsername());
+        const bool codeAlreadySent = RegistrationCooldownSeconds(email) > 0;
+        m_registrationPreparing = true;
+        const auto resetPreparing = wil::scope_exit([this] { m_registrationPreparing = false; });
+        const ::winrt::apartment_context uiThread;
+        bool enabled = true, requiresCode = true, ok = false, codeRequested = false;
+        unsigned long long cooldown = 60;
+        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            if (username.empty()) username = ::Osmium::Core::AccountService::GenerateUsername();
+            const ::Osmium::Core::AccountApiResult config = m_account->GetRegistrationConfig();
+            if (config.ok && config.data && config.data.ValueType() == ::winrt::Windows::Data::Json::JsonValueType::Object)
+            {
+                const ::winrt::Windows::Data::Json::JsonObject data = config.data.GetObject();
+                enabled = data.GetNamedBoolean(L"enabled", true);
+                requiresCode = data.GetNamedBoolean(L"verify_email", true);
+            }
+            if (enabled && requiresCode && !useExistingCode && !codeAlreadySent)
+            {
+                const ::Osmium::Core::AccountApiResult result = ResolveCaptcha(m_account->SendRegistrationCode(email));
+                ok = result.ok;
+                code = result.code;
+                codeRequested = ok || code == ::Osmium::Core::OsmiumErrorCode::OtpCooldown;
+                cooldown = result.retryAfterSeconds.value_or(60);
+            }
+            else ok = enabled;
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Registration preparation failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(std::string("Registration preparation failed: ") + error.what());
+        }
+        co_await uiThread;
+        if (m_exiting) co_return;
+        if (codeRequested) SetRegistrationCooldown(email, cooldown);
+        if (m_accountViewModel.RegistrationVisibility() != ::winrt::Microsoft::UI::Xaml::Visibility::Visible ||
+            m_accountViewModel.AccountEmail() != email) co_return;
+        if (!enabled)
+            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_RegistrationDisabled"));
+        else if (ok)
+            m_accountViewModel.RegistrationPrepared(email, username, requiresCode);
+        else
+            m_accountViewModel.AccountStatus(AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
+    }
+
     void App::SendRegistrationCode()
     {
         try
@@ -429,12 +536,15 @@ namespace winrt::Osmium::implementation
             return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
+        if (m_registrationSending || RegistrationCooldownSeconds(email) > 0) return;
+        m_registrationSending = true;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));
         std::thread([weak = get_weak(), dispatcher, email]
                     {
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
                         bool ok = false;
+                        std::optional<unsigned long long> retryAfter;
                         if (auto app = weak.get())
                         {
                             try
@@ -443,16 +553,24 @@ namespace winrt::Osmium::implementation
                                 const auto result = app->ResolveCaptcha(app->m_account->SendRegistrationCode(email));
                                 ok = result.ok;
                                 code = result.code;
+                                retryAfter = result.retryAfterSeconds;
                             }
                             catch (...)
                             {
                             }
                         }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
-                                                              {
-                                                                  if (auto app = weak.get()) app->m_accountViewModel.AccountStatus(ok ?
-                                                                                                                                   LocalizationService::GetString(L"Acc_StateVerificationCodeSent") : AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
-                                                              });
+                        if (dispatcher) dispatcher.TryEnqueue([weak, email, ok, code, retryAfter]
+                            {
+                                if (auto app = weak.get())
+                                {
+                                    app->m_registrationSending = false;
+                                    if (ok || code == ::Osmium::Core::OsmiumErrorCode::OtpCooldown)
+                                        app->SetRegistrationCooldown(email, retryAfter.value_or(60));
+                                    if (app->m_accountViewModel.AccountEmail() == email)
+                                        app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateVerificationCodeSent") :
+                                            AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
+                                }
+                            });
                     }).detach();
     }
 
@@ -467,6 +585,8 @@ namespace winrt::Osmium::implementation
             m_accountViewModel.AccountStatus(error.message());
             return;
         }
+        if (m_registrationSubmitting) return;
+        m_registrationSubmitting = true;
         const std::wstring email(m_accountViewModel.AccountEmail());
         const std::wstring username(m_accountViewModel.RegistrationUsername());
         const std::wstring password(m_accountViewModel.AccountPassword());
@@ -493,10 +613,16 @@ namespace winrt::Osmium::implementation
                             {
                             }
                         }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, resultCode, accountName = std::move(accountName)]
+                        if (dispatcher) dispatcher.TryEnqueue([weak, email, ok, resultCode, accountName = std::move(accountName)]
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
+                                                                      app->m_registrationSubmitting = false;
+                                                                      if (!ok && (resultCode == ::Osmium::Core::OsmiumErrorCode::OtpInvalid ||
+                                                                          resultCode == ::Osmium::Core::OsmiumErrorCode::OtpExpired ||
+                                                                          resultCode == ::Osmium::Core::OsmiumErrorCode::OtpTooManyAttempts ||
+                                                                          resultCode == ::Osmium::Core::OsmiumErrorCode::InvalidOtpFormat))
+                                                                          app->m_accountViewModel.RegistrationCodeRejected(email);
                                                                       app->m_accountViewModel.AccountStatus(ok ? LocalizationService::Format(L"Acc_StateAccountCreatedFmt", std::array{accountName}) :
                                                                                                             AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRegistrationFailedPrefix")));
                                                                       if (ok)

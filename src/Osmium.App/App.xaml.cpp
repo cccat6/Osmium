@@ -184,6 +184,7 @@ namespace winrt::Osmium::implementation
                                 {
                                     self->RefreshConnectCooldown();
                                     self->TickAvatarReview();
+                                    self->TickRegistrationCooldown();
                                     self->RefreshFileWorkspaceQueue();
                                     self->RefreshPortMappings();
                                     const bool hostStreaming = (self->m_remoteSessions && self->m_remoteSessions->IsHostStreaming()) ||
