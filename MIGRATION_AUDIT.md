@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Upstream de1b3ca6
+
+The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` affects only the Flutter mobile session rail and its swipe preview. There are no Windows source or resource changes in this interval. Windows behavior and build verification remain separate from this merge.
+
 ## Message center interaction follow-up
 
 Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text is regenerated when the language changes. Windows interaction and build verification remain pending.
