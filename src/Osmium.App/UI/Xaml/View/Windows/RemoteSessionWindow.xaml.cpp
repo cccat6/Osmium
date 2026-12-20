@@ -30,6 +30,7 @@ import Osmium.Core.SettingsService;
 import Osmium.Core.WindowManagerService;
 import Osmium.Core.Win32CursorHelper;
 import Osmium.Core.LocalizationService;
+import Osmium.UI.Shell.PopupCornerHelper;
 
 using namespace winrt::Microsoft::UI::Xaml;
 using namespace winrt::Microsoft::UI::Xaml::Controls;
@@ -86,6 +87,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     RemoteSessionWindow::RemoteSessionWindow()
     {
         InitializeComponent();
+        ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(
+            SessionMenuButton().Flyout().try_as<::winrt::Microsoft::UI::Xaml::Controls::MenuFlyout>(), SessionMenuButton());
         TitleBarCenter().SizeChanged([weak = get_weak()](auto const&, SizeChangedEventArgs const& args)
                                      {
                                          if (auto self = weak.get()) self->BrowserTabsArea().MaxWidth(args.NewSize().Width * 0.62);

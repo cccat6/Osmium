@@ -497,7 +497,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         if (m_chromeInitialized) return;
         m_chromeInitialized = true;
         UpdateChrome();
-        // ::Osmium::UI::Shell::AttachPopupCornerBehavior(*this);
+        const ::winrt::Microsoft::UI::Xaml::Window window =
+            static_cast<::winrt::Osmium::UI::Xaml::View::Windows::MainWindow>(*this).as<::winrt::Microsoft::UI::Xaml::Window>();
+        ::Osmium::UI::Shell::AttachPopupCornerBehavior(window);
         Root().ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
                                   {
                                       if (auto self = weak.get()) self->UpdateChrome();

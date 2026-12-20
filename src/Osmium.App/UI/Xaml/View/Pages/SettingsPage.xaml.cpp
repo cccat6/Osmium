@@ -12,6 +12,7 @@ import winrt.Windows.UI.ViewManagement;
 import Osmium.Core.QrCodeBitmap;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.AccentResources;
+import Osmium.UI.Shell.PopupCornerHelper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -190,6 +191,10 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         if (m_tabAnimation) m_tabAnimation.Stop();
         for (std::size_t i = 0; i < panels.size(); ++i)
             panels[i].second.Visibility(static_cast<int>(i) == targetIndex ? Visibility::Visible : Visibility::Collapsed);
+        DispatcherQueue().TryEnqueue([weak = ::winrt::make_weak(panels[targetIndex].second)]
+        {
+            if (const auto panel = weak.get()) ::Osmium::UI::Shell::AttachPopupCornerTree(panel);
+        });
         SettingsScroll().ChangeView(nullptr, box_value(0.0).as<::winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
         if (previous < 0) return;
 

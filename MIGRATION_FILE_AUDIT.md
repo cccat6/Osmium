@@ -104,7 +104,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/Helpers/DisplayHelper.cs` | `src/Osmium.App/Core/DisplayService.cpp/.ixx` | Static mapping: active display paths resolve friendly monitor names and localized labels. Case-insensitive generic-name filtering and duplicate GDI-name replacement now match the C# dictionary behavior. Multi-monitor runtime unverified. |
 | `src/Osmium.App/Helpers/HeroCardShadowHelper.cs` | `src/Osmium.App/UI/Shell/HeroCardShadowController.cpp/.ixx` | Static comparison: rounded mask geometry, ambient/contact shadows, dimensions and theme opacity map to the C++ controller. Home card clipping now follows the rounded geometry. Runtime visual verification remains pending. |
 | `src/Osmium.App/Helpers/ImmersiveWindowHelper.cs` | — | Unreviewed; manual mapping required |
-| `src/Osmium.App/Helpers/PopupCornerHelper.cs` | `src/Osmium.App/UI/Shell/PopupCornerHelper.cpp`<br>`src/Osmium.App/UI/Shell/PopupCornerHelper.ixx` | Candidate only; method audit pending |
+| `src/Osmium.App/Helpers/PopupCornerHelper.cs` | `src/Osmium.App/UI/Shell/PopupCornerHelper.cpp`<br>`src/Osmium.App/UI/Shell/PopupCornerHelper.ixx` | Window roots, ComboBoxes and named device/session flyouts now use weak attachment tracking. Settings panels are scanned after selection. Routed events and popup rendering still require Windows verification. |
 | `src/Osmium.App/Helpers/QrCodeBitmap.cs` | `src/Osmium.App/Core/QrCodeBitmap.cpp`<br>`src/Osmium.App/Core/QrCodeBitmap.ixx` | Candidate only; method audit pending |
 | `src/Osmium.App/Helpers/RemotePowerDialogHelper.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Helpers/StartupHelper.cs` | — | Unreviewed; manual mapping required |

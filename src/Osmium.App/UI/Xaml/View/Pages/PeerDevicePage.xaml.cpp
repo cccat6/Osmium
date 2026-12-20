@@ -16,6 +16,7 @@ import winrt.Windows.Storage.Streams;
 import Osmium.Core.LocalizationService;
 import winrt.Osmium.UI.Xaml.Control;
 import Osmium.Core.WindowsWallpaper;
+import Osmium.UI.Shell.PopupCornerHelper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -27,6 +28,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     PeerDevicePage::PeerDevicePage()
     {
         InitializeComponent();
+        ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(PeerHeaderFlyout(), PeerStatePill());
+        ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(DockMoreFlyout(), HeroCardClipGrid());
         m_titleToolTip.Enable(PeerDeviceNameText());
         m_bannerToolTip.Enable(ActivePeerBannerTitle());
         m_transferToolTip.Enable(FileTransferButtonLabel());

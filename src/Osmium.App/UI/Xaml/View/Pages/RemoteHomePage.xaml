@@ -38,7 +38,7 @@
 
                 <TextBlock x:Name="deviceTitle_" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="420"
                            FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{x:Bind ViewModel.EffectiveDeviceName, Mode=OneWay}" />
-                <Button x:Uid="Xaml_Assist_ThisDevice_Name" loc:LiveLocalization.Key="Xaml_Assist_ThisDevice_Name" Grid.Column="2" VerticalAlignment="Center" Padding="6,4" Background="Transparent" BorderThickness="0">
+                <Button x:Name="DeviceHeaderButton" x:Uid="Xaml_Assist_ThisDevice_Name" loc:LiveLocalization.Key="Xaml_Assist_ThisDevice_Name" Grid.Column="2" VerticalAlignment="Center" Padding="6,4" Background="Transparent" BorderThickness="0">
                     <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF588;" FontSize="18" />
                     <Button.Flyout>
                         <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="True"
@@ -141,7 +141,7 @@
                                 </StackPanel>
                             </Button>
                             <Border Grid.Column="7" Style="{StaticResource OsmiumVerticalDividerStyle}" />
-                            <Button x:Uid="Xaml_Nav_Settings_Name" loc:LiveLocalization.Key="Xaml_Nav_Settings_Name" Grid.Column="8" Style="{StaticResource OsmiumHeroDockButtonStyle}">
+                            <Button x:Name="DockMoreButton" x:Uid="Xaml_Nav_Settings_Name" loc:LiveLocalization.Key="Xaml_Nav_Settings_Name" Grid.Column="8" Style="{StaticResource OsmiumHeroDockButtonStyle}">
                                 <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xF134;" />
                                 <Button.Flyout>
                                     <MenuFlyout Placement="BottomEdgeAlignedRight">

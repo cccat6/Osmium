@@ -14,6 +14,7 @@ import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
 import winrt.Microsoft.UI.Xaml.Hosting;
 import Osmium.Core.WindowsWallpaper;
+import Osmium.UI.Shell.PopupCornerHelper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -23,6 +24,10 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     RemoteHomePage::RemoteHomePage()
     {
         InitializeComponent();
+        ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(
+            DeviceHeaderButton().Flyout().try_as<::winrt::Microsoft::UI::Xaml::Controls::MenuFlyout>(), DeviceHeaderButton());
+        ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(
+            DockMoreButton().Flyout().try_as<::winrt::Microsoft::UI::Xaml::Controls::MenuFlyout>(), DockMoreButton());
         m_titleToolTip.Enable(deviceTitle_());
         m_profileToolTip.Enable(profile_());
         m_statusToolTip.Enable(status_());

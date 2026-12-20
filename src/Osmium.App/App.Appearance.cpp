@@ -24,6 +24,7 @@ import Osmium.Core.SettingsService;
 import Osmium.Helpers.ThemeHelper;
 import Osmium.Helpers.WindowHelper;
 import Osmium.UI.Xaml.Services.WindowThemeService;
+import Osmium.UI.Shell.PopupCornerHelper;
 import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
 
 namespace winrt::Osmium::implementation
@@ -177,6 +178,7 @@ namespace winrt::Osmium::implementation
         ::Osmium::Helpers::WinUIWindowHelper::WindowHelper::TrackWindow(window);
         ::Osmium::UI::Xaml::Services::WindowThemeService::Apply(
             window, ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme));
+        ::Osmium::UI::Shell::AttachPopupCornerBehavior(window);
     }
 
     void App::ApplyThemeToManagedWindows()

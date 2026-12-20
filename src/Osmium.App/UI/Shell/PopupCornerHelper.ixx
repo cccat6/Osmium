@@ -7,6 +7,7 @@ import winrt.Microsoft.UI.Xaml.Media;
 
 export namespace Osmium::UI::Shell
 {
+    void AttachPopupCornerTree(winrt::Microsoft::UI::Xaml::DependencyObject const& root);
     void AttachPopupCornerBehavior(winrt::Microsoft::UI::Xaml::Window const& window);
     void AttachMenuFlyoutCornerBehavior(winrt::Microsoft::UI::Xaml::Controls::MenuFlyout const& flyout, winrt::Microsoft::UI::Xaml::FrameworkElement const& anchor);
     void RoundOpenPopups(winrt::Microsoft::UI::Xaml::XamlRoot const& root) noexcept;
