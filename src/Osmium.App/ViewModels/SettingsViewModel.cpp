@@ -334,6 +334,69 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AutomaticRelayFallback"});
     }
 
+    void SettingsViewModel::MuteHostSpeakers(bool value)
+    {
+        if (m_muteHostSpeakers == value) return;
+        m_muteHostSpeakers = value;
+        Notify(L"MuteHostSpeakers");
+    }
+
+    void SettingsViewModel::AbsoluteMouseMode(bool value)
+    {
+        if (m_absoluteMouseMode == value) return;
+        m_absoluteMouseMode = value;
+        Notify(L"AbsoluteMouseMode");
+    }
+
+    void SettingsViewModel::AbsoluteTouchMode(bool value)
+    {
+        if (m_absoluteTouchMode == value) return;
+        m_absoluteTouchMode = value;
+        Notify(L"AbsoluteTouchMode");
+    }
+
+    void SettingsViewModel::SwapMouseButtons(bool value)
+    {
+        if (m_swapMouseButtons == value) return;
+        m_swapMouseButtons = value;
+        Notify(L"SwapMouseButtons");
+    }
+
+    void SettingsViewModel::ReverseScrollDirection(bool value)
+    {
+        if (m_reverseScrollDirection == value) return;
+        m_reverseScrollDirection = value;
+        Notify(L"ReverseScrollDirection");
+    }
+
+    void SettingsViewModel::MultiController(bool value)
+    {
+        if (m_multiController == value) return;
+        m_multiController = value;
+        Notify(L"MultiController");
+    }
+
+    void SettingsViewModel::SwapFaceButtons(bool value)
+    {
+        if (m_swapFaceButtons == value) return;
+        m_swapFaceButtons = value;
+        Notify(L"SwapFaceButtons");
+    }
+
+    void SettingsViewModel::GamepadMouse(bool value)
+    {
+        if (m_gamepadMouse == value) return;
+        m_gamepadMouse = value;
+        Notify(L"GamepadMouse");
+    }
+
+    void SettingsViewModel::BackgroundGamepad(bool value)
+    {
+        if (m_backgroundGamepad == value) return;
+        m_backgroundGamepad = value;
+        Notify(L"BackgroundGamepad");
+    }
+
     void SettingsViewModel::MuteOnFocusLoss(bool value)
     {
         if (m_muteOnFocusLoss == value) return;

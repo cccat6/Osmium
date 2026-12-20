@@ -172,6 +172,24 @@ namespace winrt::Osmium::ViewModels::implementation
         void ShowConfigurationWarnings(bool value);
         bool ShowPerformanceOverlay() const noexcept { return m_showPerformanceOverlay; }
         void ShowPerformanceOverlay(bool value);
+        bool MuteHostSpeakers() const noexcept { return m_muteHostSpeakers; }
+        void MuteHostSpeakers(bool value);
+        bool AbsoluteMouseMode() const noexcept { return m_absoluteMouseMode; }
+        void AbsoluteMouseMode(bool value);
+        bool AbsoluteTouchMode() const noexcept { return m_absoluteTouchMode; }
+        void AbsoluteTouchMode(bool value);
+        bool SwapMouseButtons() const noexcept { return m_swapMouseButtons; }
+        void SwapMouseButtons(bool value);
+        bool ReverseScrollDirection() const noexcept { return m_reverseScrollDirection; }
+        void ReverseScrollDirection(bool value);
+        bool MultiController() const noexcept { return m_multiController; }
+        void MultiController(bool value);
+        bool SwapFaceButtons() const noexcept { return m_swapFaceButtons; }
+        void SwapFaceButtons(bool value);
+        bool GamepadMouse() const noexcept { return m_gamepadMouse; }
+        void GamepadMouse(bool value);
+        bool BackgroundGamepad() const noexcept { return m_backgroundGamepad; }
+        void BackgroundGamepad(bool value);
         bool MuteOnFocusLoss() const noexcept { return m_muteOnFocusLoss; }
         void MuteOnFocusLoss(bool value);
         hstring BossKeyText() const { return m_bossKeyText; }
@@ -391,6 +409,15 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_showConnectionWarnings{};
         bool m_showConfigurationWarnings{};
         bool m_showPerformanceOverlay{};
+        bool m_muteHostSpeakers{};
+        bool m_absoluteMouseMode{};
+        bool m_absoluteTouchMode{};
+        bool m_swapMouseButtons{};
+        bool m_reverseScrollDirection{};
+        bool m_multiController{};
+        bool m_swapFaceButtons{};
+        bool m_gamepadMouse{};
+        bool m_backgroundGamepad{};
         bool m_muteOnFocusLoss{};
         hstring m_bossKeyText;
         bool m_allowRemoteControl{};

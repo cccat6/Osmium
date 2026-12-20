@@ -279,6 +279,15 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ShowConfigurationWarnings(m_settingsModel.ShowConfigurationWarnings);
         m_settingsViewModel.SetVideoBitrate(m_settingsModel.BitrateKbps, m_settingsModel.AutoAdjustBitrate, m_settingsModel.UnlockBitrate);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+        m_settingsViewModel.MuteHostSpeakers(m_settingsModel.MuteHostSpeakers);
+        m_settingsViewModel.AbsoluteMouseMode(m_settingsModel.AbsoluteMouseMode);
+        m_settingsViewModel.AbsoluteTouchMode(m_settingsModel.AbsoluteTouchMode);
+        m_settingsViewModel.SwapMouseButtons(m_settingsModel.SwapMouseButtons);
+        m_settingsViewModel.ReverseScrollDirection(m_settingsModel.ReverseScrollDirection);
+        m_settingsViewModel.MultiController(m_settingsModel.MultiController);
+        m_settingsViewModel.SwapFaceButtons(m_settingsModel.SwapFaceButtons);
+        m_settingsViewModel.GamepadMouse(m_settingsModel.GamepadMouse);
+        m_settingsViewModel.BackgroundGamepad(m_settingsModel.BackgroundGamepad);
         m_settingsViewModel.MuteOnFocusLoss(m_settingsModel.MuteOnFocusLoss);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
             m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
@@ -381,6 +390,15 @@ namespace winrt::Osmium::implementation
                 std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
+            m_settingsModel.MuteHostSpeakers = m_settingsViewModel.MuteHostSpeakers();
+            m_settingsModel.AbsoluteMouseMode = m_settingsViewModel.AbsoluteMouseMode();
+            m_settingsModel.AbsoluteTouchMode = m_settingsViewModel.AbsoluteTouchMode();
+            m_settingsModel.SwapMouseButtons = m_settingsViewModel.SwapMouseButtons();
+            m_settingsModel.ReverseScrollDirection = m_settingsViewModel.ReverseScrollDirection();
+            m_settingsModel.MultiController = m_settingsViewModel.MultiController();
+            m_settingsModel.SwapFaceButtons = m_settingsViewModel.SwapFaceButtons();
+            m_settingsModel.GamepadMouse = m_settingsViewModel.GamepadMouse();
+            m_settingsModel.BackgroundGamepad = m_settingsViewModel.BackgroundGamepad();
             m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);

@@ -106,6 +106,15 @@ namespace Osmium.ViewModels
         Boolean ShowConnectionWarnings;
         Boolean ShowConfigurationWarnings;
         Boolean MuteOnFocusLoss;
+        Boolean MuteHostSpeakers;
+        Boolean AbsoluteMouseMode;
+        Boolean AbsoluteTouchMode;
+        Boolean SwapMouseButtons;
+        Boolean ReverseScrollDirection;
+        Boolean MultiController;
+        Boolean SwapFaceButtons;
+        Boolean GamepadMouse;
+        Boolean BackgroundGamepad;
         String BossKeyText;
         Boolean AllowRemoteControl;
         Boolean CloseToTray;

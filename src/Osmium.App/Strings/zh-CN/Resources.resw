@@ -6825,4 +6825,13 @@
   <data name="Xaml_Gpu_Encoder_Title.Title" xml:space="preserve"><value>编码GPU</value></data>
   <data name="Xaml_Gpu_Decoder_Title.Title" xml:space="preserve"><value>解码GPU</value></data>
   <data name="Xaml_About_CheckUpdate_Title.Title" xml:space="preserve"><value>检查更新</value></data>
+  <data name="Xaml_Input_MuteHost_Title.Title" xml:space="preserve"><value>串流时静音被控端扬声器</value></data>
+  <data name="Xaml_Input_AbsoluteMouse_Title.Title" xml:space="preserve"><value>绝对鼠标模式</value></data>
+  <data name="Xaml_Input_AbsoluteTouch_Title.Title" xml:space="preserve"><value>触控屏直接点击</value></data>
+  <data name="Xaml_Input_SwapMouse_Title.Title" xml:space="preserve"><value>交换鼠标左右键</value></data>
+  <data name="Xaml_Input_ReverseScroll_Title.Title" xml:space="preserve"><value>反转鼠标滚轮</value></data>
+  <data name="Xaml_Input_MultiGamepad_Title.Title" xml:space="preserve"><value>支持多手柄接入</value></data>
+  <data name="Xaml_Input_SwapFace_Title.Title" xml:space="preserve"><value>交换手柄A/B与X/Y按键</value></data>
+  <data name="Xaml_Input_GamepadMouse_Title.Title" xml:space="preserve"><value>长按Start键启用手柄鼠标</value></data>
+  <data name="Xaml_Input_BackgroundGamepad_Title.Title" xml:space="preserve"><value>窗口失焦时保持手柄输入</value></data>
 </root>

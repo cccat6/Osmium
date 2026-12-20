@@ -621,12 +621,54 @@
                                               IsOn="{x:Bind ViewModel.MuteOnFocusLoss, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_MuteHost_Title" loc:LiveLocalization.Key="Xaml_Input_MuteHost_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.MuteHostSpeakers, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_BossKey_Title" loc:LiveLocalization.Key="Xaml_Set_BossKey_Title"
                                                       IsGrouped="True" Glyph="&#xE496;">
                                 <controls:SettingsRowCard.ActionContent>
                                     <Button Content="{x:Bind ViewModel.BossKeyText, Mode=OneWay}" Tag="ConfigureBossKey"
                                             Click="{x:Bind ViewModel.RequestAction}" />
                                 </controls:SettingsRowCard.ActionContent>
+                            </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_AbsoluteMouse_Title" loc:LiveLocalization.Key="Xaml_Input_AbsoluteMouse_Title" IsGrouped="True" Glyph="&#xE962;">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.AbsoluteMouseMode, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_AbsoluteTouch_Title" loc:LiveLocalization.Key="Xaml_Input_AbsoluteTouch_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.AbsoluteTouchMode, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_SwapMouse_Title" loc:LiveLocalization.Key="Xaml_Input_SwapMouse_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.SwapMouseButtons, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_ReverseScroll_Title" loc:LiveLocalization.Key="Xaml_Input_ReverseScroll_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ReverseScrollDirection, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_MultiGamepad_Title" loc:LiveLocalization.Key="Xaml_Input_MultiGamepad_Title" IsGrouped="True" Glyph="&#xEEB9;">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.MultiController, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_SwapFace_Title" loc:LiveLocalization.Key="Xaml_Input_SwapFace_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.SwapFaceButtons, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_GamepadMouse_Title" loc:LiveLocalization.Key="Xaml_Input_GamepadMouse_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.GamepadMouse, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Input_BackgroundGamepad_Title" loc:LiveLocalization.Key="Xaml_Input_BackgroundGamepad_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.BackgroundGamepad, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
