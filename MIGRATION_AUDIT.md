@@ -88,7 +88,7 @@ ViewModel event registration is in `App.ViewModelBindings.cpp`, and settings pro
 
 ## Device presentation refactor
 
-Device-list presentation, sidebar preferences and peer details now live in `App.DevicePresentation.cpp`. Single-device lookups copy the requested record under the account's device lock. Sidebar save errors are localized and no longer roll back a successful save when refreshing the sidebar.
+Device-list presentation, sidebar preferences and peer details now live in `App.DevicePresentation.cpp`. Single-device lookups copy the requested record under the account's device lock. Sidebar save errors are localized and no longer roll back a successful save when refreshing the sidebar. Local device-name edits use a separate draft and share validation and persistence with the Settings entry. Refreshing an unchanged profile preserves the settings draft.
 
 ## Local log folder
 

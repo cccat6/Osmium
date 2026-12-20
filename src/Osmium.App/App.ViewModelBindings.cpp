@@ -22,7 +22,7 @@ namespace winrt::Osmium::implementation
                                                 if (auto self = weak.get())
                                                 {
                                                     const auto action = winrt::unbox_value<winrt::hstring>(args);
-                                                    if (action == L"Save") self->SaveDeviceName();
+                                                    if (action == L"Save") self->SaveDeviceName(self->m_overviewViewModel.DeviceNameDraft());
                                                     else if (action == L"CopyId") self->CopyDeviceId();
                                                     else if (action == L"Refresh") self->Refresh();
                                                     else self->HandleLocalDeviceAction(action);

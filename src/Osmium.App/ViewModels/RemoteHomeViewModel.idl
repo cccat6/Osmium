@@ -8,6 +8,7 @@ namespace Osmium.ViewModels
         RemoteHomeViewModel();
         String ProfileText;
         String DeviceName;
+        String DeviceNameDraft;
         String EffectiveDeviceName;
         String DeviceNote;
         Microsoft.UI.Xaml.Visibility DeviceNoteVisibility { get; };

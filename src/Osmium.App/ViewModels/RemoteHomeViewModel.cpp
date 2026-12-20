@@ -26,8 +26,16 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_deviceName == value) return;
         m_deviceName = value;
+        DeviceNameDraft(value);
         Notify(L"DeviceName");
         if (m_effectiveDeviceName.empty()) Notify(L"EffectiveDeviceName");
+    }
+
+    void RemoteHomeViewModel::DeviceNameDraft(hstring const& value)
+    {
+        if (m_deviceNameDraft == value) return;
+        m_deviceNameDraft = value;
+        Notify(L"DeviceNameDraft");
     }
 
     void RemoteHomeViewModel::DeviceNote(hstring const& value)

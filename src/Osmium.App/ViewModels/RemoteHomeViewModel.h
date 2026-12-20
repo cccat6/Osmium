@@ -21,6 +21,8 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Visibility DeviceNoteVisibility() const noexcept;
         hstring DeviceName() const { return m_deviceName; }
         void DeviceName(hstring const& value);
+        hstring DeviceNameDraft() const { return m_deviceNameDraft; }
+        void DeviceNameDraft(hstring const& value);
         hstring AccessCode() const { return m_accessCode; }
         void AccessCode(hstring const& value);
         hstring DeviceId() const { return m_deviceId; }
@@ -92,7 +94,7 @@ namespace winrt::Osmium::ViewModels::implementation
     private:
         void Notify(hstring const& name);
         hstring m_profileText;
-        hstring m_deviceName, m_effectiveDeviceName, m_deviceNote;
+        hstring m_deviceName, m_deviceNameDraft, m_effectiveDeviceName, m_deviceNote;
         hstring m_accessCode;
         hstring m_deviceId;
         hstring m_status;

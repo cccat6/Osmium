@@ -46,7 +46,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"RemoveBackground") RemoveWindowBackground();
         else if (action == L"SaveAccent") SaveManualWindowAccent();
         else if (action == L"ResetAccent") ResetWindowAccent();
-        else if (action == L"SaveLocalDeviceAlias") SaveLocalDeviceAlias();
+        else if (action == L"SaveLocalDeviceAlias") SaveDeviceName(m_settingsViewModel.LocalDeviceAlias());
         else if (action == L"SavePreferences") SavePreferences();
         else if (action == L"RestartForLanguage") RestartForLanguage();
         else if (action == L"ResetAdvancedDefaults") ResetAdvancedSettings();
@@ -524,7 +524,8 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
         m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
         m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
-        m_settingsViewModel.LocalDeviceAlias(profile.deviceName);
+        if (m_overviewViewModel.DeviceName() != profile.deviceName)
+            m_settingsViewModel.LocalDeviceAlias(profile.deviceName);
         m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(m_settingsModel.HostCodec));
         m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(m_settingsModel.HostEncoderMode));
         m_settingsViewModel.HostMaxBitrate(m_settingsModel.HostMaxBitrateKbps);

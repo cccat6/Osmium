@@ -311,18 +311,18 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    void App::SaveLocalDeviceAlias()
+    void App::SaveDeviceName(hstring const& draft)
     {
         if (m_exiting) return;
         const hstring original = m_overviewViewModel.DeviceName();
-        const hstring alias = m_settingsViewModel.LocalDeviceAlias();
-        const std::wstring_view input{alias};
+        const std::wstring_view input{draft};
         const std::size_t first = input.find_first_not_of(L" \t\r\n");
         const std::wstring name = first == std::wstring_view::npos ? std::wstring{} :
             std::wstring(input.substr(first, input.find_last_not_of(L" \t\r\n") - first + 1));
         if (name.empty() || name.size() > 64 || name == std::wstring_view(original) ||
             (m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
         {
+            m_overviewViewModel.DeviceNameDraft(original);
             m_settingsViewModel.LocalDeviceAlias(original);
             return;
         }
@@ -336,27 +336,16 @@ namespace winrt::Osmium::implementation
         }
         catch (const ::winrt::hresult_error& error)
         {
+            m_overviewViewModel.DeviceNameDraft(m_overviewViewModel.DeviceName());
             m_settingsViewModel.LocalDeviceAlias(m_overviewViewModel.DeviceName());
             ShowErrorDialog(error.message());
         }
         catch (const std::exception& error)
         {
+            m_overviewViewModel.DeviceNameDraft(m_overviewViewModel.DeviceName());
             m_settingsViewModel.LocalDeviceAlias(m_overviewViewModel.DeviceName());
             ShowErrorDialog(::winrt::to_hstring(error.what()));
         }
     }
 
-    void App::SaveDeviceName()
-    {
-        try
-        {
-            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
-            settings.SaveDeviceName(m_overviewViewModel.DeviceName());
-            Refresh();
-        }
-        catch (winrt::hresult_error const& error)
-        {
-            ShowErrorDialog(error.message());
-        }
-    }
 }

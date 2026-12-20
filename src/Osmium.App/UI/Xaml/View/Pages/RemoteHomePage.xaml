@@ -246,7 +246,7 @@
                     </Grid>
                     <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                        <controls:VerticallyAlignedTextBox x:Uid="Xaml_Set_DeviceRenameHeader_Header" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameHeader_Header" MaxLength="64" Text="{x:Bind ViewModel.DeviceName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <controls:VerticallyAlignedTextBox x:Uid="Xaml_Set_DeviceRenameHeader_Header" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameHeader_Header" MaxLength="64" Text="{x:Bind ViewModel.DeviceNameDraft, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <Button x:Uid="Xaml_Acc_SaveBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_SaveBtn_Content" Grid.Column="1" VerticalAlignment="Bottom"
                                 Click="{x:Bind ViewModel.RequestSave}" IsEnabled="{x:Bind CanChangeHost(ViewModel.IsHosting), Mode=OneWay}" />
                     </Grid>
