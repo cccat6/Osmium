@@ -65,6 +65,12 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         NavigateTo(L"Overview");
     }
 
+    void MainWindow::RefreshLanLocalization()
+    {
+        const auto viewModel = LanDevicesPage().ViewModel();
+        winrt::get_self<winrt::Osmium::ViewModels::implementation::LanDevicesViewModel>(viewModel)->RefreshLocalization();
+    }
+
     void MainWindow::SetLanRemoteService(std::shared_ptr<::Osmium::Core::LanRemoteService> service)
     {
         const auto viewModel = LanDevicesPage().ViewModel();

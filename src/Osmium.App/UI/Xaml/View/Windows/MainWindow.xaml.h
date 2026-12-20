@@ -35,6 +35,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void ApplySidebarVisibility(bool showLocalDevice, winrt::Windows::Foundation::Collections::IVectorView<hstring> const& visibleDeviceIds);
         void UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId, bool canAnnotate);
         void UpdateLocalPresence(bool online, bool controlled, bool refresh);
+        void RefreshLanLocalization();
         hstring SelectedPeerDeviceId() const
         {
             return m_selectedPeerDeviceId;

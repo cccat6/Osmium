@@ -17,6 +17,7 @@ namespace winrt::Osmium::ViewModels::implementation
         LanDevicesViewModel();
         ~LanDevicesViewModel();
         void SetService(std::shared_ptr<::Osmium::Core::LanRemoteService> service);
+        void RefreshLocalization();
 
         hstring Title() const;
         hstring BackToDevicesLabel() const { return m_backToDevicesLabel; }
@@ -184,13 +185,16 @@ namespace winrt::Osmium::ViewModels::implementation
         void PropertyChanged(event_token const& token) noexcept;
 
     private:
-        void SetStatus(hstring const& value);
+        void SetStatusResource(std::wstring_view key, std::span<const std::wstring> arguments = {});
+        void RefreshStatusText();
         void SetFeedback(hstring const& value);
+        void SetFeedbackResource(std::wstring_view key);
         void SetCancelableOperation(bool value);
         void RefreshHostingState();
         Windows::Foundation::IAsyncAction RefreshAuthorizedControllersAsync();
         void ApplyHosting(bool enabled);
         void UpdateDevices(std::vector<::Osmium::Core::LanPeer> peers);
+        void RebuildDeviceList();
         void UpdateAuthorizedControllers(std::vector<::Osmium::Core::LanPeer> controllers);
         ::Osmium::Core::LanPeer const* CurrentPeer() const noexcept;
         void NotifyPeerDetails();
@@ -225,6 +229,9 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_portText;
         hstring m_listenPortText;
         hstring m_status;
+        std::wstring m_statusResource{L"Lan_NoDevices"}, m_feedbackResource;
+        std::array<std::wstring, 2> m_statusArguments;
+        std::size_t m_statusArgumentCount{};
         std::vector<::Osmium::Core::LanPeer> m_peers;
         std::vector<::Osmium::Core::LanPeer> m_authorizedPeers;
         std::optional<::Osmium::Core::LanPeer> m_detailPeer;
