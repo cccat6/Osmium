@@ -9,7 +9,7 @@ namespace winrt::Osmium::ViewModels::implementation
 {
     struct MessageCenterViewModel : MessageCenterViewModelT<MessageCenterViewModel>
     {
-        using Entry = winrt::Osmium::ViewModels::ListEntry;
+        using Entry = winrt::Osmium::ViewModels::MessageCenterEntry;
         MessageCenterViewModel() = default;
         Windows::Foundation::Collections::IObservableVector<Entry> Messages() const { return m_messages; }
         hstring Status() const { return m_status; }

@@ -11,6 +11,7 @@ import winrt.Microsoft.UI.Xaml.Documents;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Foundation;
+import winrt.Windows.Globalization.DateTimeFormatting;
 import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.Text;
 import Osmium.Core.LocalizationService;
@@ -25,6 +26,25 @@ namespace winrt::Osmium::implementation
 
     namespace
     {
+        std::wstring MessagePublishedText(std::int64_t milliseconds,
+            ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter const& formatter)
+        {
+            if (!formatter || milliseconds <= 0 || milliseconds > 253402300799999LL) return {};
+            try
+            {
+                const std::chrono::sys_time<std::chrono::milliseconds> utc{std::chrono::milliseconds{milliseconds}};
+                const ::winrt::clock::time_point time = ::winrt::clock::from_sys(utc);
+                const ::winrt::Windows::Foundation::DateTime date{
+                    std::chrono::duration_cast<::winrt::clock::duration>(time.time_since_epoch())};
+                return std::wstring(formatter.Format(date));
+            }
+            catch (const ::winrt::hresult_error& error)
+            {
+                OutputDebugStringW((L"Could not format message time: " + std::wstring(error.message()) + L"\r\n").c_str());
+                return {};
+            }
+        }
+
         struct CancelMessageImages final
         {
             std::stop_source source;
@@ -50,14 +70,33 @@ namespace winrt::Osmium::implementation
         if (!m_messageCenter || !m_messageCenterViewModel) return;
         const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
         const auto entries = m_messageCenterViewModel.Messages();
-        entries.Clear();
+        ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
+        try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
+        }
+        const std::wstring unreadFormat = LocalizationService::GetString(L"MessageCenter_UnreadTitleFmt");
+        std::uint32_t index{};
         for (const ::Osmium::Core::CenterMessage& message : messages)
         {
-            const std::wstring title = (m_messageCenter->IsUnread(message.id) ? L"●  " : L"") + message.title;
-            winrt::Osmium::ViewModels::ListEntry entry{hstring(std::to_wstring(message.id)), hstring(title)};
-            entry.Subtitle(hstring(message.preview));
-            entries.Append(entry);
+            const hstring id{std::to_wstring(message.id)};
+            const hstring title{message.title};
+            const hstring preview{message.preview};
+            const hstring published{MessagePublishedText(message.publishedAt, formatter)};
+            const bool unread = m_messageCenter->IsUnread(message.id);
+            const hstring accessibleTitle{unread ? LocalizationService::FormatText(unreadFormat, std::array{message.title}) : message.title};
+            if (index < entries.Size())
+            {
+                const ::winrt::Osmium::ViewModels::MessageCenterEntry current = entries.GetAt(index);
+                if (current.Id() != id || current.Title() != title || current.Preview() != preview ||
+                    current.PublishedText() != published || current.AccessibleTitle() != accessibleTitle || current.Unread() != unread)
+                    entries.SetAt(index, ::winrt::Osmium::ViewModels::MessageCenterEntry{id, title, preview, published, accessibleTitle, unread});
+            }
+            else entries.Append(::winrt::Osmium::ViewModels::MessageCenterEntry{id, title, preview, published, accessibleTitle, unread});
+            ++index;
         }
+        while (entries.Size() > index) entries.RemoveAtEnd();
         m_messageCenterViewModel.HasMore(!m_messageCenter->Cursor().empty());
         m_messageCenterViewModel.CanMarkAllRead(m_messageCenter->HasUnread());
         m_messageCenterViewModel.HasNew(m_messageCenter->HasNew());

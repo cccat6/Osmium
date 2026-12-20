@@ -6674,4 +6674,5 @@
   <data name="Clipboard_CopyDeviceIdFailed" xml:space="preserve"><value>无法将设备 ID 复制到剪贴板。</value></data>
   <data name="Clipboard_CopyInvitationFailed" xml:space="preserve"><value>无法将邀请复制到剪贴板。</value></data>
   <data name="Xaml_Assist_RecentRemark_Text.Text" xml:space="preserve"><value>编辑设备备注</value></data>
+  <data name="MessageCenter_UnreadTitleFmt" xml:space="preserve"><value>{0}，未读</value></data>
 </root>

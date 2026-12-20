@@ -21,7 +21,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     void MessageCenterPage::Message_Click(IInspectable const&, ItemClickEventArgs const& args)
     {
-        const auto entry = args.ClickedItem().try_as<winrt::Osmium::ViewModels::ListEntry>();
+        const auto entry = args.ClickedItem().try_as<winrt::Osmium::ViewModels::MessageCenterEntry>();
         if (entry) m_viewModel.RequestOpen(entry.Id());
     }
 

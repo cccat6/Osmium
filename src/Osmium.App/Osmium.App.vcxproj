@@ -622,6 +622,9 @@
     <ClCompile Include="ViewModels\QuickLaunchEntry.cpp" />
     <Midl Include="ViewModels\QuickLaunchViewModel.idl" />
     <Midl Include="ViewModels\MessageCenterViewModel.idl" />
+    <Midl Include="ViewModels\MessageCenterEntry.idl" />
+    <ClInclude Include="ViewModels\MessageCenterEntry.h" />
+    <ClCompile Include="ViewModels\MessageCenterEntry.cpp" />
     <ClInclude Include="ViewModels\MessageCenterViewModel.h" />
     <ClCompile Include="ViewModels\MessageCenterViewModel.cpp" />
     <ClInclude Include="ViewModels\QuickLaunchViewModel.h" />

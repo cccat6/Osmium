@@ -1,4 +1,4 @@
-import "ViewModels/ListEntry.idl";
+import "ViewModels/MessageCenterEntry.idl";
 
 namespace Osmium.ViewModels
 {
@@ -6,7 +6,7 @@ namespace Osmium.ViewModels
     runtimeclass MessageCenterViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
         MessageCenterViewModel();
-        Windows.Foundation.Collections.IObservableVector<ListEntry> Messages { get; };
+        Windows.Foundation.Collections.IObservableVector<MessageCenterEntry> Messages { get; };
         String Status;
         Boolean HasMore;
         Boolean CanMarkAllRead;
