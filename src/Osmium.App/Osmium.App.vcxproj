@@ -749,6 +749,10 @@
       <DependentUpon>UI\Xaml\View\Windows\ShellAssistanceWindow.xaml</DependentUpon>
     </ClCompile>
     <ClCompile Include="UI\Xaml\View\Windows\ShellAssistanceWindow.RemoteTerminal.cpp" />
+    <Content Include="..\..\assets\icons\afdian.png">
+      <Link>Assets\icons\afdian.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\assets\launch\osmium-launch-atlas.png">
       <Link>Assets\launch\osmium-launch-atlas.png</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

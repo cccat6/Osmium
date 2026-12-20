@@ -5768,6 +5768,10 @@ Pairing code {2}</value></data>
   <data name="Xaml_System_Content.Content" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Xaml_Tab_Sponsor_Content.Content" xml:space="preserve"><value>Sponsor</value></data>
+  <data name="Xaml_SponsorLink_Content.Content" xml:space="preserve"><value>Sponsor on Afdian</value></data>
+  <data name="Xaml_SponsorQrHint_Text.Text" xml:space="preserve"><value>Scan the QR code with your phone to open Afdian</value></data>
+  <data name="Xaml_SponsorQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Scan the QR code with your phone to open Afdian</value></data>
   <data name="Xaml_Tab_About_Content.Content" xml:space="preserve">
     <value>About</value>
   </data>

@@ -7,6 +7,9 @@
 #endif
 
 import std;
+import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Windows.UI.ViewManagement;
+import Osmium.Core.QrCodeBitmap;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -16,31 +19,78 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     SettingsPage::SettingsPage()
     {
         InitializeComponent();
+        try
+        {
+            SponsorQrImage().Source(::Osmium::Core::CreateQrCodeBitmap(std::wstring_view(SponsorLink().NavigateUri().AbsoluteUri()), 224));
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            SponsorQrImage().Visibility(Visibility::Collapsed);
+            OutputDebugStringW(error.message().c_str());
+        }
+        catch (std::exception const& error)
+        {
+            SponsorQrImage().Visibility(Visibility::Collapsed);
+            OutputDebugStringA(error.what());
+        }
         SettingsNavigation().SelectedItem(SettingsNavigation().MenuItems().GetAt(0));
         m_updateStatusToolTip.Enable(updateStatus_());
         m_logStatusToolTip.Enable(logStatus_());
         m_wakeResultToolTip.Enable(wakeResult_());
     }
 
+    void SettingsPage::SettingsTabViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const&,
+        SizeChangedEventArgs const& args)
+    {
+        const ::winrt::Windows::Foundation::Size size = args.NewSize();
+        if (size.Width <= 0 || size.Height <= 0) return;
+        ::winrt::Microsoft::UI::Xaml::Media::RectangleGeometry clip;
+        clip.Rect({0, 0, size.Width, size.Height});
+        SettingsTabViewport().Clip(clip);
+    }
+
     void SettingsPage::SettingsNavigation_SelectionChanged(NavigationView const&, NavigationViewSelectionChangedEventArgs const& args)
     {
-        const auto item = args.SelectedItem().try_as<NavigationViewItem>();
-        if (!item) return;
-        const auto tag = unbox_value<hstring>(item.Tag());
+        const NavigationViewItem item = args.SelectedItem().try_as<NavigationViewItem>();
+        if (!item || !item.Tag()) return;
+        const hstring tag = unbox_value<hstring>(item.Tag());
         const std::array panels{
-            std::pair{ L"General", GeneralPanel() },
-            std::pair{ L"CaptureSecurity", CaptureSecurityPanel() },
-            std::pair{ L"RemotePower", RemotePowerPanel() },
-            std::pair{ L"Video", VideoPanel() },
-            std::pair{ L"AudioInput", AudioInputPanel() },
-            std::pair{ L"Network", NetworkPanel() },
-            std::pair{ L"Devices", DevicesPanel() },
-            std::pair{ L"Advanced", AdvancedPanel() },
-            std::pair{ L"About", AboutPanel() },
-        };
-        for (auto const& [section, panel] : panels)
-            panel.Visibility(tag == section ? Visibility::Visible : Visibility::Collapsed);
-        SettingsScroll().ChangeView(nullptr, box_value(0.0).as<winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
+            std::pair{L"General", GeneralPanel()}, std::pair{L"CaptureSecurity", CaptureSecurityPanel()},
+            std::pair{L"RemotePower", RemotePowerPanel()}, std::pair{L"Video", VideoPanel()},
+            std::pair{L"AudioInput", AudioInputPanel()}, std::pair{L"Network", NetworkPanel()},
+            std::pair{L"Devices", DevicesPanel()}, std::pair{L"Advanced", AdvancedPanel()},
+            std::pair{L"Sponsor", SponsorPanel()}, std::pair{L"About", AboutPanel()}};
+        int targetIndex = -1;
+        for (std::size_t i = 0; i < panels.size(); ++i)
+            if (tag == panels[i].first) { targetIndex = static_cast<int>(i); break; }
+        if (targetIndex < 0 || targetIndex == m_currentTabIndex) return;
+
+        const int previous = m_currentTabIndex;
+        m_currentTabIndex = targetIndex;
+        if (m_tabAnimation) m_tabAnimation.Stop();
+        for (std::size_t i = 0; i < panels.size(); ++i)
+            panels[i].second.Visibility(static_cast<int>(i) == targetIndex ? Visibility::Visible : Visibility::Collapsed);
+        SettingsScroll().ChangeView(nullptr, box_value(0.0).as<::winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
+        if (previous < 0) return;
+
+        try
+        {
+            if (!::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled()) return;
+            using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
+            const double offset = std::clamp(SettingsTabViewport().ActualWidth() * 0.22, 64.0, 100.0) *
+                (targetIndex > previous ? 1 : -1);
+            m_tabAnimation = Resources().Lookup(box_value(L"SettingsTabEntrance")).as<Storyboard>();
+            const Timeline slide = m_tabAnimation.Children().GetAt(0);
+            const Timeline fade = m_tabAnimation.Children().GetAt(1);
+            slide.as<DoubleAnimation>().From(box_value(offset).as<::winrt::Windows::Foundation::IReference<double>>());
+            Storyboard::SetTarget(slide, SettingsTabViewport().RenderTransform());
+            Storyboard::SetTarget(fade, SettingsTabViewport());
+            m_tabAnimation.Begin();
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            OutputDebugStringW((L"Settings transition failed: " + std::wstring(error.message())).c_str());
+        }
     }
 
     void SettingsPage::LanguagePreference_SelectionChanged(

@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Settings navigation and sponsor page
+
+The settings navigation restores the sponsor tab, the linked Afdian image and the local QR code for the original sponsor URL. The QR image has a localized accessibility name. Tab changes slide and fade in the navigation direction when Windows animations are enabled, with the scroll position reset. Windows rendering and accessibility verification remain pending.
+
 ## Window background settings
 
 The settings page distinguishes a missing, usable and unreadable background copy. The image action changes to “Change image” when a copy exists, removal is offered only for an existing copy, and automatic accent controls require a readable image. Import and removal failures appear in a dismissible settings InfoBar. Localized hints and accent-reset availability follow the current state. Windows interactions remain unverified.

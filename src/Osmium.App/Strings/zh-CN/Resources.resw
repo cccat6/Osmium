@@ -5768,6 +5768,10 @@
   <data name="Xaml_System_Content.Content" xml:space="preserve">
     <value>跟随系统</value>
   </data>
+  <data name="Xaml_Tab_Sponsor_Content.Content" xml:space="preserve"><value>赞助</value></data>
+  <data name="Xaml_SponsorLink_Content.Content" xml:space="preserve"><value>在爱发电赞助</value></data>
+  <data name="Xaml_SponsorQrHint_Text.Text" xml:space="preserve"><value>用手机扫描二维码打开爱发电</value></data>
+  <data name="Xaml_SponsorQrImage.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>用手机扫描二维码打开爱发电</value></data>
   <data name="Xaml_Tab_About_Content.Content" xml:space="preserve">
     <value>关于</value>
   </data>

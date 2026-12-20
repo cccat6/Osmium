@@ -4,6 +4,20 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Osmium.UI.Xaml.Control">
 
+    <Page.Resources>
+        <Storyboard x:Key="SettingsTabEntrance">
+            <DoubleAnimation Storyboard.TargetProperty="X" From="64" To="0" Duration="0:0:0.28" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.20" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+    </Page.Resources>
     <Grid Padding="24,16,24,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock x:Uid="Xaml_Nav_Settings_Text" loc:LiveLocalization.Key="Xaml_Nav_Settings_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
@@ -22,6 +36,7 @@
                 <NavigationViewItem x:Uid="Xaml_Tab_Network_Content" loc:LiveLocalization.Key="Xaml_Tab_Network_Content" Tag="Network" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Devices_Content" loc:LiveLocalization.Key="Xaml_Tab_Devices_Content" Tag="Devices" />
                 <NavigationViewItem x:Uid="Xaml_Tab_Advanced_Content" loc:LiveLocalization.Key="Xaml_Tab_Advanced_Content" Tag="Advanced" />
+                <NavigationViewItem x:Uid="Xaml_Tab_Sponsor_Content" loc:LiveLocalization.Key="Xaml_Tab_Sponsor_Content" Tag="Sponsor" />
                 <NavigationViewItem x:Uid="Xaml_Tab_About_Content" loc:LiveLocalization.Key="Xaml_Tab_About_Content" Tag="About" />
             </NavigationView.MenuItems>
         </NavigationView>
@@ -33,8 +48,11 @@
             </InfoBar.ActionButton>
         </InfoBar>
 
-        <ScrollViewer x:Name="SettingsScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
-            <Grid>
+        <ScrollViewer x:Name="SettingsScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+            <Grid x:Name="SettingsTabViewport" SizeChanged="SettingsTabViewport_SizeChanged">
+                <Grid.RenderTransform>
+                    <TranslateTransform />
+                </Grid.RenderTransform>
                 <StackPanel x:Name="GeneralPanel" Spacing="10" Padding="0,4,4,12">
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
@@ -576,6 +594,26 @@
                                 <Button x:Uid="Xaml_Set_ClearLogsBtn_Content" loc:LiveLocalization.Key="Xaml_Set_ClearLogsBtn_Content"
                                         x:Name="clearLogsButton" Tag="ClearLogs" Click="{x:Bind ViewModel.RequestAction}" />
                             </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+                <StackPanel x:Name="SponsorPanel" Padding="0,4,4,12" Visibility="Collapsed">
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="20">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Image Source="ms-appx:///Assets/icons/afdian.png" Width="34" Height="34"
+                                       VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw" />
+                                <StackPanel Grid.Column="1" Spacing="4">
+                                    <HyperlinkButton x:Name="SponsorLink" x:Uid="Xaml_SponsorLink_Content"
+                                                     loc:LiveLocalization.Key="Xaml_SponsorLink_Content"
+                                                     NavigateUri="https://ifdian.net/a/codecubist/plan"
+                                                     HorizontalAlignment="Left" Padding="0" />
+                                    <TextBlock x:Uid="Xaml_SponsorQrHint_Text" loc:LiveLocalization.Key="Xaml_SponsorQrHint_Text"
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Grid>
+                            <Image x:Name="SponsorQrImage" x:Uid="Xaml_SponsorQrImage" loc:LiveLocalization.Key="Xaml_SponsorQrImage"
+                                   Width="224" Height="224" HorizontalAlignment="Left" />
                         </StackPanel>
                     </Border>
                 </StackPanel>
