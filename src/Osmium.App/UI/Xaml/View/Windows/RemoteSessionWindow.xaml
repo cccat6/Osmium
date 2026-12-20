@@ -139,7 +139,9 @@
                 <Border.RenderTransform><TranslateTransform x:Name="PerformanceOsdOffset" /></Border.RenderTransform>
                 <Grid>
                     <TextBlock Text="{x:Bind ViewModel.StatsText, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap"
-                               Foreground="#E8000000" Margin="1,1,0,0" IsHitTestVisible="False" />
+                               Foreground="#E8000000" IsHitTestVisible="False">
+                        <TextBlock.RenderTransform><TranslateTransform X="1" Y="1" /></TextBlock.RenderTransform>
+                    </TextBlock>
                     <TextBlock Text="{x:Bind ViewModel.StatsText, Mode=OneWay}" FontFamily="Consolas" TextWrapping="Wrap" />
                 </Grid>
             </Border>
