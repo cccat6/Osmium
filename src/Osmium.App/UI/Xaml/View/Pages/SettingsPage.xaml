@@ -494,6 +494,32 @@
                                     Tag="FrameRate" Click="CustomVideoFormat_Click" />
                         </StackPanel>
                     </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Video_Bitrate_Title" loc:LiveLocalization.Key="Xaml_Video_Bitrate_Title" Glyph="&#xE619;">
+                        <controls:SettingsRowCard.ActionContent>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button Content="{x:Bind ViewModel.RecommendedBitrateLabel, Mode=OneWay}" Visibility="{x:Bind ViewModel.BitrateResetVisibility, Mode=OneWay}"
+                                        Click="ResetVideoBitrate_Click" />
+                                <Border Background="{ThemeResource OsmiumSubtlePillBrush}" CornerRadius="6" Padding="10,4" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind ViewModel.VideoBitrateLabel, Mode=OneWay}" FontWeight="SemiBold" />
+                                </Border>
+                            </StackPanel>
+                        </controls:SettingsRowCard.ActionContent>
+                        <controls:SettingsRowCard.FooterContent>
+                            <Slider Minimum="500" Maximum="{x:Bind ViewModel.VideoBitrateMaximum, Mode=OneWay}" StepFrequency="500"
+                                    Value="{x:Bind ViewModel.VideoBitrate, Mode=TwoWay}" />
+                        </controls:SettingsRowCard.FooterContent>
+                    </controls:SettingsRowCard>
+                    <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                        <StackPanel>
+                            <controls:SettingsRowCard x:Uid="Xaml_Video_AutoBitrate_Title" loc:LiveLocalization.Key="Xaml_Video_AutoBitrate_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.AutoAdjustBitrate, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                            <controls:SettingsRowCard x:Uid="Xaml_Video_UnlockBitrate_Title" loc:LiveLocalization.Key="Xaml_Video_UnlockBitrate_Title" IsGrouped="True" ShowIcon="False">
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.UnlockBitrate, Mode=TwoWay}" />
+                            </controls:SettingsRowCard>
+                        </StackPanel>
+                    </Border>
                     <controls:SettingsRowCard x:Uid="Xaml_Video_WindowMode_Title" loc:LiveLocalization.Key="Xaml_Video_WindowMode_Title" Glyph="&#xE685;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
                                   SelectedIndex="{x:Bind ViewModel.StreamWindowModeIndex, Mode=TwoWay}">

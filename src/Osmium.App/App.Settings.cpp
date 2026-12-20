@@ -200,6 +200,7 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.EnableYuv444(m_settingsModel.EnableYuv444);
         m_settingsViewModel.ShowConnectionWarnings(m_settingsModel.ShowConnectionWarnings);
         m_settingsViewModel.ShowConfigurationWarnings(m_settingsModel.ShowConfigurationWarnings);
+        m_settingsViewModel.SetVideoBitrate(m_settingsModel.BitrateKbps, m_settingsModel.AutoAdjustBitrate, m_settingsModel.UnlockBitrate);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
         m_settingsViewModel.MuteOnFocusLoss(m_settingsModel.MuteOnFocusLoss);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
@@ -306,18 +307,14 @@ namespace winrt::Osmium::implementation
             m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
-            const bool resolutionChanged = m_settingsModel.TargetWidth != m_settingsViewModel.VideoWidth()
-                || m_settingsModel.TargetHeight != m_settingsViewModel.VideoHeight();
-            const bool videoRateChanged = resolutionChanged || m_settingsModel.Fps != m_settingsViewModel.VideoFrameRate()
-                || m_settingsModel.EnableYuv444 != m_settingsViewModel.EnableYuv444();
+            if (m_settingsModel.TargetWidth != m_settingsViewModel.VideoWidth() ||
+                m_settingsModel.TargetHeight != m_settingsViewModel.VideoHeight()) m_settingsModel.ClientScalePercent = 100;
             m_settingsModel.TargetWidth = m_settingsViewModel.VideoWidth();
             m_settingsModel.TargetHeight = m_settingsViewModel.VideoHeight();
             m_settingsModel.Fps = m_settingsViewModel.VideoFrameRate();
-            if (resolutionChanged) m_settingsModel.ClientScalePercent = 100;
-            if (videoRateChanged && m_settingsModel.AutoAdjustBitrate)
-                m_settingsModel.BitrateKbps = ::Osmium::Core::OsmiumSettings::GetDefaultBitrateKbps(
-                    m_settingsModel.TargetWidth, m_settingsModel.TargetHeight,
-                    ::Osmium::Core::OsmiumSettings::ResolveStreamFps(m_settingsModel.Fps), m_settingsViewModel.EnableYuv444());
+            m_settingsModel.BitrateKbps = static_cast<int32_t>(m_settingsViewModel.VideoBitrate());
+            m_settingsModel.AutoAdjustBitrate = m_settingsViewModel.AutoAdjustBitrate();
+            m_settingsModel.UnlockBitrate = m_settingsViewModel.UnlockBitrate();
             m_settingsModel.VideoCodec = static_cast<::Osmium::Core::VideoCodecPreference>(
                 std::clamp(m_settingsViewModel.VideoCodecIndex(), 0, 3));
             m_settingsModel.VideoDecoderMode = static_cast<::Osmium::Core::HardwarePreference>(

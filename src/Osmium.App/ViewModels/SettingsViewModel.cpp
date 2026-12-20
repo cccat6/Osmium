@@ -7,6 +7,7 @@
 import std;
 import Osmium.Core.AppVersionInfo;
 import Osmium.Core.LocalizationService;
+import Osmium.Core.OsmiumSettings;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
@@ -340,6 +341,101 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
     }
 
+    int32_t SettingsViewModel::RecommendedVideoBitrate() const noexcept
+    {
+        return ::Osmium::Core::OsmiumSettings::GetDefaultBitrateKbps(m_videoWidth, m_videoHeight,
+            ::Osmium::Core::OsmiumSettings::ResolveStreamFps(m_videoFrameRate), m_enableYuv444);
+    }
+
+    void SettingsViewModel::UpdateVideoBitrate(int32_t value)
+    {
+        value = std::clamp(value, 500, m_unlockBitrate ? 500000 : 150000);
+        if (m_videoBitrate != value)
+        {
+            m_videoBitrate = value;
+            Notify(L"VideoBitrate");
+            Notify(L"VideoBitrateLabel");
+        }
+        Notify(L"BitrateResetVisibility");
+    }
+
+    void SettingsViewModel::RefreshVideoBitrate()
+    {
+        if (m_autoAdjustBitrate) UpdateVideoBitrate(RecommendedVideoBitrate());
+        Notify(L"RecommendedBitrateLabel");
+        Notify(L"BitrateResetVisibility");
+    }
+
+    void SettingsViewModel::VideoBitrate(double value)
+    {
+        if (!std::isfinite(value)) return;
+        const int32_t bitrate = static_cast<int32_t>(std::round(std::clamp(value, 500.0, VideoBitrateMaximum()) / 500.0) * 500.0);
+        if (m_videoBitrate == bitrate) return;
+        AutoAdjustBitrate(false);
+        UpdateVideoBitrate(bitrate);
+    }
+
+    void SettingsViewModel::AutoAdjustBitrate(bool value)
+    {
+        if (m_autoAdjustBitrate == value) return;
+        m_autoAdjustBitrate = value;
+        Notify(L"AutoAdjustBitrate");
+        if (value) UpdateVideoBitrate(RecommendedVideoBitrate());
+    }
+
+    void SettingsViewModel::UnlockBitrate(bool value)
+    {
+        if (m_unlockBitrate == value) return;
+        m_unlockBitrate = value;
+        m_videoBitrate = std::clamp(m_autoAdjustBitrate ? RecommendedVideoBitrate() : m_videoBitrate,
+            500, m_unlockBitrate ? 500000 : 150000);
+        Notify(L"VideoBitrateMaximum");
+        Notify(L"VideoBitrate");
+        Notify(L"VideoBitrateLabel");
+        Notify(L"BitrateResetVisibility");
+        Notify(L"UnlockBitrate");
+    }
+
+    void SettingsViewModel::SetVideoBitrate(int32_t value, bool automatic, bool unlocked)
+    {
+        m_autoAdjustBitrate = automatic;
+        m_unlockBitrate = unlocked;
+        m_videoBitrate = std::clamp(value, 500, m_unlockBitrate ? 500000 : 150000);
+        Notify(L"VideoBitrateMaximum");
+        Notify(L"VideoBitrate");
+        Notify(L"VideoBitrateLabel");
+        Notify(L"AutoAdjustBitrate");
+        Notify(L"UnlockBitrate");
+        Notify(L"RecommendedBitrateLabel");
+        Notify(L"BitrateResetVisibility");
+    }
+
+    void SettingsViewModel::ResetVideoBitrate()
+    {
+        AutoAdjustBitrate(true);
+        UpdateVideoBitrate(RecommendedVideoBitrate());
+    }
+
+    hstring SettingsViewModel::VideoBitrateLabel() const
+    {
+        std::wstring label = ::Osmium::Core::LocalizationService::GetString(L"Settings_ClientBitrateFmt");
+        const std::size_t marker = label.find(L"{0:F1}");
+        if (marker != std::wstring::npos) label.replace(marker, 6, std::format(L"{:.1f}", m_videoBitrate / 1000.0));
+        return hstring(label);
+    }
+
+    hstring SettingsViewModel::RecommendedBitrateLabel() const
+    {
+        const std::array args{std::format(L"{:.0f}", RecommendedVideoBitrate() / 1000.0)};
+        return hstring(::Osmium::Core::LocalizationService::Format(L"Set_ResetRec", args));
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::BitrateResetVisibility() const noexcept
+    {
+        return m_videoBitrate != std::clamp(RecommendedVideoBitrate(), 500, m_unlockBitrate ? 500000 : 150000)
+            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
     int32_t SettingsViewModel::VideoResolutionIndex() const noexcept
     {
         for (std::size_t i = 0; i < VideoResolutions.size(); ++i)
@@ -371,6 +467,7 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"VideoResolutionIndex");
         Notify(L"CustomResolutionVisibility");
         Notify(L"CustomResolutionLabel");
+        RefreshVideoBitrate();
     }
 
     int32_t SettingsViewModel::VideoFrameRateIndex() const noexcept
@@ -395,6 +492,7 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"VideoFrameRateIndex");
         Notify(L"CustomFrameRateVisibility");
         Notify(L"CustomFrameRateLabel");
+        RefreshVideoBitrate();
     }
 
     hstring SettingsViewModel::CustomResolutionLabel() const
@@ -425,6 +523,8 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         Notify(L"CustomResolutionLabel");
         Notify(L"CustomFrameRateLabel");
+        Notify(L"VideoBitrateLabel");
+        Notify(L"RecommendedBitrateLabel");
     }
 
     void SettingsViewModel::VideoCodecIndex(int32_t value)
@@ -488,6 +588,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_enableYuv444 == value) return;
         m_enableYuv444 = value;
         Notify(L"EnableYuv444");
+        RefreshVideoBitrate();
     }
 
     void SettingsViewModel::ShowConnectionWarnings(bool value)

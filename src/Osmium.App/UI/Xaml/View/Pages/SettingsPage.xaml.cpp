@@ -72,6 +72,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         else if (action == L"Next") account.RequestNextManagedDevicePage();
     }
 
+    void SettingsPage::ResetVideoBitrate_Click(::winrt::Windows::Foundation::IInspectable const&, RoutedEventArgs const&)
+    {
+        m_viewModel.ResetVideoBitrate();
+    }
+
     void SettingsPage::CustomVideoFormat_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
     {
         const Button button = sender.try_as<Button>();

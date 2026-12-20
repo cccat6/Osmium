@@ -118,6 +118,18 @@ namespace winrt::Osmium::ViewModels::implementation
         void VideoDecoderIndex(int32_t value);
         int32_t AudioChannelsIndex() const noexcept { return m_audioChannelsIndex; }
         void AudioChannelsIndex(int32_t value);
+        double VideoBitrate() const noexcept { return m_videoBitrate; }
+        void VideoBitrate(double value);
+        double VideoBitrateMaximum() const noexcept { return m_unlockBitrate ? 500000 : 150000; }
+        bool AutoAdjustBitrate() const noexcept { return m_autoAdjustBitrate; }
+        void AutoAdjustBitrate(bool value);
+        bool UnlockBitrate() const noexcept { return m_unlockBitrate; }
+        void UnlockBitrate(bool value);
+        hstring VideoBitrateLabel() const;
+        hstring RecommendedBitrateLabel() const;
+        ::winrt::Microsoft::UI::Xaml::Visibility BitrateResetVisibility() const noexcept;
+        void SetVideoBitrate(int32_t value, bool automatic, bool unlocked);
+        void ResetVideoBitrate();
         int32_t VideoResolutionIndex() const noexcept;
         void VideoResolutionIndex(int32_t value);
         int32_t VideoFrameRateIndex() const noexcept;
@@ -349,6 +361,11 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_videoCodecIndex{};
         int32_t m_videoDecoderIndex{};
         int32_t m_audioChannelsIndex{};
+        int32_t RecommendedVideoBitrate() const noexcept;
+        void UpdateVideoBitrate(int32_t value);
+        void RefreshVideoBitrate();
+        int32_t m_videoBitrate{20000};
+        bool m_autoAdjustBitrate{}, m_unlockBitrate{};
         int32_t m_videoWidth{}, m_videoHeight{}, m_videoFrameRate{60};
         int32_t m_streamWindowModeIndex{};
         int32_t m_remoteDisplayModeIndex{};

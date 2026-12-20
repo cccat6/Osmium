@@ -68,6 +68,15 @@ namespace Osmium.ViewModels
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
+        Double VideoBitrate;
+        Double VideoBitrateMaximum { get; };
+        Boolean AutoAdjustBitrate;
+        Boolean UnlockBitrate;
+        String VideoBitrateLabel { get; };
+        String RecommendedBitrateLabel { get; };
+        Microsoft.UI.Xaml.Visibility BitrateResetVisibility { get; };
+        void SetVideoBitrate(Int32 value, Boolean automatic, Boolean unlocked);
+        void ResetVideoBitrate();
         Int32 VideoResolutionIndex;
         Int32 VideoFrameRateIndex;
         Int32 VideoWidth { get; };
