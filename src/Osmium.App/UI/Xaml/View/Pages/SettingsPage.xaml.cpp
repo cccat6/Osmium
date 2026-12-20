@@ -41,7 +41,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_wakeResultToolTip.Enable(wakeResult_());
     }
 
-    Visibility SettingsPage::DeviceVisibility(bool value, bool expected) const noexcept
+    Visibility SettingsPage::BooleanVisibility(bool value, bool expected) const noexcept
     {
         return value == expected ? Visibility::Visible : Visibility::Collapsed;
     }

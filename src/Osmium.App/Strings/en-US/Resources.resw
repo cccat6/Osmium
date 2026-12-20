@@ -6846,4 +6846,5 @@ is controlling {1}</value></data>
   <data name="Xaml_HostVideo_MaxFps_Title.Title" xml:space="preserve"><value>Max Frame Rate Cap</value></data>
   <data name="Xaml_HostVideo_MaxBitrate_Title.Title" xml:space="preserve"><value>Max Bitrate Cap</value></data>
   <data name="Xaml_Host_DeviceAlias_Title.Title" xml:space="preserve"><value>Device Display Name</value></data>
+  <data name="Xaml_Host_SettingsLocked_Text.Text" xml:space="preserve"><value>Host settings are unavailable while a session is active.</value></data>
 </root>

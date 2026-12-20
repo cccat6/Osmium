@@ -13,7 +13,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct SettingsPage : SettingsPageT<SettingsPage>
     {
         SettingsPage();
-        ::winrt::Microsoft::UI::Xaml::Visibility DeviceVisibility(bool value, bool expected) const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility BooleanVisibility(bool value, bool expected) const noexcept;
         void RefreshDevicesIfSelected();
         void ManagedDeviceAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);

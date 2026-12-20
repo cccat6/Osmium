@@ -514,6 +514,8 @@ namespace winrt::Osmium::implementation
             const bool performanceOverlayChanged = m_settingsViewModel.ShowPerformanceOverlay() != m_settingsModel.ShowPerformanceOverlay;
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
             m_settingsModel = settings.ReadSettings();
+            const bool hostSettingsLocked = (m_remoteSessions && m_remoteSessions->IsHostStreaming()) ||
+                ::Osmium::Core::IsServiceHostStreaming();
             m_settingsModel.Language = std::wstring(language);
             m_settingsModel.UiTheme = m_settingsViewModel.ThemeIndex() == 1 ? ::Osmium::Core::AppThemePreference::Dark :
                 m_settingsViewModel.ThemeIndex() == 2 ? ::Osmium::Core::AppThemePreference::System : ::Osmium::Core::AppThemePreference::Light;
@@ -523,44 +525,56 @@ namespace winrt::Osmium::implementation
             m_settingsModel.CloseToTray = m_settingsViewModel.CloseToTray();
             m_settingsModel.HideToTrayOnMinimize = m_settingsViewModel.HideToTrayOnMinimize();
             m_settingsModel.ConfirmRemoteWindowClose = m_settingsViewModel.ConfirmRemoteWindowClose();
-            m_settingsModel.AllowRemoteControl = m_settingsViewModel.AllowRemoteControl();
-            m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval() && !m_settingsViewModel.UseFixedAccessCode();
-            m_settingsModel.EnableEncryption = m_settingsViewModel.EnableEncryption();
-            m_settingsModel.HostCaptureAudio = m_settingsViewModel.HostCaptureAudio();
-            m_settingsModel.HostAllowInputControl = m_settingsViewModel.HostAllowInputControl();
-            m_settingsModel.HostCaptureCursor = m_settingsViewModel.HostCaptureCursor();
-            m_settingsModel.HostAllowRemoteDriverMgmt = m_settingsViewModel.HostAllowRemoteDriverMgmt();
-            m_settingsModel.HostRequireDriverConfirm = m_settingsViewModel.HostRequireDriverConfirm();
-            m_settingsModel.HostAllowRemotePower = m_settingsViewModel.HostAllowRemotePower();
-            m_settingsModel.HostAllowQuickLaunch = m_settingsViewModel.HostAllowQuickLaunch();
-            m_settingsModel.HostAllowFileTransfer = m_settingsViewModel.HostAllowFileTransfer();
-            m_settingsModel.HostAllowVirtualKeyboard = m_settingsViewModel.HostAllowVirtualKeyboard();
-            m_settingsModel.HostWakeDisplayOnConnect = m_settingsViewModel.HostWakeDisplayOnConnect();
-            m_settingsModel.HostDisableEnergySaverDuringSession = m_settingsViewModel.HostDisableEnergySaver();
+            if (!hostSettingsLocked)
+            {
+                m_settingsModel.AllowRemoteControl = m_settingsViewModel.AllowRemoteControl();
+                m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval() && !m_settingsViewModel.UseFixedAccessCode();
+                m_settingsModel.EnableEncryption = m_settingsViewModel.EnableEncryption();
+                m_settingsModel.HostCaptureAudio = m_settingsViewModel.HostCaptureAudio();
+                m_settingsModel.HostAllowInputControl = m_settingsViewModel.HostAllowInputControl();
+                m_settingsModel.HostCaptureCursor = m_settingsViewModel.HostCaptureCursor();
+                m_settingsModel.HostAllowRemoteDriverMgmt = m_settingsViewModel.HostAllowRemoteDriverMgmt();
+                m_settingsModel.HostRequireDriverConfirm = m_settingsViewModel.HostRequireDriverConfirm();
+                m_settingsModel.HostAllowRemotePower = m_settingsViewModel.HostAllowRemotePower();
+                m_settingsModel.HostAllowQuickLaunch = m_settingsViewModel.HostAllowQuickLaunch();
+                m_settingsModel.HostAllowFileTransfer = m_settingsViewModel.HostAllowFileTransfer();
+                m_settingsModel.HostAllowVirtualKeyboard = m_settingsViewModel.HostAllowVirtualKeyboard();
+                m_settingsModel.HostWakeDisplayOnConnect = m_settingsViewModel.HostWakeDisplayOnConnect();
+                m_settingsModel.HostDisableEnergySaverDuringSession = m_settingsViewModel.HostDisableEnergySaver();
+            }
             m_settingsModel.KeepAwake = m_settingsViewModel.KeepAwake();
-            m_settingsModel.HostNotifyOnConnect = m_settingsViewModel.HostNotifyOnConnect();
-            m_settingsModel.HostFlashTaskbarOnConnect = m_settingsViewModel.HostFlashTaskbarOnConnect();
-            m_settingsModel.HostLockWindowDuringRemote = m_settingsViewModel.HostLockWindowDuringRemote();
-            m_settingsModel.HostLockScreenAfterSession = m_settingsViewModel.HostLockScreenAfterSession();
-            m_settingsModel.HostPopupWindowOnConnect = m_settingsViewModel.HostPopupWindowOnConnect();
-            m_settingsModel.HostPopupWindowOnlyNonSameAccount = m_settingsViewModel.HostPopupWindowOnlyNonSameAccount();
-            m_settingsModel.HostUsePrivacyWallpaper = m_settingsViewModel.HostUsePrivacyWallpaper();
+            if (!hostSettingsLocked)
+            {
+                m_settingsModel.HostNotifyOnConnect = m_settingsViewModel.HostNotifyOnConnect();
+                m_settingsModel.HostFlashTaskbarOnConnect = m_settingsViewModel.HostFlashTaskbarOnConnect();
+                m_settingsModel.HostLockWindowDuringRemote = m_settingsViewModel.HostLockWindowDuringRemote();
+                m_settingsModel.HostLockScreenAfterSession = m_settingsViewModel.HostLockScreenAfterSession();
+                m_settingsModel.HostPopupWindowOnConnect = m_settingsViewModel.HostPopupWindowOnConnect();
+                m_settingsModel.HostPopupWindowOnlyNonSameAccount = m_settingsViewModel.HostPopupWindowOnlyNonSameAccount();
+                m_settingsModel.HostUsePrivacyWallpaper = m_settingsViewModel.HostUsePrivacyWallpaper();
+            }
             m_settingsModel.EnableSharedClipboard = m_settingsViewModel.EnableSharedClipboard();
             m_settingsModel.SharedClipboardSyncImages = m_settingsViewModel.SharedClipboardImages();
-            m_settingsModel.HostAllowPrivacyScreen = m_settingsViewModel.HostAllowPrivacyScreen();
-            m_settingsModel.HostMaxWidth = m_settingsViewModel.HostMaxWidth();
-            m_settingsModel.HostMaxHeight = m_settingsViewModel.HostMaxHeight();
-            m_settingsModel.HostDisplayBehaviorMode = static_cast<::Osmium::Core::HostDisplayBehavior>(
-                std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+            if (!hostSettingsLocked)
+            {
+                m_settingsModel.HostAllowPrivacyScreen = m_settingsViewModel.HostAllowPrivacyScreen();
+                m_settingsModel.HostMaxWidth = m_settingsViewModel.HostMaxWidth();
+                m_settingsModel.HostMaxHeight = m_settingsViewModel.HostMaxHeight();
+                m_settingsModel.HostDisplayBehaviorMode = static_cast<::Osmium::Core::HostDisplayBehavior>(
+                    std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+            }
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
             ApplyMediaPreferences(m_settingsModel);
-            m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
-            m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
-            m_settingsModel.HostMaxFps = m_settingsViewModel.HostMaxFps();
-            m_settingsModel.HostMaxBitrateKbps = static_cast<int32_t>(m_settingsViewModel.HostMaxBitrate());
+            if (!hostSettingsLocked)
+            {
+                m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
+                m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
+                m_settingsModel.HostMaxFps = m_settingsViewModel.HostMaxFps();
+                m_settingsModel.HostMaxBitrateKbps = static_cast<int32_t>(m_settingsViewModel.HostMaxBitrate());
+            }
             settings.SaveSettings(m_settingsModel);
             ApplyRemoteClosePreference();
             if (m_settingsModel.Language != m_appliedLanguagePreference || m_localizationRefreshIncomplete)
@@ -574,7 +588,8 @@ namespace winrt::Osmium::implementation
             if (m_remotePower) m_remotePower->UpdateSettings(m_settingsModel);
             const winrt::hstring policy = m_settingsViewModel.RefreshPolicyIndex() == 0 ? L"ManualOnly" :
                 m_settingsViewModel.RefreshPolicyIndex() == 2 ? L"OnAppStartup" : L"AfterEachSession";
-            settings.SaveAccessCodeSettings(m_settingsViewModel.FixedAccessCode(), m_settingsViewModel.UseFixedAccessCode(), policy);
+            if (!hostSettingsLocked)
+                settings.SaveAccessCodeSettings(m_settingsViewModel.FixedAccessCode(), m_settingsViewModel.UseFixedAccessCode(), policy);
             const auto localProfile = settings.ReadLocalProfile();
             UpdateLocalDeviceCard(localProfile);
             ::Osmium::Core::SetAutoStartEnabled(m_settingsViewModel.AutoStart());
@@ -588,7 +603,7 @@ namespace winrt::Osmium::implementation
                 m_signaling->UpdateStatus(localProfile.allowRemoteControl, localProfile.hostAllowInputControl, power.allowRemotePower, localProfile.hostAllowQuickLaunch,
                                           localProfile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
             }
-            if (m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
+            if (!hostSettingsLocked && m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
                 RequestServiceAutoStart(m_settingsViewModel.ServiceAutoStart(), settings);
             ApplyThemeToManagedWindows();
             if (!m_settingsViewModel.LanguageRestartRequired()) m_window.NavigateTo(L"Overview");
