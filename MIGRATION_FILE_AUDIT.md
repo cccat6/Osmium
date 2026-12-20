@@ -2,13 +2,13 @@
 
 ## Account presentation
 
-The signed-out password and registration flows now use a step-based wizard with progress, validation, registration configuration, code resend cooldown and invalid-code recovery. The original sliding transitions, focus behavior and Windows interaction verification remain open.
+The signed-out password and registration flows now use a step-based wizard with progress, validation, registration configuration, code resend cooldown and invalid-code recovery. The wizard now animates step changes in both directions, respects the Windows animation preference, and moves keyboard focus to the active input. Windows interaction verification remains open.
 
 The profile avatar now loads from the stored account data. The crop editor supports drag, zoom, rotation and reset, and produces a bounded JPEG for the existing profile API. Review state is persisted, displayed with elapsed time, and refreshed while pending. The Windows build, image interactions, server responses and review transitions remain unverified.
 
 ## Signed-out account presentation
 
-The account page now offers separate password, QR, login-key, registration and recovery choices. The ViewModel owns the selected mode, clears transient inputs on return, and cancels QR sign-in when leaving that mode. Existing account actions and agreement checks remain in use. The step-based flows and validation have been ported. Sliding transitions and focus behavior still need comparison and Windows interaction verification.
+The account page now offers separate password, QR, login-key, registration and recovery choices. The ViewModel owns the selected mode, clears transient inputs on return, and cancels QR sign-in when leaving that mode. Existing account actions and agreement checks remain in use. The step-based flows, validation, transitions and focus handling have been ported. Windows interaction verification remains open.
 
 ## Master 93a6b150 integration
 

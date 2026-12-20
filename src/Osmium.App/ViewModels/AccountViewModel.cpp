@@ -178,13 +178,6 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_authMode == mode && m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
     }
 
-    Microsoft::UI::Xaml::Visibility AccountViewModel::CredentialsVisibility() const noexcept
-    {
-        using ::winrt::Microsoft::UI::Xaml::Visibility;
-        return (m_authMode == AuthMode::Password || m_authMode == AuthMode::Register) &&
-            m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
-    }
-
     Microsoft::UI::Xaml::Visibility AccountViewModel::AuthBackVisibility() const noexcept
     {
         using ::winrt::Microsoft::UI::Xaml::Visibility;
@@ -331,7 +324,7 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void AccountViewModel::NotifyAuthVisibility()
     {
-        for (wchar_t const* name : { L"AuthModeSelectionVisibility", L"CredentialsVisibility", L"PasswordSignInVisibility",
+        for (wchar_t const* name : { L"AuthModeSelectionVisibility", L"PasswordSignInVisibility",
             L"RegistrationVisibility", L"LoginKeySignInVisibility", L"QrSignInVisibility", L"RecoveryVisibility", L"AuthBackVisibility", L"AuthWizardVisibility",
             L"AuthIdentityVisibility", L"AuthVerificationVisibility", L"AuthPasswordVisibility", L"AuthStepNumber", L"AuthStepCount" })
         {

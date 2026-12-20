@@ -6,6 +6,18 @@
     xmlns:vm="using:Osmium.ViewModels">
 
     <Page.Resources>
+        <Storyboard x:Key="AuthStepEntrance">
+            <DoubleAnimation Storyboard.TargetProperty="X" From="48" To="0" Duration="0:0:0.26" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.21" FillBehavior="Stop">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut" />
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
         <DataTemplate x:Key="HistoryEntryTemplate" x:DataType="vm:AccountHistoryEntry">
             <controls:SettingsRowCard Title="{x:Bind Title}" Description="{x:Bind Detail}" ShowIcon="False">
                 <controls:SettingsRowCard.ActionContent>
@@ -141,8 +153,11 @@
                             </Grid>
                             <ProgressBar Minimum="0" Maximum="{x:Bind ViewModel.AuthStepCount, Mode=OneWay}"
                                          Value="{x:Bind ViewModel.AuthStepNumber, Mode=OneWay}" />
-                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthIdentityVisibility, Mode=OneWay}">
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel x:Name="AuthIdentityPanel" Spacing="10" Visibility="{x:Bind ViewModel.AuthIdentityVisibility, Mode=OneWay}">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform />
+                            </StackPanel.RenderTransform>
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" x:Name="AuthEmailInput" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
                                     <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 </StackPanel>
@@ -157,8 +172,11 @@
                                             Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.UseExistingRegistrationCode}" />
                                 </StackPanel>
                             </StackPanel>
-                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthVerificationVisibility, Mode=OneWay}">
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel x:Name="AuthVerificationPanel" Spacing="10" Visibility="{x:Bind ViewModel.AuthVerificationVisibility, Mode=OneWay}">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform />
+                            </StackPanel.RenderTransform>
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" x:Name="AuthOtpInput" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" MaxLength="6" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content"
                                         Tag="SendRegistrationCode" IsEnabled="{x:Bind ViewModel.CanResendRegistrationCode, Mode=OneWay}"
@@ -167,8 +185,11 @@
                                     <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
                                 </StackPanel>
                             </StackPanel>
-                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.AuthPasswordVisibility, Mode=OneWay}">
-                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" loc:LiveLocalization.Key="Xaml_Account_password_Header"
+                            <StackPanel x:Name="AuthPasswordPanel" Spacing="10" Visibility="{x:Bind ViewModel.AuthPasswordVisibility, Mode=OneWay}">
+                            <StackPanel.RenderTransform>
+                                <TranslateTransform />
+                            </StackPanel.RenderTransform>
+                                <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" x:Name="AuthPasswordInput" loc:LiveLocalization.Key="Xaml_Account_password_Header"
                                         MaxLength="128" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
                                 <StackPanel Spacing="6" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
                                     <controls:TogglePasswordBox x:Uid="Xaml_AccountConfirmPassword" loc:LiveLocalization.Key="Xaml_AccountConfirmPassword"

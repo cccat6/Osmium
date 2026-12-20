@@ -7,6 +7,9 @@
 #endif
 
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
+import winrt.Windows.UI.ViewManagement;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -19,6 +22,66 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         InitializeComponent();
         AccountNavigation().SelectedItem(AccountNavigation().MenuItems().GetAt(0));
         m_accountStatusToolTip.Enable(accountStatus_());
+        m_authChanged = m_viewModel.PropertyChanged(::winrt::auto_revoke,
+            {get_weak(), &AccountPage::AuthViewModel_PropertyChanged});
+    }
+
+    void AccountPage::AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
+    {
+        if (args.PropertyName() == L"AuthStepNumber") PresentAuthStep();
+    }
+
+    void AccountPage::PresentAuthStep()
+    {
+        using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
+        using ::winrt::Microsoft::UI::Xaml::Media::TranslateTransform;
+        const double step = m_viewModel.AuthStepNumber();
+        if (m_viewModel.AuthWizardVisibility() == Visibility::Collapsed)
+        {
+            m_lastAuthStep = 0;
+            return;
+        }
+        if (step == m_lastAuthStep) return;
+        const bool forward = step > m_lastAuthStep;
+        m_lastAuthStep = step;
+        if (!IsLoaded()) return;
+
+        const StackPanel panel = step == 1 ? AuthIdentityPanel() :
+            m_viewModel.AuthPasswordVisibility() == Visibility::Visible ? AuthPasswordPanel() : AuthVerificationPanel();
+        try
+        {
+            if (m_authAnimation) m_authAnimation.Stop();
+            if (::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+            {
+                m_authAnimation = Resources().Lookup(box_value(L"AuthStepEntrance")).as<Storyboard>();
+                const Timeline slide = m_authAnimation.Children().GetAt(0);
+                const Timeline fade = m_authAnimation.Children().GetAt(1);
+                slide.as<DoubleAnimation>().From(box_value(forward ? 48.0 : -48.0)
+                    .as<::winrt::Windows::Foundation::IReference<double>>());
+                Storyboard::SetTarget(slide, panel.RenderTransform().as<TranslateTransform>());
+                Storyboard::SetTarget(fade, panel);
+                m_authAnimation.Begin();
+            }
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            OutputDebugStringW((L"Account step animation failed: " + std::wstring(error.message()) + L"\r\n").c_str());
+        }
+
+        DispatcherQueue().TryEnqueue([weak = get_weak(), step]
+        {
+            if (const ::winrt::com_ptr<AccountPage> page = weak.get(); page && page->IsLoaded() &&
+                page->m_viewModel.AuthWizardVisibility() == Visibility::Visible && page->m_viewModel.AuthStepNumber() == step)
+            {
+                if (page->m_viewModel.AuthIdentityVisibility() == Visibility::Visible)
+                    page->AuthEmailInput().Focus(FocusState::Programmatic);
+                else if (page->m_viewModel.AuthVerificationVisibility() == Visibility::Visible)
+                    page->AuthOtpInput().Focus(FocusState::Programmatic);
+                else if (page->m_viewModel.AuthPasswordVisibility() == Visibility::Visible)
+                    page->AuthPasswordInput().FocusPassword(FocusState::Programmatic);
+            }
+        });
     }
 
     Visibility AccountPage::AccountVisibility(bool signedIn) const noexcept

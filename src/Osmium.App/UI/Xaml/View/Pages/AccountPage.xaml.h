@@ -4,6 +4,8 @@ import winrt.Osmium.ViewModels;
 import Osmium.UI.Shell.TrimmedToolTipController;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Data;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
 #include "UI/Xaml/View/Pages/AccountPage.g.h"
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -24,6 +26,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     private:
         ::Osmium::UI::Shell::TrimmedToolTipController m_accountStatusToolTip;
+        void AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args);
+        void PresentAuthStep();
+        ::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged::PropertyChanged_revoker m_authChanged;
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_authAnimation{nullptr};
+        double m_lastAuthStep{};
         winrt::Osmium::ViewModels::AccountViewModel m_viewModel;
     };
 }

@@ -461,7 +461,7 @@ namespace winrt::Osmium::implementation
     winrt::fire_and_forget App::PrepareRegistrationStep(bool useExistingCode)
     {
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
-        if (m_exiting || m_registrationPreparing) co_return;
+        if (m_exiting || m_registrationPreparing || m_registrationSending) co_return;
         try
         {
             InitializeAccount();
@@ -536,7 +536,7 @@ namespace winrt::Osmium::implementation
             return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
-        if (m_registrationSending || RegistrationCooldownSeconds(email) > 0) return;
+        if (m_registrationSending || m_registrationPreparing || RegistrationCooldownSeconds(email) > 0) return;
         m_registrationSending = true;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
         m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));

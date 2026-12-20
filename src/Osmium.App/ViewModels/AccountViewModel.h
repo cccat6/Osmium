@@ -67,7 +67,6 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring LoginKey() const { return m_loginKey; }
         void LoginKey(hstring const& value);
         Microsoft::UI::Xaml::Visibility AuthModeSelectionVisibility() const noexcept { return AuthModeVisibility(AuthMode::Select); }
-        Microsoft::UI::Xaml::Visibility CredentialsVisibility() const noexcept;
         Microsoft::UI::Xaml::Visibility PasswordSignInVisibility() const noexcept { return AuthModeVisibility(AuthMode::Password); }
         Microsoft::UI::Xaml::Visibility RegistrationVisibility() const noexcept { return AuthModeVisibility(AuthMode::Register); }
         Microsoft::UI::Xaml::Visibility LoginKeySignInVisibility() const noexcept { return AuthModeVisibility(AuthMode::LoginKey); }

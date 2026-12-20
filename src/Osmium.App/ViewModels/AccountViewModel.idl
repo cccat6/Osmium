@@ -35,7 +35,6 @@ namespace Osmium.ViewModels
         String TwoFaCode;
         Microsoft.UI.Xaml.Visibility TwoFaCodeVisibility;
         Microsoft.UI.Xaml.Visibility AuthModeSelectionVisibility { get; };
-        Microsoft.UI.Xaml.Visibility CredentialsVisibility { get; };
         Microsoft.UI.Xaml.Visibility PasswordSignInVisibility { get; };
         Microsoft.UI.Xaml.Visibility RegistrationVisibility { get; };
         Microsoft.UI.Xaml.Visibility LoginKeySignInVisibility { get; };
