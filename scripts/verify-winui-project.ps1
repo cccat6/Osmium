@@ -228,6 +228,89 @@ else {
     }
 }
 
+# These bindings record the settings rows already migrated from the C# views.
+# Check panel ownership as well as presence, so regrouping cannot silently drop them.
+$requiredSettingsPanels = @{
+    VideoPanel = @{
+        Xaml_Video_Resolution_Title = 'VideoResolutionIndex'
+        Xaml_Video_FrameRate_Title = 'VideoFrameRateIndex'
+        Xaml_Video_Bitrate_Title = 'VideoBitrate'
+        Xaml_Video_AutoBitrate_Title = 'AutoAdjustBitrate'
+        Xaml_Video_UnlockBitrate_Title = 'UnlockBitrate'
+        Xaml_Video_WindowMode_Title = 'StreamWindowModeIndex'
+        Xaml_Video_DisplayMode_Title = 'RemoteDisplayModeIndex'
+        Xaml_Video_Vsync_Title = 'EnableVsync'
+        Xaml_Video_FramePacing_Title = 'EnableFramePacing'
+        Xaml_Gpu_Encoder_Title = 'EncoderGpuIndex'
+        Xaml_Gpu_Decoder_Title = 'DecoderGpuIndex'
+        Xaml_Media_Codec_Title = 'VideoCodecIndex'
+        Xaml_Media_Decoder_Title = 'VideoDecoderIndex'
+        Xaml_Video_Hdr_Title = 'EnableHdr'
+        Xaml_Video_Yuv444_Title = 'EnableYuv444'
+        Xaml_Set_PerfOverlay_Title = 'ShowPerformanceOverlay'
+        Xaml_Video_ConnectionWarnings_Title = 'ShowConnectionWarnings'
+        Xaml_Video_ConfigurationWarnings_Title = 'ShowConfigurationWarnings'
+    }
+    AudioInputPanel = @{
+        Xaml_Media_AudioChannels_Title = 'AudioChannelsIndex'
+        Xaml_Set_MuteFocus_Title = 'MuteOnFocusLoss'
+        Xaml_Input_MuteHost_Title = 'MuteHostSpeakers'
+        Xaml_Set_BossKey_Title = 'BossKeyText'
+        Xaml_Input_AbsoluteMouse_Title = 'AbsoluteMouseMode'
+        Xaml_Input_AbsoluteTouch_Title = 'AbsoluteTouchMode'
+        Xaml_Input_SwapMouse_Title = 'SwapMouseButtons'
+        Xaml_Input_ReverseScroll_Title = 'ReverseScrollDirection'
+        Xaml_Input_MultiGamepad_Title = 'MultiController'
+        Xaml_Input_SwapFace_Title = 'SwapFaceButtons'
+        Xaml_Input_GamepadMouse_Title = 'GamepadMouse'
+        Xaml_Input_BackgroundGamepad_Title = 'BackgroundGamepad'
+    }
+    GeneralPanel = @{
+        Xaml_Set_Language_Title = 'LanguageIndex'
+        Xaml_Set_Theme_Title = 'ThemeIndex'
+        Xaml_BackgroundImage_Title = 'WindowBackgroundDescription'
+        Xaml_BackgroundAccent_Title = 'UseBackgroundAccent'
+        Xaml_AccentColor_Title = 'CanChooseAccent'
+        Xaml_Set_UiMode_Title = 'UiDisplayModeIndex'
+        Xaml_Set_CloseToTray_Title = 'CloseToTray'
+        Xaml_Set_HideToTrayOnMinimize_Title = 'HideToTrayOnMinimize'
+        Xaml_Set_ConfirmRemoteWindowClose_Title = 'ConfirmRemoteWindowClose'
+        Xaml_Set_ShowLaunchAnimation_Title = 'ShowLaunchAnimation'
+        Xaml_Start_Osmium_when_I_sign_in_Title = 'AutoStart'
+        Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title = 'ServiceAutoStart'
+        Xaml_Set_KeepAwake_Title = 'KeepAwake'
+    }
+    NetworkPanel = @{
+        Xaml_Set_ConnectionMode_Title = 'ConnectionModeIndex'
+        Xaml_Session_AutomaticRelayFallback_Title = 'AutomaticRelayFallback'
+    }
+    AboutPanel = @{
+        Xaml_About_Version_Title = 'ApplicationVersion'
+        Xaml_About_Build_Title = 'ApplicationBuild'
+        Xaml_About_CheckUpdate_Title = 'CanCheckForUpdates'
+    }
+}
+foreach ($panel in $requiredSettingsPanels.GetEnumerator()) {
+    $panelName = $panel.Key
+    $panelNode = $settingsXaml.SelectSingleNode("//*[@*[local-name()='Name' and namespace-uri()='$xamlNamespace' and .='$panelName']]")
+    if (-not $panelNode) {
+        $errorsFound.Add("SettingsPage is missing $panelName")
+        continue
+    }
+    $rows = @{}
+    foreach ($node in $panelNode.SelectNodes(".//*[@*[local-name()='Uid' and namespace-uri()='$xamlNamespace']]")) {
+        if ($node.LocalName -eq 'SettingsRowCard') {
+            $rows[$node.GetAttribute('Uid', $xamlNamespace)] = $node
+        }
+    }
+    foreach ($row in $panel.Value.GetEnumerator()) {
+        if (-not $rows.ContainsKey($row.Key) -or
+            -not $rows[$row.Key].OuterXml.Contains("ViewModel.$($row.Value)")) {
+            $errorsFound.Add("$panelName missing $($row.Key) binding to $($row.Value)")
+        }
+    }
+}
+
 $contractCount = 0
 $classPattern = [regex]::new('\bruntimeclass\s+(\w+)[^{]*\{')
 $memberPattern = [regex]::new('(?m)^\s*(?:(static|event)\s+)?[\w.<> ,]+\s+(\w+)\s*(\{[^{}]*\})?\s*;')
