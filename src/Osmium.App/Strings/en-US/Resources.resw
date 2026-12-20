@@ -6808,4 +6808,14 @@ is controlling {1}</value></data>
   <data name="Xaml_Media_Stereo_Content.Content" xml:space="preserve"><value>Stereo 2.0</value></data>
   <data name="Xaml_Media_Surround51_Content.Content" xml:space="preserve"><value>5.1 Surround</value></data>
   <data name="Xaml_Media_Surround71_Content.Content" xml:space="preserve"><value>7.1 Surround</value></data>
+  <data name="Xaml_Video_Resolution_Title.Title" xml:space="preserve"><value>Resolution</value></data>
+  <data name="Xaml_Video_Resolution_Title.Description" xml:space="preserve"><value>Stream encoding size cap; scales down proportionally without changing the remote display mode</value></data>
+  <data name="Xaml_Video_FrameRate_Title.Title" xml:space="preserve"><value>Frame Rate Limit</value></data>
+  <data name="Xaml_Video_FollowResolution_Content.Content" xml:space="preserve"><value>Follow host resolution</value></data>
+  <data name="Xaml_Video_FollowFps_Content.Content" xml:space="preserve"><value>Follow host refresh rate</value></data>
+  <data name="Xaml_Video_LocalFps_Content.Content" xml:space="preserve"><value>Cap at local display refresh rate</value></data>
+  <data name="Xaml_Video_CustomWidth_Header.Header" xml:space="preserve"><value>Width - 256 - 8192</value></data>
+  <data name="Xaml_Video_CustomHeight_Header.Header" xml:space="preserve"><value>Height - 144 - 4320</value></data>
+  <data name="Xaml_Video_CustomFps_Header.Header" xml:space="preserve"><value>Frame Rate Limit</value></data>
+  <data name="Xaml_Video_Custom_Content.Content" xml:space="preserve"><value>Custom Resolution</value></data>
 </root>

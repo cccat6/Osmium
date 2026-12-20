@@ -35,6 +35,10 @@ namespace winrt::Osmium::ViewModels::implementation
 
     namespace
     {
+        constexpr std::array<std::pair<int32_t, int32_t>, 8> VideoResolutions{{
+            {0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}, {5120, 2880}, {7680, 4320}}};
+        constexpr std::array<int32_t, 11> VideoFrameRates{-1, -2, 30, 60, 90, 120, 144, 165, 240, 360, 460};
+
         double ClampAdvancedNumber(double value, double fallback, double minimum, double maximum) noexcept
         {
             if (!std::isfinite(value)) value = fallback;
@@ -334,6 +338,93 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_muteOnFocusLoss == value) return;
         m_muteOnFocusLoss = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
+    }
+
+    int32_t SettingsViewModel::VideoResolutionIndex() const noexcept
+    {
+        for (std::size_t i = 0; i < VideoResolutions.size(); ++i)
+            if (VideoResolutions[i].first == m_videoWidth && VideoResolutions[i].second == m_videoHeight)
+                return static_cast<int32_t>(i);
+        return static_cast<int32_t>(VideoResolutions.size());
+    }
+
+    void SettingsViewModel::VideoResolutionIndex(int32_t value)
+    {
+        if (value < 0 || static_cast<std::size_t>(value) >= VideoResolutions.size()) return;
+        const auto [width, height] = VideoResolutions[value];
+        SetVideoResolution(width, height);
+    }
+
+    void SettingsViewModel::SetVideoResolution(int32_t width, int32_t height)
+    {
+        if (width <= 0 || height <= 0) width = height = 0;
+        else
+        {
+            width = std::clamp(width, 256, 8192) & ~1;
+            height = std::clamp(height, 144, 4320) & ~1;
+        }
+        if (m_videoWidth == width && m_videoHeight == height) return;
+        m_videoWidth = width;
+        m_videoHeight = height;
+        Notify(L"VideoWidth");
+        Notify(L"VideoHeight");
+        Notify(L"VideoResolutionIndex");
+        Notify(L"CustomResolutionVisibility");
+        Notify(L"CustomResolutionLabel");
+    }
+
+    int32_t SettingsViewModel::VideoFrameRateIndex() const noexcept
+    {
+        for (std::size_t i = 0; i < VideoFrameRates.size(); ++i)
+            if (VideoFrameRates[i] == m_videoFrameRate) return static_cast<int32_t>(i);
+        return static_cast<int32_t>(VideoFrameRates.size());
+    }
+
+    void SettingsViewModel::VideoFrameRateIndex(int32_t value)
+    {
+        if (value < 0 || static_cast<std::size_t>(value) >= VideoFrameRates.size()) return;
+        SetVideoFrameRate(VideoFrameRates[value]);
+    }
+
+    void SettingsViewModel::SetVideoFrameRate(int32_t value)
+    {
+        if (value != -1 && value != -2) value = std::clamp(value, 10, 460);
+        if (m_videoFrameRate == value) return;
+        m_videoFrameRate = value;
+        Notify(L"VideoFrameRate");
+        Notify(L"VideoFrameRateIndex");
+        Notify(L"CustomFrameRateVisibility");
+        Notify(L"CustomFrameRateLabel");
+    }
+
+    hstring SettingsViewModel::CustomResolutionLabel() const
+    {
+        const std::array args{std::to_wstring(m_videoWidth), std::to_wstring(m_videoHeight)};
+        return hstring(::Osmium::Core::LocalizationService::Format(L"Set_ResCustomLabel", args));
+    }
+
+    hstring SettingsViewModel::CustomFrameRateLabel() const
+    {
+        const std::array args{std::to_wstring(m_videoFrameRate)};
+        return hstring(::Osmium::Core::LocalizationService::Format(L"Settings_FrameRateFmt", args));
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomResolutionVisibility() const noexcept
+    {
+        return VideoResolutionIndex() == static_cast<int32_t>(VideoResolutions.size())
+            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomFrameRateVisibility() const noexcept
+    {
+        return VideoFrameRateIndex() == static_cast<int32_t>(VideoFrameRates.size())
+            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
+    void SettingsViewModel::RefreshVideoLocalization()
+    {
+        Notify(L"CustomResolutionLabel");
+        Notify(L"CustomFrameRateLabel");
     }
 
     void SettingsViewModel::VideoCodecIndex(int32_t value)

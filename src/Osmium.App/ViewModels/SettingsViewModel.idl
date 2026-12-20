@@ -68,6 +68,18 @@ namespace Osmium.ViewModels
         Boolean AutomaticRelayFallback;
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
+        Int32 VideoResolutionIndex;
+        Int32 VideoFrameRateIndex;
+        Int32 VideoWidth { get; };
+        Int32 VideoHeight { get; };
+        Int32 VideoFrameRate { get; };
+        String CustomResolutionLabel { get; };
+        String CustomFrameRateLabel { get; };
+        Microsoft.UI.Xaml.Visibility CustomResolutionVisibility { get; };
+        Microsoft.UI.Xaml.Visibility CustomFrameRateVisibility { get; };
+        void SetVideoResolution(Int32 width, Int32 height);
+        void SetVideoFrameRate(Int32 value);
+        void RefreshVideoLocalization();
         Int32 StreamWindowModeIndex;
         Int32 VideoCodecIndex;
         Int32 VideoDecoderIndex;

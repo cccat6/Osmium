@@ -19,6 +19,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void CustomVideoFormat_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        ::winrt::fire_and_forget ShowCustomVideoFormat(bool resolution);
         void BackgroundSource_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender,

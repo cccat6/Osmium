@@ -44,6 +44,7 @@ namespace winrt::Osmium::implementation
         RefreshConnectCooldown(true);
         m_accountViewModel.RefreshRegistrationLocalization();
         m_settingsViewModel.RefreshBackgroundLocalization();
+        m_settingsViewModel.RefreshVideoLocalization();
     }
 
     void App::SaveLanguagePreference()

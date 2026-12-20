@@ -118,6 +118,20 @@ namespace winrt::Osmium::ViewModels::implementation
         void VideoDecoderIndex(int32_t value);
         int32_t AudioChannelsIndex() const noexcept { return m_audioChannelsIndex; }
         void AudioChannelsIndex(int32_t value);
+        int32_t VideoResolutionIndex() const noexcept;
+        void VideoResolutionIndex(int32_t value);
+        int32_t VideoFrameRateIndex() const noexcept;
+        void VideoFrameRateIndex(int32_t value);
+        int32_t VideoWidth() const noexcept { return m_videoWidth; }
+        int32_t VideoHeight() const noexcept { return m_videoHeight; }
+        int32_t VideoFrameRate() const noexcept { return m_videoFrameRate; }
+        hstring CustomResolutionLabel() const;
+        hstring CustomFrameRateLabel() const;
+        ::winrt::Microsoft::UI::Xaml::Visibility CustomResolutionVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility CustomFrameRateVisibility() const noexcept;
+        void SetVideoResolution(int32_t width, int32_t height);
+        void SetVideoFrameRate(int32_t value);
+        void RefreshVideoLocalization();
         int32_t StreamWindowModeIndex() const noexcept { return m_streamWindowModeIndex; }
         void StreamWindowModeIndex(int32_t value);
         int32_t RemoteDisplayModeIndex() const noexcept { return m_remoteDisplayModeIndex; }
@@ -335,6 +349,7 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_videoCodecIndex{};
         int32_t m_videoDecoderIndex{};
         int32_t m_audioChannelsIndex{};
+        int32_t m_videoWidth{}, m_videoHeight{}, m_videoFrameRate{60};
         int32_t m_streamWindowModeIndex{};
         int32_t m_remoteDisplayModeIndex{};
         bool m_enableVsync{};
