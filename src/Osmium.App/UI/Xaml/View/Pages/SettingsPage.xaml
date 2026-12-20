@@ -418,8 +418,9 @@
                         <TextBlock x:Uid="Xaml_Access_codes_Text" loc:LiveLocalization.Key="Xaml_Access_codes_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Fixed_access_code_Header" loc:LiveLocalization.Key="Xaml_Fixed_access_code_Header"
-                                    MaxLength="32" Text="{x:Bind ViewModel.FixedAccessCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:TogglePasswordBox x:Uid="Xaml_Fixed_access_code_Header" loc:LiveLocalization.Key="Xaml_Fixed_access_code_Header"
+                                    MaxLength="32" IsEnabled="{x:Bind ViewModel.UseFixedAccessCode, Mode=OneWay}"
+                                    Password="{x:Bind ViewModel.FixedAccessCode, Mode=TwoWay}" />
                                 <CheckBox x:Uid="Xaml_Use_fixed_access_code_Content" loc:LiveLocalization.Key="Xaml_Use_fixed_access_code_Content" IsChecked="{x:Bind ViewModel.UseFixedAccessCode, Mode=TwoWay}" />
                                 <ComboBox x:Uid="Xaml_Temporary_access_code_refresh_Header" loc:LiveLocalization.Key="Xaml_Temporary_access_code_refresh_Header"
                                     SelectedIndex="{x:Bind ViewModel.RefreshPolicyIndex, Mode=TwoWay}">

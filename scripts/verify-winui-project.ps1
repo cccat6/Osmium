@@ -221,6 +221,11 @@ else {
             $errorsFound.Add("CaptureSecurityPanel missing $uid")
         }
     }
+    $fixedCode = $capturePanel.SelectSingleNode(".//*[@*[local-name()='Uid' and namespace-uri()='$xamlNamespace' and .='Xaml_Fixed_access_code_Header']]")
+    if ($fixedCode -and ($fixedCode.LocalName -ne 'TogglePasswordBox' -or
+        -not $fixedCode.OuterXml.Contains('ViewModel.FixedAccessCode'))) {
+        $errorsFound.Add('The fixed access code must use the password control and its ViewModel binding')
+    }
 }
 
 $contractCount = 0
