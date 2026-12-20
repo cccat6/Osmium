@@ -173,6 +173,8 @@ namespace winrt::Osmium::implementation
             entry.SetManagementActions(id == localId, source.IsComputerDevice(), source.AllowRemotePower,
                                        !source.WolMacs.empty(), hostStreaming, profileComplete,
                                        hstring(noMacHint), hstring(incompleteProfileHint));
+            entry.SetSidebarPreference(!m_settingsModel.HiddenSidebarDeviceIds.contains(id),
+                m_settingsModel.ShowSameAccountDevicesInSidebar, id != localId && source.SupportsRemoteHost());
             entries.push_back(std::move(entry));
         }
 

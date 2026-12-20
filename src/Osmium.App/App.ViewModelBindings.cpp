@@ -42,6 +42,11 @@ namespace winrt::Osmium::implementation
                                                              if (auto self = weak.get()) self->HandleManagedDeviceAction(device, action);
                                                          });
         m_settingsViewModel = m_window.SettingsViewModel();
+        m_settingsViewModel.DeviceSidebarVisibilityRequested([weak = get_weak()]
+            (const ::winrt::Osmium::ViewModels::RemoteDeviceEntry& device, bool visible)
+        {
+            if (const ::winrt::com_ptr<App> app = weak.get()) app->SetDeviceSidebarVisibility(device, visible);
+        });
         m_settingsViewModel.ActionRequested([weak = get_weak()](auto const&, auto const& args)
                                             {
                                                 if (auto self = weak.get()) self->HandleSettingsAction(winrt::unbox_value<winrt::hstring>(args));

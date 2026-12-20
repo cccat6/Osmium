@@ -231,6 +231,8 @@ export namespace winrt::Osmium::implementation
         void RefreshDeviceSummary();
         void RefreshSidebarNavigation();
         void SaveSidebarPreference(hstring const& propertyName);
+        void RefreshManagedDeviceSidebarPreferences();
+        void SetDeviceSidebarVisibility(winrt::Osmium::ViewModels::RemoteDeviceEntry const& device, bool visible);
         void HandleSettingsPropertyChanged(hstring const& propertyName);
         void SaveHostDisplayBehavior();
         void ConfigureHostDriverApproval();

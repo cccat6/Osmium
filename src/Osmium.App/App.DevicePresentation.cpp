@@ -137,6 +137,55 @@ namespace winrt::Osmium::implementation
         m_window.ApplySidebarVisibility(m_settingsModel.ShowLocalDeviceInSidebar, winrt::single_threaded_vector<hstring>(std::move(visible)).GetView());
     }
 
+    void App::RefreshManagedDeviceSidebarPreferences()
+    {
+        if (!m_accountViewModel) return;
+        for (const ::winrt::Osmium::ViewModels::RemoteDeviceEntry& device : m_accountViewModel.ManagedDevices())
+        {
+            const std::wstring id = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(std::wstring_view(device.DeviceId()));
+            device.SetSidebarPreference(!m_settingsModel.HiddenSidebarDeviceIds.contains(id),
+                m_settingsModel.ShowSameAccountDevicesInSidebar,
+                device.SidebarToggleVisibility() == ::winrt::Microsoft::UI::Xaml::Visibility::Visible);
+        }
+    }
+
+    void App::SetDeviceSidebarVisibility(::winrt::Osmium::ViewModels::RemoteDeviceEntry const& device, bool visible)
+    {
+        if (m_exiting || !device || !m_settingsModel.ShowSameAccountDevicesInSidebar ||
+            device.SidebarToggleVisibility() != ::winrt::Microsoft::UI::Xaml::Visibility::Visible) return;
+        bool current = false;
+        for (const ::winrt::Osmium::ViewModels::RemoteDeviceEntry& entry : m_accountViewModel.ManagedDevices())
+            if (entry == device) { current = true; break; }
+        if (!current) return;
+        const std::wstring id = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(std::wstring_view(device.DeviceId()));
+        if (id.empty() || id == std::wstring_view(m_deviceId)) return;
+        const bool previous = !m_settingsModel.HiddenSidebarDeviceIds.contains(id);
+        if (previous == visible) return;
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            if (visible) settings.HiddenSidebarDeviceIds.erase(id);
+            else settings.HiddenSidebarDeviceIds.insert(id);
+            service.SaveSettings(settings);
+            m_settingsModel.HiddenSidebarDeviceIds = std::move(settings.HiddenSidebarDeviceIds);
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Could not save device sidebar preference: " + ::winrt::to_string(error.message()));
+            ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Set_SidebarSaveFailed"));
+            return;
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Set_SidebarSaveFailed"));
+            return;
+        }
+        RefreshManagedDeviceSidebarPreferences();
+        RefreshSidebarNavigation();
+    }
+
     void App::SaveSidebarPreference(hstring const& propertyName)
     {
         if (!m_identityInitialized || m_exiting) return;
@@ -169,6 +218,7 @@ namespace winrt::Osmium::implementation
             ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Set_SidebarSaveFailed"));
             return;
         }
+        RefreshManagedDeviceSidebarPreferences();
         RefreshSidebarNavigation();
     }
 

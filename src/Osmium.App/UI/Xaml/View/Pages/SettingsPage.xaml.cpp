@@ -39,6 +39,48 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_wakeResultToolTip.Enable(wakeResult_());
     }
 
+    Visibility SettingsPage::DeviceVisibility(bool value, bool expected) const noexcept
+    {
+        return value == expected ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    void SettingsPage::RefreshDevicesIfSelected()
+    {
+        const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
+        if (m_currentTabIndex == 6 && account && account.IsSignedIn()) account.RequestRefreshManagedDevices();
+    }
+
+    void SettingsPage::ManagedDeviceAction_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const Button button = sender.try_as<Button>();
+        const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
+        const ::winrt::Osmium::ViewModels::RemoteDeviceEntry device =
+            button ? button.DataContext().try_as<::winrt::Osmium::ViewModels::RemoteDeviceEntry>() : nullptr;
+        if (account && device && button.Tag()) account.RequestManagedDeviceAction(unbox_value<hstring>(button.Tag()), device);
+    }
+
+    void SettingsPage::ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const Button button = sender.try_as<Button>();
+        const ::winrt::Osmium::ViewModels::AccountViewModel account = m_viewModel.ManagedAccount();
+        if (!button || !button.Tag() || !account) return;
+        const hstring action = unbox_value<hstring>(button.Tag());
+        if (action == L"Refresh") account.RequestRefreshManagedDevices();
+        else if (action == L"Previous") account.RequestPreviousManagedDevicePage();
+        else if (action == L"Next") account.RequestNextManagedDevicePage();
+    }
+
+    void SettingsPage::DeviceSidebar_Toggled(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const ToggleSwitch toggle = sender.try_as<ToggleSwitch>();
+        const ::winrt::Osmium::ViewModels::RemoteDeviceEntry device =
+            toggle ? toggle.DataContext().try_as<::winrt::Osmium::ViewModels::RemoteDeviceEntry>() : nullptr;
+        if (!device || toggle.IsOn() == device.SidebarVisible()) return;
+        m_viewModel.RequestDeviceSidebarVisibility(device, toggle.IsOn());
+        // Saving is synchronous. Restore the displayed value if persistence failed.
+        if (toggle.IsOn() != device.SidebarVisible()) toggle.IsOn(device.SidebarVisible());
+    }
+
     void SettingsPage::SettingsTabViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const&,
         SizeChangedEventArgs const& args)
     {
@@ -67,6 +109,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
         const int previous = m_currentTabIndex;
         m_currentTabIndex = targetIndex;
+        if (tag == L"Devices") RefreshDevicesIfSelected();
         if (m_tabAnimation) m_tabAnimation.Stop();
         for (std::size_t i = 0; i < panels.size(); ++i)
             panels[i].second.Visibility(static_cast<int>(i) == targetIndex ? Visibility::Visible : Visibility::Collapsed);

@@ -5768,6 +5768,11 @@ Pairing code {2}</value></data>
   <data name="Xaml_System_Content.Content" xml:space="preserve">
     <value>System</value>
   </data>
+  <data name="Xaml_SettingsDevicesHeader.Title" xml:space="preserve"><value>Signed-In Account Devices</value></data>
+  <data name="Xaml_SettingsDevicesLogin.Title" xml:space="preserve"><value>Not Signed In</value></data>
+  <data name="Xaml_SettingsDevicesLogin.Description" xml:space="preserve"><value>Sign in to your Osmium account to manage sidebar visibility and sign out devices</value></data>
+  <data name="Xaml_SettingsDevicesSignIn.Content" xml:space="preserve"><value>Sign In</value></data>
+  <data name="Xaml_DeviceSidebarToggleLabel.Text" xml:space="preserve"><value>Sidebar</value></data>
   <data name="Xaml_Tab_Sponsor_Content.Content" xml:space="preserve"><value>Sponsor</value></data>
   <data name="Xaml_SponsorLink_Content.Content" xml:space="preserve"><value>Sponsor on Afdian</value></data>
   <data name="Xaml_SponsorQrHint_Text.Text" xml:space="preserve"><value>Scan the QR code with your phone to open Afdian</value></data>

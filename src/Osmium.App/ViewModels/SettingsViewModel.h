@@ -11,6 +11,13 @@ namespace winrt::Osmium::ViewModels::implementation
     struct SettingsViewModel : SettingsViewModelT<SettingsViewModel>
     {
         SettingsViewModel() = default;
+        ::winrt::Osmium::ViewModels::AccountViewModel ManagedAccount() const { return m_managedAccount; }
+        void ManagedAccount(::winrt::Osmium::ViewModels::AccountViewModel const& account);
+        void RequestDeviceSidebarVisibility(::winrt::Osmium::ViewModels::RemoteDeviceEntry const& device, bool visible);
+        event_token DeviceSidebarVisibilityRequested(
+            ::winrt::Windows::Foundation::TypedEventHandler<::winrt::Osmium::ViewModels::RemoteDeviceEntry, bool> const& handler)
+        { return m_deviceSidebarVisibilityRequested.add(handler); }
+        void DeviceSidebarVisibilityRequested(event_token const& token) noexcept { m_deviceSidebarVisibilityRequested.remove(token); }
         hstring ApplicationVersion() const;
         hstring ApplicationBuild() const;
         hstring SystemServiceStatus() const { return m_systemServiceStatus; }
@@ -353,6 +360,9 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_wakeBroadcast{};
         hstring m_wakeResult{};
         hstring m_updateStatus{};
+        ::winrt::Osmium::ViewModels::AccountViewModel m_managedAccount{nullptr};
+        event<::winrt::Windows::Foundation::TypedEventHandler<::winrt::Osmium::ViewModels::RemoteDeviceEntry, bool>>
+            m_deviceSidebarVisibilityRequested;
         bool m_canCheckForUpdates{true};
         Microsoft::UI::Xaml::Visibility m_updateInstallerLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         Microsoft::UI::Xaml::Visibility m_updatePortableLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};

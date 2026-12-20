@@ -2,6 +2,7 @@
 
 import winrt_base;
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Data;
 #include "ViewModels/RemoteDeviceEntry.g.h"
 
 namespace winrt::Osmium::ViewModels::implementation
@@ -22,6 +23,28 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring Name() const { return m_name; }
         // This is the legacy account-device card's secondary line: presence, OS version, and last IP.
         hstring DetailText() const { return m_detailText; }
+        bool SidebarVisible() const noexcept { return m_sidebarVisible; }
+        bool SidebarToggleEnabled() const noexcept { return m_sidebarEnabled; }
+        ::winrt::Microsoft::UI::Xaml::Visibility SidebarToggleVisibility() const noexcept
+        {
+            using ::winrt::Microsoft::UI::Xaml::Visibility;
+            return m_sidebarSupported ? Visibility::Visible : Visibility::Collapsed;
+        }
+        void SetSidebarPreference(bool visible, bool enabled, bool supported)
+        {
+            if (m_sidebarVisible == visible && m_sidebarEnabled == enabled && m_sidebarSupported == supported) return;
+            m_sidebarVisible = visible;
+            m_sidebarEnabled = enabled;
+            m_sidebarSupported = supported;
+            for (const wchar_t* name : {L"SidebarVisible", L"SidebarToggleEnabled", L"SidebarToggleVisibility"})
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+        }
+        event_token PropertyChanged(::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler)
+        {
+            return m_propertyChanged.add(handler);
+        }
+        void PropertyChanged(event_token const& token) noexcept { m_propertyChanged.remove(token); }
+
         bool Online() const noexcept { return m_online; }
         bool IsBeingControlled() const noexcept { return m_isBeingControlled; }
         hstring TagColor() const { return m_tagColor; }
@@ -60,6 +83,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_deviceId, m_displayText, m_name;
         hstring m_detailText;
         hstring m_tagColor;
+        bool m_sidebarVisible{}, m_sidebarEnabled{}, m_sidebarSupported{};
+        event<::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
         bool m_online{};
         bool m_isBeingControlled{};
         bool m_isCurrentDevice{}, m_isComputerDevice{}, m_allowRemotePower{}, m_hasWakeMac{}, m_hostStreaming{}, m_profileComplete{};

@@ -16,6 +16,15 @@ namespace
             normalized.find(L"ios") == std::wstring::npos && normalized.find(L"iphone") == std::wstring::npos &&
             normalized.find(L"ipad") == std::wstring::npos && normalized.find(L"harmonyos") == std::wstring::npos;
     }
+    bool IsRemoteHostOperatingSystem(std::wstring_view version)
+    {
+        if (!IsComputerOperatingSystem(version)) return false;
+        std::wstring normalized(version);
+        for (wchar_t& ch : normalized)
+            if (ch >= L'A' && ch <= L'Z') ch += L'a' - L'A';
+        return normalized.find(L"web") == std::wstring::npos;
+    }
+
 }
 
 export namespace Osmium::Core

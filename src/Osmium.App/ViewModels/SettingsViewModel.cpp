@@ -10,6 +10,19 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
+    void SettingsViewModel::ManagedAccount(::winrt::Osmium::ViewModels::AccountViewModel const& account)
+    {
+        if (m_managedAccount == account) return;
+        m_managedAccount = account;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ManagedAccount"});
+    }
+
+    void SettingsViewModel::RequestDeviceSidebarVisibility(
+        ::winrt::Osmium::ViewModels::RemoteDeviceEntry const& device, bool visible)
+    {
+        if (device) m_deviceSidebarVisibilityRequested(device, visible);
+    }
+
     hstring SettingsViewModel::ApplicationVersion() const
     {
         return hstring{::Osmium::Core::AppVersionInfo::Current()};

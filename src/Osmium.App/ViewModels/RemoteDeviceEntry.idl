@@ -1,7 +1,7 @@
 namespace Osmium.ViewModels
 {
     [default_interface]
-    runtimeclass RemoteDeviceEntry
+    runtimeclass RemoteDeviceEntry : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
         RemoteDeviceEntry(String deviceId, String displayText, String name, Boolean online);
         RemoteDeviceEntry(String deviceId, String displayText, String name, String detailText, Boolean online);
@@ -14,6 +14,10 @@ namespace Osmium.ViewModels
         Boolean Online { get; };
         Boolean IsBeingControlled { get; };
         String TagColor { get; };
+        Boolean SidebarVisible { get; };
+        Boolean SidebarToggleEnabled { get; };
+        Microsoft.UI.Xaml.Visibility SidebarToggleVisibility { get; };
+        void SetSidebarPreference(Boolean visible, Boolean enabled, Boolean supported);
         Microsoft.UI.Xaml.Visibility PowerActionsVisibility { get; };
         Microsoft.UI.Xaml.Visibility WakeActionVisibility { get; };
         Microsoft.UI.Xaml.Visibility OnlinePowerActionsVisibility { get; };

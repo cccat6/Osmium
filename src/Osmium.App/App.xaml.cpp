@@ -1259,7 +1259,8 @@ namespace winrt::Osmium::implementation
 
     void App::HandleSettingsAction(winrt::hstring const& action)
     {
-        if (action == L"CheckForUpdates") CheckForUpdates();
+        if (action == L"SignIn") m_window.NavigateTo(L"Account");
+        else if (action == L"CheckForUpdates") CheckForUpdates();
         else if (action == L"RegenerateAccessCode") RegenerateAccessCode();
         else if (action == L"InstallService") RunServiceInstaller(true);
         else if (action == L"UninstallService") RunServiceInstaller(false);

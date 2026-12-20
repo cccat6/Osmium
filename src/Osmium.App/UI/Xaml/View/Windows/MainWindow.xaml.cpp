@@ -36,6 +36,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void MainWindow::InitializeComponent()
     {
         MainWindowT::InitializeComponent();
+        SettingsPage().ViewModel().ManagedAccount(AccountPage().ViewModel());
         Root().ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
         {
             if (auto self = weak.get()) self->UpdateBackgroundOpacity();
@@ -802,6 +803,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             winrt::get_self<winrt::Osmium::ViewModels::implementation::LanDevicesViewModel>(lanViewModel)->LeavePeerDetails();
         }
         if (peer) m_peerDeviceSelected(*this, box_value(peerId));
-        if (section == L"Settings") m_settingsOpened(*this, nullptr);
+        if (section == L"Settings")
+        {
+            SettingsPage().RefreshDevicesIfSelected();
+            m_settingsOpened(*this, nullptr);
+        }
     }
 }

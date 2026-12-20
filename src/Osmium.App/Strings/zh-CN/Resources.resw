@@ -5768,6 +5768,11 @@
   <data name="Xaml_System_Content.Content" xml:space="preserve">
     <value>跟随系统</value>
   </data>
+  <data name="Xaml_SettingsDevicesHeader.Title" xml:space="preserve"><value>同账户已登录设备</value></data>
+  <data name="Xaml_SettingsDevicesLogin.Title" xml:space="preserve"><value>尚未登录账户</value></data>
+  <data name="Xaml_SettingsDevicesLogin.Description" xml:space="preserve"><value>登录Osmium账户后，可在此管理侧边栏设备显示与远程退出设备</value></data>
+  <data name="Xaml_SettingsDevicesSignIn.Content" xml:space="preserve"><value>前往登录</value></data>
+  <data name="Xaml_DeviceSidebarToggleLabel.Text" xml:space="preserve"><value>侧边栏显示</value></data>
   <data name="Xaml_Tab_Sponsor_Content.Content" xml:space="preserve"><value>赞助</value></data>
   <data name="Xaml_SponsorLink_Content.Content" xml:space="preserve"><value>在爱发电赞助</value></data>
   <data name="Xaml_SponsorQrHint_Text.Text" xml:space="preserve"><value>用手机扫描二维码打开爱发电</value></data>

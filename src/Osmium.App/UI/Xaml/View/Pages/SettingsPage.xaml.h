@@ -13,6 +13,14 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct SettingsPage : SettingsPageT<SettingsPage>
     {
         SettingsPage();
+        ::winrt::Microsoft::UI::Xaml::Visibility DeviceVisibility(bool value, bool expected) const noexcept;
+        void RefreshDevicesIfSelected();
+        void ManagedDeviceAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void DeviceSidebar_Toggled(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void SettingsTabViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::SizeChangedEventArgs const& args);
         void SettingsNavigation_SelectionChanged(Microsoft::UI::Xaml::Controls::NavigationView const&,
