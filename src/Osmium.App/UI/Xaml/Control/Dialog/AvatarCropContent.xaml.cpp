@@ -1,4 +1,5 @@
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "UI/Xaml/Control/Dialog/AvatarCropContent.xaml.h"
 #include "UI/Xaml/Control/Dialog/AvatarCropContent.xaml.g.hpp"
 #if __has_include("UI/Xaml/Control/Dialog/AvatarCropContent.g.cpp")
@@ -20,6 +21,8 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
     AvatarCropContent::AvatarCropContent()
     {
         InitializeComponent();
+        Viewport().CustomCursor(::winrt::Microsoft::UI::Input::InputSystemCursor::Create(
+            ::winrt::Microsoft::UI::Input::InputSystemCursorShape::SizeAll));
     }
 
     ::winrt::Windows::Foundation::IAsyncAction AvatarCropContent::SetImageAsync(
@@ -62,8 +65,12 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
     void AvatarCropContent::Viewport_PointerPressed(IInspectable const&, PointerRoutedEventArgs const& args)
     {
         if (!m_bitmap || m_pointerId) return;
-        const ::winrt::Windows::Foundation::Point point = args.GetCurrentPoint(Viewport()).Position();
+        const ::winrt::Microsoft::UI::Input::PointerPoint pointer = args.GetCurrentPoint(Viewport());
+        if (pointer.PointerDeviceType() == ::winrt::Microsoft::UI::Input::PointerDeviceType::Mouse &&
+            !pointer.Properties().IsLeftButtonPressed()) return;
+        const ::winrt::Windows::Foundation::Point point = pointer.Position();
         if (!Viewport().CapturePointer(args.Pointer())) return;
+        DragGuides().Opacity(1);
         m_pointerId = args.Pointer().PointerId();
         m_dragX = point.X;
         m_dragY = point.Y;
@@ -86,28 +93,65 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
     {
         if (!m_pointerId || *m_pointerId != args.Pointer().PointerId()) return;
         m_pointerId.reset();
+        DragGuides().Opacity(0);
         Viewport().ReleasePointerCapture(args.Pointer());
         args.Handled(true);
     }
 
-    void AvatarCropContent::Viewport_PointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const&)
+    void AvatarCropContent::Viewport_PointerCaptureLost(IInspectable const&, PointerRoutedEventArgs const& args)
     {
+        if (!m_pointerId || *m_pointerId != args.Pointer().PointerId()) return;
         m_pointerId.reset();
+        DragGuides().Opacity(0);
+    }
+
+    void AvatarCropContent::ZoomAroundViewportPoint(double zoom, ::winrt::Windows::Foundation::Point const& point)
+    {
+        const double next = std::clamp(zoom, 1.0, 5.0);
+        if (std::abs(next - m_zoom) < 0.0005) return;
+        const double ratio = next / m_zoom;
+        const double x = point.X - AvatarViewportSize / 2;
+        const double y = point.Y - AvatarViewportSize / 2;
+        m_offsetX = x - (x - m_offsetX) * ratio;
+        m_offsetY = y - (y - m_offsetY) * ratio;
+        m_zoom = next;
+        {
+            m_syncingSlider = true;
+            const auto restore = wil::scope_exit([this] { m_syncingSlider = false; });
+            ZoomSlider().Value(next);
+        }
+        UpdatePreview();
+    }
+
+    void AvatarCropContent::Viewport_DoubleTapped(IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::Input::DoubleTappedRoutedEventArgs const& args)
+    {
+        if (m_zoom > 1.05)
+        {
+            m_zoom = 1;
+            m_offsetX = m_offsetY = 0;
+            ZoomSlider().Value(1);
+            UpdatePreview();
+        }
+        else ZoomAroundViewportPoint(2.2, args.GetPosition(Viewport()));
+        args.Handled(true);
     }
 
     void AvatarCropContent::Viewport_PointerWheelChanged(IInspectable const&, PointerRoutedEventArgs const& args)
     {
-        const int delta = args.GetCurrentPoint(Viewport()).Properties().MouseWheelDelta();
+        const ::winrt::Microsoft::UI::Input::PointerPoint point = args.GetCurrentPoint(Viewport());
+        const int delta = point.Properties().MouseWheelDelta();
         if (!delta) return;
-        ZoomSlider().Value(std::clamp(m_zoom + (delta > 0 ? 0.1 : -0.1), 1.0, 5.0));
+        ZoomAroundViewportPoint(m_zoom * (delta > 0 ? 1.12 : 1.0 / 1.12), point.Position());
         args.Handled(true);
     }
 
     void AvatarCropContent::ZoomSlider_ValueChanged(IInspectable const&,
         ::winrt::Microsoft::UI::Xaml::Controls::Primitives::RangeBaseValueChangedEventArgs const& args)
     {
-        m_zoom = args.NewValue();
-        UpdatePreview();
+        if (m_syncingSlider) return;
+        constexpr float center = static_cast<float>(AvatarViewportSize / 2);
+        ZoomAroundViewportPoint(args.NewValue(), {center, center});
     }
 
     void AvatarCropContent::Rotate_Click(IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
