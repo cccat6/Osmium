@@ -44,12 +44,12 @@
             <Border Width="108" Padding="6,8" Opacity="{x:Bind TileOpacity}" ToolTipService.ToolTip="{x:Bind ToolTipText}">
                 <Border.ContextFlyout>
                     <MenuFlyout>
-                        <MenuFlyoutItem x:Uid="Xaml_QL_LaunchLocal_Content" Tag="{x:Bind Id}"
+                        <MenuFlyoutItem x:Uid="Xaml_QL_LaunchLocal_Text" Tag="{x:Bind Id}"
                                         Visibility="{x:Bind LocalLaunchMenuVisibility}" Click="SavedAppLaunch_Click" />
-                        <MenuFlyoutItem x:Uid="Xaml_QL_LaunchRemote_Content" Tag="{x:Bind Id}"
+                        <MenuFlyoutItem x:Uid="Xaml_QL_LaunchRemote_Text" Tag="{x:Bind Id}"
                                         Visibility="{x:Bind RemoteLaunchMenuVisibility}" Click="SavedAppLaunch_Click" />
                         <MenuFlyoutSeparator />
-                        <MenuFlyoutItem x:Uid="Xaml_QL_Delete_Content" Tag="{x:Bind Id}" Click="SavedAppDelete_Click" />
+                        <MenuFlyoutItem x:Uid="Xaml_QL_Delete_Text" Tag="{x:Bind Id}" Click="SavedAppDelete_Click" />
                     </MenuFlyout>
                 </Border.ContextFlyout>
                 <Grid RowSpacing="6">

@@ -5969,13 +5969,13 @@
   <data name="Xaml_QL_EmptyAdd_Content.Content" xml:space="preserve">
     <value>添加程序</value>
   </data>
-  <data name="Xaml_QL_LaunchLocal_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_LaunchLocal_Text.Text" xml:space="preserve">
     <value>直接在本机启动</value>
   </data>
-  <data name="Xaml_QL_LaunchRemote_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_LaunchRemote_Text.Text" xml:space="preserve">
     <value>启动并远程控制</value>
   </data>
-  <data name="Xaml_QL_Delete_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_Delete_Text.Text" xml:space="preserve">
     <value>删除</value>
   </data>
   <data name="Xaml_QL_CloseWizard_Content.Content" xml:space="preserve">

@@ -5969,13 +5969,13 @@ Pairing code {2}</value></data>
   <data name="Xaml_QL_EmptyAdd_Content.Content" xml:space="preserve">
     <value>Add App</value>
   </data>
-  <data name="Xaml_QL_LaunchLocal_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_LaunchLocal_Text.Text" xml:space="preserve">
     <value>Launch Locally</value>
   </data>
-  <data name="Xaml_QL_LaunchRemote_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_LaunchRemote_Text.Text" xml:space="preserve">
     <value>Launch &amp; Remote Control</value>
   </data>
-  <data name="Xaml_QL_Delete_Content.Content" xml:space="preserve">
+  <data name="Xaml_QL_Delete_Text.Text" xml:space="preserve">
     <value>Remove</value>
   </data>
   <data name="Xaml_QL_CloseWizard_Content.Content" xml:space="preserve">

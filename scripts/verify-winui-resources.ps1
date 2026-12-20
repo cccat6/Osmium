@@ -33,7 +33,14 @@ foreach ($directory in @('UI', 'Styles', 'Themes')) {
 foreach ($file in $files) {
     [xml] $xaml = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
     foreach ($node in $xaml.SelectNodes('//*[@*[local-name()="Uid" and namespace-uri()="http://schemas.microsoft.com/winfx/2006/xaml"]]')) {
-        [void] $uids.Add($node.GetAttribute('Uid', 'http://schemas.microsoft.com/winfx/2006/xaml'))
+        $uid = $node.GetAttribute('Uid', 'http://schemas.microsoft.com/winfx/2006/xaml')
+        [void] $uids.Add($uid)
+        # Flyout items expose Text, not Content. XAML localization applies the
+        # resource's property name to the actual control at load time.
+        if ($node.LocalName -in @('MenuFlyoutItem', 'MenuFlyoutSubItem', 'ToggleMenuFlyoutItem', 'RadioMenuFlyoutItem', 'VolumeSliderMenuItem') -and
+            $resources['en-US'].Contains("$uid.Content")) {
+            $errorsFound.Add("$($file.FullName): $uid.Content is invalid for $($node.LocalName); use Text")
+        }
     }
 }
 foreach ($uid in $uids) {
