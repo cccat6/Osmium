@@ -8,6 +8,16 @@ $project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
 $resources = @{}
 $values = @{}
 $errorsFound = [System.Collections.Generic.List[string]]::new()
+$resourceScript = [IO.File]::ReadAllText((Join-Path $project 'App.rc'))
+$localizationSource = [IO.File]::ReadAllText((Join-Path $project 'Core/LocalizationService.cpp'))
+foreach ($language in @('en-US', 'zh-CN')) {
+    $resourceName = if ($language -eq 'en-US') { 'OSMIUM_STRINGS_EN_US' } else { 'OSMIUM_STRINGS_ZH_CN' }
+    $resourcePath = "Strings\\$language\\Resources.resw"
+    if (-not $resourceScript.Contains("$resourceName RCDATA `"$resourcePath`"") -or
+        -not $localizationSource.Contains("L`"$resourceName`"")) {
+        $errorsFound.Add("Missing embedded localization resource: $language")
+    }
+}
 foreach ($language in @('en-US', 'zh-CN')) {
     $path = Join-Path $project "Strings/$language/Resources.resw"
     [xml] $document = Get-Content -LiteralPath $path -Raw -Encoding UTF8

@@ -3,6 +3,8 @@
 module Osmium.Core.LocalizationService;
 
 import std;
+import winrt_base;
+import winrt.Windows.Data.Xml.Dom;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.Windows.Globalization;
@@ -12,10 +14,65 @@ namespace Osmium::Core
 {
     namespace
     {
+        using StringTable = std::map<std::wstring, std::wstring, std::less<>>;
+
+        StringTable LoadEmbeddedStrings(wchar_t const* resourceName)
+        {
+            const HRSRC resource = FindResourceW(nullptr, resourceName, RT_RCDATA);
+            if (!resource) throw std::runtime_error("Embedded localization resource was not found.");
+            const DWORD size = SizeofResource(nullptr, resource);
+            const HGLOBAL loaded = LoadResource(nullptr, resource);
+            const char* bytes = loaded ? static_cast<char const*>(LockResource(loaded)) : nullptr;
+            if (!bytes || !size || size > static_cast<DWORD>(std::numeric_limits<int>::max()))
+                throw std::runtime_error("Embedded localization resource could not be loaded.");
+
+            std::string_view xml(bytes, size);
+            // LoadXml accepts UTF-16 text, so omit the UTF-8 declaration and BOM.
+            const std::size_t root = xml.find("<root");
+            if (root == std::string_view::npos) throw std::runtime_error("Invalid embedded localization resource.");
+            xml.remove_prefix(root);
+            const int length = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, xml.data(), static_cast<int>(xml.size()), nullptr, 0);
+            if (!length) throw std::runtime_error("Invalid UTF-8 in embedded localization resource.");
+            std::wstring text(static_cast<std::size_t>(length), L'\0');
+            if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, xml.data(), static_cast<int>(xml.size()), text.data(), length))
+                throw std::runtime_error("Could not decode embedded localization resource.");
+
+            using namespace ::winrt::Windows::Data::Xml::Dom;
+            const XmlDocument document;
+            document.LoadXml(::winrt::hstring{text});
+            const IXmlNodeList entries = document.GetElementsByTagName(L"data");
+            StringTable strings;
+            for (std::uint32_t i = 0; i < entries.Length(); ++i)
+            {
+                const IXmlNode entry = entries.Item(i);
+                const IXmlElement element = entry.as<IXmlElement>();
+                for (IXmlNode child = entry.FirstChild(); child; child = child.NextSibling())
+                {
+                    if (child.NodeName() != L"value") continue;
+                    strings.emplace(std::wstring(element.GetAttribute(L"name")),
+                        std::wstring(child.as<IXmlNodeSerializer>().InnerText()));
+                    break;
+                }
+            }
+            return strings;
+        }
+
+        StringTable const& EmbeddedStrings(bool chinese)
+        {
+            if (chinese)
+            {
+                static const StringTable strings = LoadEmbeddedStrings(L"OSMIUM_STRINGS_ZH_CN");
+                return strings;
+            }
+            static const StringTable strings = LoadEmbeddedStrings(L"OSMIUM_STRINGS_EN_US");
+            return strings;
+        }
+
         struct StringCache final
         {
             std::mutex m_mutex;
             std::map<std::wstring, std::wstring, std::less<>> m_strings;
+            std::wstring m_language;
             std::uint64_t m_generation{};
         };
 
@@ -25,10 +82,11 @@ namespace Osmium::Core
             return cache;
         }
 
-        void InvalidateLocalizedStrings()
+        void InvalidateLocalizedStrings(std::wstring_view language)
         {
             StringCache& cache = LocalizedStrings();
             const std::scoped_lock lock(cache.m_mutex);
+            cache.m_language = language;
             cache.m_strings.clear();
             ++cache.m_generation;
         }
@@ -53,13 +111,11 @@ namespace Osmium::Core
 
     void LocalizationService::InitializeUiLanguage(std::wstring_view preferredLanguage)
     {
-        if (preferredLanguage != L"en-US" && preferredLanguage != L"zh-CN") return;
-
-        // The override is process-local in an unpackaged app, so explicit choices are restored before XAML starts.
-        // `auto` is represented by leaving the fresh process override unset; the SDK setter rejects an empty tag.
-        // 非打包应用每次启动都是新进程；`auto` 保持默认空 override，让 MRT 按系统语言顺序选择资源。
-        winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(preferredLanguage));
-        InvalidateLocalizedStrings();
+        const std::wstring resolved = ResolveUiLanguage(preferredLanguage);
+        // The SDK rejects an empty override. In a fresh process, `auto` leaves it unset for MRT.
+        if (preferredLanguage == L"en-US" || preferredLanguage == L"zh-CN")
+            winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(preferredLanguage));
+        InvalidateLocalizedStrings(resolved);
     }
 
     std::wstring LocalizationService::ResolveUiLanguage(std::wstring_view preferredLanguage)
@@ -72,14 +128,18 @@ namespace Osmium::Core
     {
         const std::wstring resolved = ResolveUiLanguage(preferredLanguage);
         winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(resolved));
-        InvalidateLocalizedStrings();
+        InvalidateLocalizedStrings(resolved);
         return resolved;
     }
 
     std::wstring LocalizationService::ActiveLanguage()
     {
-        const auto language = winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride();
-        return language.empty() ? SystemResourceLanguage() : std::wstring(language);
+        StringCache& cache = LocalizedStrings();
+        {
+            const std::scoped_lock lock(cache.m_mutex);
+            if (!cache.m_language.empty()) return cache.m_language;
+        }
+        return SystemResourceLanguage();
     }
 
     std::wstring LocalizationService::GetString(std::wstring_view key) noexcept
@@ -94,11 +154,25 @@ namespace Osmium::Core
                 if (found != cache.m_strings.end()) return found->second;
                 generation = cache.m_generation;
             }
-            using winrt::Microsoft::Windows::ApplicationModel::Resources::ResourceLoader;
-            // Use MRT Core's default resource context, matching the language and PRI selection used by XAML x:Uid.
-            // 默认 ResourceLoader 与 XAML 的 x:Uid 共享资源选择规则，避免代码字符串和控件语言分叉。
-            ResourceLoader loader;
-            std::wstring value(loader.GetString(winrt::hstring(key)));
+            std::wstring value;
+            try
+            {
+                using winrt::Microsoft::Windows::ApplicationModel::Resources::ResourceLoader;
+                // The default MRT context matches the language selected for XAML x:Uid.
+                ResourceLoader loader;
+                value = loader.GetString(winrt::hstring(key));
+            }
+            catch (winrt::hresult_error const& error)
+            {
+                OutputDebugStringW(std::format(L"Osmium PRI lookup failed for '{}': {}\r\n", key, error.message().c_str()).c_str());
+            }
+            if (value.empty())
+            {
+                const StringTable& embedded = EmbeddedStrings(ActiveLanguage().starts_with(L"zh"));
+                const auto found = embedded.find(key);
+                if (found != embedded.end()) value = found->second;
+            }
+            if (value.empty()) return std::wstring(key);
             {
                 const std::scoped_lock lock(cache.m_mutex);
                 if (generation == cache.m_generation) cache.m_strings.try_emplace(std::wstring(key), value);

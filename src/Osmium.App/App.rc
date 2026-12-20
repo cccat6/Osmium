@@ -5,6 +5,10 @@
 
 IDI_OSMIUM ICON "..\\..\\assets\\osmium.ico"
 
+// Fallback strings for unpackaged launches when PRI lookup is unavailable.
+OSMIUM_STRINGS_EN_US RCDATA "Strings\\en-US\\Resources.resw"
+OSMIUM_STRINGS_ZH_CN RCDATA "Strings\\zh-CN\\Resources.resw"
+
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION OSMIUM_FILE_VERSION
  PRODUCTVERSION OSMIUM_FILE_VERSION
