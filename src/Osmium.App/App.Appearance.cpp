@@ -13,6 +13,8 @@ import winrt.WinUI3Package;
 import winrt.Osmium.UI.Xaml.View.Windows;
 import winrt.Osmium.UI.Xaml.Control;
 import winrt.Osmium.UI.Shell;
+import Osmium.Core.AccountModels;
+import Osmium.Core.AccountService;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.LoggingService;
 import Osmium.Core.OsmiumSettings;
