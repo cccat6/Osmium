@@ -123,8 +123,6 @@
             <TextBox x:Uid="Xaml_DeviceAnnotation_Note_Header" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Note_Header"
                      AcceptsReturn="True" TextWrapping="Wrap" MinHeight="80" MaxHeight="180" MaxLength="320"
                      Text="{x:Bind Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-            <TextBlock x:Uid="Xaml_DeviceAnnotation_NoteHint_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_NoteHint_Text"
-                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
             <ComboBox x:Uid="Xaml_DeviceAnnotation_Color_Header" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Color_Header"
                       HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ColorIndex, Mode=TwoWay}">
                 <ComboBoxItem x:Uid="Xaml_DeviceAnnotation_NoColor_Content" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_NoColor_Content" />

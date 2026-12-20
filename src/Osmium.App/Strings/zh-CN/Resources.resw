@@ -6770,6 +6770,7 @@
   <data name="Xaml_About_Copyright_Text.Text" xml:space="preserve"><value>Osmium开发团队与CodeCubist项目 © 保留所有权利。</value></data>
   <data name="Set_LocalLogsClearFailed" xml:space="preserve"><value>无法清理本地日志文件。</value></data>
   <data name="Xaml_Set_ConfirmRemoteWindowClose_Title.Title" xml:space="preserve"><value>关闭远控窗口前确认</value></data>
+  <data name="Xaml_DeviceAnnotation_Note_Header.PlaceholderText" xml:space="preserve"><value>备注最多160个字符</value></data>
   <data name="Xaml_DeviceAnnotation_Note_Header.Header" xml:space="preserve"><value>设备备注</value></data>
   <data name="Xaml_DeviceAnnotation_Color_Header.Header" xml:space="preserve"><value>标签颜色</value></data>
   <data name="Xaml_DeviceAnnotation_NoColor_Content.Content" xml:space="preserve"><value>默认颜色</value></data>
@@ -6778,7 +6779,6 @@
   <data name="Xaml_DeviceAnnotation_Orange_Content.Content" xml:space="preserve"><value>橙色</value></data>
   <data name="Xaml_DeviceAnnotation_Red_Content.Content" xml:space="preserve"><value>红色</value></data>
   <data name="Xaml_DeviceAnnotation_Purple_Content.Content" xml:space="preserve"><value>紫色</value></data>
-  <data name="Xaml_DeviceAnnotation_NoteHint_Text.Text" xml:space="preserve"><value>备注最多160个字符</value></data>
   <data name="Xaml_DeviceAnnotation_Edit_Text.Text" xml:space="preserve"><value>备注和颜色标签</value></data>
   <data name="Xaml_Set_OpenLogDirBtn_Content.Content" xml:space="preserve"><value>打开目录</value></data>
   <data name="Set_LocalLogsOpenFailed" xml:space="preserve"><value>无法打开本地日志文件夹。</value></data>

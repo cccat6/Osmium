@@ -59,7 +59,7 @@ foreach ($name in ('Click Loaded Unloaded SelectionChanged Toggled TextChanged V
     'Opening Opened Closed Closing SizeChanged PointerPressed PointerReleased PointerEntered PointerExited PointerMoved ' +
     'PointerCanceled PointerCaptureLost KeyDown KeyUp Tapped DoubleTapped ItemClick Holding RightTapped LostFocus GotFocus ' +
     'Navigated Navigating IsActiveChanged DragOver Drop DragEnter DragLeave Changed PrimaryButtonClick SecondaryButtonClick ' +
-    'CloseButtonClick Expanding Collapsed ActualThemeChanged').Split(' ')) {
+    'CloseButtonClick Expanding Collapsed ActualThemeChanged ImageFailed PickerOpened ColorCommitted').Split(' ')) {
     [void] $eventNames.Add($name)
 }
 
