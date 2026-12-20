@@ -587,10 +587,23 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void MainWindow::ApplySidebarVisibility(bool showLocalDevice, winrt::Windows::Foundation::Collections::IVectorView<hstring> const& visibleDeviceIds)
     {
         const std::set<hstring> visible(visibleDeviceIds.begin(), visibleDeviceIds.end());
+        NavigationViewItem firstVisiblePeer{nullptr};
+        for (const hstring& id : visibleDeviceIds)
+        {
+            const auto item = m_peerItems.find(id);
+            if (item != m_peerItems.end())
+            {
+                firstVisiblePeer = item->second;
+                break;
+            }
+        }
+        const bool showLocal = showLocalDevice || !firstVisiblePeer;
+        const bool selectedItemHidden = (m_selectedSection == L"Overview" && !showLocal) ||
+            (m_selectedSection == L"PeerDevice" && !visible.contains(m_selectedPeerDeviceId));
+
         for (auto const& [id, item] : m_peerItems)
             item.Visibility(visible.contains(id) ? Visibility::Visible : Visibility::Collapsed);
 
-        const bool showLocal = showLocalDevice || visible.empty();
         NavHeaderThisDevice().Content(box_value(hstring(LocalizationService::GetString(
             showLocal ? L"Nav_SectionThisDevice" : L"Nav_SectionMyDevices"))));
         for (auto const& entry : NavigationRoot().MenuItems())
@@ -601,8 +614,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 break;
             }
         }
-        if (auto selected = NavigationRoot().SelectedItem().try_as<NavigationViewItem>(); selected && selected.Visibility() == Visibility::Collapsed)
-            NavigationRoot().SelectedItem(nullptr);
+        // A hidden selection must also leave its page. NavigationView can clear
+        // SelectedItem as soon as the item is collapsed.
+        if (selectedItemHidden)
+        {
+            if (showLocal) NavigateTo(L"Overview");
+            else NavigateTo(unbox_value_or<hstring>(firstVisiblePeer.Tag(), L""));
+        }
     }
 
     winrt::Osmium::UI::Xaml::View::Pages::PeerDevicePage MainWindow::PeerDetails()

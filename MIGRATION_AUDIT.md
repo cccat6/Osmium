@@ -100,7 +100,7 @@ The device note and color dialog is available from the sidebar, peer page and lo
 
 ## Sidebar device presence
 
-The sidebar now uses a XAML device label with online, offline and controlled states, local-device badges, accessible names and the five C# annotation colors. Account responses supply the color and controlled state; the existing UI timer refreshes local presence. Color editing and full interactive parity remain separate from this display change. Windows build and visual verification are pending.
+The sidebar now uses a XAML device label with online, offline and controlled states, local-device badges, accessible names and the five C# annotation colors. Account responses supply the color and controlled state; the existing UI timer refreshes local presence. When a selected sidebar device is hidden, navigation now selects the local device or the first visible peer, following the C# fallback. Windows build and visual verification are pending.
 
 ## Live localization for newly created elements
 
