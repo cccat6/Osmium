@@ -269,12 +269,36 @@ namespace Osmium::Core
         audioQueue_.clear();
         videoQueue_.clear();
         controlBytes_ = videoBytes_ = 0;
-        droppedVideoGroup_ = 0;
+        droppedVideoGroup_ = startedVideoGroup_ = 0;
+        videoNeedsKey_ = videoDropPending_ = false;
     }
 
-    bool CloudRelayTransport::QueuePacket(std::span<std::uint8_t const> bytes, std::int32_t group) noexcept
+    void CloudRelayTransport::DropVideoReferenceChain()
     {
-        if (bytes.empty() || bytes.size() > MaxPacketBytes || closed_ || !connected_) return false;
+        videoDropPending_ = true;
+        do
+        {
+            const int group = videoQueue_.front().Group;
+            droppedVideoGroup_ = group;
+            do
+            {
+                videoBytes_ -= videoQueue_.front().Bytes.size();
+                videoQueue_.pop_front();
+            } while (!videoQueue_.empty() && videoQueue_.front().Group == group);
+        } while (!videoQueue_.empty() && videoQueue_.front().Group > 0);
+        if (videoQueue_.empty()) videoNeedsKey_ = true;
+    }
+
+    std::int32_t CloudRelayTransport::RejectVideo(std::int32_t group) noexcept
+    {
+        videoNeedsKey_ = videoDropPending_ = true;
+        droppedVideoGroup_ = group;
+        return 0;
+    }
+
+    std::int32_t CloudRelayTransport::QueuePacket(std::span<std::uint8_t const> bytes, std::int32_t group) noexcept
+    {
+        if (bytes.empty() || bytes.size() > MaxPacketBytes || closed_ || !connected_) return 0;
         try
         {
             Packet packet;
@@ -285,11 +309,12 @@ namespace Osmium::Core
             packet.Group = group;
             packet.QueuedAt = GetTickCount64();
             std::scoped_lock lock(mutex_);
-            if (closed_ || !connected_) return false;
+            if (closed_ || !connected_) return 0;
+            std::int32_t result = 1;
             if (group == 0)
             {
                 // Never silently drop input, control messages or auxiliary data.
-                if (controlBytes_ + packet.Bytes.size() > 16 * 1024 * 1024) return false;
+                if (controlBytes_ + packet.Bytes.size() > 16 * 1024 * 1024) return 0;
                 controlBytes_ += packet.Bytes.size();
                 controlQueue_.push_back(std::move(packet));
             }
@@ -301,32 +326,32 @@ namespace Osmium::Core
             else
             {
                 const bool keyFrame = group <= -2;
-                if (!keyFrame && group == droppedVideoGroup_) return true;
+                if (!keyFrame && videoNeedsKey_) return RejectVideo(group);
                 const auto maxVideoBytes = static_cast<std::size_t>(advancedMaxVideoQueueBytes_.load(std::memory_order_acquire));
                 const auto limit = keyFrame ? maxVideoBytes * 2 : maxVideoBytes;
                 while (videoBytes_ + packet.Bytes.size() > limit && !videoQueue_.empty())
                 {
                     const auto oldestGroup = videoQueue_.front().Group;
-                    if (oldestGroup <= -2 && (!keyFrame || oldestGroup == group))
-                    {
-                        if (!keyFrame) { droppedVideoGroup_ = group; return true; }
-                        break;
-                    }
-                    if (oldestGroup > 0) droppedVideoGroup_ = oldestGroup;
-                    while (!videoQueue_.empty() && videoQueue_.front().Group == oldestGroup)
-                    {
-                        videoBytes_ -= videoQueue_.front().Bytes.size();
-                        videoQueue_.pop_front();
-                    }
-                    if (oldestGroup == group) return true;
+                    if (oldestGroup < 0 && !keyFrame) return RejectVideo(group);
+                    if (keyFrame && oldestGroup == group) break;
+                    DropVideoReferenceChain();
+                    if (!keyFrame && videoNeedsKey_) return RejectVideo(group);
                 }
+                if (!videoQueue_.empty() && packet.QueuedAt - videoQueue_.front().QueuedAt >=
+                    static_cast<std::uint64_t>(sendWindow_.QueueBudgetMs() * 2 / 3)) result = 2;
                 videoBytes_ += packet.Bytes.size();
                 videoQueue_.push_back(std::move(packet));
+                if (keyFrame) videoNeedsKey_ = false;
+                if (videoDropPending_)
+                {
+                    videoDropPending_ = false;
+                    result = 3;
+                }
             }
             changed_.notify_all();
-            return true;
+            return result;
         }
-        catch (...) { return false; }
+        catch (...) { return 0; }
     }
 
     void CloudRelayTransport::SendLoop(std::stop_token stopToken)
@@ -363,16 +388,21 @@ namespace Osmium::Core
                 while (controlQueue_.empty() && audioQueue_.empty() && !videoQueue_.empty())
                 {
                     auto const& packet = videoQueue_.front();
-                    if (packet.Group > 0 && (packet.Group == droppedVideoGroup_ ||
-                        (flowControl_ && GetTickCount64() - packet.QueuedAt > 300)))
+                    const bool flow = flowControl_ && localRole_ == 2;
+                    const std::uint64_t age = GetTickCount64() - packet.QueuedAt;
+                    const int budget = sendWindow_.QueueBudgetMs();
+                    if (flow && packet.Group > 0 && packet.Group != startedVideoGroup_ &&
+                        age > static_cast<std::uint64_t>(budget) &&
+                        !(videoBytes_ + 2 * videoQueue_.size() <= static_cast<std::size_t>(sendWindow_.Available()) &&
+                          age <= static_cast<std::uint64_t>(budget + budget / 3)))
                     {
-                        droppedVideoGroup_ = packet.Group;
-                        videoBytes_ -= packet.Bytes.size();
-                        videoQueue_.pop_front();
+                        DropVideoReferenceChain();
                         continue;
                     }
                     if (flowControl_ && localRole_ == 2 && static_cast<int>(batch.size() + packet.Bytes.size()) > sendWindow_.Available()) break;
+                    const int group = packet.Group;
                     if (!take(videoQueue_, &videoBytes_)) break;
+                    startedVideoGroup_ = group;
                 }
             }
             const auto socket = static_cast<HINTERNET>(webSocket_);
@@ -388,7 +418,7 @@ namespace Osmium::Core
                 }
             }
             if (batch.empty()) continue;
-            sendWindow_.Sent(static_cast<int>(batch.size()));
+            sendWindow_.Sent(static_cast<int>(batch.size()), static_cast<std::int64_t>(GetTickCount64()));
             if (WinHttpWebSocketSend(socket, WINHTTP_WEB_SOCKET_BINARY_MESSAGE_BUFFER_TYPE,
                 batch.data(), static_cast<DWORD>(batch.size())) != NO_ERROR)
             {
@@ -412,7 +442,7 @@ namespace Osmium::Core
             {
                 if (!data || length <= 0) return 0;
                 auto& relay = *static_cast<CloudRelayTransport*>(context);
-                return relay.QueuePacket({data, static_cast<std::size_t>(length)}, group) ? 1 : 0;
+                return relay.QueuePacket({data, static_cast<std::size_t>(length)}, group);
             }, this))
         {
             Log("Could not bind the native transport to its cloud relay");

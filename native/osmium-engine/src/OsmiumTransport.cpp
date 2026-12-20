@@ -3162,6 +3162,7 @@ namespace osmium
         {
             std::lock_guard<std::mutex> fnl(m_RelaySendMutex);
             m_RelayQueuePressure.store(false, std::memory_order_relaxed);
+            m_RelayFrameDrop.store(false, std::memory_order_relaxed);
             if (!m_Closed.load()) m_RelaySender = sender;
         }
         {
@@ -3379,6 +3380,7 @@ namespace osmium
             std::lock_guard<std::mutex> kl(m_KcpMutex);
             m_KcpCtrl.reset();
             m_KcpAux.reset();
+            m_AuxChunkRoute = {};
             m_KcpDeliveredQueue.clear();
         }
     }
@@ -3547,7 +3549,10 @@ namespace osmium
                         {
                             return true;
                         }
-                        if (sess->Send(appMsg.data(), appMsg.size(), nowMs))
+                        const bool directChunk = conv == proto::kKcpConvAux &&
+                            m_EncryptionEnabled.load(std::memory_order_acquire) &&
+                            m_AuxChunkRoute.ShouldSendDirect(appMsg.data(), appMsg.size());
+                        if (!directChunk && sess->Send(appMsg.data(), appMsg.size(), nowMs))
                         {
                             sess->Flush(nowMs, outSegs, (conv == proto::kKcpConvAux) ? 24U : 0U);
                             sent = true;
@@ -3673,7 +3678,8 @@ namespace osmium
                 if (m_RelaySender.Callback)
                 {
                     const int32_t result = m_RelaySender.Callback(m_RelaySender.Context, wireBuf, length, dropGroupId);
-                    if (result == 2) m_RelayQueuePressure.store(true, std::memory_order_relaxed);
+                    if (result == 3) m_RelayFrameDrop.store(true, std::memory_order_relaxed);
+                    if (result == 2 || result == 3) m_RelayQueuePressure.store(true, std::memory_order_relaxed);
                     return result != 0;
                 }
                 legacy = m_RelaySender.Legacy;
@@ -3681,7 +3687,8 @@ namespace osmium
             if (legacy && !m_Closed.load(std::memory_order_acquire))
             {
                 const int32_t result = legacy(wireBuf, length, dropGroupId);
-                if (result == 2) m_RelayQueuePressure.store(true, std::memory_order_relaxed);
+                if (result == 3) m_RelayFrameDrop.store(true, std::memory_order_relaxed);
+                if (result == 2 || result == 3) m_RelayQueuePressure.store(true, std::memory_order_relaxed);
                 return result != 0;
             }
             if (forceRelay || m_RelayMode.load(std::memory_order_acquire)) return false;

@@ -46,7 +46,9 @@ export namespace Osmium::Core
             std::uint64_t QueuedAt{};
         };
 
-        bool QueuePacket(std::span<std::uint8_t const> bytes, std::int32_t dropGroupId) noexcept;
+        std::int32_t QueuePacket(std::span<std::uint8_t const> bytes, std::int32_t dropGroupId) noexcept;
+        void DropVideoReferenceChain();
+        std::int32_t RejectVideo(std::int32_t group) noexcept;
         bool BindNative();
         void SendLoop(std::stop_token stopToken);
         void ReceiveLoop(std::stop_token stopToken);
@@ -66,7 +68,8 @@ export namespace Osmium::Core
         std::condition_variable_any changed_;
         std::deque<Packet> controlQueue_, audioQueue_, videoQueue_;
         std::size_t controlBytes_{}, videoBytes_{};
-        int droppedVideoGroup_{};
+        int droppedVideoGroup_{}, startedVideoGroup_{};
+        bool videoNeedsKey_{}, videoDropPending_{};
         RelaySendWindow sendWindow_;
         std::atomic_bool flowControl_{};
         std::atomic<std::int64_t> pendingAckBytes_{};

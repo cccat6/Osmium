@@ -6431,4 +6431,5 @@
   <data name="Acc_Recipients" xml:space="preserve"><value>第三方及接收方清单</value></data>
   <data name="Acc_AgreementsChanged" xml:space="preserve"><value>协议已更新，请重新阅读并确认。</value></data>
   <data name="Acc_AgreementsRetry" xml:space="preserve"><value>协议加载失败，重试</value></data>
+  <data name="Session_BandwidthDropNotice" xml:space="preserve"><value>带宽可能不足，画面已丢帧。&#xA;建议在“控制中心 - 画质”中调低视频码率。</value></data>
 </root>

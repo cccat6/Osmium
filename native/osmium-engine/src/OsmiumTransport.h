@@ -123,6 +123,7 @@ namespace osmium
         }
 
         bool ConsumeRelayQueuePressure() { return m_RelayQueuePressure.exchange(false, std::memory_order_relaxed); }
+        bool ConsumeRelayFrameDrop() { return m_RelayFrameDrop.exchange(false, std::memory_order_relaxed); }
         int32_t GetTransportRoute() const { return m_Route.load(); }
         bool PeerManagesDirectRecovery() const { return m_PeerManagesDirectRecovery.load(std::memory_order_acquire); }
         bool ManagesDirectRecovery() const { return m_AutomaticVideoRecovery.load(std::memory_order_acquire); }
@@ -374,6 +375,7 @@ namespace osmium
         std::mutex m_RelaySendMutex;
         RelaySender m_RelaySender;
         std::atomic<bool> m_RelayQueuePressure{false};
+        std::atomic<bool> m_RelayFrameDrop{false};
         std::mutex m_RelayRecvMutex;
         std::condition_variable m_RelayRecvCv;
         std::deque<std::vector<uint8_t>> m_RelayRecvQueue;
@@ -415,6 +417,7 @@ namespace osmium
         bool m_KcpStop = false;
         std::unique_ptr<kcp::KcpSession> m_KcpCtrl;
         std::unique_ptr<kcp::KcpSession> m_KcpAux;
+        proto::AuxChunkRoute m_AuxChunkRoute;
         std::deque<std::vector<uint8_t>> m_KcpDeliveredQueue;
         std::thread m_KcpPumpThread;
     };

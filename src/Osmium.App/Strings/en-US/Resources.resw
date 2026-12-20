@@ -6431,4 +6431,5 @@ is controlling {1}</value></data>
   <data name="Acc_Recipients" xml:space="preserve"><value>Third parties and recipients</value></data>
   <data name="Acc_AgreementsChanged" xml:space="preserve"><value>The documents have changed. Review and confirm them again.</value></data>
   <data name="Acc_AgreementsRetry" xml:space="preserve"><value>Unable to load agreements. Retry</value></data>
+  <data name="Session_BandwidthDropNotice" xml:space="preserve"><value>Frames dropped. Bandwidth may be limited.&#xA;Try lowering Video Bitrate in Control Center - Quality.</value></data>
 </root>
