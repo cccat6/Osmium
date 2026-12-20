@@ -134,35 +134,59 @@ namespace winrt::Osmium::implementation
             SaveAdvancedSettings();
     }
 
-    void App::RefreshVideoDisplayOptions()
+    winrt::fire_and_forget App::RefreshVideoDisplayOptions()
     {
-        if (!m_settingsViewModel) return;
-        using SettingsImplementation = ::winrt::Osmium::ViewModels::implementation::SettingsViewModel;
-        std::vector<SettingsImplementation::NativeDisplayMode> modes;
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_engine || !m_settingsViewModel || m_displayOptionsLoading) co_return;
+        m_displayOptionsLoading = true;
+        ::Osmium::Core::Engine* const engine = m_engine.get();
+        const ::winrt::apartment_context uiThread;
+        std::vector<::OsmiumDisplayInfo> displays;
+        bool failed = false;
+        std::string failure;
+        co_await ::winrt::resume_background();
         try
         {
-            if (m_engine)
+            const WorkerApartment apartment;
+            // Native enumeration changes the calling thread's DPI context.
+            const DPI_AWARENESS_CONTEXT context = GetThreadDpiAwarenessContext();
+            const auto restoreDpi = wil::scope_exit([context]
             {
-                std::vector<::OsmiumDisplayInfo> displays;
-                {
-                    // The native enumeration changes the calling thread's DPI context.
-                    const DPI_AWARENESS_CONTEXT context = GetThreadDpiAwarenessContext();
-                    const auto restoreDpi = wil::scope_exit([context]
-                    {
-                        if (context) SetThreadDpiAwarenessContext(context);
-                    });
-                    displays = m_engine->ReadDisplays();
-                }
-                modes.reserve(displays.size());
-                for (const ::OsmiumDisplayInfo& display : displays)
-                    modes.push_back({display.index, display.width, display.height, display.refreshRate});
-            }
+                if (context) SetThreadDpiAwarenessContext(context);
+            });
+            displays = engine->ReadDisplays();
         }
-        catch (const std::exception& error)
+        catch (const ::winrt::hresult_error& error) { failed = true; failure = ::winrt::to_string(error.message()); }
+        catch (const std::exception& error) { failed = true; failure = error.what(); }
+        catch (...) { failed = true; failure = "Could not enumerate displays."; }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
         {
-            if (m_logging) m_logging->Warn(error.what());
+            OutputDebugStringW(error.message().c_str());
+            co_return;
         }
-        ::winrt::get_self<SettingsImplementation>(m_settingsViewModel)->SetNativeDisplayModes(modes);
+        m_displayOptionsLoading = false;
+        if (m_exiting) co_return;
+        if (failed)
+        {
+            if (m_logging) m_logging->Warn(failure);
+            co_return;
+        }
+
+        try
+        {
+            using SettingsImplementation = ::winrt::Osmium::ViewModels::implementation::SettingsViewModel;
+            std::vector<SettingsImplementation::NativeDisplayMode> modes;
+            modes.reserve(displays.size());
+            for (const ::OsmiumDisplayInfo& display : displays)
+                modes.push_back({display.index, display.width, display.height, display.refreshRate});
+            ::winrt::get_self<SettingsImplementation>(m_settingsViewModel)->SetNativeDisplayModes(modes);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not update display options: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
     }
 
     winrt::fire_and_forget App::RefreshGpuOptions()

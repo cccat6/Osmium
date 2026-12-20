@@ -395,7 +395,7 @@ export namespace winrt::Osmium::implementation
         void WakeDevice();
         void OnSettingsOpened();
         winrt::fire_and_forget RefreshGpuOptions();
-        void RefreshVideoDisplayOptions();
+        winrt::fire_and_forget RefreshVideoDisplayOptions();
         void ApplyRemoteClosePreference();
         void ApplyConnectionWarningPreference();
         void SavePreferences();
@@ -521,7 +521,7 @@ export namespace winrt::Osmium::implementation
         bool m_homeServiceReady{};
         bool m_uiDisplayModeInitialized{};
         bool m_appearancePreferencesInitialized{};
-        bool m_settingsViewModelInitialized{}, m_refreshingGpuOptions{}, m_restoringHostVideoPreferences{};
+        bool m_settingsViewModelInitialized{}, m_refreshingGpuOptions{}, m_displayOptionsLoading{}, m_restoringHostVideoPreferences{};
         bool m_advancedSettingsInitialized{};
         bool m_advancedSettingsToggleBusy{};
         std::chrono::steady_clock::time_point m_homeNextServiceCheck{};
