@@ -6,6 +6,7 @@ module Osmium.App;
 
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Data;
 import winrt.Windows.UI.ViewManagement;
 import winrt.Windows.Storage.Streams;
 import winrt.Microsoft.Windows.Storage.Pickers;
@@ -210,28 +211,17 @@ namespace winrt::Osmium::implementation
                 dialog.Title(box_value(hstring(LocalizationService::GetString(L"WindowBackground_UrlTitle"))));
                 dialog.PrimaryButtonText(LocalizationService::GetString(L"Dialog_Ok"));
                 dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
-                dialog.IsPrimaryButtonEnabled(false);
-                TextBox input;
-                input.Header(box_value(hstring(LocalizationService::GetString(L"WindowBackground_UrlHint"))));
-                input.MaxLength(4096);
-                input.IsSpellCheckEnabled(false);
-                input.IsTextPredictionEnabled(false);
-                dialog.Content(input);
-                const auto changed = input.TextChanged(winrt::auto_revoke, [dialog](::winrt::Windows::Foundation::IInspectable const& sender,
-                    ::winrt::Microsoft::UI::Xaml::Controls::TextChangedEventArgs const&)
-                {
-                    bool valid = false;
-                    try
-                    {
-                        const ::winrt::Microsoft::UI::Xaml::Controls::TextBox textBox = sender.as<::winrt::Microsoft::UI::Xaml::Controls::TextBox>();
-                        const ::winrt::Windows::Foundation::Uri uri{textBox.Text()};
-                        valid = (uri.SchemeName() == L"http" || uri.SchemeName() == L"https") &&
-                            !uri.Host().empty() && uri.UserName().empty() && uri.Password().empty();
-                    }
-                    catch (winrt::hresult_error const&) {}
-                    dialog.IsPrimaryButtonEnabled(valid);
-                });
-                if (co_await dialog.ShowAsync() == ContentDialogResult::Primary) source = std::wstring(input.Text());
+                m_settingsViewModel.WindowBackgroundUrl(L"");
+                dialog.Content(m_settingsViewModel);
+                dialog.ContentTemplate(winrt::Microsoft::UI::Xaml::Application::Current().Resources().Lookup(
+                    box_value(L"WindowBackgroundUrlDialogTemplate")).as<DataTemplate>());
+                winrt::Microsoft::UI::Xaml::Data::Binding enabled;
+                enabled.Source(m_settingsViewModel);
+                enabled.Path(PropertyPath{L"CanImportWindowBackgroundUrl"});
+                dialog.SetBinding(ContentDialog::IsPrimaryButtonEnabledProperty(), enabled);
+                if (co_await dialog.ShowAsync() == ContentDialogResult::Primary)
+                    source = std::wstring(m_settingsViewModel.WindowBackgroundUrl());
+                m_settingsViewModel.WindowBackgroundUrl(L"");
             }
             else
             {

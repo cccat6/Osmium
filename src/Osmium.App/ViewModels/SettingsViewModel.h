@@ -37,6 +37,9 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::Microsoft::UI::Xaml::Visibility BackgroundBusyVisibility() const noexcept;
         hstring BackgroundFileActionKey() const;
         hstring WindowBackgroundDescription() const;
+        hstring WindowBackgroundUrl() const { return m_backgroundUrl; }
+        void WindowBackgroundUrl(hstring const& value);
+        bool CanImportWindowBackgroundUrl() const;
         hstring BackgroundAccentDescription() const;
         hstring WindowBackgroundErrorText() const;
         bool WindowBackgroundErrorOpen() const noexcept { return !m_backgroundErrorKey.empty(); }
@@ -375,6 +378,7 @@ namespace winrt::Osmium::ViewModels::implementation
         uint32_t m_windowAccentArgb{};
         bool m_backgroundHasAccent{}, m_hasManualAccent{}, m_windowBackgroundBusy{};
         hstring m_backgroundErrorKey{};
+        hstring m_backgroundUrl{};
         bool m_useBackgroundAccent{true};
         int32_t m_languageIndex{};
         bool m_languageRestartRequired{};

@@ -6747,6 +6747,7 @@ is controlling {1}</value></data>
   <data name="Xaml_BackgroundUrl_Content.Content" xml:space="preserve"><value>Image URL</value></data>
   <data name="Xaml_BackgroundRemove_Content.Content" xml:space="preserve"><value>Remove</value></data>
   <data name="WindowBackground_UrlTitle" xml:space="preserve"><value>Import background from URL</value></data>
+  <data name="Xaml_WindowBackgroundUrl_Header.Header" xml:space="preserve"><value>Enter an HTTP or HTTPS image URL</value></data>
   <data name="WindowBackground_UrlHint" xml:space="preserve"><value>Enter an HTTP or HTTPS image URL</value></data>
   <data name="WindowBackground_ImportFailed" xml:space="preserve"><value>Could not import the background image. Check the image or URL and try again.</value></data>
   <data name="WindowBackground_RemoveFailed" xml:space="preserve"><value>Could not remove the background image.</value></data>

@@ -23,6 +23,8 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility BackgroundBusyVisibility { get; };
         String BackgroundFileActionKey { get; };
         String WindowBackgroundDescription { get; };
+        String WindowBackgroundUrl;
+        Boolean CanImportWindowBackgroundUrl { get; };
         String BackgroundAccentDescription { get; };
         String WindowBackgroundErrorText { get; };
         Boolean WindowBackgroundErrorOpen;

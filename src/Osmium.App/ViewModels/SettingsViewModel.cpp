@@ -112,6 +112,26 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_backgroundState == WindowBackgroundState::Missing ? L"Xaml_BackgroundFile_Content" : L"Xaml_BackgroundChange_Content";
     }
 
+    void SettingsViewModel::WindowBackgroundUrl(hstring const& value)
+    {
+        if (m_backgroundUrl == value) return;
+        m_backgroundUrl = value;
+        Notify(L"WindowBackgroundUrl");
+        Notify(L"CanImportWindowBackgroundUrl");
+    }
+
+    bool SettingsViewModel::CanImportWindowBackgroundUrl() const
+    {
+        if (m_backgroundUrl.empty()) return false;
+        try
+        {
+            const ::winrt::Windows::Foundation::Uri uri{m_backgroundUrl};
+            return (uri.SchemeName() == L"http" || uri.SchemeName() == L"https") &&
+                !uri.Host().empty() && uri.UserName().empty() && uri.Password().empty();
+        }
+        catch (const ::winrt::hresult_error&) { return false; }
+    }
+
     hstring SettingsViewModel::WindowBackgroundDescription() const
     {
         return hstring{::Osmium::Core::LocalizationService::GetString(m_backgroundState == WindowBackgroundState::Unreadable

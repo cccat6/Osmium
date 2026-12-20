@@ -6747,6 +6747,7 @@
   <data name="Xaml_BackgroundUrl_Content.Content" xml:space="preserve"><value>图片网址</value></data>
   <data name="Xaml_BackgroundRemove_Content.Content" xml:space="preserve"><value>移除</value></data>
   <data name="WindowBackground_UrlTitle" xml:space="preserve"><value>从网址导入背景</value></data>
+  <data name="Xaml_WindowBackgroundUrl_Header.Header" xml:space="preserve"><value>输入 HTTP 或 HTTPS 图片网址</value></data>
   <data name="WindowBackground_UrlHint" xml:space="preserve"><value>输入 HTTP 或 HTTPS 图片网址</value></data>
   <data name="WindowBackground_ImportFailed" xml:space="preserve"><value>无法导入背景图片，请检查图片或网址后重试。</value></data>
   <data name="WindowBackground_RemoveFailed" xml:space="preserve"><value>无法移除背景图片。</value></data>

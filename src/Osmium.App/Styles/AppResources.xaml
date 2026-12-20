@@ -102,6 +102,11 @@
     <DataTemplate x:Key="OsmiumDialogQuickLaunchConfirmationTemplate">
         <TextBlock MaxWidth="400" FontSize="13" FontWeight="Normal" Text="{Binding}" TextWrapping="Wrap" />
     </DataTemplate>
+    <DataTemplate x:Key="WindowBackgroundUrlDialogTemplate" x:DataType="vm:SettingsViewModel">
+        <TextBox x:Uid="Xaml_WindowBackgroundUrl_Header" loc:LiveLocalization.Key="Xaml_WindowBackgroundUrl_Header"
+                 MaxLength="4096" IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+                 Text="{x:Bind WindowBackgroundUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+    </DataTemplate>
     <DataTemplate x:Key="DeviceRenameDialogContentTemplate" x:DataType="vm:DeviceRenameDialogViewModel">
         <StackPanel MinWidth="340" MaxWidth="400" Spacing="10">
             <TextBox x:Uid="Xaml_Set_DeviceRenameHeader_Header" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameHeader_Header" CornerRadius="6" MaxLength="24" PlaceholderText="{x:Bind OriginalName, Mode=OneWay}" Text="{x:Bind CustomName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
