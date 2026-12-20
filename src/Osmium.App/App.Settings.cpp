@@ -1,0 +1,174 @@
+module;
+
+#include "XamlWorkaround.h"
+
+module Osmium.App;
+
+import std;
+import winrt_base;
+import winrt.Osmium.ViewModels;
+import winrt.Osmium.UI.Xaml.View.Windows;
+import Osmium.Core.SettingsService;
+import Osmium.Core.OsmiumSettings;
+import Osmium.Core.LocalizationService;
+import Osmium.Core.LoggingService;
+import Osmium.Core.WindowsPowerManagement;
+import Osmium.Core.WakeOnLan;
+import Osmium.Core.RemotePowerService;
+import Osmium.Core.RemoteSessionCoordinator;
+import Osmium.Core.LanRemoteService;
+import Osmium.Core.SignalingClient;
+import Osmium.Core.ServiceAutoStart;
+import Osmium.Core.StartupService;
+
+namespace winrt::Osmium::implementation
+{
+    void App::OnSettingsOpened()
+    {
+        RefreshShellCredentialList();
+        m_settingsViewModel.WallpaperDeviceId(m_deviceId);
+        if (m_logging)
+        {
+            const auto stats = m_logging->StorageStats();
+            m_settingsViewModel.LogStatus(std::to_wstring(stats.first) + L" files · " +
+                                          std::to_wstring(stats.second / 1024) + L" KB");
+        }
+    }
+
+    void App::SavePreferences()
+    {
+        try
+        {
+            const auto languageIndex = m_settingsViewModel.LanguageIndex();
+            const winrt::hstring language = languageIndex == 1 ? L"zh-CN" : languageIndex == 2 ? L"en-US" : L"auto";
+            const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
+            m_settingsModel = settings.ReadSettings();
+            m_settingsModel.Language = std::wstring(language);
+            RefreshLocalizedState();
+            m_settingsModel.UiTheme = m_settingsViewModel.ThemeIndex() == 1 ? ::Osmium::Core::AppThemePreference::Dark :
+                m_settingsViewModel.ThemeIndex() == 2 ? ::Osmium::Core::AppThemePreference::System : ::Osmium::Core::AppThemePreference::Light;
+            m_settingsModel.UiDisplayMode = static_cast<::Osmium::Core::UiWindowDisplayMode>(
+                std::clamp(m_settingsViewModel.UiDisplayModeIndex(), 0, 2));
+            m_settingsModel.ConnectionMode = static_cast<::Osmium::Core::RemoteConnectionMode>(std::clamp(m_settingsViewModel.ConnectionModeIndex(), 0, 3));
+            m_settingsModel.CloseToTray = m_settingsViewModel.CloseToTray();
+            m_settingsModel.HideToTrayOnMinimize = m_settingsViewModel.HideToTrayOnMinimize();
+            m_settingsModel.AllowRemoteControl = m_settingsViewModel.AllowRemoteControl();
+            m_settingsModel.RequireApprovalDialog = m_settingsViewModel.RequireApproval() && !m_settingsViewModel.UseFixedAccessCode();
+            m_settingsModel.EnableEncryption = m_settingsViewModel.EnableEncryption();
+            m_settingsModel.HostCaptureAudio = m_settingsViewModel.HostCaptureAudio();
+            m_settingsModel.HostAllowInputControl = m_settingsViewModel.HostAllowInputControl();
+            m_settingsModel.HostCaptureCursor = m_settingsViewModel.HostCaptureCursor();
+            m_settingsModel.HostAllowRemoteDriverMgmt = m_settingsViewModel.HostAllowRemoteDriverMgmt();
+            m_settingsModel.HostRequireDriverConfirm = m_settingsViewModel.HostRequireDriverConfirm();
+            m_settingsModel.HostAllowRemotePower = m_settingsViewModel.HostAllowRemotePower();
+            m_settingsModel.HostAllowQuickLaunch = m_settingsViewModel.HostAllowQuickLaunch();
+            m_settingsModel.HostAllowFileTransfer = m_settingsViewModel.HostAllowFileTransfer();
+            m_settingsModel.HostAllowVirtualKeyboard = m_settingsViewModel.HostAllowVirtualKeyboard();
+            m_settingsModel.HostWakeDisplayOnConnect = m_settingsViewModel.HostWakeDisplayOnConnect();
+            m_settingsModel.HostDisableEnergySaverDuringSession = m_settingsViewModel.HostDisableEnergySaver();
+            m_settingsModel.KeepAwake = m_settingsViewModel.KeepAwake();
+            m_settingsModel.HostNotifyOnConnect = m_settingsViewModel.HostNotifyOnConnect();
+            m_settingsModel.HostFlashTaskbarOnConnect = m_settingsViewModel.HostFlashTaskbarOnConnect();
+            m_settingsModel.HostLockWindowDuringRemote = m_settingsViewModel.HostLockWindowDuringRemote();
+            m_settingsModel.HostLockScreenAfterSession = m_settingsViewModel.HostLockScreenAfterSession();
+            m_settingsModel.HostPopupWindowOnConnect = m_settingsViewModel.HostPopupWindowOnConnect();
+            m_settingsModel.HostPopupWindowOnlyNonSameAccount = m_settingsViewModel.HostPopupWindowOnlyNonSameAccount();
+            m_settingsModel.HostUsePrivacyWallpaper = m_settingsViewModel.HostUsePrivacyWallpaper();
+            m_settingsModel.EnableSharedClipboard = m_settingsViewModel.EnableSharedClipboard();
+            m_settingsModel.SharedClipboardSyncImages = m_settingsViewModel.SharedClipboardImages();
+            m_settingsModel.HostAllowPrivacyScreen = m_settingsViewModel.HostAllowPrivacyScreen();
+            auto readNumber = [](winrt::hstring const& text, int fallback)
+                {
+                    try
+                    {
+                        return std::stoi(std::wstring(text));
+                    }
+                    catch (...)
+                    {
+                        return fallback;
+                    }
+                };
+            m_settingsModel.HostMaxWidth = std::clamp(readNumber(m_settingsViewModel.HostMaxWidth(), m_settingsModel.HostMaxWidth), 0, 8192);
+            m_settingsModel.HostMaxHeight = std::clamp(readNumber(m_settingsViewModel.HostMaxHeight(), m_settingsModel.HostMaxHeight), 0, 4320);
+            m_settingsModel.HostDisplayBehaviorMode = static_cast<::Osmium::Core::HostDisplayBehavior>(
+                std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+            m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
+            m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
+            m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
+            m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
+            m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
+            m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
+            settings.SaveSettings(m_settingsModel);
+            if (m_sleepPrevention) m_sleepPrevention->SetEnabled(m_settingsModel.KeepAwake);
+            ApplyUiDisplayMode();
+            m_uiDisplayModeInitialized = true;
+            UpdateQuickLaunchPolicy();
+            if (m_remotePower) m_remotePower->UpdateSettings(m_settingsModel);
+            const winrt::hstring policy = m_settingsViewModel.RefreshPolicyIndex() == 0 ? L"ManualOnly" :
+                m_settingsViewModel.RefreshPolicyIndex() == 2 ? L"OnAppStartup" : L"AfterEachSession";
+            settings.SaveAccessCodeSettings(m_settingsViewModel.FixedAccessCode(), m_settingsViewModel.UseFixedAccessCode(), policy);
+            const auto localProfile = settings.ReadLocalProfile();
+            UpdateLocalDeviceCard(localProfile);
+            ::Osmium::Core::SetAutoStartEnabled(m_settingsViewModel.AutoStart());
+            if (m_remoteSessions) m_remoteSessions->UpdateProfile(localProfile);
+            if (m_lanRemote) m_lanRemote->UpdateLocalName(
+                std::wstring(localProfile.deviceName.c_str(), localProfile.deviceName.size()));
+            if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
+            if (m_signaling)
+            {
+                const auto power = ::Osmium::Core::CollectLocalPowerProfile(localProfile.hostAllowRemotePower);
+                m_signaling->UpdateStatus(localProfile.allowRemoteControl, localProfile.hostAllowInputControl, power.allowRemotePower, localProfile.hostAllowQuickLaunch,
+                                          localProfile.deviceName, power.macAddresses, power.broadcastAddresses, power.wolReady);
+            }
+            if (m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
+                RequestServiceAutoStart(m_settingsViewModel.ServiceAutoStart(), settings);
+            ApplyThemeToManagedWindows();
+            if (!m_settingsViewModel.LanguageRestartRequired()) m_window.NavigateTo(L"Overview");
+            m_overviewViewModel.Status(L"Settings saved");
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            ShowErrorDialog(error.message());
+        }
+    }
+
+    void App::SaveHostDisplayBehavior()
+    {
+        if (!m_identityInitialized || m_exiting) return;
+        const auto previous = m_settingsModel.HostDisplayBehaviorMode;
+        const auto mode = static_cast<::Osmium::Core::HostDisplayBehavior>(
+            std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
+        if (mode == previous) return;
+        if ((m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
+        {
+            m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(previous));
+            return;
+        }
+
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            auto settings = service.ReadSettings();
+            settings.HostDisplayBehaviorMode = mode;
+            service.SaveSettings(settings);
+            m_settingsModel.HostDisplayBehaviorMode = mode;
+            if (m_remoteSessions)
+            {
+                try
+                {
+                    m_remoteSessions->UpdateSettings(settings);
+                }
+                catch (...)
+                {
+                    if (m_logging) m_logging->Warn("Could not update the remote session host display behavior");
+                }
+            }
+        }
+        catch (...)
+        {
+            m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(previous));
+            ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Settings_HostDisplayBehaviorSaveFailed"));
+        }
+    }
+
+}
