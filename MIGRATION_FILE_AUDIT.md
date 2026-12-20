@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Signed-out account presentation
+
+The account page now offers separate password, QR, login-key, registration and recovery choices. The ViewModel owns the selected mode, clears transient inputs on return, and cancels QR sign-in when leaving that mode. Existing account actions and agreement checks remain in use. The original multi-step wizard, transitions and validation feedback still need detailed comparison and Windows interaction verification.
+
 ## Master 93a6b150 integration
 
 The native changes from master are merged, including the new capture project items and runtimeobject dependency. The existing C++ host-ended notification path is preserved during conflict resolution. The removed C# files remain available from `origin/master` for comparison. The latest C# session-ending UI and coordinator changes still require a method-level parity review. No native build or runtime verification was performed.

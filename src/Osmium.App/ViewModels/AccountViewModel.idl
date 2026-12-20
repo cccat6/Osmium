@@ -31,6 +31,15 @@ namespace Osmium.ViewModels
         String LoginKey;
         String TwoFaCode;
         Microsoft.UI.Xaml.Visibility TwoFaCodeVisibility;
+        Microsoft.UI.Xaml.Visibility AuthModeSelectionVisibility { get; };
+        Microsoft.UI.Xaml.Visibility CredentialsVisibility { get; };
+        Microsoft.UI.Xaml.Visibility PasswordSignInVisibility { get; };
+        Microsoft.UI.Xaml.Visibility RegistrationVisibility { get; };
+        Microsoft.UI.Xaml.Visibility LoginKeySignInVisibility { get; };
+        Microsoft.UI.Xaml.Visibility QrSignInVisibility { get; };
+        Microsoft.UI.Xaml.Visibility RecoveryVisibility { get; };
+        Microsoft.UI.Xaml.Visibility AuthBackVisibility { get; };
+        void SelectAuthMode(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
         String TwoFaPassword;
         String TwoFaSetupCode;
         String TwoFaSetupInfo;

@@ -59,6 +59,15 @@ namespace winrt::Osmium::ViewModels::implementation
         void RegistrationCode(hstring const& value);
         hstring LoginKey() const { return m_loginKey; }
         void LoginKey(hstring const& value);
+        Microsoft::UI::Xaml::Visibility AuthModeSelectionVisibility() const noexcept { return AuthModeVisibility(AuthMode::Select); }
+        Microsoft::UI::Xaml::Visibility CredentialsVisibility() const noexcept;
+        Microsoft::UI::Xaml::Visibility PasswordSignInVisibility() const noexcept { return AuthModeVisibility(AuthMode::Password); }
+        Microsoft::UI::Xaml::Visibility RegistrationVisibility() const noexcept { return AuthModeVisibility(AuthMode::Register); }
+        Microsoft::UI::Xaml::Visibility LoginKeySignInVisibility() const noexcept { return AuthModeVisibility(AuthMode::LoginKey); }
+        Microsoft::UI::Xaml::Visibility QrSignInVisibility() const noexcept { return AuthModeVisibility(AuthMode::Qr); }
+        Microsoft::UI::Xaml::Visibility RecoveryVisibility() const noexcept { return AuthModeVisibility(AuthMode::Recovery); }
+        Microsoft::UI::Xaml::Visibility AuthBackVisibility() const noexcept;
+        void SelectAuthMode(::winrt::Windows::Foundation::IInspectable const& sender, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         hstring TwoFaCode() const { return m_twoFaCode; }
         void TwoFaCode(hstring const& value);
         Microsoft::UI::Xaml::Visibility TwoFaCodeVisibility() const { return m_twoFaCodeVisibility; }
@@ -155,6 +164,11 @@ namespace winrt::Osmium::ViewModels::implementation
         void PropertyChanged(event_token const& token) noexcept { m_propertyChanged.remove(token); }
 
     private:
+        enum class AuthMode { Select, Password, Register, LoginKey, Qr, Recovery };
+        Microsoft::UI::Xaml::Visibility AuthModeVisibility(AuthMode mode) const noexcept;
+        void SetAuthMode(AuthMode mode);
+        void NotifyAuthVisibility();
+        AuthMode m_authMode{AuthMode::Select};
         hstring m_accountSecurityStatus{};
         hstring m_newAccountEmail{};
         hstring m_currentAccountPassword{};

@@ -81,50 +81,91 @@
         <ScrollViewer x:Name="AccountScroll" Grid.Row="3" VerticalScrollBarVisibility="Auto">
             <Grid Padding="0,4,4,12">
                 <StackPanel Spacing="12" Visibility="{x:Bind SignInVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                        <StackPanel Spacing="10">
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" loc:LiveLocalization.Key="Xaml_Account_password_Header" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_LoginKeyInputLabel_Header" loc:LiveLocalization.Key="Xaml_Acc_LoginKeyInputLabel_Header" Text="{x:Bind ViewModel.LoginKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Two_factor_authentication_code_Header" loc:LiveLocalization.Key="Xaml_Two_factor_authentication_code_Header"
-                                MaxLength="16"
-                                Visibility="{x:Bind ViewModel.TwoFaCodeVisibility, Mode=OneWay}" Text="{x:Bind ViewModel.TwoFaCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="Xaml_Acc_ModeLogin_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLogin_Content" x:Name="loginButton" Tag="SignIn" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content" x:Name="sendRegistrationCodeButton" Tag="SendRegistrationCode" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Acc_ModeRegister_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeRegister_Content" x:Name="completeRegistrationButton" Tag="CompleteRegistration" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Acc_ModeLoginKey_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLoginKey_Content" x:Name="loginWithKeyButton" Tag="SignInWithKey" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Verify_2FA_code_Content" loc:LiveLocalization.Key="Xaml_Verify_2FA_code_Content" x:Name="verifyTwoFaButton" Tag="VerifyTwoFa" Click="{x:Bind ViewModel.RequestAction}" />
-                            </StackPanel>
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="Xaml_Sign_in_with_Google_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_Google_Content"
-                                    Tag="OAuth:google"
-                                    Click="{x:Bind ViewModel.RequestAction}"
-                                    Visibility="{x:Bind ViewModel.OAuthGoogleVisibility, Mode=OneWay}" />
-                                <Button x:Uid="Xaml_Sign_in_with_QQ_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_QQ_Content"
-                                    Tag="OAuth:qq"
-                                    Click="{x:Bind ViewModel.RequestAction}"
-                                    Visibility="{x:Bind ViewModel.OAuthQqVisibility, Mode=OneWay}" />
-                                <Button x:Uid="Xaml_Sign_in_with_WeChat_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_WeChat_Content"
-                                    Tag="OAuth:wechat"
-                                    Click="{x:Bind ViewModel.RequestAction}"
-                                    Visibility="{x:Bind ViewModel.OAuthWechatVisibility, Mode=OneWay}" />
-                            </StackPanel>
-                            <TextBlock x:Uid="Xaml_QR_sign_in_Text" loc:LiveLocalization.Key="Xaml_QR_sign_in_Text" FontSize="20" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="Xaml_Create_sign_in_QR_code_Content" loc:LiveLocalization.Key="Xaml_Create_sign_in_QR_code_Content" x:Name="startQrLoginButton" Tag="StartQrLogin" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Cancel_QR_sign_in_Content" loc:LiveLocalization.Key="Xaml_Cancel_QR_sign_in_Content" x:Name="cancelQrLoginButton" Tag="CancelQrLogin" Click="{x:Bind ViewModel.RequestAction}" />
-                            </StackPanel>
-                            <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.QrStatus, Mode=OneWay}" />
-                            <Image
-                                Width="260"
-                                Height="260"
-                                Visibility="{x:Bind ViewModel.QrImageVisibility, Mode=OneWay}" Source="{x:Bind ViewModel.QrImageSource, Mode=OneWay}" />
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14"
+                            Visibility="{x:Bind ViewModel.AuthModeSelectionVisibility, Mode=OneWay}">
+                        <StackPanel Spacing="4">
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="10,8"
+                                    Tag="Password" Click="{x:Bind ViewModel.SelectAuthMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Uid="Xaml_AccountModeLogin" loc:LiveLocalization.Key="Xaml_AccountModeLogin" FontWeight="Medium" />
+                                    <TextBlock x:Uid="Xaml_AccountModeLoginDescription" loc:LiveLocalization.Key="Xaml_AccountModeLoginDescription"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="10,8"
+                                    Tag="Qr" Click="{x:Bind ViewModel.SelectAuthMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Uid="Xaml_AccountModeQrLogin" loc:LiveLocalization.Key="Xaml_AccountModeQrLogin" FontWeight="Medium" />
+                                    <TextBlock x:Uid="Xaml_AccountModeQrLoginDescription" loc:LiveLocalization.Key="Xaml_AccountModeQrLoginDescription"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="10,8"
+                                    Tag="LoginKey" Click="{x:Bind ViewModel.SelectAuthMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Uid="Xaml_AccountModeLoginKey" loc:LiveLocalization.Key="Xaml_AccountModeLoginKey" FontWeight="Medium" />
+                                    <TextBlock x:Uid="Xaml_AccountModeLoginKeyDescription" loc:LiveLocalization.Key="Xaml_AccountModeLoginKeyDescription"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="10,8"
+                                    Tag="Register" Click="{x:Bind ViewModel.SelectAuthMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Uid="Xaml_AccountModeRegister" loc:LiveLocalization.Key="Xaml_AccountModeRegister" FontWeight="Medium" />
+                                    <TextBlock x:Uid="Xaml_AccountModeRegisterDescription" loc:LiveLocalization.Key="Xaml_AccountModeRegisterDescription"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Padding="10,8"
+                                    Tag="Recovery" Click="{x:Bind ViewModel.SelectAuthMode}">
+                                <StackPanel Spacing="2">
+                                    <TextBlock x:Uid="Xaml_AccountModeReset" loc:LiveLocalization.Key="Xaml_AccountModeReset" FontWeight="Medium" />
+                                    <TextBlock x:Uid="Xaml_AccountModeResetDescription" loc:LiveLocalization.Key="Xaml_AccountModeResetDescription"
+                                               FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
                     </Border>
-                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
+                    <Button x:Uid="Xaml_AccountAuthBack" loc:LiveLocalization.Key="Xaml_AccountAuthBack" Tag="Select"
+                            Visibility="{x:Bind ViewModel.AuthBackVisibility, Mode=OneWay}" Click="{x:Bind ViewModel.SelectAuthMode}" />
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.CredentialsVisibility, Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_RowOtp_Header" loc:LiveLocalization.Key="Xaml_Acc_RowOtp_Header" Text="{x:Bind ViewModel.RegistrationCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <controls:TogglePasswordBox x:Uid="Xaml_Account_password_Header" loc:LiveLocalization.Key="Xaml_Account_password_Header" Password="{x:Bind ViewModel.AccountPassword, Mode=TwoWay}" />
+                            <StackPanel Visibility="{x:Bind ViewModel.PasswordSignInVisibility, Mode=OneWay}" Spacing="8">
+                                <Button x:Uid="Xaml_Acc_ModeLogin_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLogin_Content" x:Name="loginButton" Tag="SignIn" Click="{x:Bind ViewModel.RequestAction}" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Button x:Uid="Xaml_Sign_in_with_Google_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_Google_Content" Tag="OAuth:google" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthGoogleVisibility, Mode=OneWay}" />
+                                    <Button x:Uid="Xaml_Sign_in_with_QQ_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_QQ_Content" Tag="OAuth:qq" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthQqVisibility, Mode=OneWay}" />
+                                    <Button x:Uid="Xaml_Sign_in_with_WeChat_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_WeChat_Content" Tag="OAuth:wechat" Click="{x:Bind ViewModel.RequestAction}" Visibility="{x:Bind ViewModel.OAuthWechatVisibility, Mode=OneWay}" />
+                                </StackPanel>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
+                                <Button x:Uid="Xaml_Send_registration_code_Content" loc:LiveLocalization.Key="Xaml_Send_registration_code_Content" x:Name="sendRegistrationCodeButton" Tag="SendRegistrationCode" Click="{x:Bind ViewModel.RequestAction}" />
+                                <Button x:Uid="Xaml_Acc_ModeRegister_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeRegister_Content" x:Name="completeRegistrationButton" Tag="CompleteRegistration" Click="{x:Bind ViewModel.RequestAction}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.LoginKeySignInVisibility, Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_LoginKeyInputLabel_Header" loc:LiveLocalization.Key="Xaml_Acc_LoginKeyInputLabel_Header" Text="{x:Bind ViewModel.LoginKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            <Button x:Uid="Xaml_Acc_ModeLoginKey_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeLoginKey_Content" x:Name="loginWithKeyButton" Tag="SignInWithKey" Click="{x:Bind ViewModel.RequestAction}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.QrSignInVisibility, Mode=OneWay}">
+                        <StackPanel Spacing="10">
+                            <TextBlock x:Uid="Xaml_QR_sign_in_Text" loc:LiveLocalization.Key="Xaml_QR_sign_in_Text" FontSize="20" />
+                            <Button x:Uid="Xaml_Create_sign_in_QR_code_Content" loc:LiveLocalization.Key="Xaml_Create_sign_in_QR_code_Content" x:Name="startQrLoginButton" Tag="StartQrLogin" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_Cancel_QR_sign_in_Content" loc:LiveLocalization.Key="Xaml_Cancel_QR_sign_in_Content" x:Name="cancelQrLoginButton" Tag="CancelQrLogin" Click="{x:Bind ViewModel.RequestAction}" />
+                            <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.QrStatus, Mode=OneWay}" />
+                            <Image Width="260" Height="260" Visibility="{x:Bind ViewModel.QrImageVisibility, Mode=OneWay}" Source="{x:Bind ViewModel.QrImageSource, Mode=OneWay}" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14" Visibility="{x:Bind ViewModel.RecoveryVisibility, Mode=OneWay}">
                         <StackPanel Spacing="10">
                             <TextBlock x:Uid="Xaml_Acc_RecoveryTitle_Text" loc:LiveLocalization.Key="Xaml_Acc_RecoveryTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                             <Button x:Uid="Xaml_Find_recovery_options_Content" loc:LiveLocalization.Key="Xaml_Find_recovery_options_Content" x:Name="lookupRecoveryButton" Tag="LookupRecovery" Click="{x:Bind ViewModel.RequestAction}" />
@@ -136,16 +177,17 @@
                             <controls:VerticallyAlignedTextBox x:Uid="Xaml_Confirm_email_address_Header" loc:LiveLocalization.Key="Xaml_Confirm_email_address_Header" Text="{x:Bind ViewModel.ConfirmEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <controls:VerticallyAlignedTextBox x:Uid="Xaml_Recovery_code_Header" loc:LiveLocalization.Key="Xaml_Recovery_code_Header" Text="{x:Bind ViewModel.RecoveryCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                             <controls:TogglePasswordBox x:Uid="Xaml_Acc_StepNewPassword_Header" loc:LiveLocalization.Key="Xaml_Acc_StepNewPassword_Header" Password="{x:Bind ViewModel.NewPassword, Mode=TwoWay}" />
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button x:Uid="Xaml_Send_password_reset_code_Content" loc:LiveLocalization.Key="Xaml_Send_password_reset_code_Content" x:Name="sendResetCodeButton" Tag="SendPasswordResetCode" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Send_recovery_login_code_Content" loc:LiveLocalization.Key="Xaml_Send_recovery_login_code_Content" x:Name="sendRecoveryLoginCodeButton" Tag="SendRecoveryLoginCode" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Acc_ModeReset_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeReset_Content" x:Name="confirmPasswordResetButton" Tag="ConfirmPasswordReset" Click="{x:Bind ViewModel.RequestAction}" />
-                                <Button x:Uid="Xaml_Sign_in_with_recovery_code_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_recovery_code_Content" x:Name="confirmRecoveryLoginButton" Tag="ConfirmRecoveryLogin" Click="{x:Bind ViewModel.RequestAction}" />
-                            </StackPanel>
+                            <Button x:Uid="Xaml_Send_password_reset_code_Content" loc:LiveLocalization.Key="Xaml_Send_password_reset_code_Content" x:Name="sendResetCodeButton" Tag="SendPasswordResetCode" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_Send_recovery_login_code_Content" loc:LiveLocalization.Key="Xaml_Send_recovery_login_code_Content" x:Name="sendRecoveryLoginCodeButton" Tag="SendRecoveryLoginCode" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_Acc_ModeReset_Content" loc:LiveLocalization.Key="Xaml_Acc_ModeReset_Content" x:Name="confirmPasswordResetButton" Tag="ConfirmPasswordReset" Click="{x:Bind ViewModel.RequestAction}" />
+                            <Button x:Uid="Xaml_Sign_in_with_recovery_code_Content" loc:LiveLocalization.Key="Xaml_Sign_in_with_recovery_code_Content" x:Name="confirmRecoveryLoginButton" Tag="ConfirmRecoveryLogin" Click="{x:Bind ViewModel.RequestAction}" />
                         </StackPanel>
                     </Border>
+                    <StackPanel Spacing="10" Visibility="{x:Bind ViewModel.TwoFaCodeVisibility, Mode=OneWay}">
+                        <controls:VerticallyAlignedTextBox x:Uid="Xaml_Two_factor_authentication_code_Header" loc:LiveLocalization.Key="Xaml_Two_factor_authentication_code_Header" MaxLength="16" Visibility="{x:Bind ViewModel.TwoFaCodeVisibility, Mode=OneWay}" Text="{x:Bind ViewModel.TwoFaCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button x:Uid="Xaml_Verify_2FA_code_Content" loc:LiveLocalization.Key="Xaml_Verify_2FA_code_Content" x:Name="verifyTwoFaButton" Tag="VerifyTwoFa" Click="{x:Bind ViewModel.RequestAction}" />
+                    </StackPanel>
                 </StackPanel>
-
                 <Grid Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
                     <StackPanel x:Name="ProfilePanel" Spacing="12">
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">

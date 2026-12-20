@@ -148,6 +148,64 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"LoginKey"});
     }
 
+    Microsoft::UI::Xaml::Visibility AccountViewModel::AuthModeVisibility(AuthMode mode) const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_authMode == mode && m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    Microsoft::UI::Xaml::Visibility AccountViewModel::CredentialsVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return (m_authMode == AuthMode::Password || m_authMode == AuthMode::Register) &&
+            m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    Microsoft::UI::Xaml::Visibility AccountViewModel::AuthBackVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_authMode != AuthMode::Select && m_twoFaCodeVisibility == Visibility::Collapsed ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    void AccountViewModel::NotifyAuthVisibility()
+    {
+        for (wchar_t const* name : { L"AuthModeSelectionVisibility", L"CredentialsVisibility", L"PasswordSignInVisibility",
+            L"RegistrationVisibility", L"LoginKeySignInVisibility", L"QrSignInVisibility", L"RecoveryVisibility", L"AuthBackVisibility" })
+        {
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ name });
+        }
+    }
+
+    void AccountViewModel::SetAuthMode(AuthMode mode)
+    {
+        if (m_authMode == mode) return;
+        m_authMode = mode;
+        NotifyAuthVisibility();
+    }
+
+    void AccountViewModel::SelectAuthMode(::winrt::Windows::Foundation::IInspectable const& sender,
+        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        const ::winrt::Microsoft::UI::Xaml::FrameworkElement element = sender.try_as<::winrt::Microsoft::UI::Xaml::FrameworkElement>();
+        if (!element || !element.Tag() || m_twoFaCodeVisibility == ::winrt::Microsoft::UI::Xaml::Visibility::Visible) return;
+        const hstring tag = unbox_value_or<hstring>(element.Tag(), L"");
+        if (tag == L"Select")
+        {
+            if (m_authMode == AuthMode::Qr) m_actions.RequestNamedAction(L"CancelQrLogin");
+            AccountPassword(L"");
+            LoginKey(L"");
+            RegistrationCode(L"");
+            RecoveryCode(L"");
+            NewPassword(L"");
+            SetAuthMode(AuthMode::Select);
+        }
+        else if (tag == L"Password") SetAuthMode(AuthMode::Password);
+        else if (tag == L"Register") SetAuthMode(AuthMode::Register);
+        else if (tag == L"LoginKey") SetAuthMode(AuthMode::LoginKey);
+        else if (tag == L"Qr") SetAuthMode(AuthMode::Qr);
+        else if (tag == L"Recovery") SetAuthMode(AuthMode::Recovery);
+    }
+
     void AccountViewModel::TwoFaCode(hstring const& value)
     {
         if (m_twoFaCode == value) return;
@@ -159,6 +217,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_twoFaCodeVisibility == value) return;
         m_twoFaCodeVisibility = value;
+        NotifyAuthVisibility();
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TwoFaCodeVisibility"});
     }
 
@@ -222,6 +281,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_isSignedIn == value) return;
         m_isSignedIn = value;
+        SetAuthMode(AuthMode::Select);
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"IsSignedIn" });
     }
 

@@ -4718,6 +4718,17 @@ Pairing code {2}</value></data>
   <data name="Xaml_Account_history_Text.Text" xml:space="preserve">
     <value>Account history</value>
   </data>
+  <data name="Xaml_AccountModeLogin.Text" xml:space="preserve"><value>Sign In</value></data>
+  <data name="Xaml_AccountModeLoginDescription.Text" xml:space="preserve"><value>Sign in with your existing email and password</value></data>
+  <data name="Xaml_AccountModeQrLogin.Text" xml:space="preserve"><value>QR Code Sign-In</value></data>
+  <data name="Xaml_AccountModeQrLoginDescription.Text" xml:space="preserve"><value>Scan with Osmium mobile app to sign in securely</value></data>
+  <data name="Xaml_AccountModeLoginKey.Text" xml:space="preserve"><value>Sign in with Login Key</value></data>
+  <data name="Xaml_AccountModeLoginKeyDescription.Text" xml:space="preserve"><value>Use a generated login key to sign in quickly without password or 2FA</value></data>
+  <data name="Xaml_AccountModeRegister.Text" xml:space="preserve"><value>Create Account</value></data>
+  <data name="Xaml_AccountModeRegisterDescription.Text" xml:space="preserve"><value>Create a new Osmium account with email verification</value></data>
+  <data name="Xaml_AccountModeReset.Text" xml:space="preserve"><value>Reset Password</value></data>
+  <data name="Xaml_AccountModeResetDescription.Text" xml:space="preserve"><value>Reset your account password via email verification</value></data>
+  <data name="Xaml_AccountAuthBack.Content" xml:space="preserve"><value>Back</value></data>
   <data name="Xaml_Account_password_Header.Header" xml:space="preserve">
     <value>Account password</value>
   </data>
