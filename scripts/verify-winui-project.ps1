@@ -183,10 +183,41 @@ foreach ($entry in $items.GetEnumerator()) {
     }
 }
 
-# Keep the C# capture/security page's migrated rows in their owning panel.
-# Structural XAML checks alone cannot detect an entire removed section.
 $settingsPath = Join-Path $project 'UI/Xaml/View/Pages/SettingsPage.xaml'
 [xml] $settingsXaml = Get-Content -LiteralPath $settingsPath -Raw -Encoding UTF8
+# Runtime bindings in SettingsPage inherit the SettingsViewModel DataContext.
+$settingsCode = [IO.File]::ReadAllText((Join-Path $project 'UI/Xaml/View/Pages/SettingsPage.xaml.cpp'))
+if ($settingsCode -notmatch '\bDataContext\s*\(\s*m_viewModel\s*\)') {
+    $errorsFound.Add('SettingsPage runtime bindings require the SettingsViewModel DataContext')
+}
+$settingsIdl = [IO.File]::ReadAllText((Join-Path $project 'ViewModels/SettingsViewModel.idl'))
+$settingsMembers = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($match in $viewModelMember.Matches($settingsIdl)) { [void] $settingsMembers.Add($match.Groups[1].Value) }
+$readOnlySettings = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+foreach ($match in [regex]::Matches($settingsIdl, '\b(\w+)\s*\{\s*get\s*;\s*\}')) {
+    [void] $readOnlySettings.Add($match.Groups[1].Value)
+}
+foreach ($node in $settingsXaml.SelectNodes('//*')) {
+    foreach ($attribute in $node.Attributes) {
+        $binding = [regex]::Match($attribute.Value, '^\{Binding\s+([A-Za-z_]\w*)(?=\s*[,}])')
+        if (-not $binding.Success -or $attribute.Value -match '(?:ElementName|RelativeSource|Source)\s*=') { continue }
+        $scope = $node
+        while ($scope -and $scope -ne $settingsXaml.DocumentElement -and
+            -not $scope.HasAttribute('DataContext') -and -not $scope.HasAttribute('DataType', $xamlNamespace)) {
+            $scope = $scope.ParentNode
+        }
+        if ($scope -ne $settingsXaml.DocumentElement) { continue }
+        $member = $binding.Groups[1].Value
+        if (-not $settingsMembers.Contains($member)) {
+            $errorsFound.Add("SettingsPage runtime binding has no SettingsViewModel member $member")
+        }
+        elseif ($attribute.Value -match 'Mode\s*=\s*TwoWay' -and $readOnlySettings.Contains($member)) {
+            $errorsFound.Add("SettingsPage TwoWay binding targets read-only member $member")
+        }
+    }
+}
+# Keep the C# capture/security page's migrated rows in their owning panel.
+# Structural XAML checks alone cannot detect an entire removed section.
 $capturePanel = $settingsXaml.SelectSingleNode("//*[@*[local-name()='Name' and namespace-uri()='$xamlNamespace' and .='CaptureSecurityPanel']]")
 if (-not $capturePanel) {
     $errorsFound.Add('SettingsPage is missing CaptureSecurityPanel')
