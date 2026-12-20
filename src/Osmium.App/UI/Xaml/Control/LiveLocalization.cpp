@@ -8,6 +8,7 @@ import winrt.Microsoft.UI.Xaml.Markup;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.UI.Xaml.Automation;
 import winrt.Microsoft.UI.Dispatching;
+import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
@@ -150,10 +151,21 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             using namespace Microsoft::Windows::ApplicationModel::Resources;
 
             const IXamlMetadataProvider provider = Application::Current().as<IXamlMetadataProvider>();
-            const ResourceManager manager{ ResourceLoader::GetDefaultResourceFilePath() };
-            const ResourceMap resources = manager.MainResourceMap().GetSubtree(L"Resources");
-            const ResourceContext context = manager.CreateResourceContext();
-            context.QualifierValues().Insert(L"Language", language);
+            ResourceManager manager{nullptr};
+            ResourceMap resources{nullptr};
+            ResourceContext context{nullptr};
+            try
+            {
+                manager = ResourceManager{ResourceLoader::GetDefaultResourceFilePath()};
+                resources = manager.MainResourceMap().GetSubtree(L"Resources");
+                context = manager.CreateResourceContext();
+                context.QualifierValues().Insert(L"Language", language);
+            }
+            catch (hresult_error const& error)
+            {
+                resources = nullptr;
+                OutputDebugStringW((L"Using embedded XAML strings: " + std::wstring(error.message()) + L"\r\n").c_str());
+            }
 
             constexpr std::array<std::wstring_view, 10> properties{
                 L"Text", L"Content", L"Title", L"Header", L"Description", L"CloseButtonText",
@@ -185,27 +197,45 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                         OutputDebugStringW((L"Cannot localize XAML type " + std::wstring(get_class_name(target)) + L"\r\n").c_str());
                         continue;
                     }
+                    const auto lookup = [&](std::wstring_view property, std::wstring_view pathProperty) -> std::optional<std::wstring>
+                    {
+                        if (resources && context)
+                        {
+                            try
+                            {
+                                const hstring path{std::wstring(entry.key) + L"/" + std::wstring(pathProperty)};
+                                if (const ResourceCandidate candidate = resources.TryGetValue(path, context))
+                                    return std::wstring(candidate.ValueAsString());
+                                return std::nullopt;
+                            }
+                            catch (hresult_error const& error)
+                            {
+                                OutputDebugStringW((L"XAML resource lookup failed: " + std::wstring(error.message()) + L"\r\n").c_str());
+                            }
+                        }
+                        const std::wstring key = std::wstring(entry.key) + L"." + std::wstring(property);
+                        return ::Osmium::Core::LocalizationService::GetEmbeddedString(key, std::wstring_view(language));
+                    };
                     bool applied = false;
                     for (std::wstring_view property : properties)
                     {
-                        const hstring path{ std::wstring(entry.key) + L"/" + std::wstring(property) };
-                        const ResourceCandidate candidate = resources.TryGetValue(path, context);
-                        if (!candidate) continue;
+                        const std::optional<std::wstring> value = lookup(property, property);
+                        if (!value) continue;
                         const IXamlMember member = FindMember(type, hstring(property));
                         if (!member)
                         {
                             complete = false;
-                            OutputDebugStringW((L"Cannot localize XAML property " + std::wstring(path) + L"\r\n").c_str());
+                            OutputDebugStringW((L"Cannot localize XAML property " + std::wstring(entry.key) + L"." + std::wstring(property) + L"\r\n").c_str());
                             continue;
                         }
-                        member.SetValue(target, box_value(candidate.ValueAsString()));
+                        member.SetValue(target, box_value(hstring{*value}));
                         applied = true;
                     }
-                    const hstring automationPath{ std::wstring(entry.key) +
-                        L"/[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name" };
-                    if (const ResourceCandidate name = resources.TryGetValue(automationPath, context))
+                    if (const std::optional<std::wstring> name = lookup(
+                        L"[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name",
+                        L"[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name"))
                     {
-                        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(target, name.ValueAsString());
+                        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(target, hstring{*name});
                         applied = true;
                     }
                     if (!applied)
@@ -219,6 +249,11 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                     complete = false;
                     OutputDebugStringW((L"Cannot localize " + std::wstring(entry.key) + L": " +
                                         std::wstring(error.message()) + L"\r\n").c_str());
+                }
+                catch (std::exception const& error)
+                {
+                    complete = false;
+                    OutputDebugStringA(error.what());
                 }
             }
             return complete;

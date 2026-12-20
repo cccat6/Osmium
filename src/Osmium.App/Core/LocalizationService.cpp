@@ -142,6 +142,13 @@ namespace Osmium::Core
         return SystemResourceLanguage();
     }
 
+    std::optional<std::wstring> LocalizationService::GetEmbeddedString(std::wstring_view key, std::wstring_view language)
+    {
+        const StringTable& strings = EmbeddedStrings(language.starts_with(L"zh"));
+        const auto found = strings.find(key);
+        return found == strings.end() ? std::nullopt : std::optional<std::wstring>{found->second};
+    }
+
     std::wstring LocalizationService::GetString(std::wstring_view key) noexcept
     {
         try
@@ -168,9 +175,7 @@ namespace Osmium::Core
             }
             if (value.empty())
             {
-                const StringTable& embedded = EmbeddedStrings(ActiveLanguage().starts_with(L"zh"));
-                const auto found = embedded.find(key);
-                if (found != embedded.end()) value = found->second;
+                if (const std::optional<std::wstring> embedded = GetEmbeddedString(key, ActiveLanguage())) value = *embedded;
             }
             if (value.empty()) return std::wstring(key);
             {
