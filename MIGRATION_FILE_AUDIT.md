@@ -1,5 +1,11 @@
 ﻿# Per-file Windows C# migration audit
 
+## Settings device roster and language refresh
+
+Settings now displays the shared account-device management page, including refresh, paging, existing device actions, and per-device sidebar visibility. The local preference is persisted and the sidebar updates immediately. The list uses the account page's 100-row pagination; the C# settings page rendered its full cached roster. Account changes invalidate outstanding device-page requests and clear the old entries.
+
+Language changes refresh cached device presence, current-device labels, and action tooltips without requesting the server. Windows interactions remain unverified.
+
 ## Main sidebar transitions
 
 The main content viewport slides vertically and fades in the direction of the selected sidebar item. The index includes dynamic device items and footer entries. Rapid selection stops the previous storyboard, and Windows animation preferences are respected. Static verification only.

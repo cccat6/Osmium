@@ -23,6 +23,19 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring Name() const { return m_name; }
         // This is the legacy account-device card's secondary line: presence, OS version, and last IP.
         hstring DetailText() const { return m_detailText; }
+        void SetPresentation(hstring const& displayText, hstring const& detailText)
+        {
+            if (m_displayText != displayText)
+            {
+                m_displayText = displayText;
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"DisplayText"});
+            }
+            if (m_detailText != detailText)
+            {
+                m_detailText = detailText;
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"DetailText"});
+            }
+        }
         bool SidebarVisible() const noexcept { return m_sidebarVisible; }
         bool SidebarToggleEnabled() const noexcept { return m_sidebarEnabled; }
         ::winrt::Microsoft::UI::Xaml::Visibility SidebarToggleVisibility() const noexcept
@@ -66,6 +79,20 @@ namespace winrt::Osmium::ViewModels::implementation
         bool CanPower() const noexcept { return CanManageActions() && m_profileComplete; }
         hstring WakeTooltip() const { return !m_profileComplete ? m_incompleteProfileTooltip : !m_hasWakeMac ? m_noMacTooltip : hstring{}; }
         hstring PowerTooltip() const { return m_profileComplete ? hstring{} : m_incompleteProfileTooltip; }
+        void SetManagementTooltips(hstring const& noMacTooltip, hstring const& incompleteProfileTooltip)
+        {
+            if (m_noMacTooltip != noMacTooltip)
+            {
+                m_noMacTooltip = noMacTooltip;
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WakeTooltip"});
+            }
+            if (m_incompleteProfileTooltip != incompleteProfileTooltip)
+            {
+                m_incompleteProfileTooltip = incompleteProfileTooltip;
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WakeTooltip"});
+                m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"PowerTooltip"});
+            }
+        }
         void SetManagementActions(bool isCurrentDevice, bool isComputerDevice, bool allowRemotePower, bool hasWakeMac,
                                   bool hostStreaming, bool profileComplete, hstring const& noMacTooltip,
                                   hstring const& incompleteProfileTooltip)
@@ -76,8 +103,7 @@ namespace winrt::Osmium::ViewModels::implementation
             m_hasWakeMac = hasWakeMac;
             m_hostStreaming = hostStreaming;
             m_profileComplete = profileComplete;
-            m_noMacTooltip = noMacTooltip;
-            m_incompleteProfileTooltip = incompleteProfileTooltip;
+            SetManagementTooltips(noMacTooltip, incompleteProfileTooltip);
         }
     private:
         hstring m_deviceId, m_displayText, m_name;

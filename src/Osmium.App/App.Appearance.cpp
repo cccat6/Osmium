@@ -86,6 +86,8 @@ namespace winrt::Osmium::implementation
             m_activeUiLanguage = resolved;
             m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
             RefreshDeviceSummary();
+            if (m_account && m_account->IsLoggedIn()) ApplyAccountDeviceList(m_account->Devices());
+            RefreshManagedDeviceLabels();
             RefreshAccountHistoryLanguage();
             RefreshMessagePreviews();
             RenderMessageCenter();

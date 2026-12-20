@@ -1583,6 +1583,7 @@ namespace winrt::Osmium::implementation
 
     void App::OnAccountAuthenticated()
     {
+        ResetManagedDevicePage();
         m_accountViewModel.IsSignedIn(m_account && m_account->IsLoggedIn());
         m_accountViewModel.SetAvatarData(m_account && m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
         UpdateAvatarReview();

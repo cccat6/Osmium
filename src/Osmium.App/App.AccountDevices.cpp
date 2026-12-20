@@ -50,6 +50,25 @@ namespace winrt::Osmium::implementation
                 ? Core::DeviceIdentity::FormatDeviceId(device.DeviceId) : device.DeviceName;
         }
 
+        struct ManagedDeviceLabels
+        {
+            std::wstring name, title, detail;
+        };
+
+        ManagedDeviceLabels FormatManagedDeviceLabels(Core::AccountDeviceDto const& device, std::wstring_view localId)
+        {
+            const std::wstring id = Core::DeviceIdentity::FormatDeviceId(device.DeviceId);
+            const std::wstring name = device.DeviceName.empty() ? id : device.DeviceName;
+            const std::wstring status = Core::LocalizationService::GetString(
+                device.IsBeingControlled ? L"Status_Streaming" : device.IsOnline ? L"Status_Online" : L"Status_Offline");
+            const std::wstring_view ip(device.LastIp);
+            const std::wstring_view ipText = ip.find_first_not_of(L" \t\r\n") == std::wstring_view::npos ? L"-" : ip;
+            std::wstring title = name + L" - " + id;
+            if (Core::DeviceIdentity::NormalizeDeviceId(device.DeviceId) == localId)
+                title += L" - " + Core::LocalizationService::GetString(L"Set_DeviceThisTag");
+            return {name, std::move(title), status + L" - " + device.OsVersion + L" - " + std::wstring(ipText)};
+        }
+
         bool IsPowerActionAllowed(Core::AccountDeviceDto const& device, std::wstring_view action,
                                   std::wstring_view localDeviceId, bool profileComplete, bool hostStreaming)
         {
@@ -79,6 +98,18 @@ namespace winrt::Osmium::implementation
             SendManagedAccountDevicePower(std::move(device), std::move(action));
     }
 
+    void App::ResetManagedDevicePage()
+    {
+        ++m_managedDevicePageRevision;
+        m_managedDevicePage.clear();
+        if (!m_accountViewModel) return;
+        const ::winrt::Windows::Foundation::Collections::IVectorView<::winrt::Osmium::ViewModels::RemoteDeviceEntry> empty =
+            ::winrt::single_threaded_vector<::winrt::Osmium::ViewModels::RemoteDeviceEntry>().GetView();
+        m_accountViewModel.UpdateManagedDevicePage(empty, L"", 0, -1);
+        m_accountViewModel.IsManagedDevicePageLoading(false);
+        m_accountViewModel.ManagedDeviceStatus(L"");
+    }
+
     winrt::fire_and_forget App::RefreshManagedDevicePage(std::int32_t offset)
     {
         // Hold App strongly so its unique-owned AccountService remains valid across the coroutine suspension.
@@ -88,9 +119,7 @@ namespace winrt::Osmium::implementation
         auto* const account = m_account.get();
         if (m_exiting || m_quickLaunchSigningOut || !account || !account->IsLoggedIn() || account->IsLocked())
         {
-            m_managedDevicePage.clear();
-            auto empty = winrt::single_threaded_vector<winrt::Osmium::ViewModels::RemoteDeviceEntry>();
-            m_accountViewModel.UpdateManagedDevicePage(empty.GetView(), L"0 / 0", 0, -1);
+            ResetManagedDevicePage();
             m_accountViewModel.ManagedDeviceStatus(Core::LocalizationService::GetString(
                 account && account->IsLocked() ? L"Acc_ErrLocked" : L"Acc_ErrAuthRequired"));
             m_accountViewModel.IsManagedDevicePageLoading(false);
@@ -158,18 +187,10 @@ namespace winrt::Osmium::implementation
         m_managedDevicePage = std::move(page.Devices);
         for (auto const& source : m_managedDevicePage | std::views::take(100))
         {
-            const auto formattedId = Core::DeviceIdentity::FormatDeviceId(source.DeviceId);
-            const auto name = source.DeviceName.empty() ? formattedId : source.DeviceName;
-            const auto status = Core::LocalizationService::GetString(
-                source.IsBeingControlled ? L"Status_Streaming" : source.IsOnline ? L"Status_Online" : L"Status_Offline");
-            const std::wstring_view ip(source.LastIp);
-            const auto firstIp = ip.find_first_not_of(L" \t\r\n");
-            const std::wstring_view ipText = firstIp == std::wstring_view::npos ? std::wstring_view{ L"-" } : ip;
-            const auto title = name + L" - " + formattedId;
-            const auto detail = status + L" - " + source.OsVersion + L" - " + std::wstring(ipText);
+            const ManagedDeviceLabels labels = FormatManagedDeviceLabels(source, localId);
             const auto id = Core::DeviceIdentity::NormalizeDeviceId(source.DeviceId);
             winrt::Osmium::ViewModels::RemoteDeviceEntry entry(
-                hstring(source.DeviceId), hstring(title), hstring(name), hstring(detail), source.IsOnline);
+                hstring(source.DeviceId), hstring(labels.title), hstring(labels.name), hstring(labels.detail), source.IsOnline);
             entry.SetManagementActions(id == localId, source.IsComputerDevice(), source.AllowRemotePower,
                                        !source.WolMacs.empty(), hostStreaming, profileComplete,
                                        hstring(noMacHint), hstring(incompleteProfileHint));
@@ -185,6 +206,24 @@ namespace winrt::Osmium::implementation
         m_accountViewModel.UpdateManagedDevicePage(vector.GetView(), hstring(count), offset, nextOffset);
         if (offset == 0) RefreshManagedAccountDeviceRoster();
     }
+    void App::RefreshManagedDeviceLabels()
+    {
+        if (!m_accountViewModel) return;
+        const std::wstring localId = Core::DeviceIdentity::NormalizeDeviceId(m_deviceId);
+        const hstring noMacHint = Core::LocalizationService::GetString(L"Power_TargetNoMacHint");
+        const hstring incompleteHint = Core::LocalizationService::GetString(L"Power_ProfileIncompleteHint");
+        std::size_t index = 0;
+        for (const ::winrt::Osmium::ViewModels::RemoteDeviceEntry& entry : m_accountViewModel.ManagedDevices())
+        {
+            if (index >= m_managedDevicePage.size()) break;
+            const Core::AccountDeviceDto& source = m_managedDevicePage[index++];
+            if (entry.DeviceId() != source.DeviceId) continue;
+            const ManagedDeviceLabels labels = FormatManagedDeviceLabels(source, localId);
+            entry.SetPresentation(labels.title, labels.detail);
+            entry.SetManagementTooltips(noMacHint, incompleteHint);
+        }
+    }
+
     void App::RefreshManagedAccountDeviceRoster()
     {
         if (!m_account || !m_account->IsLoggedIn())
