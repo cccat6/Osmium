@@ -13,6 +13,12 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         MessageDocumentContent();
         std::vector<::Osmium::UI::Xaml::Services::MessageImage> SetDocument(::Osmium::Core::CenterDocument const& document);
+        void RefreshLocalizedLabels();
+
+    private:
+        std::wstring m_sender;
+        std::wstring m_layoutName;
+        bool m_accepted{};
     };
 }
 

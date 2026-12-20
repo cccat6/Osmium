@@ -2,6 +2,7 @@ module;
 
 #include "XamlWorkaround.h"
 #include "UI/Xaml/Control/MessageDocumentContent.xaml.h"
+#include "UI/Xaml/View/Windows/MessagePreviewWindow.xaml.h"
 #include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
 
 module Osmium.App;
@@ -43,16 +44,16 @@ namespace winrt::Osmium::implementation
             }
         }
 
-        struct CancelMessageImages final
-        {
-            std::stop_source source;
-            ~CancelMessageImages() { source.request_stop(); }
-        };
     }
 
     void App::RenderMessageCenter()
     {
-        if (!m_messageCenter || !m_messageCenterViewModel) return;
+        if (!m_messageCenter) { CloseMessagePreviews(); return; }
+        std::vector<std::int64_t> stalePreviews;
+        for (const auto& [id, preview] : m_messagePreviews)
+            if (!m_messageCenter->IsCurrent(preview.scope)) stalePreviews.push_back(id);
+        for (const std::int64_t id : stalePreviews) CloseMessagePreview(id);
+        if (!m_messageCenterViewModel) return;
         const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
         const auto entries = m_messageCenterViewModel.Messages();
         ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
@@ -214,7 +215,12 @@ namespace winrt::Osmium::implementation
             catch (std::exception const&) { bytes.clear(); }
             co_await uiThread;
             if (m_exiting || cancellation.stop_requested()) co_return;
-            if (bytes.empty()) continue;
+            if (bytes.empty())
+            {
+                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                continue;
+            }
             try
             {
                 winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
@@ -229,69 +235,145 @@ namespace winrt::Osmium::implementation
                 if (cancellation.stop_requested()) co_return;
                 item.image.Source(bitmap);
                 item.image.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
                 item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
             }
             catch (winrt::hresult_error const& error)
             {
                 if (m_logging) m_logging->Warn("Message image could not be decoded: " + winrt::to_string(error.message()));
+                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
             }
         }
     }
 
+    void App::CloseMessagePreview(std::int64_t id)
+    {
+        const auto found = m_messagePreviews.find(id);
+        if (found == m_messagePreviews.end()) return;
+        const auto window = found->second.window;
+        found->second.cancellation.request_stop();
+        m_messagePreviews.erase(found);
+        try { if (window) window.Close(); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not close message preview: " + ::winrt::to_string(error.message()));
+        }
+    }
+
+    void App::CloseMessagePreviews()
+    {
+        while (!m_messagePreviews.empty()) CloseMessagePreview(m_messagePreviews.begin()->first);
+    }
+
+    void App::RefreshMessagePreviews()
+    {
+        if (!m_messageCenter) { CloseMessagePreviews(); return; }
+        ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
+        try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
+        }
+        std::vector<std::int64_t> stale;
+        for (const auto& [id, preview] : m_messagePreviews)
+        {
+            if (!m_messageCenter->IsCurrent(preview.scope)) { stale.push_back(id); continue; }
+            ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(preview.window)
+                ->SetPublishedText(hstring{MessagePublishedText(preview.publishedAt, formatter)});
+            preview.window.RefreshLocalizedLabels();
+        }
+        for (const std::int64_t id : stale) CloseMessagePreview(id);
+    }
+
     winrt::fire_and_forget App::OpenMessageCenterMessage(std::int64_t id)
     {
-        const auto lifetime = get_strong();
-        if (m_exiting || !m_messageCenter) co_return;
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_messageCenter || !m_window) co_return;
         const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
-        if (std::ranges::none_of(m_messageCenter->Messages(), [id](const ::Osmium::Core::CenterMessage& item) { return item.id == id; }))
+        if (const auto existing = m_messagePreviews.find(id); existing != m_messagePreviews.end())
         {
-            RefreshMessageCenter(false);
-            co_return;
+            if (existing->second.scope == scope) { existing->second.window.Activate(); co_return; }
+            CloseMessagePreview(id);
         }
-        const bool chinese = LocalizationService::ActiveLanguage().starts_with(L"zh");
-        const winrt::apartment_context uiThread;
-        std::optional<::Osmium::Core::CenterDocument> document;
-        co_await winrt::resume_background();
-        try
+        std::wstring title;
+        std::wstring previewText;
+        std::int64_t publishedAt{};
         {
-            const WorkerApartment apartment;
-            document = m_messageCenter->FetchDocument(scope, id, chinese);
-        }
-        catch (winrt::hresult_error const&) { document.reset(); }
-        catch (std::exception const&) { document.reset(); }
-        co_await uiThread;
-        if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
-        if (!document)
-        {
-            ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_Failed"));
-            co_return;
+            const auto messages = m_messageCenter->Messages();
+            const auto found = std::ranges::find(messages, id, &::Osmium::Core::CenterMessage::id);
+            if (found == messages.end()) { RefreshMessageCenter(false); co_return; }
+            title = found->title;
+            previewText = found->preview;
+            publishedAt = found->publishedAt;
         }
         try
         {
+            const auto root = m_window.Content().as<::winrt::Microsoft::UI::Xaml::FrameworkElement>();
+            ::winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{};
+            ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter formatter{nullptr};
+            try { formatter = ::winrt::Windows::Globalization::DateTimeFormatting::DateTimeFormatter{L"shortdate shorttime"}; }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (m_logging) m_logging->Warn("Could not initialize message date formatting: " + ::winrt::to_string(error.message()));
+            }
+            const auto inserted = m_messagePreviews.emplace(id, MessagePreview{window, scope, std::stop_source{}, publishedAt});
+            const std::stop_token cancellation = inserted.first->second.cancellation.get_token();
+            window.Configure(hstring{title}, hstring{MessagePublishedText(publishedAt, formatter)}, root.ActualTheme());
+            ApplyThemeToWindow(window);
+            window.Closed([weak = get_weak(), id](const auto& sender, const auto&)
+            {
+                if (const auto app = weak.get())
+                {
+                    const auto found = app->m_messagePreviews.find(id);
+                    if (found == app->m_messagePreviews.end()) return;
+                    const auto closed = sender.template try_as<::winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow>();
+                    if (closed && found->second.window == closed)
+                    {
+                        found->second.cancellation.request_stop();
+                        app->m_messagePreviews.erase(found);
+                    }
+                }
+            });
+            window.Activate();
+            const bool chinese = LocalizationService::ActiveLanguage().starts_with(L"zh");
+            const ::winrt::apartment_context uiThread;
+            std::optional<::Osmium::Core::CenterDocument> document;
+            co_await ::winrt::resume_background();
+            try
+            {
+                const WorkerApartment apartment;
+                document = m_messageCenter->FetchDocument(scope, id, chinese);
+            }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (m_logging) m_logging->Warn("Could not load message: " + ::winrt::to_string(error.message()));
+            }
+            catch (const std::exception& error)
+            {
+                if (m_logging) m_logging->Warn(error.what());
+            }
+            co_await uiThread;
+            if (m_exiting || cancellation.stop_requested() || !m_messageCenter->IsCurrent(scope)) co_return;
+            if (!document) { window.ShowFailure(); co_return; }
             m_messageCenter->MarkRead(id);
             RenderMessageCenter();
             SyncMessageCenterReads();
-            using namespace Microsoft::UI::Xaml;
-            using namespace Microsoft::UI::Xaml::Controls;
-            const FrameworkElement content = m_window.Content().as<FrameworkElement>();
-            if (!content.XamlRoot()) co_return;
-            ContentDialog dialog;
-            dialog.XamlRoot(content.XamlRoot());
-            dialog.RequestedTheme(content.ActualTheme());
-            const auto found = std::ranges::find(m_messageCenter->Messages(), id, &::Osmium::Core::CenterMessage::id);
-            dialog.Title(box_value(hstring(found == m_messageCenter->Messages().end()
-                ? LocalizationService::GetString(L"MessageCenter_Title") : found->title)));
-            dialog.CloseButtonText(hstring(LocalizationService::GetString(L"Dialog_Close")));
-            const ::winrt::com_ptr<::winrt::Osmium::UI::Xaml::Control::implementation::MessageDocumentContent> documentContent =
-                ::winrt::make_self<::winrt::Osmium::UI::Xaml::Control::implementation::MessageDocumentContent>();
-            CancelMessageImages imageLifetime;
-            std::vector<MessageImage> images = documentContent->SetDocument(*document);
-            dialog.Content(documentContent.as<::winrt::Osmium::UI::Xaml::Control::MessageDocumentContent>());
-            if (!images.empty()) LoadMessageCenterImages(std::move(images), imageLifetime.source.get_token());
-            co_await dialog.ShowAsync();
+            std::vector<MessageImage> images =
+                ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(window)
+                    ->SetDocument(*document, hstring{previewText});
+            if (!images.empty()) LoadMessageCenterImages(std::move(images), cancellation);
         }
-        catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }
-        catch (std::exception const& error) { if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what())); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            CloseMessagePreview(id);
+            if (!m_exiting) ShowErrorDialog(error.message());
+        }
+        catch (const std::exception& error)
+        {
+            CloseMessagePreview(id);
+            if (!m_exiting) ShowErrorDialog(::winrt::to_hstring(error.what()));
+        }
     }
 
     winrt::fire_and_forget App::DeleteMessageCenterMessage(std::int64_t id)
@@ -336,7 +418,7 @@ namespace winrt::Osmium::implementation
             catch (std::exception const&) { deleted = false; }
             co_await uiThread;
             if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
-            if (deleted) RefreshMessageCenter(false);
+            if (deleted) { CloseMessagePreview(id); RefreshMessageCenter(false); }
             else ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteFailed"));
         }
         catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }

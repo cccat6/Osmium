@@ -82,6 +82,7 @@ namespace winrt::Osmium::implementation
             m_activeUiLanguage = resolved;
             m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
             RefreshDeviceSummary();
+            RefreshMessagePreviews();
             RenderMessageCenter();
             if (m_window) RefreshSidebarNavigation();
             if (m_announcementWindow) m_announcementWindow.RefreshLocalizedLabels();
@@ -181,6 +182,7 @@ namespace winrt::Osmium::implementation
         for (auto const& [sessionId, window] : m_clientSessionWindows) ApplyThemeToWindow(window);
         ApplyThemeToWindow(m_announcementWindow);
         ApplyThemeToWindow(m_updateAnnouncementWindow);
+        for (const auto& [id, preview] : m_messagePreviews) ApplyThemeToWindow(preview.window);
         ApplyThemeToWindow(m_trayIcon);
         for (auto const& [ruleId, window] : m_shellWindows) ApplyThemeToWindow(window);
         for (auto const& [sessionId, window] : m_remoteTerminalWindows) ApplyThemeToWindow(window);

@@ -71,6 +71,13 @@ export namespace winrt::Osmium::implementation
         void UpdateProfilePresentation(ProfileDisplayState state);
         void LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile);
         using MessageImage = ::Osmium::UI::Xaml::Services::MessageImage;
+        struct MessagePreview final
+        {
+            winrt::Osmium::UI::Xaml::View::Windows::MessagePreviewWindow window{nullptr};
+            ::Osmium::Core::MessageCenterScope scope;
+            std::stop_source cancellation;
+            std::int64_t publishedAt{};
+        };
         ::Osmium::Core::AccountApiResult ResolveCaptcha(::Osmium::Core::AccountApiResult result, bool applyLoginSession = false);
         static std::wstring AccountError(int code, std::wstring_view prefix);
         void InitializeAccount();
@@ -143,6 +150,9 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget ConfirmAccountAgreements(winrt::hstring action);
         void HandleMessageCenterAction(winrt::hstring const& action);
         void RenderMessageCenter();
+        void CloseMessagePreview(std::int64_t id);
+        void CloseMessagePreviews();
+        void RefreshMessagePreviews();
         winrt::fire_and_forget RefreshMessageCenter(bool append, bool acknowledge = true);
         winrt::fire_and_forget SyncMessageCenterReads();
         winrt::fire_and_forget OpenMessageCenterMessage(std::int64_t id);
@@ -385,6 +395,7 @@ export namespace winrt::Osmium::implementation
         winrt::Osmium::ViewModels::AccountViewModel m_accountViewModel{ nullptr };
         winrt::Osmium::ViewModels::MessageCenterViewModel m_messageCenterViewModel{ nullptr };
         std::unique_ptr<::Osmium::Core::MessageCenterService> m_messageCenter;
+        std::map<std::int64_t, MessagePreview> m_messagePreviews;
         std::uint64_t m_messageCenterRequest{};
         std::uint64_t m_backgroundRevision{};
         std::stop_source m_backgroundCancellation;

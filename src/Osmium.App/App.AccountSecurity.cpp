@@ -20,6 +20,7 @@ namespace winrt::Osmium::implementation
     using ::Osmium::Core::LocalizationService;
     void App::SignOut()
     {
+        CloseMessagePreviews();
         m_quickLaunchSigningOut = true;
         RefreshConnectCooldown();
         ++m_quickLaunchAppsRevision;

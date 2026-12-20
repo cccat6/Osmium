@@ -415,6 +415,16 @@
     </ClCompile>
     <Page Include="UI\Xaml\Control\DevicePresenceLabel.xaml" />
     <Page Include="UI\Xaml\Control\MessageDocumentContent.xaml" />
+    <Page Include="UI\Xaml\View\Windows\MessagePreviewWindow.xaml" />
+    <Midl Include="UI\Xaml\View\Windows\MessagePreviewWindow.idl">
+      <DependentUpon>UI\Xaml\View\Windows\MessagePreviewWindow.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\View\Windows\MessagePreviewWindow.xaml.h">
+      <DependentUpon>UI\Xaml\View\Windows\MessagePreviewWindow.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\View\Windows\MessagePreviewWindow.xaml.cpp">
+      <DependentUpon>UI\Xaml\View\Windows\MessagePreviewWindow.xaml</DependentUpon>
+    </ClCompile>
     <Midl Include="UI\Xaml\Control\MessageDocumentContent.idl">
       <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
     </Midl>

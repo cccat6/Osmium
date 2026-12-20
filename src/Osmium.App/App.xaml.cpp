@@ -96,6 +96,7 @@ namespace winrt::Osmium::implementation
         if (m_lanRemote) m_lanRemote->Shutdown();
         CloseAnnouncementWindow();
         CloseUpdateAnnouncement();
+        CloseMessagePreviews();
         RemoveTrayIcon();
         if (m_quickLaunchHost) m_quickLaunchHost->Stop(); CloseRemoteSessionWindow();
         m_bossKey.reset();

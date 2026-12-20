@@ -1,0 +1,11 @@
+namespace Osmium.UI.Xaml.View.Windows
+{
+    [default_interface]
+    runtimeclass MessagePreviewWindow : Microsoft.UI.Xaml.Window
+    {
+        MessagePreviewWindow();
+        void Configure(String title, String publishedText, Microsoft.UI.Xaml.ElementTheme theme);
+        void ShowFailure();
+        void RefreshLocalizedLabels();
+    }
+}
