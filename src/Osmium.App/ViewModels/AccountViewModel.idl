@@ -55,6 +55,16 @@ namespace Osmium.ViewModels
         ListEntry SelectedBlacklist;
         Windows.Foundation.Collections.IObservableVector<String> LoginHistory { get; };
         Windows.Foundation.Collections.IObservableVector<String> RemoteHistory { get; };
+        String LoginHistoryStatus { get; };
+        String RemoteHistoryStatus { get; };
+        Boolean IsLoginHistoryLoading { get; };
+        Boolean IsRemoteHistoryLoading { get; };
+        Boolean CanPreviousLoginHistory { get; };
+        Boolean CanNextLoginHistory { get; };
+        Boolean CanPreviousRemoteHistory { get; };
+        Boolean CanNextRemoteHistory { get; };
+        void UpdateHistoryPaging(Boolean remote, Boolean loading, Boolean previous, Boolean next, String status);
+        void RequestHistoryPage(Boolean remote, Int32 direction);
         Windows.Foundation.Collections.IObservableVector<RemoteDeviceEntry> ManagedDevices { get; };
         RemoteDeviceEntry SelectedManagedDevice;
         String ManagedDeviceCountText { get; };

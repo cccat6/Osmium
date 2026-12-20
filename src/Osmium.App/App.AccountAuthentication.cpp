@@ -144,6 +144,12 @@ namespace winrt::Osmium::implementation
         else if (action == L"RefreshBlacklist") RefreshBlacklist();
         else if (action == L"RemoveBlacklistUser") RemoveBlacklistUser();
         else if (action == L"RefreshAccountHistory") RefreshAccountHistory();
+        else if (action == L"RefreshLoginHistory") LoadAccountHistoryPage(false, 0);
+        else if (action == L"PreviousLoginHistory") LoadAccountHistoryPage(false, -1);
+        else if (action == L"NextLoginHistory") LoadAccountHistoryPage(false, 1);
+        else if (action == L"RefreshRemoteHistory") LoadAccountHistoryPage(true, 0);
+        else if (action == L"PreviousRemoteHistory") LoadAccountHistoryPage(true, -1);
+        else if (action == L"NextRemoteHistory") LoadAccountHistoryPage(true, 1);
         else if (action == L"RefreshNativeAccountStatus") RefreshNativeAccountStatus();
         else if (action == L"SendEmailChangeCode") SendEmailChangeCode();
         else if (action == L"ConfirmEmailChange") ConfirmEmailChange();

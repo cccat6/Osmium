@@ -21,6 +21,7 @@ namespace winrt::Osmium::implementation
     void App::SignOut()
     {
         CloseMessagePreviews();
+        ResetAccountHistory();
         m_quickLaunchSigningOut = true;
         RefreshConnectCooldown();
         ++m_quickLaunchAppsRevision;

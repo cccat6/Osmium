@@ -39,8 +39,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ProfilePanel().Visibility(AccountVisibility(tag == L"Profile"));
         DevicesPanel().Visibility(AccountVisibility(tag == L"Devices"));
         HistoryPanel().Visibility(AccountVisibility(tag == L"History"));
+        RemoteHistoryPanel().Visibility(AccountVisibility(tag == L"RemoteHistory"));
         AccountScroll().ChangeView(nullptr, box_value(0.0).as<winrt::Windows::Foundation::IReference<double>>(), nullptr, true);
         if (tag == L"Devices") m_viewModel.RequestRefreshManagedDevices();
+        if (tag == L"History" || tag == L"RemoteHistory")
+            m_viewModel.RequestHistoryPage(tag == L"RemoteHistory", 0);
     }
 
     void AccountPage::ManagedDeviceAction_Click(IInspectable const& sender, RoutedEventArgs const&)

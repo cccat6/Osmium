@@ -260,6 +260,37 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"BlacklistStatus"});
     }
 
+    void AccountViewModel::RequestHistoryPage(bool remote, int32_t direction)
+    {
+        if (direction < -1 || direction > 1) return;
+        const hstring action = remote
+            ? (direction < 0 ? L"PreviousRemoteHistory" : direction > 0 ? L"NextRemoteHistory" : L"RefreshRemoteHistory")
+            : (direction < 0 ? L"PreviousLoginHistory" : direction > 0 ? L"NextLoginHistory" : L"RefreshLoginHistory");
+        m_actions.RequestNamedAction(action);
+    }
+
+    void AccountViewModel::UpdateHistoryPaging(bool remote, bool loading, bool previous, bool next, hstring const& status)
+    {
+        HistoryPaging& paging = remote ? m_remotePaging : m_loginPaging;
+        hstring& currentStatus = remote ? m_remoteHistoryStatus : m_loginHistoryStatus;
+        const bool loadingChanged = paging.loading != loading;
+        const bool previousChanged = (!paging.loading && paging.previous) != (!loading && previous);
+        const bool nextChanged = (!paging.loading && paging.next) != (!loading && next);
+        paging = {loading, previous, next};
+        const auto notify = [this](wchar_t const* name)
+        {
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+        };
+        if (loadingChanged) notify(remote ? L"IsRemoteHistoryLoading" : L"IsLoginHistoryLoading");
+        if (previousChanged) notify(remote ? L"CanPreviousRemoteHistory" : L"CanPreviousLoginHistory");
+        if (nextChanged) notify(remote ? L"CanNextRemoteHistory" : L"CanNextLoginHistory");
+        if (currentStatus != status)
+        {
+            currentStatus = status;
+            notify(remote ? L"RemoteHistoryStatus" : L"LoginHistoryStatus");
+        }
+    }
+
     void AccountViewModel::AccountHistoryStatus(hstring const& value)
     {
         if (m_accountHistoryStatus == value) return;

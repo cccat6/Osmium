@@ -267,6 +267,16 @@ export namespace winrt::Osmium::implementation
         void RefreshBlacklist();
         void RemoveBlacklistUser();
         void RefreshAccountHistory();
+        void ResetAccountHistory();
+        winrt::fire_and_forget LoadAccountHistoryPage(bool remote, int direction);
+        struct AccountHistoryPager final
+        {
+            std::wstring userId;
+            std::vector<std::optional<std::wstring>> previous;
+            std::optional<std::wstring> current, next;
+            std::uint64_t revision{};
+            bool loading{};
+        };
         winrt::fire_and_forget LoadTouchLayouts(bool reset, bool next = false);
         winrt::fire_and_forget ImportSelectedTouchLayout();
         winrt::fire_and_forget ChangeSelectedTouchLayout(bool remove);
@@ -397,6 +407,7 @@ export namespace winrt::Osmium::implementation
         winrt::Osmium::ViewModels::MessageCenterViewModel m_messageCenterViewModel{ nullptr };
         std::unique_ptr<::Osmium::Core::MessageCenterService> m_messageCenter;
         std::map<std::int64_t, MessagePreview> m_messagePreviews;
+        AccountHistoryPager m_loginHistoryPager, m_remoteHistoryPager;
         std::uint64_t m_messageCenterRequest{};
         std::uint64_t m_backgroundRevision{};
         std::stop_source m_backgroundCancellation;

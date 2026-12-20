@@ -18,6 +18,8 @@ Share and rejection documents can now be displayed without body blocks. The pars
 
 Inbox notifications now merge valid read progress for the current account or apply a deletion before refreshing. Other changes request a refresh. Notification delivery and cross-device behavior remain unverified.
 
+Account login and remote history have separate cursor pagers, loading states and navigation controls. Responses are checked against the active account and request revision before presentation. Windows and service pagination remain unverified.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.

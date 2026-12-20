@@ -109,6 +109,16 @@ namespace winrt::Osmium::ViewModels::implementation
         void SelectedBlacklist(Entry const& value);
         Strings LoginHistory() const { return m_loginHistory; }
         Strings RemoteHistory() const { return m_remoteHistory; }
+        hstring LoginHistoryStatus() const { return m_loginHistoryStatus; }
+        hstring RemoteHistoryStatus() const { return m_remoteHistoryStatus; }
+        bool IsLoginHistoryLoading() const noexcept { return m_loginPaging.loading; }
+        bool IsRemoteHistoryLoading() const noexcept { return m_remotePaging.loading; }
+        bool CanPreviousLoginHistory() const noexcept { return !m_loginPaging.loading && m_loginPaging.previous; }
+        bool CanNextLoginHistory() const noexcept { return !m_loginPaging.loading && m_loginPaging.next; }
+        bool CanPreviousRemoteHistory() const noexcept { return !m_remotePaging.loading && m_remotePaging.previous; }
+        bool CanNextRemoteHistory() const noexcept { return !m_remotePaging.loading && m_remotePaging.next; }
+        void UpdateHistoryPaging(bool remote, bool loading, bool previous, bool next, hstring const& status);
+        void RequestHistoryPage(bool remote, int32_t direction);
         DeviceEntries ManagedDevices() const { return m_managedDevices; }
         DeviceEntry SelectedManagedDevice() const { return m_selectedManagedDevice; }
         void SelectedManagedDevice(DeviceEntry const& value);
@@ -193,6 +203,9 @@ namespace winrt::Osmium::ViewModels::implementation
         Entry m_selectedBlacklist{nullptr};
         Strings m_loginHistory{single_threaded_observable_vector<hstring>()};
         Strings m_remoteHistory{single_threaded_observable_vector<hstring>()};
+        struct HistoryPaging { bool loading{}, previous{}, next{}; };
+        HistoryPaging m_loginPaging, m_remotePaging;
+        hstring m_loginHistoryStatus, m_remoteHistoryStatus;
         DeviceEntries m_managedDevices{single_threaded_observable_vector<DeviceEntry>()};
         DeviceEntry m_selectedManagedDevice{nullptr};
         hstring m_managedDeviceCountText{}, m_managedDeviceStatus{};

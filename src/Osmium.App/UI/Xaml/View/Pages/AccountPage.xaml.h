@@ -13,6 +13,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         AccountPage();
         winrt::Osmium::ViewModels::AccountViewModel ViewModel() const { return m_viewModel; }
         Microsoft::UI::Xaml::Visibility AccountVisibility(bool signedIn) const noexcept;
+        bool CanLoadHistory(bool loading) const noexcept { return !loading; }
         Microsoft::UI::Xaml::Visibility SignInVisibility(bool signedIn) const noexcept;
         void AccountNavigation_SelectionChanged(Microsoft::UI::Xaml::Controls::NavigationView const&,
             Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const& args);

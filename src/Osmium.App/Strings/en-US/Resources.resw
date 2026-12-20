@@ -6675,4 +6675,7 @@ is controlling {1}</value></data>
   <data name="Clipboard_CopyInvitationFailed" xml:space="preserve"><value>Could not copy the invitation to the clipboard.</value></data>
   <data name="Xaml_Assist_RecentRemark_Text.Text" xml:space="preserve"><value>Edit device label</value></data>
   <data name="MessageCenter_UnreadTitleFmt" xml:space="preserve"><value>{0}, unread</value></data>
+  <data name="Xaml_Acc_TabHistory_Text.Text" xml:space="preserve"><value>Login history (past year)</value></data>
+  <data name="Xaml_Acc_TabRemoteHistory_Text.Text" xml:space="preserve"><value>Remote history (past year)</value></data>
+  <data name="Xaml_Acc_TabRemoteHistory_Content.Content" xml:space="preserve"><value>Remote history (past year)</value></data>
 </root>

@@ -6675,4 +6675,7 @@
   <data name="Clipboard_CopyInvitationFailed" xml:space="preserve"><value>无法将邀请复制到剪贴板。</value></data>
   <data name="Xaml_Assist_RecentRemark_Text.Text" xml:space="preserve"><value>编辑设备备注</value></data>
   <data name="MessageCenter_UnreadTitleFmt" xml:space="preserve"><value>{0}，未读</value></data>
+  <data name="Xaml_Acc_TabHistory_Text.Text" xml:space="preserve"><value>近1年登录记录</value></data>
+  <data name="Xaml_Acc_TabRemoteHistory_Text.Text" xml:space="preserve"><value>近1年远控记录</value></data>
+  <data name="Xaml_Acc_TabRemoteHistory_Content.Content" xml:space="preserve"><value>近1年远控记录</value></data>
 </root>
