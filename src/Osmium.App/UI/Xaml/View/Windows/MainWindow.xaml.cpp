@@ -769,6 +769,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         const auto peerId = peer ? hstring(std::wstring_view(section).substr(peerPrefix.size())) : hstring{};
         if (peer) section = L"PeerDevice";
         if (section == m_selectedSection && peerId == m_selectedPeerDeviceId) return;
+        const hstring previousTag = m_selectedSection == L"PeerDevice"
+            ? hstring(L"PeerDevice:") + m_selectedPeerDeviceId : m_selectedSection;
         m_selectedPeerDeviceId = peerId;
 
         if (section == L"Gamepad")
@@ -790,6 +792,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
         m_selectedSection = section;
         m_propertyChanged(*this, PropertyChangedEventArgs{ L"SelectedSection" });
+        AnimateSidebarSelection(previousTag, tag);
         if (section == L"MessageCenter") MessageCenterPage().ViewModel().RequestRefresh();
         if (section == L"Lan") static_cast<void>(LanDevicesPage().ViewModel().RefreshAsync());
         else

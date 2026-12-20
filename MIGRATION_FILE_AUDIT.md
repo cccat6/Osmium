@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Main sidebar transitions
+
+The main content viewport slides vertically and fades in the direction of the selected sidebar item. The index includes dynamic device items and footer entries. Rapid selection stops the previous storyboard, and Windows animation preferences are respected. Static verification only.
+
 ## Settings navigation and sponsor page
 
 The settings navigation restores the sponsor tab, the linked Afdian image and the local QR code for the original sponsor URL. The QR image has a localized accessibility name. Tab changes slide and fade in the navigation direction when Windows animations are enabled, with the scroll position reset. Windows rendering and accessibility verification remain pending.

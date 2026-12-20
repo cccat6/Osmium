@@ -201,25 +201,44 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
-            <Grid>
-                <pages:RemoteHomePage x:Name="OverviewPage" Visibility="{x:Bind SectionVisibility('Overview', SelectedSection), Mode=OneWay}" />
-                <pages:LanDevicesPage x:Name="LanDevicesPage" Visibility="{x:Bind SectionVisibility('Lan', SelectedSection), Mode=OneWay}" />
-                <pages:PeerDevicePage
-                    x:Name="PeerDetailsPage"
-                    Margin="24,12"
-                    Visibility="{x:Bind SectionVisibility('PeerDevice', SelectedSection), Mode=OneWay}" />
-                <pages:RemoteConnectPage x:Name="RemoteConnectPage" Visibility="{x:Bind SectionVisibility('RemoteConnect', SelectedSection), Mode=OneWay}" />
-                <pages:QuickLaunchPage x:Name="QuickLaunchPage" Visibility="{x:Bind SectionVisibility('QuickLaunch', SelectedSection), Mode=OneWay}" />
-                <pages:PortMappingPage x:Name="PortMappingPage" Visibility="{x:Bind SectionVisibility('PortMapping', SelectedSection), Mode=OneWay}" />
-                <pages:FileTransferPage x:Name="FileTransferPage" Visibility="{x:Bind SectionVisibility('FileTransfer', SelectedSection), Mode=OneWay}" />
-                <pages:TouchLayoutsPage x:Name="TouchLayoutsPage" Visibility="{x:Bind SectionVisibility('TouchLayouts', SelectedSection), Mode=OneWay}" />
-                <pages:AccountPage x:Name="AccountPage" Visibility="{x:Bind SectionVisibility('Account', SelectedSection), Mode=OneWay}" />
-                <pages:MessageCenterPage x:Name="MessageCenterPage" Visibility="{x:Bind SectionVisibility('MessageCenter', SelectedSection), Mode=OneWay}" />
-                <pages:SettingsPage x:Name="SettingsPage" Visibility="{x:Bind SectionVisibility('Settings', SelectedSection), Mode=OneWay}" />
-                <Frame
-                    x:Name="PageFrame"
-                    Margin="24"
-                    Visibility="{x:Bind SectionVisibility('Gamepad', SelectedSection), Mode=OneWay}" />
+            <Grid x:Name="SidebarContentViewport" SizeChanged="SidebarContentViewport_SizeChanged">
+                <Grid.Resources>
+                    <Storyboard x:Key="SidebarContentEntrance">
+                        <DoubleAnimation Storyboard.TargetProperty="Y" From="64" To="0" Duration="0:0:0.28" FillBehavior="Stop">
+                            <DoubleAnimation.EasingFunction>
+                                <ExponentialEase Exponent="5" EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                        <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.20" FillBehavior="Stop">
+                            <DoubleAnimation.EasingFunction>
+                                <CubicEase EasingMode="EaseOut" />
+                            </DoubleAnimation.EasingFunction>
+                        </DoubleAnimation>
+                    </Storyboard>
+                </Grid.Resources>
+                <Grid x:Name="SidebarContent">
+                    <Grid.RenderTransform>
+                        <TranslateTransform />
+                    </Grid.RenderTransform>
+                    <pages:RemoteHomePage x:Name="OverviewPage" Visibility="{x:Bind SectionVisibility('Overview', SelectedSection), Mode=OneWay}" />
+                    <pages:LanDevicesPage x:Name="LanDevicesPage" Visibility="{x:Bind SectionVisibility('Lan', SelectedSection), Mode=OneWay}" />
+                    <pages:PeerDevicePage
+                        x:Name="PeerDetailsPage"
+                        Margin="24,12"
+                        Visibility="{x:Bind SectionVisibility('PeerDevice', SelectedSection), Mode=OneWay}" />
+                    <pages:RemoteConnectPage x:Name="RemoteConnectPage" Visibility="{x:Bind SectionVisibility('RemoteConnect', SelectedSection), Mode=OneWay}" />
+                    <pages:QuickLaunchPage x:Name="QuickLaunchPage" Visibility="{x:Bind SectionVisibility('QuickLaunch', SelectedSection), Mode=OneWay}" />
+                    <pages:PortMappingPage x:Name="PortMappingPage" Visibility="{x:Bind SectionVisibility('PortMapping', SelectedSection), Mode=OneWay}" />
+                    <pages:FileTransferPage x:Name="FileTransferPage" Visibility="{x:Bind SectionVisibility('FileTransfer', SelectedSection), Mode=OneWay}" />
+                    <pages:TouchLayoutsPage x:Name="TouchLayoutsPage" Visibility="{x:Bind SectionVisibility('TouchLayouts', SelectedSection), Mode=OneWay}" />
+                    <pages:AccountPage x:Name="AccountPage" Visibility="{x:Bind SectionVisibility('Account', SelectedSection), Mode=OneWay}" />
+                    <pages:MessageCenterPage x:Name="MessageCenterPage" Visibility="{x:Bind SectionVisibility('MessageCenter', SelectedSection), Mode=OneWay}" />
+                    <pages:SettingsPage x:Name="SettingsPage" Visibility="{x:Bind SectionVisibility('Settings', SelectedSection), Mode=OneWay}" />
+                    <Frame
+                        x:Name="PageFrame"
+                        Margin="24"
+                        Visibility="{x:Bind SectionVisibility('Gamepad', SelectedSection), Mode=OneWay}" />
+                </Grid>
             </Grid>
         </NavigationView>
         <Grid

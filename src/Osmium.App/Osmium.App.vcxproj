@@ -693,6 +693,7 @@
     <ClCompile Include="UI\Xaml\View\Windows\MainWindow.xaml.cpp">
       <DependentUpon>UI\Xaml\View\Windows\MainWindow.xaml</DependentUpon>
     </ClCompile>
+    <ClCompile Include="UI\Xaml\View\Windows\MainWindow.SidebarTransition.cpp" />
     <ClCompile Include="UI\Xaml\View\Windows\MainWindow.HostSession.cpp" />
     <Midl Include="ViewModels\SessionVirtualDisplayDialogViewModel.idl" />
     <ClInclude Include="ViewModels\SessionVirtualDisplayDialogViewModel.h" />

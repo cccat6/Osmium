@@ -10,6 +10,7 @@ import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
 import winrt.Microsoft.UI.Xaml.Data;
 import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Osmium.ViewModels;
@@ -68,6 +69,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         winrt::Osmium::ViewModels::FileTransferViewModel FileTransferViewModel();
         winrt::Osmium::ViewModels::TouchLayoutsViewModel TouchLayoutsViewModel();
         winrt::Osmium::ViewModels::PortMappingViewModel PortMappingViewModel();
+        void SidebarContentViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::SizeChangedEventArgs const& args);
         void Navigation_SelectionChanged(Microsoft::UI::Xaml::Controls::NavigationView const&, Microsoft::UI::Xaml::Controls::NavigationViewSelectionChangedEventArgs const&);
         void HostLockDisconnect_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         event_token HostLockDisconnectRequested(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
@@ -86,6 +89,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void AdvanceLaunchAnimation();
         void DismissLaunchAnimation() noexcept;
         void ApplySelection(hstring const& tag);
+        int SidebarItemIndex(hstring const& tag);
+        void AnimateSidebarSelection(hstring const& previous, hstring const& current);
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_sidebarAnimation{nullptr};
         void SetAnnotationMenu(Microsoft::UI::Xaml::Controls::NavigationViewItem const& item, hstring const& deviceId, bool enabled);
         void UpdateHostLockDisplay();
         bool m_chromeInitialized{};
