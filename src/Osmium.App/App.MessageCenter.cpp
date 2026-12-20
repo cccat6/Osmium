@@ -85,6 +85,10 @@ namespace winrt::Osmium::implementation
             m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Empty"))); break;
         case MessageCenterStatus::Failed:
             m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_Failed"))); break;
+        case MessageCenterStatus::DeleteSignIn:
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_DeleteSignIn"))); break;
+        case MessageCenterStatus::DeleteFailed:
+            m_messageCenterViewModel.Status(hstring(LocalizationService::GetString(L"MessageCenter_DeleteFailed"))); break;
         }
     }
 
@@ -529,7 +533,7 @@ namespace winrt::Osmium::implementation
         }
         if (scope.userId.empty())
         {
-            ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteSignIn"));
+            SetMessageCenterStatus(MessageCenterStatus::DeleteSignIn);
             co_return;
         }
         try
@@ -582,10 +586,18 @@ namespace winrt::Osmium::implementation
                 RenderMessageCenter();
                 RefreshMessageCenter(false);
             }
-            else ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteFailed"));
+            else SetMessageCenterStatus(MessageCenterStatus::DeleteFailed);
         }
-        catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }
-        catch (std::exception const& error) { if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what())); }
+        catch (winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Could not delete message: " + ::winrt::to_string(error.message()));
+            if (!m_exiting && m_messageCenter->IsCurrent(scope)) SetMessageCenterStatus(MessageCenterStatus::DeleteFailed);
+        }
+        catch (std::exception const& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+            if (!m_exiting && m_messageCenter->IsCurrent(scope)) SetMessageCenterStatus(MessageCenterStatus::DeleteFailed);
+        }
     }
 
     void App::HandleMessageCenterAction(hstring const& action)

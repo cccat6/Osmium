@@ -61,7 +61,7 @@ export namespace winrt::Osmium::implementation
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
 
     private:
-        enum class MessageCenterStatus { None, Loading, Empty, Failed };
+        enum class MessageCenterStatus { None, Loading, Empty, Failed, DeleteSignIn, DeleteFailed };
         void SetMessageCenterStatus(MessageCenterStatus status);
         void RefreshMessageCenterStatus();
         enum class UpdateCheckState { Idle, Checking, UpToDate, Available, Failed };
