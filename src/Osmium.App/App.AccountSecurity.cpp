@@ -31,7 +31,7 @@ namespace winrt::Osmium::implementation
         const std::wstring userId = m_account->UserId();
         const std::wstring username{m_accountViewModel.AccountUsername()};
         m_accountViewModel.SetProfileUpdating(true);
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Ui_StateUpdatingProfile", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
 
         const ::winrt::apartment_context uiThread;
         bool ok{};
@@ -106,7 +106,7 @@ namespace winrt::Osmium::implementation
                 review->state == L"approved" ? L"Acc_AvatarReviewApproved" :
                 review->state == L"rejected" ? L"Acc_AvatarReviewRejected" : L"Acc_AvatarReviewUnavailable";
             using ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity;
-            m_accountViewModel.SetAccountStatus(LocalizationService::GetString(key),
+            m_accountViewModel.SetLocalizedAccountStatus(key,
                 review && review->state == L"approved" ? InfoBarSeverity::Success : InfoBarSeverity::Warning);
         }
     }
@@ -195,7 +195,7 @@ namespace winrt::Osmium::implementation
                 m_overviewViewModel.IsHosting()) co_return;
             const std::wstring avatar(data);
             const ::winrt::apartment_context uiThread;
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
+            m_accountViewModel.SetLocalizedAccountStatus(L"Ui_StateUpdatingProfile", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
             bool ok{};
             int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
             unsigned httpStatus{};
@@ -239,14 +239,12 @@ namespace winrt::Osmium::implementation
         }
         catch (::winrt::hresult_error const& error)
         {
-            if (!m_exiting) m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"),
-                ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
+            if (!m_exiting) m_accountViewModel.SetLocalizedAccountStatus(L"Acc_ErrInvalidAvatar", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             if (m_logging) m_logging->Warn("Avatar editor failed: " + ::winrt::to_string(error.message()));
         }
         catch (std::exception const& error)
         {
-            if (!m_exiting) m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"),
-                ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
+            if (!m_exiting) m_accountViewModel.SetLocalizedAccountStatus(L"Acc_ErrInvalidAvatar", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             if (m_logging) m_logging->Warn(std::string("Avatar editor failed: ") + error.what());
         }
     }
@@ -270,7 +268,7 @@ namespace winrt::Osmium::implementation
                          {
                              return account.LogoutRemote();
                          }, true);
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateNotSignedIn"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateNotSignedIn", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
     }
 
     template<typename Operation>

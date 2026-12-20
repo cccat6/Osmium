@@ -435,7 +435,7 @@ namespace winrt::Osmium::ViewModels::implementation
         {
             if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
             {
-                AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail")});
+                SetLocalizedAccountStatus(L"Acc_ErrInvalidEmail", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
                 return;
             }
             if (m_authMode == AuthMode::Password)
@@ -450,7 +450,7 @@ namespace winrt::Osmium::ViewModels::implementation
             const std::wstring_view code{m_registrationCode};
             if (code.size() != 6 || !std::ranges::all_of(code, [](wchar_t ch) { return ch >= L'0' && ch <= L'9'; }))
             {
-                AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrEnterOtpFirst")});
+                SetLocalizedAccountStatus(L"Acc_ErrEnterOtpFirst", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
                 return;
             }
             AccountStatus(L"");
@@ -476,6 +476,8 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void AccountViewModel::RefreshAccountLocalization()
     {
+        if (!m_accountStatusKey.empty())
+            SetLocalizedAccountStatus(m_accountStatusKey, m_accountStatusSeverity);
         m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteMessage"});
         if (m_registrationCooldown)
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
@@ -494,12 +496,12 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_authStep != AuthStep::Password || (m_authMode != AuthMode::Password && m_authMode != AuthMode::Register)) return;
         if (m_accountPassword.size() < 8 || m_accountPassword.size() > 128)
         {
-            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordLength")});
+            SetLocalizedAccountStatus(L"Acc_ErrPasswordLength", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
             return;
         }
         if (m_authMode == AuthMode::Register && !CanCompleteRegistration())
         {
-            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrPasswordMismatch")});
+            SetLocalizedAccountStatus(L"Acc_ErrPasswordMismatch", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
             return;
         }
         if (m_authMode == AuthMode::Register && m_registrationRequiresCode && m_registrationCode.empty())
@@ -516,7 +518,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_authMode != AuthMode::Register || m_authStep != AuthStep::Identity) return;
         if (std::wstring_view(m_accountEmail).find(L'@') == std::wstring_view::npos)
         {
-            AccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(L"Acc_ErrInvalidEmail")});
+            SetLocalizedAccountStatus(L"Acc_ErrInvalidEmail", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
             return;
         }
         m_actions.RequestNamedAction(L"PrepareRegistrationWithCode");
@@ -665,8 +667,16 @@ namespace winrt::Osmium::ViewModels::implementation
         SetAccountStatus(value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
     }
 
+    void AccountViewModel::SetLocalizedAccountStatus(hstring const& key, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
+    {
+        const hstring resourceKey = key;
+        SetAccountStatus(hstring{::Osmium::Core::LocalizationService::GetString(std::wstring_view(resourceKey))}, severity);
+        m_accountStatusKey = resourceKey;
+    }
+
     void AccountViewModel::SetAccountStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
     {
+        m_accountStatusKey = {};
         const bool textChanged = m_accountStatus != value;
         const bool severityChanged = m_accountStatusSeverity != severity;
         if (!textChanged && !severityChanged) return;

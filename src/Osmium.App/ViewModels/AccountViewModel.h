@@ -187,6 +187,7 @@ namespace winrt::Osmium::ViewModels::implementation
         bool AccountStatusOpen() const noexcept { return !m_accountStatus.empty(); }
         ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity AccountStatusSeverity() const noexcept { return m_accountStatusSeverity; }
         void SetAccountStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity);
+        void SetLocalizedAccountStatus(hstring const& key, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity);
         bool IsSignedIn() const noexcept { return m_isSignedIn; }
         void IsSignedIn(bool value);
         hstring QrStatus() const { return m_qrStatus; }
@@ -350,7 +351,7 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_loginKeyCreateCode{};
         hstring m_loginKeyCreateName{};
         hstring m_newLoginKeyValue{};
-        hstring m_accountStatus{};
+        hstring m_accountStatus{}, m_accountStatusKey{};
         ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity m_accountStatusSeverity{
             ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational};
         bool m_isSignedIn{};

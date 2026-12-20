@@ -308,8 +308,7 @@ namespace winrt::Osmium::implementation
             catch (const std::exception& error)
             {
                 if (m_logging) m_logging->Warn(error.what());
-                m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_UsernameGenerationFailed"),
-                    ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
+                m_accountViewModel.SetLocalizedAccountStatus(L"Acc_UsernameGenerationFailed", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             }
         }
         else if (action == L"UpdateAccountProfile") UpdateAccountProfile();
@@ -365,7 +364,7 @@ namespace winrt::Osmium::implementation
         const std::wstring email(m_accountViewModel.AccountEmail());
         const std::wstring password(m_accountViewModel.AccountPassword());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSigningIn"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateSigningIn", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, email, password]
                     {
                         bool succeeded = false;
@@ -399,7 +398,7 @@ namespace winrt::Osmium::implementation
                                                           {
                                                               self->m_twoFaToken = twoFaToken;
                                                               self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                              self->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
+                                                              self->m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateTwoFaPrompt", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
                                                               return;
                                                           }
                                                           self->m_accountViewModel.SetAccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
@@ -429,7 +428,7 @@ namespace winrt::Osmium::implementation
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateLookingUpRecovery"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateLookingUpRecovery", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, email]
                     {
                         std::wstring token;
@@ -481,7 +480,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_recoveryToken.empty())
         {
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateFindRecoveryFirst")); return;
+            m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateFindRecoveryFirst", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational); return;
         }
         SendRecoveryAction(false);
     }
@@ -490,7 +489,7 @@ namespace winrt::Osmium::implementation
     {
         if (m_recoveryToken.empty())
         {
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateFindRecoveryFirst")); return;
+            m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateFindRecoveryFirst", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational); return;
         }
         SendRecoveryAction(true);
     }
@@ -501,7 +500,7 @@ namespace winrt::Osmium::implementation
         const auto email = std::wstring(m_accountViewModel.ConfirmEmail());
         const auto channel = std::wstring(SelectedRecoveryChannel());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSendingRecoveryCode"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateSendingRecoveryCode", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, token, email, channel, login]
                     {
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -659,7 +658,7 @@ namespace winrt::Osmium::implementation
         bool enabled = true, requiresCode = true, ok = false, codeRequested = false;
         unsigned long long cooldown = 60;
         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateRequestingCode", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         co_await ::winrt::resume_background();
         try
         {
@@ -696,7 +695,7 @@ namespace winrt::Osmium::implementation
         if (m_accountViewModel.RegistrationVisibility() != ::winrt::Microsoft::UI::Xaml::Visibility::Visible ||
             m_accountViewModel.AccountEmail() != email) co_return;
         if (!enabled)
-            m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_RegistrationDisabled"), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
+            m_accountViewModel.SetLocalizedAccountStatus(L"Acc_RegistrationDisabled", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
         else if (ok)
             m_accountViewModel.RegistrationPrepared(email, username, requiresCode);
         else
@@ -718,7 +717,7 @@ namespace winrt::Osmium::implementation
         if (m_registrationSending || m_registrationPreparing || RegistrationCooldownSeconds(email) > 0) return;
         m_registrationSending = true;
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateRequestingCode"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateRequestingCode", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, email]
                     {
                         int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -772,7 +771,7 @@ namespace winrt::Osmium::implementation
         const std::wstring password(m_accountViewModel.AccountPassword());
         const std::wstring code(m_accountViewModel.RegistrationCode());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateCreatingAccount"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateCreatingAccount", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, email, username, password, code]
                     {
                         int resultCode = ::Osmium::Core::OsmiumErrorCode::NetworkError;
@@ -821,13 +820,13 @@ namespace winrt::Osmium::implementation
     {
         if (m_twoFaToken.empty())
         {
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateStartSignInFirst"));
+            m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateStartSignInFirst", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
             return;
         }
         const std::wstring token(m_twoFaToken);
         const std::wstring code(m_accountViewModel.TwoFaCode());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateVerifyingCode"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateVerifyingCode", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, token, code]
                     {
                         bool succeeded = false;
@@ -876,7 +875,7 @@ namespace winrt::Osmium::implementation
         }
         const std::wstring key(m_accountViewModel.LoginKey());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateSigningInKey"));
+        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateSigningInKey", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
         std::thread([weak = get_weak(), dispatcher, key]
                     {
                         bool succeeded = false;
@@ -907,7 +906,7 @@ namespace winrt::Osmium::implementation
                                                                       {
                                                                           app->m_twoFaToken = twoFaToken;
                                                                           app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                                          app->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
+                                                                          app->m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateTwoFaPrompt", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
                                                                           app->m_accountViewModel.LoginKey(L"");
                                                                           return;
                                                                       }
@@ -966,7 +965,7 @@ namespace winrt::Osmium::implementation
                                                                       {
                                                                           app->m_twoFaToken = token;
                                                                           app->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                                                                          app->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
+                                                                          app->m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateTwoFaPrompt", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
                                                                       }
                                                                       else
                                                                       {
