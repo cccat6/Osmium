@@ -503,15 +503,16 @@
                                 </Grid>
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsLoginHistoryLoading, Mode=OneWay}"
                                               Visibility="{x:Bind AccountVisibility(ViewModel.IsLoginHistoryLoading), Mode=OneWay}" Width="24" Height="24" HorizontalAlignment="Left" />
-                                <ListView ItemsSource="{x:Bind ViewModel.LoginHistory}" SelectionMode="None"
-                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
-                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.LoginHistoryStatus, Mode=OneWay}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right"
+                                            Visibility="{x:Bind ViewModel.LoginHistoryPagingVisibility, Mode=OneWay}">
                                     <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" Tag="PreviousLoginHistory"
                                             Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanPreviousLoginHistory, Mode=OneWay}" />
                                     <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content" Tag="NextLoginHistory"
                                             Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanNextLoginHistory, Mode=OneWay}" />
                                 </StackPanel>
+                                <ListView ItemsSource="{x:Bind ViewModel.LoginHistory}" SelectionMode="None"
+                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
+                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.LoginHistoryStatus, Mode=OneWay}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -525,15 +526,16 @@
                                 </Grid>
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsRemoteHistoryLoading, Mode=OneWay}"
                                               Visibility="{x:Bind AccountVisibility(ViewModel.IsRemoteHistoryLoading), Mode=OneWay}" Width="24" Height="24" HorizontalAlignment="Left" />
-                                <ListView ItemsSource="{x:Bind ViewModel.RemoteHistory}" SelectionMode="None"
-                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
-                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.RemoteHistoryStatus, Mode=OneWay}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right"
+                                            Visibility="{x:Bind ViewModel.RemoteHistoryPagingVisibility, Mode=OneWay}">
                                     <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" Tag="PreviousRemoteHistory"
                                             Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanPreviousRemoteHistory, Mode=OneWay}" />
                                     <Button x:Uid="Xaml_Acc_NextPage_Content" loc:LiveLocalization.Key="Xaml_Acc_NextPage_Content" Tag="NextRemoteHistory"
                                             Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanNextRemoteHistory, Mode=OneWay}" />
                                 </StackPanel>
+                                <ListView ItemsSource="{x:Bind ViewModel.RemoteHistory}" SelectionMode="None"
+                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
+                                <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.RemoteHistoryStatus, Mode=OneWay}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

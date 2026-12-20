@@ -73,7 +73,9 @@ namespace winrt::Osmium::implementation
 
         std::wstring HistoryName(::Osmium::Core::AccountService& account, std::wstring const& id, std::wstring const& fallback)
         {
-            if (const auto device = account.FindDevice(id); device && !device->deviceName.empty()) return device->deviceName;
+            const std::wstring normalizedId = ::Osmium::Core::DeviceIdentity::NormalizeDeviceId(id);
+            if (account.IsLoggedIn() && !normalizedId.empty())
+                if (const auto device = account.FindDevice(normalizedId); device && !device->deviceName.empty()) return device->deviceName;
             return fallback.empty() ? ::Osmium::Core::DeviceIdentity::FormatDeviceId(id) : fallback;
         }
 
@@ -137,6 +139,7 @@ namespace winrt::Osmium::implementation
             if (!data.HasKey(L"records") || data.GetNamedValue(L"records").ValueType() != JsonValueType::Array) return page;
             for (const IJsonValue& value : data.GetNamedArray(L"records"))
             {
+                if (page.rows.size() == 100) break;
                 if (value.ValueType() != JsonValueType::Object) continue;
                 const JsonObject record = value.GetObject();
                 HistoryRecord row;
@@ -148,7 +151,11 @@ namespace winrt::Osmium::implementation
                     row.peerId = HistoryText(record, L"peer_device_id");
                     row.peerName = HistoryText(record, L"peer_device_name");
                     row.peerUser = HistoryText(record, L"peer_user_name");
-                    row.host = HistoryText(record, L"role") == L"host";
+                    const std::wstring role = HistoryText(record, L"role");
+                    row.host = std::ranges::equal(role, std::wstring_view{L"host"}, std::equal_to{}, [](wchar_t ch)
+                    {
+                        return ch >= L'A' && ch <= L'Z' ? static_cast<wchar_t>(ch + L'a' - L'A') : ch;
+                    });
                     row.sameAccount = HistoryFlag(record, L"same_account");
                     row.viewOnly = HistoryFlag(record, L"view_only");
                     row.active = HistoryFlag(record, L"in_progress");

@@ -745,6 +745,7 @@ namespace winrt::Osmium::ViewModels::implementation
         HistoryPaging& paging = remote ? m_remotePaging : m_loginPaging;
         hstring& currentStatus = remote ? m_remoteHistoryStatus : m_loginHistoryStatus;
         const bool loadingChanged = paging.loading != loading;
+        const bool visibilityChanged = (paging.previous || paging.next) != (previous || next);
         const bool previousChanged = (!paging.loading && paging.previous) != (!loading && previous);
         const bool nextChanged = (!paging.loading && paging.next) != (!loading && next);
         paging = {loading, previous, next};
@@ -755,6 +756,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (loadingChanged) notify(remote ? L"IsRemoteHistoryLoading" : L"IsLoginHistoryLoading");
         if (previousChanged) notify(remote ? L"CanPreviousRemoteHistory" : L"CanPreviousLoginHistory");
         if (nextChanged) notify(remote ? L"CanNextRemoteHistory" : L"CanNextLoginHistory");
+        if (visibilityChanged) notify(remote ? L"RemoteHistoryPagingVisibility" : L"LoginHistoryPagingVisibility");
         if (currentStatus != status)
         {
             currentStatus = status;

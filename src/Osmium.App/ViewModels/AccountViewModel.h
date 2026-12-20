@@ -201,6 +201,14 @@ namespace winrt::Osmium::ViewModels::implementation
         bool CanNextLoginHistory() const noexcept { return !m_loginPaging.loading && m_loginPaging.next; }
         bool CanPreviousRemoteHistory() const noexcept { return !m_remotePaging.loading && m_remotePaging.previous; }
         bool CanNextRemoteHistory() const noexcept { return !m_remotePaging.loading && m_remotePaging.next; }
+        Microsoft::UI::Xaml::Visibility LoginHistoryPagingVisibility() const noexcept
+        {
+            return m_loginPaging.previous || m_loginPaging.next ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        Microsoft::UI::Xaml::Visibility RemoteHistoryPagingVisibility() const noexcept
+        {
+            return m_remotePaging.previous || m_remotePaging.next ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
         void UpdateHistoryPaging(bool remote, bool loading, bool previous, bool next, hstring const& status);
         void RequestHistoryPage(bool remote, int32_t direction);
         DeviceEntries ManagedDevices() const { return m_managedDevices; }

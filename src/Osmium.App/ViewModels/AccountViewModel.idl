@@ -134,6 +134,8 @@ namespace Osmium.ViewModels
         Boolean CanNextLoginHistory { get; };
         Boolean CanPreviousRemoteHistory { get; };
         Boolean CanNextRemoteHistory { get; };
+        Microsoft.UI.Xaml.Visibility LoginHistoryPagingVisibility { get; };
+        Microsoft.UI.Xaml.Visibility RemoteHistoryPagingVisibility { get; };
         void UpdateHistoryPaging(Boolean remote, Boolean loading, Boolean previous, Boolean next, String status);
         void RequestHistoryPage(Boolean remote, Int32 direction);
         Windows.Foundation.Collections.IObservableVector<RemoteDeviceEntry> ManagedDevices { get; };
