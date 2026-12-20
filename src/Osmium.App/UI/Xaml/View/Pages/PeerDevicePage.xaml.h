@@ -46,7 +46,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void WallpaperConnectBtn_IsEnabledChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const&);
 
     private:
-        void ApplyLocalization();
         void UpdatePill();
         void Request(hstring const& action);
         void RefreshWallpaper(bool reset = false);

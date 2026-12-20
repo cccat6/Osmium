@@ -7,12 +7,12 @@
 
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
-import winrt.Microsoft.UI.Xaml.Automation;
 import winrt.Microsoft.UI.Composition;
 import winrt.Microsoft.UI.Xaml.Hosting;
 import winrt.Windows.Foundation.Numerics;
 import winrt.Windows.Storage.Streams;
 import Osmium.Core.LocalizationService;
+import winrt.Osmium.UI.Xaml.Control;
 import Osmium.Core.WindowsWallpaper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -35,38 +35,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
                 self->RefreshWallpaper();
             }
         });
-        ApplyLocalization();
         SetActions(false, false, false, false, 0, L"");
         SetManagementActions(false, false, false, false, false, false, false);
-    }
-
-    void PeerDevicePage::ApplyLocalization()
-    {
-        FileTransferButtonLabel().Text(LocalizationService::GetString(L"Peer_UploadFilesAction"));
-        MenuConnectItem().Text(LocalizationService::GetString(L"Peer_ConnectAction"));
-        MenuViewOnlyItem().Text(LocalizationService::GetString(L"Peer_ViewOnlyAction"));
-        MenuCopyIdItem().Text(LocalizationService::GetString(L"Peer_CopyIdAction"));
-        MenuRefreshItem().Text(LocalizationService::GetString(L"Gamepad_RefreshBtn"));
-        MenuRemoteUpdateItem().Text(LocalizationService::GetString(L"Peer_RemoteUpdate"));
-        FlyoutRemoteUpdate().Text(MenuRemoteUpdateItem().Text());
-        MenuRenameItem().Text(LocalizationService::GetString(L"Set_DeviceRenameTitle"));
-        FlyoutRenameDevice().Text(MenuRenameItem().Text());
-        DockWakeLabel().Text(LocalizationService::GetString(L"Power_ActionWake"));
-        DockRestartLabel().Text(LocalizationService::GetString(L"Power_ActionRestart"));
-        DockShutdownLabel().Text(LocalizationService::GetString(L"Power_ActionShutdown"));
-        FlyoutCopyId().Text(MenuCopyIdItem().Text());
-        FlyoutRefresh().Text(MenuRefreshItem().Text());
-        FlyoutManageDevices().Text(LocalizationService::GetString(L"Acc_TabDevices"));
-        WallpaperConnectLabel().Text(LocalizationService::GetString(L"Peer_StartControlAction"));
-        Automation::AutomationProperties::SetName(WallpaperConnectBtn(), WallpaperConnectLabel().Text());
-        DockViewOnlyLabel().Text(MenuViewOnlyItem().Text());
-        DockDisconnectLabel().Text(LocalizationService::GetString(L"Home_DisconnectBtn"));
-        DockBlacklistLabel().Text(LocalizationService::GetString(L"Peer_BlacklistControllerBtn"));
-        BannerDisconnectBtn().Content(box_value(DockDisconnectLabel().Text()));
-        BannerBlacklistBtn().Content(box_value(DockBlacklistLabel().Text()));
-        MetaOsLabel().Text(LocalizationService::GetString(L"Peer_MetaOs"));
-        MetaIpLabel().Text(LocalizationService::GetString(L"Peer_MetaIp"));
-        MetaActiveLabel().Text(LocalizationService::GetString(L"Peer_MetaLastActive"));
     }
 
     void PeerDevicePage::UpdatePill()
@@ -80,11 +50,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         }
         catch (winrt::hresult_error const&) {}
         PeerStatePillText().Text(LocalizationService::GetString(m_streaming ? L"Status_Streaming" : m_online ? L"Status_Online" : L"Status_Offline"));
+        ::winrt::Osmium::UI::Xaml::Control::LiveLocalization::SetKey(PeerStatePillText(),
+            m_streaming ? L"Xaml_Status_Streaming_Text" : m_online ? L"Xaml_Status_Online_Text" : L"Xaml_Status_Offline_Text");
     }
 
     void PeerDevicePage::SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note)
     {
-        ApplyLocalization();
         const bool changed = m_deviceId != deviceId;
         if (changed) SetStatus(L"");
         m_deviceId = deviceId;

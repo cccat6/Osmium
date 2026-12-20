@@ -6440,6 +6440,26 @@
   <data name="Acc_AgreementsTitle" xml:space="preserve"><value>确认账号协议</value></data>
   <data name="Xaml_Nav_MessageCenter_Content.Content" xml:space="preserve"><value>消息中心</value></data>
   <data name="Xaml_Nav_MessageCenter_Text.Text" xml:space="preserve"><value>消息中心</value></data>
+  <data name="Xaml_Peer_UploadFilesAction.Text" xml:space="preserve"><value>上传文件</value></data>
+  <data name="Xaml_Peer_ConnectAction.Text" xml:space="preserve"><value>远程控制</value></data>
+  <data name="Xaml_Peer_ViewOnlyAction.Text" xml:space="preserve"><value>仅观看</value></data>
+  <data name="Xaml_Peer_CopyIdAction.Text" xml:space="preserve"><value>复制识别码</value></data>
+  <data name="Xaml_Gamepad_RefreshBtn.Text" xml:space="preserve"><value>刷新</value></data>
+  <data name="Xaml_Peer_RemoteUpdate.Text" xml:space="preserve"><value>远程更新</value></data>
+  <data name="Xaml_Set_DeviceRenameTitle.Text" xml:space="preserve"><value>重命名设备</value></data>
+  <data name="Xaml_Power_ActionWake.Text" xml:space="preserve"><value>远程开机</value></data>
+  <data name="Xaml_Power_ActionRestart.Text" xml:space="preserve"><value>远程重启</value></data>
+  <data name="Xaml_Power_ActionShutdown.Text" xml:space="preserve"><value>远程关机</value></data>
+  <data name="Xaml_Acc_TabDevices.Text" xml:space="preserve"><value>已登录设备</value></data>
+  <data name="Xaml_Peer_StartControlAction.Text" xml:space="preserve"><value>开始远控</value></data>
+  <data name="Xaml_Home_DisconnectBtn.Text" xml:space="preserve"><value>断开远控</value></data>
+  <data name="Xaml_Peer_BlacklistControllerBtn.Text" xml:space="preserve"><value>拉黑控制方</value></data>
+  <data name="Xaml_Home_DisconnectBtn_Button.Content" xml:space="preserve"><value>断开远控</value></data>
+  <data name="Xaml_Peer_BlacklistControllerBtn_Button.Content" xml:space="preserve"><value>拉黑控制方</value></data>
+  <data name="Xaml_Peer_MetaOs.Text" xml:space="preserve"><value>操作系统</value></data>
+  <data name="Xaml_Peer_MetaIp.Text" xml:space="preserve"><value>最近登录IP</value></data>
+  <data name="Xaml_Peer_MetaLastActive.Text" xml:space="preserve"><value>最近活跃时间</value></data>
+  <data name="Xaml_Peer_StartControlButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>开始远控</value></data>
   <data name="Xaml_MessageCenter_MarkAll.Content" xml:space="preserve"><value>一键已读</value></data>
   <data name="Xaml_MessageCenter_Refresh.Content" xml:space="preserve"><value>刷新</value></data>
   <data name="Xaml_MessageCenter_More.Content" xml:space="preserve"><value>加载更多</value></data>

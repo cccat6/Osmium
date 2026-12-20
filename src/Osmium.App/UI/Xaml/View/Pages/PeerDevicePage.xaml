@@ -55,14 +55,14 @@
                     <Button.Flyout>
                         <MenuFlyout x:Name="PeerHeaderFlyout" Placement="Bottom" ShouldConstrainToRootBounds="True"
                                     MenuFlyoutPresenterStyle="{StaticResource OsmiumDeviceHeaderMenuPresenterStyle}">
-                            <MenuFlyoutItem x:Name="MenuConnectItem" Click="ConnectInteractive_Click" />
-                            <MenuFlyoutItem x:Name="MenuViewOnlyItem" Click="ConnectViewOnly_Click" />
+                            <MenuFlyoutItem x:Name="MenuConnectItem" x:Uid="Xaml_Peer_ConnectAction" loc:LiveLocalization.Key="Xaml_Peer_ConnectAction" Click="ConnectInteractive_Click" />
+                            <MenuFlyoutItem x:Name="MenuViewOnlyItem" x:Uid="Xaml_Peer_ViewOnlyAction" loc:LiveLocalization.Key="Xaml_Peer_ViewOnlyAction" Click="ConnectViewOnly_Click" />
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem x:Name="MenuRemoteUpdateItem" Click="RemoteUpdate_Click" Visibility="Collapsed" />
-                            <MenuFlyoutItem x:Name="MenuRenameItem" Click="RenamePeerDevice_Click" />
+                            <MenuFlyoutItem x:Name="MenuRemoteUpdateItem" x:Uid="Xaml_Peer_RemoteUpdate" loc:LiveLocalization.Key="Xaml_Peer_RemoteUpdate" Click="RemoteUpdate_Click" Visibility="Collapsed" />
+                            <MenuFlyoutItem x:Name="MenuRenameItem" x:Uid="Xaml_Set_DeviceRenameTitle" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameTitle" Click="RenamePeerDevice_Click" />
                             <MenuFlyoutItem x:Name="MenuAnnotationItem" x:Uid="Xaml_DeviceAnnotation_Edit_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Edit_Text" Click="AnnotateDevice_Click" />
-                            <MenuFlyoutItem x:Name="MenuCopyIdItem" Click="CopyDeviceId_Click" />
-                            <MenuFlyoutItem x:Name="MenuRefreshItem" Click="RefreshDevice_Click" />
+                            <MenuFlyoutItem x:Name="MenuCopyIdItem" x:Uid="Xaml_Peer_CopyIdAction" loc:LiveLocalization.Key="Xaml_Peer_CopyIdAction" Click="CopyDeviceId_Click" />
+                            <MenuFlyoutItem x:Name="MenuRefreshItem" x:Uid="Xaml_Gamepad_RefreshBtn" loc:LiveLocalization.Key="Xaml_Gamepad_RefreshBtn" Click="RefreshDevice_Click" />
                         </MenuFlyout>
                     </Button.Flyout>
                 </Button>
@@ -89,8 +89,8 @@
                                    TextWrapping="NoWrap"
                                    VerticalAlignment="Center" />
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                            <Button x:Name="BannerDisconnectBtn" Click="DisconnectPeerSession_Click" CornerRadius="6" />
-                            <Button x:Name="BannerBlacklistBtn"
+                            <Button x:Name="BannerDisconnectBtn" x:Uid="Xaml_Home_DisconnectBtn_Button" loc:LiveLocalization.Key="Xaml_Home_DisconnectBtn_Button" Click="DisconnectPeerSession_Click" CornerRadius="6" />
+                            <Button x:Name="BannerBlacklistBtn" x:Uid="Xaml_Peer_BlacklistControllerBtn_Button" loc:LiveLocalization.Key="Xaml_Peer_BlacklistControllerBtn_Button"
                                     Click="BlacklistController_Click"
                                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                     CornerRadius="6" />
@@ -178,7 +178,7 @@
                                     </LinearGradientBrush>
                                 </Border.Background>
                             </Border>
-                            <TextBlock x:Name="WallpaperConnectLabel"
+                            <TextBlock x:Name="WallpaperConnectLabel" x:Uid="Xaml_Peer_StartControlAction" loc:LiveLocalization.Key="Xaml_Peer_StartControlAction"
                                        AutomationProperties.AccessibilityView="Raw"
                                        HorizontalAlignment="Center"
                                        VerticalAlignment="Bottom"
@@ -188,7 +188,7 @@
                                        FontWeight="SemiBold" />
                         </Grid>
 
-                        <Button x:Name="WallpaperConnectBtn"
+                        <Button x:Name="WallpaperConnectBtn" x:Uid="Xaml_Peer_StartControlButton" loc:LiveLocalization.Key="Xaml_Peer_StartControlButton"
                                 HorizontalAlignment="Stretch"
                                 VerticalAlignment="Stretch"
                                 UseSystemFocusVisuals="True"
@@ -248,7 +248,7 @@
                                     Click="ConnectViewOnly_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xE5F3;" />
-                                    <TextBlock x:Name="DockViewOnlyLabel" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DockViewOnlyLabel" x:Uid="Xaml_Peer_ViewOnlyAction" loc:LiveLocalization.Key="Xaml_Peer_ViewOnlyAction" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -274,7 +274,7 @@
                                     Click="PowerWake_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xF60E;" />
-                                    <TextBlock x:Name="DockWakeLabel" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DockWakeLabel" x:Uid="Xaml_Power_ActionWake" loc:LiveLocalization.Key="Xaml_Power_ActionWake" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -290,7 +290,7 @@
                                     Click="PowerRestart_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xF13E;" />
-                                    <TextBlock x:Name="DockRestartLabel" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DockRestartLabel" x:Uid="Xaml_Power_ActionRestart" loc:LiveLocalization.Key="Xaml_Power_ActionRestart" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -308,7 +308,7 @@
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}"
                                               Glyph="&#xF60E;"
                                               Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
-                                    <TextBlock x:Name="DockShutdownLabel"
+                                    <TextBlock x:Name="DockShutdownLabel" x:Uid="Xaml_Power_ActionShutdown" loc:LiveLocalization.Key="Xaml_Power_ActionShutdown"
                                                FontSize="13"
                                                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                VerticalAlignment="Center" />
@@ -324,7 +324,7 @@
                                     Click="DisconnectPeerSession_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xEAFA;" />
-                                    <TextBlock x:Name="DockDisconnectLabel" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DockDisconnectLabel" x:Uid="Xaml_Home_DisconnectBtn" loc:LiveLocalization.Key="Xaml_Home_DisconnectBtn" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -337,7 +337,7 @@
                                     Click="BlacklistController_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xF34C;" />
-                                    <TextBlock x:Name="DockBlacklistLabel" FontSize="13" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DockBlacklistLabel" x:Uid="Xaml_Peer_BlacklistControllerBtn" loc:LiveLocalization.Key="Xaml_Peer_BlacklistControllerBtn" FontSize="13" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
 
@@ -347,13 +347,13 @@
                                 <FontIcon Style="{StaticResource OsmiumDockActionIconStyle}" Glyph="&#xF134;" />
                                 <Button.Flyout>
                                     <MenuFlyout x:Name="DockMoreFlyout" Placement="BottomEdgeAlignedRight">
-                                        <MenuFlyoutItem x:Name="FlyoutRemoteUpdate" Click="RemoteUpdate_Click" Visibility="Collapsed" />
-                                        <MenuFlyoutItem x:Name="FlyoutRenameDevice" Click="RenamePeerDevice_Click" />
+                                        <MenuFlyoutItem x:Name="FlyoutRemoteUpdate" x:Uid="Xaml_Peer_RemoteUpdate" loc:LiveLocalization.Key="Xaml_Peer_RemoteUpdate" Click="RemoteUpdate_Click" Visibility="Collapsed" />
+                                        <MenuFlyoutItem x:Name="FlyoutRenameDevice" x:Uid="Xaml_Set_DeviceRenameTitle" loc:LiveLocalization.Key="Xaml_Set_DeviceRenameTitle" Click="RenamePeerDevice_Click" />
                                         <MenuFlyoutItem x:Name="FlyoutAnnotation" x:Uid="Xaml_DeviceAnnotation_Edit_Text" loc:LiveLocalization.Key="Xaml_DeviceAnnotation_Edit_Text" Click="AnnotateDevice_Click" />
-                                        <MenuFlyoutItem x:Name="FlyoutCopyId" Click="CopyDeviceId_Click" />
-                                        <MenuFlyoutItem x:Name="FlyoutRefresh" Click="RefreshDevice_Click" />
+                                        <MenuFlyoutItem x:Name="FlyoutCopyId" x:Uid="Xaml_Peer_CopyIdAction" loc:LiveLocalization.Key="Xaml_Peer_CopyIdAction" Click="CopyDeviceId_Click" />
+                                        <MenuFlyoutItem x:Name="FlyoutRefresh" x:Uid="Xaml_Gamepad_RefreshBtn" loc:LiveLocalization.Key="Xaml_Gamepad_RefreshBtn" Click="RefreshDevice_Click" />
                                         <MenuFlyoutSeparator />
-                                        <MenuFlyoutItem x:Name="FlyoutManageDevices" Click="ManageDevices_Click" />
+                                        <MenuFlyoutItem x:Name="FlyoutManageDevices" x:Uid="Xaml_Acc_TabDevices" loc:LiveLocalization.Key="Xaml_Acc_TabDevices" Click="ManageDevices_Click" />
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>
@@ -376,7 +376,7 @@
             <Button x:Name="FileTransferButton" Click="FileTransfer_Click" HorizontalAlignment="Left" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <SymbolIcon Symbol="Upload" />
-                    <TextBlock x:Name="FileTransferButtonLabel" VerticalAlignment="Center" />
+                    <TextBlock x:Name="FileTransferButtonLabel" x:Uid="Xaml_Peer_UploadFilesAction" loc:LiveLocalization.Key="Xaml_Peer_UploadFilesAction" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
             <TextBlock x:Name="ActionStatus" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
@@ -389,19 +389,19 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Spacing="4">
-                        <TextBlock x:Name="MetaOsLabel" FontSize="12"
+                        <TextBlock x:Name="MetaOsLabel" x:Uid="Xaml_Peer_MetaOs" loc:LiveLocalization.Key="Xaml_Peer_MetaOs" FontSize="12"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock x:Name="MetaOsValue" FontSize="14" FontWeight="Medium" TextWrapping="Wrap" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock x:Name="MetaIpLabel" FontSize="12"
+                        <TextBlock x:Name="MetaIpLabel" x:Uid="Xaml_Peer_MetaIp" loc:LiveLocalization.Key="Xaml_Peer_MetaIp" FontSize="12"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock x:Name="MetaIpValue" FontSize="14" FontWeight="Medium" IsTextSelectionEnabled="True" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Spacing="4">
-                        <TextBlock x:Name="MetaActiveLabel" FontSize="12"
+                        <TextBlock x:Name="MetaActiveLabel" x:Uid="Xaml_Peer_MetaLastActive" loc:LiveLocalization.Key="Xaml_Peer_MetaLastActive" FontSize="12"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <TextBlock x:Name="MetaActiveValue" FontSize="14" FontWeight="Medium" />
                     </StackPanel>

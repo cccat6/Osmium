@@ -6440,6 +6440,26 @@ is controlling {1}</value></data>
   <data name="Acc_AgreementsTitle" xml:space="preserve"><value>Review account agreements</value></data>
   <data name="Xaml_Nav_MessageCenter_Content.Content" xml:space="preserve"><value>Message center</value></data>
   <data name="Xaml_Nav_MessageCenter_Text.Text" xml:space="preserve"><value>Message center</value></data>
+  <data name="Xaml_Peer_UploadFilesAction.Text" xml:space="preserve"><value>Upload files</value></data>
+  <data name="Xaml_Peer_ConnectAction.Text" xml:space="preserve"><value>Remote Control</value></data>
+  <data name="Xaml_Peer_ViewOnlyAction.Text" xml:space="preserve"><value>View Only</value></data>
+  <data name="Xaml_Peer_CopyIdAction.Text" xml:space="preserve"><value>Copy Device ID</value></data>
+  <data name="Xaml_Gamepad_RefreshBtn.Text" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Xaml_Peer_RemoteUpdate.Text" xml:space="preserve"><value>Update remotely</value></data>
+  <data name="Xaml_Set_DeviceRenameTitle.Text" xml:space="preserve"><value>Rename Device</value></data>
+  <data name="Xaml_Power_ActionWake.Text" xml:space="preserve"><value>Wake Up (WoL)</value></data>
+  <data name="Xaml_Power_ActionRestart.Text" xml:space="preserve"><value>Restart</value></data>
+  <data name="Xaml_Power_ActionShutdown.Text" xml:space="preserve"><value>Shut Down</value></data>
+  <data name="Xaml_Acc_TabDevices.Text" xml:space="preserve"><value>Logged-in Devices</value></data>
+  <data name="Xaml_Peer_StartControlAction.Text" xml:space="preserve"><value>Start remote control</value></data>
+  <data name="Xaml_Home_DisconnectBtn.Text" xml:space="preserve"><value>Disconnect remote control</value></data>
+  <data name="Xaml_Peer_BlacklistControllerBtn.Text" xml:space="preserve"><value>Blacklist Controller</value></data>
+  <data name="Xaml_Home_DisconnectBtn_Button.Content" xml:space="preserve"><value>Disconnect remote control</value></data>
+  <data name="Xaml_Peer_BlacklistControllerBtn_Button.Content" xml:space="preserve"><value>Blacklist Controller</value></data>
+  <data name="Xaml_Peer_MetaOs.Text" xml:space="preserve"><value>Operating System</value></data>
+  <data name="Xaml_Peer_MetaIp.Text" xml:space="preserve"><value>Last Login IP</value></data>
+  <data name="Xaml_Peer_MetaLastActive.Text" xml:space="preserve"><value>Last Active Time</value></data>
+  <data name="Xaml_Peer_StartControlButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Start remote control</value></data>
   <data name="Xaml_MessageCenter_MarkAll.Content" xml:space="preserve"><value>Mark all as read</value></data>
   <data name="Xaml_MessageCenter_Refresh.Content" xml:space="preserve"><value>Refresh</value></data>
   <data name="Xaml_MessageCenter_More.Content" xml:space="preserve"><value>Load more</value></data>
