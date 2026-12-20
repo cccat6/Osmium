@@ -107,7 +107,10 @@ namespace winrt::Osmium::UI::Shell::implementation
         AutoStartItem().Text(LocalizationService::GetString(L"Tray_AutoStart"));
         DisconnectItem().Text(LocalizationService::GetString(L"Tray_DisconnectHost"));
         ExitItem().Text(LocalizationService::GetString(L"Tray_Exit"));
-        if (m_actions.GetAutoStart) AutoStartItem().IsChecked(m_actions.GetAutoStart());
+        const TrayMenuState state = m_actions.GetMenuState ? m_actions.GetMenuState() : TrayMenuState{};
+        AutoStartItem().IsChecked(state.AutoStart);
+        DisconnectItem().Visibility(state.ShowDisconnect ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
+            ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
     }
 
     void NotifyIconXamlHostWindow::OpenItem_Click(IInspectable const&, RoutedEventArgs const&)
@@ -118,7 +121,7 @@ namespace winrt::Osmium::UI::Shell::implementation
     void NotifyIconXamlHostWindow::AutoStartItem_Click(IInspectable const&, RoutedEventArgs const&)
     {
         if (m_actions.SetAutoStart) m_actions.SetAutoStart(AutoStartItem().IsChecked());
-        if (m_actions.GetAutoStart) AutoStartItem().IsChecked(m_actions.GetAutoStart());
+        if (m_actions.GetMenuState) AutoStartItem().IsChecked(m_actions.GetMenuState().AutoStart);
     }
 
     void NotifyIconXamlHostWindow::DisconnectItem_Click(IInspectable const&, RoutedEventArgs const&)

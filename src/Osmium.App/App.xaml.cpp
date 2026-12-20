@@ -373,9 +373,13 @@ namespace winrt::Osmium::implementation
                         app->m_settingsViewModel.AutoStart(enabled);
                 }
             };
-        trayActions.GetAutoStart = []
+        trayActions.GetMenuState = [weak = get_weak()]
             {
-                return ::Osmium::Core::IsAutoStartEnabled();
+                const ::winrt::com_ptr<App> app = weak.get();
+                return ::winrt::Osmium::UI::Shell::implementation::TrayMenuState{
+                    ::Osmium::Core::IsAutoStartEnabled(),
+                    app && app->m_remoteSessions && app->m_remoteSessions->IsHostStreaming()
+                };
             };
         trayActions.Disconnect = [weak = get_weak()]
             {

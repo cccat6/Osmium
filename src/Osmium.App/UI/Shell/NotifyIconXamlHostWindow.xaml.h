@@ -10,11 +10,16 @@ import winrt.WinUI3Package;
 
 namespace winrt::Osmium::UI::Shell::implementation
 {
+    struct TrayMenuState
+    {
+        bool AutoStart{}, ShowDisconnect{};
+    };
+
     struct TrayActions
     {
         std::function<void()> OpenWindow;
         std::function<void(bool)> SetAutoStart;
-        std::function<bool()> GetAutoStart;
+        std::function<TrayMenuState()> GetMenuState;
         std::function<void()> Disconnect;
         std::function<void()> Exit;
     };
