@@ -87,6 +87,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_viewModel.RequestRemoveRecent(unbox_value_or<hstring>(sender.as<Button>().Tag(), L""));
     }
 
+    void RemoteConnectPage::EditRecentRemark_Click(IInspectable const& sender, RoutedEventArgs const&)
+    {
+        m_viewModel.RequestRenameRecent(unbox_value_or<hstring>(sender.as<MenuFlyoutItem>().Tag(), L""));
+    }
+
     void RemoteConnectPage::ConnectInput_KeyDown(IInspectable const&, Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args)
     {
         if (args.Key() == winrt::Windows::System::VirtualKey::Enter && m_viewModel.CanConnect())

@@ -135,6 +135,12 @@
                             <DataTemplate x:DataType="vm:RemoteDeviceEntry">
                                 <Border Width="172" Height="36" Padding="8,0" CornerRadius="6"
                                         Background="{ThemeResource OsmiumCardBrush}" BorderBrush="{ThemeResource OsmiumCardBorderBrush}" BorderThickness="1">
+                                    <Border.ContextFlyout>
+                                        <MenuFlyout>
+                                            <MenuFlyoutItem x:Uid="Xaml_Assist_RecentRemark_Text" loc:LiveLocalization.Key="Xaml_Assist_RecentRemark_Text"
+                                                            Tag="{x:Bind DeviceId}" Click="EditRecentRemark_Click" />
+                                        </MenuFlyout>
+                                    </Border.ContextFlyout>
                                     <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                                         <FontIcon VerticalAlignment="Center" FontFamily="{StaticResource FluentIconsFont}" FontSize="16" Glyph="&#xF35A;" />
                                         <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis"
@@ -149,10 +155,6 @@
                             </DataTemplate>
                         </GridView.ItemTemplate>
                     </GridView>
-                    <StackPanel Orientation="Horizontal" Spacing="8" Visibility="{x:Bind SelectionVisibility(ViewModel.HasRecentSelection), Mode=OneWay}">
-                        <TextBox x:Uid="Xaml_Assist_RecentRemark_PlaceholderText" loc:LiveLocalization.Key="Xaml_Assist_RecentRemark_PlaceholderText" MinWidth="180" MaxLength="64" Text="{x:Bind ViewModel.RenameName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button x:Uid="Xaml_Acc_SaveBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_SaveBtn_Content" Click="{x:Bind ViewModel.RequestRenameRecent}" />
-                    </StackPanel>
                 </StackPanel>
             </Border>
 

@@ -6673,4 +6673,5 @@ is controlling {1}</value></data>
   <data name="DeviceSummary_ReadFailed" xml:space="preserve"><value>Could not read local devices.</value></data>
   <data name="Clipboard_CopyDeviceIdFailed" xml:space="preserve"><value>Could not copy the device ID to the clipboard.</value></data>
   <data name="Clipboard_CopyInvitationFailed" xml:space="preserve"><value>Could not copy the invitation to the clipboard.</value></data>
+  <data name="Xaml_Assist_RecentRemark_Text.Text" xml:space="preserve"><value>Edit device label</value></data>
 </root>

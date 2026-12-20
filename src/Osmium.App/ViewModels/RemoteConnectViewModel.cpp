@@ -138,7 +138,6 @@ namespace winrt::Osmium::ViewModels::implementation
             m_selectedAccountDevice = nullptr;
             Notify(L"SelectedAccountDevice");
             TargetDeviceId(value.DeviceId());
-            RenameName(value.Name());
             AccessCode(L"");
         }
         Notify(L"SelectedRecentSession");
@@ -212,10 +211,9 @@ namespace winrt::Osmium::ViewModels::implementation
         m_actionRequested(*this, box_value(L"Restart"));
     }
 
-    void RemoteConnectViewModel::RequestRenameRecent()
+    void RemoteConnectViewModel::RequestRenameRecent(hstring const& deviceId)
     {
-        if (!HasRecentSelection()) return;
-        m_actionRequested(*this, box_value(L"RenameRecent"));
+        if (!deviceId.empty()) m_recentRemarkRequested(*this, deviceId);
     }
 
     void RemoteConnectViewModel::RequestRemoveRecent(hstring const& deviceId)
@@ -230,6 +228,8 @@ namespace winrt::Osmium::ViewModels::implementation
     }
     event_token RemoteConnectViewModel::RecentRemovalRequested(EventHandler<hstring> const& handler) { return m_recentRemovalRequested.add(handler); }
     void RemoteConnectViewModel::RecentRemovalRequested(event_token const& token) noexcept { m_recentRemovalRequested.remove(token); }
+    event_token RemoteConnectViewModel::RecentRemarkRequested(EventHandler<hstring> const& handler) { return m_recentRemarkRequested.add(handler); }
+    void RemoteConnectViewModel::RecentRemarkRequested(event_token const& token) noexcept { m_recentRemarkRequested.remove(token); }
     event_token RemoteConnectViewModel::ActionRequested(EventHandler<IInspectable> const& handler) { return m_actionRequested.add(handler); }
     void RemoteConnectViewModel::ActionRequested(event_token const& token) noexcept { m_actionRequested.remove(token); }
     event_token RemoteConnectViewModel::PropertyChanged(PropertyChangedEventHandler const& handler) { return m_propertyChanged.add(handler); }

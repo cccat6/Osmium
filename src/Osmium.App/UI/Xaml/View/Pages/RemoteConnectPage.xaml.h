@@ -20,6 +20,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void LocalDeviceAction_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void RecentSession_ItemClick(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Controls::ItemClickEventArgs const& args);
         void RemoveRecentItem_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void EditRecentRemark_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);
         winrt::Osmium::ViewModels::RemoteConnectViewModel ViewModel() const { return m_viewModel; }
     private:
         void UpdateRecentEmptyState();

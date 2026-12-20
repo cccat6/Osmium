@@ -285,12 +285,16 @@ namespace winrt::Osmium::implementation
                                                      else if (action == L"Wake") self->SendRemotePower(L"wake");
                                                      else if (action == L"Shutdown") self->SendRemotePower(L"shutdown");
                                                      else if (action == L"Restart") self->SendRemotePower(L"restart");
-                                                     else if (action == L"RenameRecent" || action == L"ClearRecent") self->ModifyRecentSessions(action);
+                                                     else if (action == L"ClearRecent") self->ModifyRecentSessions(action);
                                                  });
         m_remoteConnectViewModel.RecentRemovalRequested([weak = get_weak()](auto const&, hstring const& deviceId)
                                                         {
                                                             if (auto self = weak.get()) self->ModifyRecentSessions(L"RemoveRecent", deviceId);
                                                         });
+        m_remoteConnectViewModel.RecentRemarkRequested([weak = get_weak()](auto const&, hstring const& deviceId)
+        {
+            if (auto self = weak.get()) self->EditRecentRemark(deviceId);
+        });
         m_window.AppWindow().Closing([weak = get_weak()](auto&&,
                                                          winrt::Microsoft::UI::Windowing::AppWindowClosingEventArgs const& args)
                                      {
@@ -1506,88 +1510,6 @@ namespace winrt::Osmium::implementation
             catch (...)
             {
             }
-        }
-    }
-
-    void App::RefreshRecentSessions()
-    {
-        auto entries = m_remoteConnectViewModel.RecentSessions();
-        entries.Clear();
-        for (auto const& session : m_settingsModel.RecentSessions)
-            entries.Append(winrt::Osmium::ViewModels::RemoteDeviceEntry(session.DeviceId,
-                                                                        session.DisplayName() + L" · " + session.FormattedId(), session.Remark.value_or(L""), false));
-    }
-
-    void App::RememberRemoteSession(std::wstring const& id)
-    {
-        try
-        {
-            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
-            auto preferences = service.ReadSettings();
-            auto& sessions = preferences.RecentSessions;
-            auto it = std::ranges::find(sessions, id, &::Osmium::Core::RecentSessionRecord::DeviceId);
-            ::Osmium::Core::RecentSessionRecord entry;
-            if (it != sessions.end())
-            {
-                entry = std::move(*it); sessions.erase(it);
-            }
-            entry.DeviceId = id;
-            entry.LastConnectedAt = winrt::clock::now();
-            for (auto const& device : m_remoteConnectViewModel.AccountDevices())
-            {
-                const auto deviceName = device.Name();
-                const std::wstring_view alias(deviceName.c_str(), deviceName.size());
-                if (device.DeviceId() == id && alias.find_first_not_of(L" \t\r\n") != std::wstring_view::npos)
-                {
-                    entry.Alias.assign(alias);
-                    break;
-                }
-            }
-            sessions.insert(sessions.begin(), std::move(entry));
-            // Match the legacy SettingsService cap; ordering is most-recent first.
-            // 最近连接只保留 12 条，保持旧设置的容量语义。
-            if (sessions.size() > 12) sessions.resize(12);
-            service.SaveSettings(preferences);
-            m_settingsModel.RecentSessions = std::move(sessions);
-            RefreshRecentSessions();
-        }
-        catch (...)
-        {
-        }
-    }
-
-    void App::ModifyRecentSessions(winrt::hstring const& action, winrt::hstring const& deviceId)
-    {
-        try
-        {
-            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
-            auto preferences = service.ReadSettings();
-            auto& sessions = preferences.RecentSessions;
-            if (action == L"ClearRecent") sessions.clear();
-            else if (action == L"RemoveRecent")
-            {
-                if (std::erase_if(sessions, [&](auto const& entry)
-                                  {
-                                      return entry.DeviceId == std::wstring_view(deviceId);
-                                  }) == 0) return;
-            }
-            else
-            {
-                auto selected = m_remoteConnectViewModel.SelectedRecentSession();
-                if (!selected) return;
-                const std::wstring id(selected.DeviceId());
-                auto it = std::ranges::find(sessions, id, &::Osmium::Core::RecentSessionRecord::DeviceId);
-                if (it == sessions.end()) return;
-                const std::wstring remark(m_remoteConnectViewModel.RenameName());
-                it->Remark = remark.empty() ? std::nullopt : std::optional<std::wstring>(remark);
-            }
-            service.SaveSettings(preferences);
-            m_settingsModel.RecentSessions = std::move(sessions);
-            RefreshRecentSessions();
-        }
-        catch (...)
-        {
-            m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateRecentSaveFailed"));
         }
     }
 

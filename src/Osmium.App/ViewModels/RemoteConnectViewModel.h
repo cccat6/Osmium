@@ -60,11 +60,13 @@ namespace winrt::Osmium::ViewModels::implementation
         void RequestWake();
         void RequestShutdown();
         void RequestRestart();
-        void RequestRenameRecent();
+        void RequestRenameRecent(hstring const& deviceId);
         void RequestRemoveRecent(hstring const& deviceId);
         void RequestClearRecent();
         event_token RecentRemovalRequested(Windows::Foundation::EventHandler<hstring> const& handler);
         void RecentRemovalRequested(event_token const& token) noexcept;
+        event_token RecentRemarkRequested(Windows::Foundation::EventHandler<hstring> const& handler);
+        void RecentRemarkRequested(event_token const& token) noexcept;
         event_token ActionRequested(Windows::Foundation::EventHandler<Windows::Foundation::IInspectable> const& handler);
         void ActionRequested(event_token const& token) noexcept;
         event_token PropertyChanged(Microsoft::UI::Xaml::Data::PropertyChangedEventHandler const& handler);
@@ -89,6 +91,7 @@ namespace winrt::Osmium::ViewModels::implementation
         Entry m_selectedAccountDevice{nullptr}, m_selectedRecentSession{nullptr};
         event<Windows::Foundation::EventHandler<Windows::Foundation::IInspectable>> m_actionRequested;
         event<Windows::Foundation::EventHandler<hstring>> m_recentRemovalRequested;
+        event<Windows::Foundation::EventHandler<hstring>> m_recentRemarkRequested;
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
     };
 }

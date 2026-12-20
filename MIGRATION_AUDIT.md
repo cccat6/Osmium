@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Recent connection labels
+
+Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.
+
 ## Localized status follow-up
 
 Device summary failures and clipboard errors use translated messages. A failed inventory read no longer interrupts language switching. The resource verifier also checks literal C++ localization keys, excluding dynamically constructed keys.

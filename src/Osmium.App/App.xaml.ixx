@@ -167,7 +167,8 @@ export namespace winrt::Osmium::implementation
         void CancelClientConnect();
         void RefreshRecentSessions();
         void RememberRemoteSession(std::wstring const& id);
-        void ModifyRecentSessions(winrt::hstring const& action, winrt::hstring const& deviceId = {});
+        void ModifyRecentSessions(winrt::hstring const& action, winrt::hstring const& deviceId = {}, winrt::hstring const& remark = {});
+        winrt::fire_and_forget EditRecentRemark(winrt::hstring deviceId);
         void OnAccountAuthenticated();
         void CloseRemoteSessionWindow() noexcept;
         void RequestExit();

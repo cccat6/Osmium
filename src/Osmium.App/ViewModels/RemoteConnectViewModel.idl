@@ -40,10 +40,11 @@ namespace Osmium.ViewModels
         void RequestWake();
         void RequestShutdown();
         void RequestRestart();
-        void RequestRenameRecent();
+        void RequestRenameRecent(String deviceId);
         void RequestRemoveRecent(String deviceId);
         void RequestClearRecent();
         event Windows.Foundation.EventHandler<String> RecentRemovalRequested;
+        event Windows.Foundation.EventHandler<String> RecentRemarkRequested;
         event Windows.Foundation.EventHandler<Object> ActionRequested;
     }
 }
