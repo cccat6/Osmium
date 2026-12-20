@@ -187,6 +187,7 @@ namespace winrt::Osmium::implementation
             refresh("managed device labels", [&] { RefreshManagedDeviceLabels(); });
             refresh("account history", [&] { RefreshAccountHistoryLanguage(); });
             refresh("message previews", [&] { RefreshMessagePreviews(); });
+            refresh("message preview content", [&] { RefreshMessagePreviewLanguages(); });
             refresh("message status", [&] { RefreshMessageCenterStatus(); });
             refresh("message list", [&] { RenderMessageCenter(); });
             // Login alerts are localized by the service when the page is fetched.

@@ -10,7 +10,7 @@ The current branch includes upstream `de1b3ca6`. The change since `851e5ed0` aff
 
 ## Message center interaction follow-up
 
-Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text, generated message titles and rejection notices are localized when displayed. Language changes also refresh server-localized login alerts. Open previews retain their message metadata when their page is no longer loaded. Windows interaction and build verification remain pending.
+Pagination is disabled while a request is in flight, and a refresh supersedes older requests. Deletion confirmation is limited to one dialog at a time and rechecks the selected message after confirmation. Status text, generated message titles and rejection notices are localized when displayed. Language changes also refresh server-localized login alerts. Open previews retain their message metadata when their page is no longer loaded. Switching language reloads open message bodies with the existing window cancellation token, and obsolete loads cannot replace the current content. Windows interaction and build verification remain pending.
 
 ## Remote power profile warning
 

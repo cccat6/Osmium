@@ -166,9 +166,12 @@ export namespace winrt::Osmium::implementation
         void CloseMessagePreview(std::int64_t id);
         void CloseMessagePreviews();
         void RefreshMessagePreviews();
+        void RefreshMessagePreviewLanguages();
+        winrt::fire_and_forget LoadMessagePreview(std::int64_t id, ::Osmium::Core::MessageCenterScope scope,
+            std::stop_token cancellation, bool chinese);
         winrt::fire_and_forget RefreshMessageCenter(bool append, bool acknowledge = true);
         winrt::fire_and_forget SyncMessageCenterReads();
-        winrt::fire_and_forget OpenMessageCenterMessage(std::int64_t id);
+        void OpenMessageCenterMessage(std::int64_t id);
         void QueueMessageCenterImages(std::vector<MessageImage> images, std::stop_token cancellation);
         void PumpMessageCenterImages();
         void DiscardQueuedMessageImages(std::stop_token cancellation);

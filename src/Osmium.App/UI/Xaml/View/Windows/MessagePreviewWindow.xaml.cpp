@@ -71,6 +71,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void MessagePreviewWindow::ShowFailure()
     {
         m_failed = true;
+        m_hasDocument = false;
+        DocumentContent().Visibility(Visibility::Collapsed);
         RefreshLocalizedLabels();
         Loading().IsActive(false);
         Loading().Visibility(Visibility::Collapsed);
@@ -90,6 +92,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         if (document.kind == L"avatar_rejected" || document.kind == L"layout_icon_rejected")
         {
+            m_failed = false;
+            m_hasDocument = false;
+            DocumentContent().Visibility(Visibility::Collapsed);
             Loading().IsActive(false);
             Loading().Visibility(Visibility::Collapsed);
             Failure().Text(preview);
