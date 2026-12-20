@@ -19,6 +19,7 @@ import winrt.WinUI3Package;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Osmium.ViewModels;
+import winrt.Osmium.UI.Xaml.Control;
 import Osmium.Core.Engine;
 import Osmium.Core.AppVersionInfo;
 import Osmium.Core.AccountService;
@@ -233,6 +234,16 @@ namespace winrt::Osmium::implementation
         ::Osmium::Helpers::ThemeHelper::Initialize(
             ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme));
         m_window = winrt::Osmium::UI::Xaml::View::Windows::MainWindow{};
+        try
+        {
+            m_localizationRefreshIncomplete =
+                !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring{m_activeUiLanguage});
+        }
+        catch (winrt::hresult_error const& error)
+        {
+            m_localizationRefreshIncomplete = true;
+            OutputDebugStringW((L"Could not initialize live localization: " + std::wstring(error.message()) + L"\r\n").c_str());
+        }
         ::Osmium::Helpers::WinUIWindowHelper::WindowHelper::SetMainWindow(
             m_window.as<winrt::WinUI3Package::WindowEx>());
         m_window.ApplyTheme(::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme));

@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Live localization for newly created elements
+
+The localization registry now retains the active language from startup and queues newly registered elements for translation after XAML construction. Existing elements still refresh on a language change. The source path and resource keys were checked statically. Opening pages after switching languages and repeated switching need Windows runtime verification.
+
 ## Window close confirmation follow-up
 
 The close-confirmation preference defaults to enabled and is read and written with the existing settings. The settings page controls the preference for new and open windows. System close requests show a localized dialog; cancellation restores the window's input focus handling. Static review only, with Windows interaction and build verification pending.

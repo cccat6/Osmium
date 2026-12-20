@@ -7,6 +7,7 @@
 import winrt.Microsoft.UI.Xaml.Markup;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.UI.Xaml.Automation;
+import winrt.Microsoft.UI.Dispatching;
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
@@ -20,6 +21,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         {
             weak_ref<DependencyObject> target;
             hstring key;
+            bool pending{};
         };
 
         // XAML objects and language changes are owned by the UI thread.
@@ -33,6 +35,45 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         {
             static bool failed{};
             return failed;
+        }
+
+        hstring& ActiveLanguage()
+        {
+            static hstring language;
+            return language;
+        }
+
+        bool& RefreshQueued()
+        {
+            static bool queued{};
+            return queued;
+        }
+
+        bool ApplyEntries(hstring const& language, bool pendingOnly);
+
+        void QueuePendingLocalization()
+        {
+            if (RefreshQueued()) return;
+            const Microsoft::UI::Dispatching::DispatcherQueue queue =
+                Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
+            if (!queue || !queue.TryEnqueue([]
+                {
+                    RefreshQueued() = false;
+                    try
+                    {
+                        if (!ApplyEntries(ActiveLanguage(), true)) TrackingFailed() = true;
+                    }
+                    catch (hresult_error const& error)
+                    {
+                        TrackingFailed() = true;
+                        OutputDebugStringW((L"Could not localize new XAML: " + std::wstring(error.message()) + L"\r\n").c_str());
+                    }
+                }))
+            {
+                TrackingFailed() = true;
+                return;
+            }
+            RefreshQueued() = true;
         }
 
         IXamlMember FindMember(IXamlType type, hstring const& name)
@@ -81,7 +122,13 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                     return !object || object == target;
                 });
             }
-            if (!key.empty()) entries.push_back({make_weak(target), key});
+            if (!key.empty())
+            {
+                const bool pending = !ActiveLanguage().empty();
+                entries.push_back({make_weak(target), key, pending});
+                // XAML can assign x:Uid properties after the attached key during construction.
+                if (pending) QueuePendingLocalization();
+            }
         }
         catch (hresult_error const& error)
         {
@@ -90,75 +137,90 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         }
     }
 
-    bool LiveLocalization::Refresh(hstring const& language)
+    namespace
     {
-        using namespace Microsoft::UI::Xaml;
-        using namespace Microsoft::UI::Xaml::Markup;
-        using namespace Microsoft::Windows::ApplicationModel::Resources;
-
-        const IXamlMetadataProvider provider = Application::Current().as<IXamlMetadataProvider>();
-        const ResourceManager manager{ResourceLoader::GetDefaultResourceFilePath()};
-        const ResourceMap resources = manager.MainResourceMap().GetSubtree(L"Resources");
-        const ResourceContext context = manager.CreateResourceContext();
-        context.QualifierValues().Insert(L"Language", language);
-
-        constexpr std::array<std::wstring_view, 10> properties{
-            L"Text", L"Content", L"Title", L"Header", L"Description", L"CloseButtonText",
-            L"PrimaryButtonText", L"PlaceholderText", L"Message", L"Label"};
-        auto& entries = Entries();
-        std::erase_if(entries, [](Entry const& entry) { return !entry.target.get(); });
-        // Setting a property can instantiate another template and register new elements.
-        const std::vector<Entry> snapshot(entries);
-        bool complete = !TrackingFailed();
-        for (Entry const& entry : snapshot)
+        bool ApplyEntries(hstring const& language, bool pendingOnly)
         {
-            const DependencyObject target = entry.target.get();
-            if (!target) continue;
-            try
+            using namespace Microsoft::UI::Xaml;
+            using namespace Microsoft::UI::Xaml::Markup;
+            using namespace Microsoft::Windows::ApplicationModel::Resources;
+
+            const IXamlMetadataProvider provider = Application::Current().as<IXamlMetadataProvider>();
+            const ResourceManager manager{ResourceLoader::GetDefaultResourceFilePath()};
+            const ResourceMap resources = manager.MainResourceMap().GetSubtree(L"Resources");
+            const ResourceContext context = manager.CreateResourceContext();
+            context.QualifierValues().Insert(L"Language", language);
+
+            constexpr std::array<std::wstring_view, 10> properties{
+                L"Text", L"Content", L"Title", L"Header", L"Description", L"CloseButtonText",
+                L"PrimaryButtonText", L"PlaceholderText", L"Message", L"Label"};
+            auto& entries = Entries();
+            std::erase_if(entries, [](Entry const& entry) { return !entry.target.get(); });
+            // Setting a property can instantiate another template and register new elements.
+            std::vector<Entry> snapshot;
+            for (Entry& entry : entries)
             {
-                const IXamlType type = provider.GetXamlType(get_class_name(target));
-                if (!type)
+                if (pendingOnly && !entry.pending) continue;
+                snapshot.push_back(entry);
+                entry.pending = false;
+            }
+            bool complete = !TrackingFailed();
+            for (Entry const& entry : snapshot)
+            {
+                const DependencyObject target = entry.target.get();
+                if (!target) continue;
+                try
                 {
-                    complete = false;
-                    OutputDebugStringW((L"Cannot localize XAML type " + std::wstring(get_class_name(target)) + L"\r\n").c_str());
-                    continue;
-                }
-                bool applied = false;
-                for (std::wstring_view property : properties)
-                {
-                    const hstring path{std::wstring(entry.key) + L"/" + std::wstring(property)};
-                    const ResourceCandidate candidate = resources.TryGetValue(path, context);
-                    if (!candidate) continue;
-                    const IXamlMember member = FindMember(type, hstring(property));
-                    if (!member)
+                    const IXamlType type = provider.GetXamlType(get_class_name(target));
+                    if (!type)
                     {
                         complete = false;
-                        OutputDebugStringW((L"Cannot localize XAML property " + std::wstring(path) + L"\r\n").c_str());
+                        OutputDebugStringW((L"Cannot localize XAML type " + std::wstring(get_class_name(target)) + L"\r\n").c_str());
                         continue;
                     }
-                    member.SetValue(target, box_value(candidate.ValueAsString()));
-                    applied = true;
+                    bool applied = false;
+                    for (std::wstring_view property : properties)
+                    {
+                        const hstring path{std::wstring(entry.key) + L"/" + std::wstring(property)};
+                        const ResourceCandidate candidate = resources.TryGetValue(path, context);
+                        if (!candidate) continue;
+                        const IXamlMember member = FindMember(type, hstring(property));
+                        if (!member)
+                        {
+                            complete = false;
+                            OutputDebugStringW((L"Cannot localize XAML property " + std::wstring(path) + L"\r\n").c_str());
+                            continue;
+                        }
+                        member.SetValue(target, box_value(candidate.ValueAsString()));
+                        applied = true;
+                    }
+                    const hstring automationPath{std::wstring(entry.key) +
+                        L"/[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name"};
+                    if (const ResourceCandidate name = resources.TryGetValue(automationPath, context))
+                    {
+                        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(target, name.ValueAsString());
+                        applied = true;
+                    }
+                    if (!applied)
+                    {
+                        complete = false;
+                        OutputDebugStringW((L"No localized properties found for " + std::wstring(entry.key) + L"\r\n").c_str());
+                    }
                 }
-                const hstring automationPath{std::wstring(entry.key) +
-                    L"/[using:Microsoft.UI.Xaml.Automation]AutomationProperties/Name"};
-                if (const ResourceCandidate name = resources.TryGetValue(automationPath, context))
-                {
-                    Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(target, name.ValueAsString());
-                    applied = true;
-                }
-                if (!applied)
+                catch (hresult_error const& error)
                 {
                     complete = false;
-                    OutputDebugStringW((L"No localized properties found for " + std::wstring(entry.key) + L"\r\n").c_str());
+                    OutputDebugStringW((L"Cannot localize " + std::wstring(entry.key) + L": " +
+                        std::wstring(error.message()) + L"\r\n").c_str());
                 }
             }
-            catch (hresult_error const& error)
-            {
-                complete = false;
-                OutputDebugStringW((L"Cannot localize " + std::wstring(entry.key) + L": " +
-                    std::wstring(error.message()) + L"\r\n").c_str());
-            }
+            return complete;
         }
-        return complete;
+    }
+
+    bool LiveLocalization::Refresh(hstring const& language)
+    {
+        ActiveLanguage() = language;
+        return ApplyEntries(language, false);
     }
 }
