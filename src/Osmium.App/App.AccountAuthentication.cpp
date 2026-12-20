@@ -341,7 +341,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
@@ -384,8 +384,9 @@ namespace winrt::Osmium::implementation
                                                               self->m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_StateTwoFaPrompt"));
                                                               return;
                                                           }
-                                                          self->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
-                                                                                                 AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")));
+                                                          self->m_accountViewModel.SetAccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
+                                                                                                 AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")),
+                                                                        succeeded ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                                           if (succeeded) self->OnAccountAuthenticated();
                                                           if (succeeded)
                                                           {
@@ -406,7 +407,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message()); return;
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error); return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
@@ -574,7 +575,8 @@ namespace winrt::Osmium::implementation
                                                                   if (auto app = weak.get())
                                                                   {
                                                                       if (ok) app->OnAccountAuthenticated();
-                                                                      app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateRecoveryLoginSucceeded") : AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRecoveryLoginFailedPrefix")));
+                                                                      app->m_accountViewModel.SetAccountStatus(ok ? LocalizationService::GetString(L"Acc_StateRecoveryLoginSucceeded") : AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRecoveryLoginFailedPrefix")),
+                                                                        ok ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                                                   }
                                                               });
                     }).detach();
@@ -627,7 +629,7 @@ namespace winrt::Osmium::implementation
         }
         catch (::winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             co_return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
@@ -676,11 +678,11 @@ namespace winrt::Osmium::implementation
         if (m_accountViewModel.RegistrationVisibility() != ::winrt::Microsoft::UI::Xaml::Visibility::Visible ||
             m_accountViewModel.AccountEmail() != email) co_return;
         if (!enabled)
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_RegistrationDisabled"));
+            m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_RegistrationDisabled"), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Warning);
         else if (ok)
             m_accountViewModel.RegistrationPrepared(email, username, requiresCode);
         else
-            m_accountViewModel.AccountStatus(AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
+            m_accountViewModel.SetAccountStatus(AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
     }
 
     void App::SendRegistrationCode()
@@ -691,7 +693,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             return;
         }
         const std::wstring email(m_accountViewModel.AccountEmail());
@@ -726,8 +728,9 @@ namespace winrt::Osmium::implementation
                                     if (ok || code == ::Osmium::Core::OsmiumErrorCode::OtpCooldown)
                                         app->SetRegistrationCooldown(email, retryAfter.value_or(60));
                                     if (app->m_accountViewModel.AccountEmail() == email)
-                                        app->m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_StateVerificationCodeSent") :
-                                            AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
+                                        app->m_accountViewModel.SetAccountStatus(ok ? LocalizationService::GetString(L"Acc_StateVerificationCodeSent") :
+                                            AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")),
+                                                                        ok ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                 }
                             });
                     }).detach();
@@ -741,7 +744,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             return;
         }
         if (m_registrationSubmitting) return;
@@ -782,8 +785,9 @@ namespace winrt::Osmium::implementation
                                                                           resultCode == ::Osmium::Core::OsmiumErrorCode::OtpTooManyAttempts ||
                                                                           resultCode == ::Osmium::Core::OsmiumErrorCode::InvalidOtpFormat))
                                                                           app->m_accountViewModel.RegistrationCodeRejected(email);
-                                                                      app->m_accountViewModel.AccountStatus(ok ? LocalizationService::Format(L"Acc_StateAccountCreatedFmt", std::array{accountName}) :
-                                                                                                            AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRegistrationFailedPrefix")));
+                                                                      app->m_accountViewModel.SetAccountStatus(ok ? LocalizationService::Format(L"Acc_StateAccountCreatedFmt", std::array{accountName}) :
+                                                                                                            AccountError(resultCode, LocalizationService::GetString(L"Acc_StateRegistrationFailedPrefix")),
+                                                                        ok ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                                                       if (ok)
                                                                       {
                                                                           app->OnAccountAuthenticated();
@@ -833,8 +837,9 @@ namespace winrt::Osmium::implementation
                                                                           self->m_accountViewModel.TwoFaCodeVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
                                                                       }
                                                                       if (succeeded) self->OnAccountAuthenticated();
-                                                                      self->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::GetString(L"Acc_StateTwoFaVerified") :
-                                                                                                             AccountError(resultCode, LocalizationService::GetString(L"Acc_StateVerificationFailedPrefix")));
+                                                                      self->m_accountViewModel.SetAccountStatus(succeeded ? LocalizationService::GetString(L"Acc_StateTwoFaVerified") :
+                                                                                                             AccountError(resultCode, LocalizationService::GetString(L"Acc_StateVerificationFailedPrefix")),
+                                                                        succeeded ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                                                   }
                                                               });
                     }).detach();
@@ -848,7 +853,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             return;
         }
         const std::wstring key(m_accountViewModel.LoginKey());
@@ -888,8 +893,9 @@ namespace winrt::Osmium::implementation
                                                                           app->m_accountViewModel.LoginKey(L"");
                                                                           return;
                                                                       }
-                                                                      app->m_accountViewModel.AccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
-                                                                                                            AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")));
+                                                                      app->m_accountViewModel.SetAccountStatus(succeeded ? LocalizationService::Format(L"Acc_StateSignedInFmt", std::array{accountName}) :
+                                                                                                            AccountError(code, LocalizationService::GetString(L"Acc_StateSignInFailedPrefix")),
+                                                                        succeeded ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success : ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
                                                                       if (succeeded) app->OnAccountAuthenticated();
                                                                       if (succeeded) app->m_accountViewModel.LoginKey(L"");
                                                                   }
@@ -905,7 +911,7 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            m_accountViewModel.AccountStatus(error.message());
+            m_accountViewModel.SetAccountStatus(error.message(), ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();

@@ -50,7 +50,9 @@ namespace winrt::Osmium::implementation
             const wchar_t* key = !review ? L"Acc_AvatarReviewUnavailable" :
                 review->state == L"approved" ? L"Acc_AvatarReviewApproved" :
                 review->state == L"rejected" ? L"Acc_AvatarReviewRejected" : L"Acc_AvatarReviewUnavailable";
-            m_accountViewModel.AccountStatus(LocalizationService::GetString(key));
+            using ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity;
+            m_accountViewModel.SetAccountStatus(LocalizationService::GetString(key),
+                review && review->state == L"approved" ? InfoBarSeverity::Success : InfoBarSeverity::Warning);
         }
     }
 
@@ -174,18 +176,22 @@ namespace winrt::Osmium::implementation
                 }
                 const std::optional<::Osmium::Core::AvatarReview> review = m_account->GetAvatarReview();
                 if (!ok || !review || !review->Pending())
-                    m_accountViewModel.AccountStatus(ok ? LocalizationService::GetString(L"Acc_MsgProfileUpdated") :
-                        m_account->FormatFriendlyError(code, httpStatus, retryAfter));
+                    m_accountViewModel.SetAccountStatus(ok ? LocalizationService::GetString(L"Acc_MsgProfileUpdated") :
+                        m_account->FormatFriendlyError(code, httpStatus, retryAfter),
+                        ok ? ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success :
+                        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             }
         }
         catch (::winrt::hresult_error const& error)
         {
-            if (!m_exiting) m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"));
+            if (!m_exiting) m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"),
+                ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             if (m_logging) m_logging->Warn("Avatar editor failed: " + ::winrt::to_string(error.message()));
         }
         catch (std::exception const& error)
         {
-            if (!m_exiting) m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"));
+            if (!m_exiting) m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_ErrInvalidAvatar"),
+                ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             if (m_logging) m_logging->Warn(std::string("Avatar editor failed: ") + error.what());
         }
     }

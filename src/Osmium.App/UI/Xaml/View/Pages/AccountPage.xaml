@@ -198,7 +198,10 @@
 
     <Grid Padding="24,16,24,16" RowDefinitions="Auto,Auto,Auto,*" RowSpacing="12">
         <TextBlock x:Uid="Xaml_Acc_PageTitle_Text" loc:LiveLocalization.Key="Xaml_Acc_PageTitle_Text" Style="{StaticResource OsmiumPageTitleStyle}" />
-        <TextBlock Grid.Row="1" x:Name="accountStatus_" TextWrapping="Wrap" Text="{x:Bind ViewModel.AccountStatus, Mode=OneWay}" />
+        <InfoBar Grid.Row="1" IsClosable="True"
+                 IsOpen="{x:Bind ViewModel.AccountStatusOpen, Mode=OneWay}" Closing="AccountStatus_Closing"
+                 Severity="{x:Bind ViewModel.AccountStatusSeverity, Mode=OneWay}"
+                 Message="{x:Bind ViewModel.AccountStatus, Mode=OneWay}" />
         <NavigationView x:Name="AccountNavigation" Grid.Row="2" PaneDisplayMode="Top"
                         IsSettingsVisible="False" IsPaneToggleButtonVisible="False" IsBackButtonVisible="Collapsed"
                         Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}"

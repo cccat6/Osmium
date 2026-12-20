@@ -649,9 +649,23 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void AccountViewModel::AccountStatus(hstring const& value)
     {
-        if (m_accountStatus == value) return;
+        SetAccountStatus(value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
+    }
+
+    void AccountViewModel::SetAccountStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
+    {
+        const bool textChanged = m_accountStatus != value;
+        const bool severityChanged = m_accountStatusSeverity != severity;
+        if (!textChanged && !severityChanged) return;
         m_accountStatus = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountStatus"});
+        m_accountStatusSeverity = severity;
+        if (severityChanged)
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountStatusSeverity"});
+        if (textChanged)
+        {
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountStatus"});
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AccountStatusOpen"});
+        }
     }
 
     void AccountViewModel::IsSignedIn(bool value)

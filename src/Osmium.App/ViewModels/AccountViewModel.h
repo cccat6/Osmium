@@ -5,6 +5,7 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Data;
+import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Media;
 #include "ViewModels/AccountViewModel.g.h"
 
@@ -175,6 +176,9 @@ namespace winrt::Osmium::ViewModels::implementation
         void NewLoginKeyValue(hstring const& value);
         hstring AccountStatus() const { return m_accountStatus; }
         void AccountStatus(hstring const& value);
+        bool AccountStatusOpen() const noexcept { return !m_accountStatus.empty(); }
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity AccountStatusSeverity() const noexcept { return m_accountStatusSeverity; }
+        void SetAccountStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity);
         bool IsSignedIn() const noexcept { return m_isSignedIn; }
         void IsSignedIn(bool value);
         hstring QrStatus() const { return m_qrStatus; }
@@ -338,6 +342,8 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_loginKeyCreateName{};
         hstring m_newLoginKeyValue{};
         hstring m_accountStatus{};
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity m_accountStatusSeverity{
+            ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational};
         bool m_isSignedIn{};
         hstring m_qrStatus{};
         Microsoft::UI::Xaml::Media::ImageSource m_qrImageSource{nullptr};

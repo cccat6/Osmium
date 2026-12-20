@@ -23,9 +23,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         InitializeComponent();
         AccountNavigation().SelectedItem(AccountNavigation().MenuItems().GetAt(0));
-        m_accountStatusToolTip.Enable(accountStatus_());
         m_authChanged = m_viewModel.PropertyChanged(::winrt::auto_revoke,
             {get_weak(), &AccountPage::AuthViewModel_PropertyChanged});
+    }
+
+    void AccountPage::AccountStatus_Closing(::winrt::Microsoft::UI::Xaml::Controls::InfoBar const&,
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarClosingEventArgs const& args)
+    {
+        if (args.Reason() == ::winrt::Microsoft::UI::Xaml::Controls::InfoBarCloseReason::CloseButton)
+            m_viewModel.AccountStatus(L"");
     }
 
     void AccountPage::AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,

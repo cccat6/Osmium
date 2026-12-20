@@ -1,7 +1,6 @@
 #pragma once
 
 import winrt.Osmium.ViewModels;
-import Osmium.UI.Shell.TrimmedToolTipController;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Data;
@@ -13,6 +12,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct AccountPage : AccountPageT<AccountPage>
     {
         AccountPage();
+        void AccountStatus_Closing(::winrt::Microsoft::UI::Xaml::Controls::InfoBar const& sender,
+            ::winrt::Microsoft::UI::Xaml::Controls::InfoBarClosingEventArgs const& args);
         void AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void OpenSecurityDialog_Click(::winrt::Windows::Foundation::IInspectable const& sender,
@@ -29,7 +30,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             Microsoft::UI::Xaml::RoutedEventArgs const& args);
 
     private:
-        ::Osmium::UI::Shell::TrimmedToolTipController m_accountStatusToolTip;
         void AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args);
         void PresentAuthStep();

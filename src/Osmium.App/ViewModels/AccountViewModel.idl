@@ -118,6 +118,9 @@ namespace Osmium.ViewModels
         String LoginKeyCreateName;
         String NewLoginKeyValue;
         String AccountStatus;
+        Boolean AccountStatusOpen { get; };
+        Microsoft.UI.Xaml.Controls.InfoBarSeverity AccountStatusSeverity { get; };
+        void SetAccountStatus(String value, Microsoft.UI.Xaml.Controls.InfoBarSeverity severity);
         Boolean IsSignedIn;
         String QrStatus;
         Microsoft.UI.Xaml.Media.ImageSource QrImageSource;
