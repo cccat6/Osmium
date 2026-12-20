@@ -2,6 +2,10 @@ module;
 
 #include <windows.h>
 
+#if __has_include("OsmiumGitBuildInfo.g.h")
+#include "OsmiumGitBuildInfo.g.h"
+#endif
+
 module Osmium.Core.AppVersionInfo;
 import std;
 

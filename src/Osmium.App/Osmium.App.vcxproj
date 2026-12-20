@@ -17,8 +17,6 @@
     -->
     <TargetName>$(RootNamespace)</TargetName>
     <OsmiumVersion>1.4.0.0</OsmiumVersion>
-    <OsmiumGitBranch Condition="'$(OsmiumGitBranch)' == ''">unknown</OsmiumGitBranch>
-    <OsmiumGitCommitHash Condition="'$(OsmiumGitCommitHash)' == ''">unknown</OsmiumGitCommitHash>
     <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
     <WindowsTargetPlatformMinVersion>10.0.19041.0</WindowsTargetPlatformMinVersion>
     <WindowsPackageType>None</WindowsPackageType>
@@ -86,7 +84,7 @@
       <AdditionalOptions>%(AdditionalOptions) /bigobj</AdditionalOptions>
       <WarningLevel>Level4</WarningLevel>
       <ExceptionHandling>Sync</ExceptionHandling>
-      <PreprocessorDefinitions>NOMINMAX;WIN32_LEAN_AND_MEAN;DISABLE_XAML_GENERATED_MAIN;WINRT_ENABLE_LEGACY_COM;OSMIUM_VERSION=L"$(OsmiumVersion)";OSMIUM_GIT_BRANCH=L"$(OsmiumGitBranch)";OSMIUM_GIT_COMMIT_HASH=L"$(OsmiumGitCommitHash)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <PreprocessorDefinitions>NOMINMAX;WIN32_LEAN_AND_MEAN;DISABLE_XAML_GENERATED_MAIN;WINRT_ENABLE_LEGACY_COM;OSMIUM_VERSION=L"$(OsmiumVersion)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
@@ -175,7 +173,9 @@
     <ClCompile Include="Core\MessageCenterService.cpp" />
     <ClCompile Include="Core\DeviceIdentity.cpp" />
     <ClCompile Include="Core\AppVersionInfo.ixx" />
-    <ClCompile Include="Core\AppVersionInfo.cpp" />
+    <ClCompile Include="Core\AppVersionInfo.cpp">
+      <AdditionalIncludeDirectories>$(IntDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+    </ClCompile>
     <ClCompile Include="Core\AccountModels.ixx" />
     <ClCompile Include="Core\AccountModels.cpp" />
     <ClCompile Include="Core\AccountHttpClient.ixx" />
@@ -813,5 +813,10 @@
       <Output TaskParameter="Lines" ItemName="_OsmiumPriResfile" />
     </ReadLinesFromFile>
     <WriteLinesToFile File="$(_PriResfilesPath)" Lines="@(_OsmiumPriResfile->'\\?\%(Identity)')" Overwrite="true" Encoding="UTF-8" />
+  </Target>
+  <Target Name="GenerateOsmiumGitBuildInfo" BeforeTargets="ClCompile" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec WorkingDirectory="$(MSBuildProjectDirectory)"
+          EnvironmentVariables="OSMIUM_BUILD_BRANCH=$(OsmiumGitBranch);OSMIUM_BUILD_COMMIT=$(OsmiumGitCommitHash)"
+          Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\scripts\generate-git-build-info.ps1&quot; -RepositoryRoot &quot;$(MSBuildProjectDirectory)\..\..&quot; -OutputFile &quot;$(IntDir)OsmiumGitBuildInfo.g.h&quot;" />
   </Target>
 </Project>
