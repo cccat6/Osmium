@@ -10,6 +10,7 @@ import winrt.Microsoft.UI.Xaml.Media.Imaging;
 import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
+import winrt.Microsoft.UI.Xaml.Hosting;
 import Osmium.Core.WindowsWallpaper;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -37,7 +38,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         {
             if (auto self = weak.get())
             {
-                self->UpdateHeroShadow();
+                self->UpdateHeroCard();
                 self->RefreshHeroWallpaper();
             }
         });
@@ -80,7 +81,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     void RemoteHomePage::Page_Loaded(IInspectable const&, RoutedEventArgs const&)
     {
-        UpdateHeroShadow();
+        UpdateHeroCard();
         RefreshHeroWallpaper();
         RefreshExtendedDisplays();
     }
@@ -95,7 +96,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     void RemoteHomePage::HeroCard_SizeChanged(IInspectable const&, SizeChangedEventArgs const&)
     {
-        UpdateHeroShadow();
+        UpdateHeroCard();
     }
 
     void RemoteHomePage::RefreshExtendedDisplays()
@@ -114,10 +115,24 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_viewModel.RequestHostAction(hstring{ L"DisconnectExtendedDisplay:" } + sessionId);
     }
 
-    void RemoteHomePage::UpdateHeroShadow()
+    void RemoteHomePage::UpdateHeroCard()
     {
-        if (const auto card = HeroCard())
-            m_heroShadow.Update(HeroShadowHost(), card.ActualWidth(), card.ActualHeight(), 12, ActualTheme() == ElementTheme::Dark);
+        const ::winrt::Microsoft::UI::Xaml::Controls::Grid card = HeroCard();
+        if (!card || card.ActualWidth() <= 0 || card.ActualHeight() <= 0) return;
+        try
+        {
+            const ::winrt::Microsoft::UI::Composition::Visual visual =
+                ::winrt::Microsoft::UI::Xaml::Hosting::ElementCompositionPreview::GetElementVisual(card);
+            if (!m_heroClip)
+            {
+                m_heroClip = visual.Compositor().CreateRoundedRectangleGeometry();
+                m_heroClip.CornerRadius({12.0f, 12.0f});
+                visual.Clip(visual.Compositor().CreateGeometricClip(m_heroClip));
+            }
+            m_heroClip.Size({static_cast<float>(card.ActualWidth()), static_cast<float>(card.ActualHeight())});
+        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        m_heroShadow.Update(HeroShadowHost(), card.ActualWidth(), card.ActualHeight(), 12, ActualTheme() == ElementTheme::Dark);
     }
 
     void RemoteHomePage::RefreshHeroWallpaper()

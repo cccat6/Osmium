@@ -36,12 +36,13 @@
                     </Border>
                 </Grid>
 
-                <TextBlock x:Name="deviceTitle_" Grid.Column="1" VerticalAlignment="Center" FontSize="22" FontWeight="SemiBold"
-                           TextTrimming="CharacterEllipsis" Text="{x:Bind ViewModel.EffectiveDeviceName, Mode=OneWay}" />
+                <TextBlock x:Name="deviceTitle_" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="420"
+                           FontSize="22" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{x:Bind ViewModel.EffectiveDeviceName, Mode=OneWay}" />
                 <Button x:Uid="Xaml_Assist_ThisDevice_Name" loc:LiveLocalization.Key="Xaml_Assist_ThisDevice_Name" Grid.Column="2" VerticalAlignment="Center" Padding="6,4" Background="Transparent" BorderThickness="0">
                     <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF588;" FontSize="18" />
                     <Button.Flyout>
-                        <MenuFlyout>
+                        <MenuFlyout Placement="Bottom" ShouldConstrainToRootBounds="True"
+                                    MenuFlyoutPresenterStyle="{StaticResource OsmiumDeviceHeaderMenuPresenterStyle}">
                             <MenuFlyoutItem x:Uid="Xaml_Home_MenuGoAssist_Text" loc:LiveLocalization.Key="Xaml_Home_MenuGoAssist_Text"
                                             Click="HostAction_Click" Tag="RemoteConnect" />
                             <MenuFlyoutItem x:Uid="Xaml_Dock_CapturePolicy_Text" loc:LiveLocalization.Key="Xaml_Dock_CapturePolicy_Text"
@@ -62,11 +63,13 @@
 
             <TextBlock Text="{x:Bind ViewModel.DeviceNote, Mode=OneWay}" Visibility="{x:Bind ViewModel.DeviceNoteVisibility, Mode=OneWay}"
                        TextWrapping="Wrap" IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <InfoBar x:Name="SystemServiceBar" x:Uid="Xaml_Home_ServicePrompt" loc:LiveLocalization.Key="Xaml_Home_ServicePrompt" Severity="Warning"
+            <InfoBar x:Name="SystemServiceBar" x:Uid="Xaml_Home_ServicePrompt" loc:LiveLocalization.Key="Xaml_Home_ServicePrompt" Severity="Informational"
                      IsOpen="{x:Bind ViewModel.ServicePromptVisible, Mode=OneWay}" IsClosable="True"
                      CloseButtonClick="SystemServiceBar_CloseButtonClick">
                 <InfoBar.ActionButton>
-                    <Button x:Uid="Xaml_Home_ServiceEnable_Content" loc:LiveLocalization.Key="Xaml_Home_ServiceEnable_Content" Tag="InstallService" Click="HostAction_Click" IsEnabled="{x:Bind ViewModel.CanInstallService, Mode=OneWay}" />
+                    <Button x:Uid="Xaml_Home_ServiceEnable_Content" loc:LiveLocalization.Key="Xaml_Home_ServiceEnable_Content"
+                            Style="{StaticResource AccentButtonStyle}" CornerRadius="6" Tag="InstallService"
+                            Click="HostAction_Click" IsEnabled="{x:Bind ViewModel.CanInstallService, Mode=OneWay}" />
                 </InfoBar.ActionButton>
             </InfoBar>
 

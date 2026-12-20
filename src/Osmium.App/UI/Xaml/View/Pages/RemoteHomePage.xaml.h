@@ -8,6 +8,7 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Animation;
+import winrt.Microsoft.UI.Composition;
 #include "UI/Xaml/View/Pages/RemoteHomePage.g.h"
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
@@ -30,11 +31,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void HeroCard_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
 
     private:
-        void UpdateHeroShadow();
+        void UpdateHeroCard();
         void RefreshExtendedDisplays();
         void RefreshHeroWallpaper();
         void ApplyHeroWallpaper(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         winrt::fire_and_forget LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision);
+        ::winrt::Microsoft::UI::Composition::CompositionRoundedRectangleGeometry m_heroClip{nullptr};
         ::Osmium::UI::Shell::HeroCardShadowController m_heroShadow;
         ::Osmium::UI::Shell::TrimmedToolTipController m_titleToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_profileToolTip;
