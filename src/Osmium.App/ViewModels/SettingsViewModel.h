@@ -18,6 +18,16 @@ namespace winrt::Osmium::ViewModels::implementation
         bool LanguageRestartRequired() const noexcept { return m_languageRestartRequired; }
         void LanguageRestartRequired(bool value);
         int32_t ThemeIndex() const { return m_themeIndex; }
+        bool WindowBackgroundAvailable() const noexcept { return m_windowBackgroundAvailable; }
+        void WindowBackgroundAvailable(bool value);
+        bool WindowBackgroundBusy() const noexcept { return m_windowBackgroundBusy; }
+        void WindowBackgroundBusy(bool value);
+        bool CanChooseWindowBackground() const noexcept { return !m_windowBackgroundBusy; }
+        bool CanRemoveWindowBackground() const noexcept { return m_windowBackgroundAvailable && !m_windowBackgroundBusy; }
+        bool UseBackgroundAccent() const noexcept { return m_useBackgroundAccent; }
+        void UseBackgroundAccent(bool value);
+        bool CanUseBackgroundAccent() const noexcept { return m_windowBackgroundAvailable && !m_windowBackgroundBusy; }
+        bool CanResetAccent() const noexcept { return !m_windowBackgroundBusy; }
         void ThemeIndex(int32_t value);
         int32_t ConnectionModeIndex() const { return m_connectionModeIndex; }
         int32_t UiDisplayModeIndex() const { return m_uiDisplayModeIndex; }
@@ -226,6 +236,8 @@ namespace winrt::Osmium::ViewModels::implementation
             Notify(propertyName);
         }
         hstring m_systemServiceStatus{};
+        bool m_windowBackgroundAvailable{}, m_windowBackgroundBusy{};
+        bool m_useBackgroundAccent{true};
         int32_t m_languageIndex{};
         bool m_languageRestartRequired{};
         int32_t m_themeIndex{};

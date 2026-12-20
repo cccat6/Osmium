@@ -162,6 +162,8 @@ export namespace Osmium::Core
         bool BackgroundGamepad{};
         UiWindowDisplayMode UiDisplayMode{ UiWindowDisplayMode::Windowed };
         AppThemePreference UiTheme{ AppThemePreference::Light };
+        std::optional<std::uint32_t> ThemeAccentArgb;
+        bool UseBackgroundAccent{ true };
         // Appearance preferences are stored in settings.json with the rest of Osmium's UI settings.
         UiBackgroundType BackgroundType{ UiBackgroundType::NativeMica };
         UiMicaKind MicaType{ UiMicaKind::BaseAlt };

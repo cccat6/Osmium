@@ -43,6 +43,33 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"LanguageRestartRequired" });
     }
 
+    void SettingsViewModel::WindowBackgroundAvailable(bool value)
+    {
+        if (m_windowBackgroundAvailable == value) return;
+        m_windowBackgroundAvailable = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundAvailable"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanRemoveWindowBackground"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanUseBackgroundAccent"});
+    }
+
+    void SettingsViewModel::WindowBackgroundBusy(bool value)
+    {
+        if (m_windowBackgroundBusy == value) return;
+        m_windowBackgroundBusy = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundBusy"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanChooseWindowBackground"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanRemoveWindowBackground"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanUseBackgroundAccent"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanResetAccent"});
+    }
+
+    void SettingsViewModel::UseBackgroundAccent(bool value)
+    {
+        if (m_useBackgroundAccent == value) return;
+        m_useBackgroundAccent = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UseBackgroundAccent"});
+    }
+
     void SettingsViewModel::ThemeIndex(int32_t value)
     {
         if (m_themeIndex == value) return;

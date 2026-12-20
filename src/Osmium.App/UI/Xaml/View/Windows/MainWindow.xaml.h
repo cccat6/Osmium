@@ -9,6 +9,7 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Data;
 import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Osmium.ViewModels;
@@ -26,6 +27,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         Microsoft::UI::Xaml::Visibility SectionVisibility(hstring const& section, hstring const& selectedSection) const noexcept;
         void NavigateTo(hstring const& section);
+        void SetBackground(Microsoft::UI::Xaml::Media::ImageSource const& image, double brightness);
+        void RefreshAccent();
         void SetLanRemoteService(std::shared_ptr<::Osmium::Core::LanRemoteService> service);
         void LanClientWindowOpened(std::wstring_view deviceId);
         void ApplySidebarVisibility(bool showLocalDevice, winrt::Windows::Foundation::Collections::IVectorView<hstring> const& visibleDeviceIds);
@@ -76,11 +79,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     private:
         winrt::Windows::Foundation::IAsyncOperation<Microsoft::UI::Xaml::Controls::ContentDialog> PrepareDialogAsync(hstring key, hstring message);
         void UpdateChrome();
+        void UpdateBackgroundOpacity();
         void AdvanceLaunchAnimation();
         void DismissLaunchAnimation() noexcept;
         void ApplySelection(hstring const& tag);
         void UpdateHostLockDisplay();
         bool m_chromeInitialized{};
+        double m_backgroundBrightness{0.5};
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_userInteraction;
         hstring m_selectedSection{ L"Overview" };
         hstring m_selectedPeerDeviceId;

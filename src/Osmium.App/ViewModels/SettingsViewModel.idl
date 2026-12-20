@@ -10,6 +10,13 @@ namespace Osmium.ViewModels
         Int32 LanguageIndex;
         Boolean LanguageRestartRequired;
         Int32 ThemeIndex;
+        Boolean WindowBackgroundAvailable;
+        Boolean WindowBackgroundBusy;
+        Boolean CanChooseWindowBackground { get; };
+        Boolean CanRemoveWindowBackground { get; };
+        Boolean UseBackgroundAccent;
+        Boolean CanUseBackgroundAccent { get; };
+        Boolean CanResetAccent { get; };
         Int32 ConnectionModeIndex;
         Int32 UiDisplayModeIndex;
         Int32 HostDisplayBehaviorIndex;

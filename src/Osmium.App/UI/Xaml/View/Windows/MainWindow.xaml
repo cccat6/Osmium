@@ -47,6 +47,8 @@
                 </ContentDialog>
             </ResourceDictionary>
         </Grid.Resources>
+        <Image x:Name="ShellBackgroundImage" Grid.RowSpan="2" Stretch="UniformToFill"
+               IsHitTestVisible="False" Visibility="Collapsed" />
         <Border
             x:Name="LaunchSplashHost"
             Grid.RowSpan="2"

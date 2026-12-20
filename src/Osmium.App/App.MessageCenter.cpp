@@ -15,6 +15,7 @@ import winrt.Windows.Storage.Streams;
 import winrt.Windows.UI.Text;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.MessageCenterService;
+import Osmium.Core.ImageDownload;
 import Osmium.Core.LoggingService;
 import winrt.Osmium.ViewModels;
 
@@ -183,7 +184,7 @@ namespace winrt::Osmium::implementation
             try
             {
                 const WorkerApartment apartment;
-                bytes = m_messageCenter->FetchImage(item.url, cancellation);
+                bytes = ::Osmium::Core::DownloadImage(item.url, 16 * 1024 * 1024, false, cancellation);
             }
             catch (winrt::hresult_error const&) { bytes.clear(); }
             catch (std::exception const&) { bytes.clear(); }

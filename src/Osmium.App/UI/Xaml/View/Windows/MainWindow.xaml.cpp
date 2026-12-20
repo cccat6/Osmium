@@ -34,6 +34,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void MainWindow::InitializeComponent()
     {
         MainWindowT::InitializeComponent();
+        Root().ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
+        {
+            if (auto self = weak.get()) self->UpdateBackgroundOpacity();
+        });
         InitializeWindowExBase();
         AppWindow().Closing([weak = get_weak()](auto const&, auto const& args)
                             {
@@ -368,6 +372,28 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         auto lifetime = get_strong();
         auto dialog = co_await PrepareDialogAsync(L"errorDialog", message);
         if (dialog) co_await dialog.ShowAsync();
+    }
+
+    void MainWindow::SetBackground(Media::ImageSource const& image, double brightness)
+    {
+        m_backgroundBrightness = std::clamp(brightness, 0.0, 1.0);
+        ShellBackgroundImage().Source(image);
+        ShellBackgroundImage().Visibility(image ? Visibility::Visible : Visibility::Collapsed);
+        UpdateBackgroundOpacity();
+    }
+
+    void MainWindow::UpdateBackgroundOpacity()
+    {
+        const bool dark = Root().ActualTheme() == ElementTheme::Dark;
+        ShellBackgroundImage().Opacity(dark ? 0.44 - 0.16 * m_backgroundBrightness : 0.31 + 0.16 * m_backgroundBrightness);
+    }
+
+    void MainWindow::RefreshAccent()
+    {
+        const ElementTheme requested = Root().RequestedTheme();
+        Root().RequestedTheme(Root().ActualTheme() == ElementTheme::Dark ? ElementTheme::Light : ElementTheme::Dark);
+        Root().RequestedTheme(requested);
+        UpdateBackgroundOpacity();
     }
 
     void MainWindow::ApplyTheme(ElementTheme theme)

@@ -159,6 +159,10 @@ namespace winrt::Osmium::implementation
                                                 {
                                                     if (auto self = weak.get()) self->SaveThemePreference();
                                                 }
+                                                else if (name == L"UseBackgroundAccent")
+                                                {
+                                                    if (auto self = weak.get()) self->SaveBackgroundAccentPreference();
+                                                }
                                                 else if (name == L"AdvancedSettingsUnlocked")
                                                 {
                                                     if (auto self = weak.get()) self->HandleAdvancedSettingsUnlockedChanged();
@@ -472,6 +476,7 @@ namespace winrt::Osmium::implementation
             OutputDebugStringW(message.c_str());
         }
         Refresh();
+        RestoreWindowBackground();
         InitializeBossKey();
         const bool showMainWindow = !m_launchAtStartup || !m_trayIcon ||
             (!m_settingsModel.CloseToTray && !m_settingsModel.HideToTrayOnMinimize);
@@ -1349,6 +1354,11 @@ namespace winrt::Osmium::implementation
         else if (action == L"UninstallService") RunServiceInstaller(false);
         else if (action == L"ChoosePrivacyWallpaper") ChoosePrivacyWallpaper();
         else if (action == L"ResetPrivacyWallpaper") ResetPrivacyWallpaper();
+        else if (action == L"ChooseBackgroundFile") ChooseWindowBackground(false);
+        else if (action == L"ChooseBackgroundUrl") ChooseWindowBackground(true);
+        else if (action == L"RemoveBackground") RemoveWindowBackground();
+        else if (action == L"ChooseAccent") ChooseWindowAccent();
+        else if (action == L"ResetAccent") ResetWindowAccent();
         else if (action == L"SavePreferences") SavePreferences();
         else if (action == L"SaveLanguagePreference") SaveLanguagePreference();
         else if (action == L"SaveThemePreference") SaveThemePreference();
@@ -1806,6 +1816,7 @@ namespace winrt::Osmium::implementation
         if (m_exiting) return;
         ResetHostSessionUi();
         m_exiting = true;
+        m_backgroundCancellation.request_stop();
         m_activationRevoker.revoke();
         m_connectWorker.request_stop();
         if (m_connectWorker.joinable()) m_connectWorker.join();
@@ -4379,6 +4390,7 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.LanguageIndex(m_settingsModel.Language == L"zh-CN" ? 1 : m_settingsModel.Language == L"en-US" ? 2 : 0);
             m_settingsViewModel.ThemeIndex(m_settingsModel.UiTheme == ::Osmium::Core::AppThemePreference::Dark ? 1 :
                                            m_settingsModel.UiTheme == ::Osmium::Core::AppThemePreference::System ? 2 : 0);
+            m_settingsViewModel.UseBackgroundAccent(m_settingsModel.UseBackgroundAccent);
             m_settingsViewModel.UiDisplayModeIndex(static_cast<std::int32_t>(m_settingsModel.UiDisplayMode));
             m_appearancePreferencesInitialized = true;
             LoadAdvancedSettingsViewModel();

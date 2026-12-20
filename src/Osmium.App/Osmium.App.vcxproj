@@ -129,6 +129,7 @@
     <ClCompile Include="App.AccountSecurity.cpp" />
     <ClCompile Include="App.Updates.cpp" />
     <ClCompile Include="App.Settings.cpp" />
+    <ClCompile Include="App.WindowBackground.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />
     <ClCompile Include="App.LocalDevice.cpp" />
@@ -261,8 +262,14 @@
     <ClCompile Include="Core\LocalizationService.cpp" />
     <ClCompile Include="Core\TextEncoding.ixx" />
     <ClCompile Include="Core\TextEncoding.cpp" />
+    <ClCompile Include="Core\ImageDownload.ixx" />
+    <ClCompile Include="Core\ImageDownload.cpp" />
+    <ClCompile Include="Core\WindowBackground.ixx" />
+    <ClCompile Include="Core\WindowBackground.cpp" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.ixx" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.cpp" />
+    <ClCompile Include="UI\Xaml\Services\AccentResources.ixx" />
+    <ClCompile Include="UI\Xaml\Services\AccentResources.cpp" />
     <ClCompile Include="Core\QrCodeEncoder.ixx" />
     <ClCompile Include="Core\QrCodeEncoder.cpp" />
     <ClCompile Include="Core\QrCodeBitmap.ixx" />

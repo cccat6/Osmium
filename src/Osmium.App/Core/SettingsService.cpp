@@ -650,6 +650,13 @@ namespace Osmium::Core
             {{L"Windowed", UiWindowDisplayMode::Windowed}, {L"Maximized", UiWindowDisplayMode::Maximized}, {L"Fullscreen", UiWindowDisplayMode::Fullscreen}});
         settings.UiTheme = ReadEnum(json, L"uiTheme", settings.UiTheme,
             {{L"Light", AppThemePreference::Light}, {L"Dark", AppThemePreference::Dark}, {L"System", AppThemePreference::System}});
+        settings.UseBackgroundAccent = ReadBoolean(json, L"useBackgroundAccent", true);
+        if (json && json.HasKey(L"themeAccentArgb") &&
+            json.GetNamedValue(L"themeAccentArgb").ValueType() == winrt::Windows::Data::Json::JsonValueType::Number)
+        {
+            const long long accent = ReadInteger(json, L"themeAccentArgb", 0);
+            if (accent >= 0 && accent <= 0xffffffffLL) settings.ThemeAccentArgb = static_cast<std::uint32_t>(accent);
+        }
         // Accept the snake_case names used by the earlier appearance helper while writing only the
         // canonical Osmium settings.json keys. This keeps migrated values without retaining a second store.
         const auto backgroundType = ReadInteger(json, L"uiBackgroundType",
@@ -845,6 +852,9 @@ namespace Osmium::Core
         json.Insert(L"uiMicaType", JsonValue::CreateNumberValue(static_cast<std::int32_t>(settings.MicaType)));
         json.Insert(L"uiAcrylicType", JsonValue::CreateNumberValue(static_cast<std::int32_t>(settings.AcrylicType)));
         json.Insert(L"uiBackdropUseFallback", JsonValue::CreateBooleanValue(settings.BackdropUseFallback));
+        json.Insert(L"useBackgroundAccent", JsonValue::CreateBooleanValue(settings.UseBackgroundAccent));
+        json.Insert(L"themeAccentArgb", settings.ThemeAccentArgb
+            ? JsonValue::CreateNumberValue(static_cast<double>(*settings.ThemeAccentArgb)) : JsonValue::CreateNullValue());
         json.Insert(L"uiBackdropFallbackColor", JsonValue::CreateNumberValue(static_cast<double>(settings.BackdropFallbackColor)));
         json.Insert(L"uiBackdropTintColor", JsonValue::CreateNumberValue(static_cast<double>(settings.BackdropTintColor)));
         json.Insert(L"uiBackdropLuminosityOpacity", JsonValue::CreateNumberValue(settings.BackdropLuminosityOpacity));

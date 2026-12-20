@@ -156,15 +156,29 @@ namespace Osmium::Core
 
     std::vector<std::uint8_t> WindowsWallpaper::ReadHeroWallpaperPng(std::filesystem::path const& sourcePath, bool grayscale, bool blur, int decodeWidth) noexcept
     {
+        try
+        {
+            const std::vector<std::uint8_t> source = ReadFile(sourcePath);
+            return EncodeDisplayPng(source, grayscale, blur, std::clamp(decodeWidth, 64, blur ? 640 : 1280), 0);
+        }
+        catch (...) { return {}; }
+    }
+
+    std::vector<std::uint8_t> WindowsWallpaper::DecodeWindowBackgroundPng(std::span<std::uint8_t const> source) noexcept
+    {
+        return EncodeDisplayPng(source, false, false, 4096, 9000000);
+    }
+
+    std::vector<std::uint8_t> WindowsWallpaper::EncodeDisplayPng(std::span<std::uint8_t const> source, bool grayscale, bool blur, int limit, std::uint64_t maxPixels) noexcept
+    {
         using namespace winrt::Windows::Graphics::Imaging;
         using namespace winrt::Windows::Storage::Streams;
         try
         {
-            const auto source = ReadFile(sourcePath);
-            if (source.empty()) return {};
+            if (source.empty() || source.size() > MaxSourceFileBytes) return {};
             InMemoryRandomAccessStream input;
             DataWriter writer(input.GetOutputStreamAt(0));
-            writer.WriteBytes(source);
+            writer.WriteBytes(winrt::array_view<std::uint8_t const>{source.data(), source.data() + source.size()});
             writer.StoreAsync().get();
             writer.DetachStream();
             input.FlushAsync().get();
@@ -172,10 +186,13 @@ namespace Osmium::Core
             const auto decoder = BitmapDecoder::CreateAsync(input).get();
             const auto width = decoder.OrientedPixelWidth(), height = decoder.OrientedPixelHeight();
             if (!width || !height) return {};
-            const auto limit = std::clamp(decodeWidth, 64, blur ? 640 : 1280);
-            const double scale = std::min(1.0, static_cast<double>(limit) / std::max(width, height));
-            const auto outWidth = std::max(1u, static_cast<std::uint32_t>(std::round(width * scale)));
-            const auto outHeight = std::max(1u, static_cast<std::uint32_t>(std::round(height * scale)));
+            if (maxPixels && (width > 32768 || height > 32768 || static_cast<std::uint64_t>(width) * height > 100000000))
+                return {};
+            const double edgeScale = std::min(1.0, static_cast<double>(limit) / std::max(width, height));
+            const double pixelScale = maxPixels ? std::sqrt(static_cast<double>(maxPixels) / (static_cast<double>(width) * height)) : 1.0;
+            const double scale = std::min(edgeScale, pixelScale);
+            const auto outWidth = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::floor(width * scale) : std::round(width * scale)));
+            const auto outHeight = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::floor(height * scale) : std::round(height * scale)));
             const bool swapped = decoder.PixelWidth() != width && decoder.PixelWidth() == height;
             BitmapTransform transform;
             transform.ScaledWidth(swapped ? outHeight : outWidth);

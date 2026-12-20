@@ -58,6 +58,30 @@
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
+                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundImage_Title" loc:LiveLocalization.Key="Xaml_BackgroundImage_Title" Glyph="&#xE91B;">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Uid="Xaml_BackgroundFile_Content" loc:LiveLocalization.Key="Xaml_BackgroundFile_Content"
+                                    Tag="ChooseBackgroundFile" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
+                            <Button x:Uid="Xaml_BackgroundUrl_Content" loc:LiveLocalization.Key="Xaml_BackgroundUrl_Content"
+                                    Tag="ChooseBackgroundUrl" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
+                            <Button x:Uid="Xaml_BackgroundRemove_Content" loc:LiveLocalization.Key="Xaml_BackgroundRemove_Content"
+                                    Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanRemoveWindowBackground, Mode=OneWay}" />
+                            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.WindowBackgroundBusy, Mode=OneWay}" />
+                        </StackPanel>
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundAccent_Title" loc:LiveLocalization.Key="Xaml_BackgroundAccent_Title">
+                        <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
+                                      IsOn="{x:Bind ViewModel.UseBackgroundAccent, Mode=TwoWay}"
+                                      IsEnabled="{x:Bind ViewModel.CanUseBackgroundAccent, Mode=OneWay}" />
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_AccentColor_Title" loc:LiveLocalization.Key="Xaml_AccentColor_Title">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Uid="Xaml_AccentChoose_Content" loc:LiveLocalization.Key="Xaml_AccentChoose_Content"
+                                    Tag="ChooseAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanResetAccent, Mode=OneWay}" />
+                            <Button x:Uid="Xaml_AccentReset_Content" loc:LiveLocalization.Key="Xaml_AccentReset_Content"
+                                    Tag="ResetAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanResetAccent, Mode=OneWay}" />
+                        </StackPanel>
+                    </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Set_UiMode_Title" loc:LiveLocalization.Key="Xaml_Set_UiMode_Title" Glyph="&#xEE5E;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
                                   SelectedIndex="{x:Bind ViewModel.UiDisplayModeIndex, Mode=TwoWay}">
