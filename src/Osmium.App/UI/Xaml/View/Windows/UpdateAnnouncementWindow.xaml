@@ -9,7 +9,7 @@
             <TextBlock x:Name="Notes" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
         </ScrollViewer>
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="12">
-            <HyperlinkButton x:Name="DownloadLink" x:Uid="Xaml_Update_DownloadPortable_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadPortable_Content" />
+            <HyperlinkButton x:Name="DownloadLink" x:Uid="Xaml_Update_DownloadArchive_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadArchive_Content" />
             <Button x:Uid="Xaml_Update_Close_Content" loc:LiveLocalization.Key="Xaml_Update_Close_Content" Click="Close_Click" />
         </StackPanel>
     </Grid>

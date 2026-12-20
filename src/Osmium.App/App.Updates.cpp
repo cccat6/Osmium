@@ -141,8 +141,7 @@ namespace winrt::Osmium::implementation
         m_updateAnnouncementManual = manual;
         m_updateCheckState = UpdateCheckState::Checking;
         RefreshUpdateStatus();
-        m_settingsViewModel.UpdateInstallerLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-        m_settingsViewModel.UpdatePortableLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+        m_settingsViewModel.UpdateArchiveLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
 
         auto endpoint = m_settingsModel.SignalingServerUrl();
         if (endpoint.starts_with(L"wss://")) endpoint.replace(0, 6, L"https://");
@@ -205,8 +204,8 @@ namespace winrt::Osmium::implementation
                                                       self->RefreshUpdateStatus();
                                                       if (!release->Archive.Urls.empty())
                                                       {
-                                                          self->m_settingsViewModel.UpdatePortableLinkUri(winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));
-                                                          self->m_settingsViewModel.UpdatePortableLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                                                          self->m_settingsViewModel.UpdateArchiveLinkUri(winrt::Windows::Foundation::Uri(release->Archive.Urls.front()));
+                                                          self->m_settingsViewModel.UpdateArchiveLinkVisibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
                                                       }
                                                       self->m_pendingUpdateAnnouncement = std::move(release);
                                                       self->TryShowUpdateAnnouncement();

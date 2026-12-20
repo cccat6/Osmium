@@ -1101,10 +1101,8 @@
                             </StackPanel>
                         </controls:SettingsRowCard>
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <HyperlinkButton x:Uid="Xaml_Update_DownloadInstaller_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadInstaller_Content"
-                                Visibility="{x:Bind ViewModel.UpdateInstallerLinkVisibility, Mode=OneWay}" />
-                            <HyperlinkButton x:Uid="Xaml_Download_portable_package_Content" loc:LiveLocalization.Key="Xaml_Download_portable_package_Content"
-                                Visibility="{x:Bind ViewModel.UpdatePortableLinkVisibility, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.UpdatePortableLinkUri, Mode=OneWay}" />
+                            <HyperlinkButton x:Uid="Xaml_Update_DownloadArchive_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadArchive_Content"
+                                Visibility="{x:Bind ViewModel.UpdateArchiveLinkVisibility, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.UpdateArchiveLinkUri, Mode=OneWay}" />
                         </StackPanel>
                     </StackPanel>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}" Padding="18,14">

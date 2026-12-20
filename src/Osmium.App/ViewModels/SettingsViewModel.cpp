@@ -1324,24 +1324,17 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdateStatus"});
     }
 
-    void SettingsViewModel::UpdateInstallerLinkVisibility(Microsoft::UI::Xaml::Visibility value)
+    void SettingsViewModel::UpdateArchiveLinkVisibility(Microsoft::UI::Xaml::Visibility value)
     {
-        if (m_updateInstallerLinkVisibility == value) return;
-        m_updateInstallerLinkVisibility = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdateInstallerLinkVisibility"});
+        if (m_updateArchiveLinkVisibility == value) return;
+        m_updateArchiveLinkVisibility = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdateArchiveLinkVisibility"});
     }
 
-    void SettingsViewModel::UpdatePortableLinkVisibility(Microsoft::UI::Xaml::Visibility value)
+    void SettingsViewModel::UpdateArchiveLinkUri(Windows::Foundation::Uri const& value)
     {
-        if (m_updatePortableLinkVisibility == value) return;
-        m_updatePortableLinkVisibility = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdatePortableLinkVisibility"});
-    }
-
-    void SettingsViewModel::UpdatePortableLinkUri(Windows::Foundation::Uri const& value)
-    {
-        if (m_updatePortableLinkUri == value) return;
-        m_updatePortableLinkUri = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdatePortableLinkUri"});
+        if (m_updateArchiveLinkUri == value) return;
+        m_updateArchiveLinkUri = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UpdateArchiveLinkUri"});
     }
 }

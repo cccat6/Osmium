@@ -344,12 +344,10 @@ namespace winrt::Osmium::ViewModels::implementation
         bool CanCheckForUpdates() const noexcept { return m_canCheckForUpdates; }
         void CanCheckForUpdates(bool value);
         void UpdateStatus(hstring const& value);
-        Microsoft::UI::Xaml::Visibility UpdateInstallerLinkVisibility() const { return m_updateInstallerLinkVisibility; }
-        void UpdateInstallerLinkVisibility(Microsoft::UI::Xaml::Visibility value);
-        Microsoft::UI::Xaml::Visibility UpdatePortableLinkVisibility() const { return m_updatePortableLinkVisibility; }
-        void UpdatePortableLinkVisibility(Microsoft::UI::Xaml::Visibility value);
-        Windows::Foundation::Uri UpdatePortableLinkUri() const { return m_updatePortableLinkUri; }
-        void UpdatePortableLinkUri(Windows::Foundation::Uri const& value);
+        Microsoft::UI::Xaml::Visibility UpdateArchiveLinkVisibility() const { return m_updateArchiveLinkVisibility; }
+        void UpdateArchiveLinkVisibility(Microsoft::UI::Xaml::Visibility value);
+        Windows::Foundation::Uri UpdateArchiveLinkUri() const { return m_updateArchiveLinkUri; }
+        void UpdateArchiveLinkUri(Windows::Foundation::Uri const& value);
         void RequestAction(Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const& args)
         {
             m_actions.RequestAction(sender, args);
@@ -522,9 +520,8 @@ namespace winrt::Osmium::ViewModels::implementation
         event<::winrt::Windows::Foundation::TypedEventHandler<::winrt::Osmium::ViewModels::RemoteDeviceEntry, bool>>
             m_deviceSidebarVisibilityRequested;
         bool m_canCheckForUpdates{true};
-        Microsoft::UI::Xaml::Visibility m_updateInstallerLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
-        Microsoft::UI::Xaml::Visibility m_updatePortableLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
-        Windows::Foundation::Uri m_updatePortableLinkUri{nullptr};
+        Microsoft::UI::Xaml::Visibility m_updateArchiveLinkVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
+        Windows::Foundation::Uri m_updateArchiveLinkUri{nullptr};
         winrt::Osmium::ViewModels::PageActionViewModel m_actions;
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;
     };

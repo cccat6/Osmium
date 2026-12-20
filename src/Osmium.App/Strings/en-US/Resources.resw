@@ -6552,6 +6552,7 @@ is controlling {1}</value></data>
   <data name="Session_Connected" xml:space="preserve"><value>Connected</value></data>
   <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>Download portable version</value></data>
   <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>Close</value></data>
+  <data name="Xaml_Update_DownloadArchive_Content.Content" xml:space="preserve"><value>Download update archive</value></data>
   <data name="Update_BuildFmt" xml:space="preserve"><value>Build {0}</value></data>
   <data name="Shell_WindowTitle" xml:space="preserve"><value>Secure shell</value></data>
   <data name="Acc_StateSigningIn" xml:space="preserve"><value>Signing in…</value></data>

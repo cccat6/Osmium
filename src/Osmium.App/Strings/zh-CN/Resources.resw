@@ -6552,6 +6552,7 @@
   <data name="Session_Connected" xml:space="preserve"><value>已连接</value></data>
   <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>下载便携版</value></data>
   <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>关闭</value></data>
+  <data name="Xaml_Update_DownloadArchive_Content.Content" xml:space="preserve"><value>下载更新压缩包</value></data>
   <data name="Update_BuildFmt" xml:space="preserve"><value>构建 {0}</value></data>
   <data name="Shell_WindowTitle" xml:space="preserve"><value>安全终端</value></data>
   <data name="Acc_StateSigningIn" xml:space="preserve"><value>正在登录…</value></data>
