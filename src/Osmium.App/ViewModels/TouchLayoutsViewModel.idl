@@ -11,6 +11,15 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility OwnedActionsVisibility { get; };
         Microsoft.UI.Xaml.Visibility SharedActionsVisibility { get; };
         Microsoft.UI.Xaml.Visibility ListingActionsVisibility { get; };
+        Microsoft.UI.Xaml.Visibility MarketFilterVisibility { get; };
+        Boolean IsGameFilterExpanded;
+        String TouchLayoutGameSearch;
+        String TouchLayoutGameLabel;
+        String TouchLayoutGameStatus;
+        Windows.Foundation.Collections.IObservableVector<ListEntry> Games { get; };
+        ListEntry SelectedGame;
+        Boolean CanPreviousGames;
+        Boolean CanNextGames;
         String TouchLayoutSearch;
         String TouchLayoutStatus;
         String TouchLayoutName;

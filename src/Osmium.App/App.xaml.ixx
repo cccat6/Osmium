@@ -294,6 +294,8 @@ export namespace winrt::Osmium::implementation
             int errorCode{};
         };
         void RefreshTouchLayoutLabels();
+        winrt::fire_and_forget LoadTouchLayoutGames(int direction);
+        void ApplyTouchLayoutGame(bool clear);
         void SetTouchLayoutStatusKey(std::wstring_view key);
         void SetTouchLayoutStatusText(std::wstring_view text);
         winrt::fire_and_forget ShowTouchLayoutsDialog();
@@ -484,6 +486,10 @@ export namespace winrt::Osmium::implementation
         std::map<std::wstring, std::wstring, std::less<>> m_ownedTouchLayoutPayloads;
         std::optional<std::int64_t> m_touchLayoutRevision;
         std::wstring m_touchLayoutListOwner, m_touchLayoutStatusKey;
+        std::optional<std::wstring> m_touchLayoutGameId, m_touchLayoutGameCursor, m_touchLayoutGameNext;
+        std::vector<std::optional<std::wstring>> m_touchLayoutGameHistory;
+        std::wstring m_touchLayoutGameQuery, m_touchLayoutGamesOwner, m_touchLayoutGamesAccount, m_touchLayoutGameStatusKey;
+        std::uint64_t m_touchLayoutGamesRequest{};
         std::uint64_t m_touchLayoutRequest{};
         bool m_touchLayoutMutationBusy{};
         std::unique_ptr<::Osmium::Core::QuickLaunchHostService> m_quickLaunchHost;

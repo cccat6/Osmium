@@ -69,7 +69,14 @@ namespace winrt::Osmium::implementation
         m_touchLayoutsViewModel.PropertyChanged([weak = get_weak()](auto const&, winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
                                                 {
                                                     if (args.PropertyName() == L"TouchLayoutModeIndex")
-                                                        if (auto self = weak.get()) self->LoadTouchLayouts(true);
+                                                    {
+                                                        if (const auto self = weak.get())
+                                                        {
+                                                            self->LoadTouchLayouts(true);
+                                                            if (self->m_touchLayoutsViewModel.TouchLayoutModeIndex() == 2)
+                                                                self->LoadTouchLayoutGames(0);
+                                                        }
+                                                    }
                                                 });
         m_touchLayoutsViewModel.ActionRequested([weak = get_weak()](auto const&, auto const& args)
                                                 {

@@ -14,6 +14,56 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"OwnedActionsVisibility"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"SharedActionsVisibility"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ListingActionsVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MarketFilterVisibility"});
+    }
+
+    void TouchLayoutsViewModel::IsGameFilterExpanded(bool value)
+    {
+        if (m_gameFilterExpanded == value) return;
+        m_gameFilterExpanded = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"IsGameFilterExpanded"});
+    }
+
+    void TouchLayoutsViewModel::TouchLayoutGameSearch(hstring const& value)
+    {
+        if (m_gameSearch == value) return;
+        m_gameSearch = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutGameSearch"});
+    }
+
+    void TouchLayoutsViewModel::TouchLayoutGameLabel(hstring const& value)
+    {
+        if (m_gameLabel == value) return;
+        m_gameLabel = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutGameLabel"});
+    }
+
+    void TouchLayoutsViewModel::TouchLayoutGameStatus(hstring const& value)
+    {
+        if (m_gameStatus == value) return;
+        m_gameStatus = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutGameStatus"});
+    }
+
+    void TouchLayoutsViewModel::SelectedGame(Entry const& value)
+    {
+        if (m_selectedGame == value) return;
+        m_selectedGame = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"SelectedGame"});
+    }
+
+    void TouchLayoutsViewModel::CanPreviousGames(bool value)
+    {
+        if (m_canPreviousGames == value) return;
+        m_canPreviousGames = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanPreviousGames"});
+    }
+
+    void TouchLayoutsViewModel::CanNextGames(bool value)
+    {
+        if (m_canNextGames == value) return;
+        m_canNextGames = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanNextGames"});
     }
 
     void TouchLayoutsViewModel::TouchLayoutSearch(hstring const& value)

@@ -1313,7 +1313,12 @@ namespace winrt::Osmium::implementation
             if (!m_touchLayoutsViewModel.SelectedLayouts()) return;
             if (m_window.DeferTouchLayoutsAction(action)) return;
         }
-        if (action == L"RefreshTouchLayouts") LoadTouchLayouts(true);
+        if (action == L"LoadTouchLayoutGames") LoadTouchLayoutGames(0);
+        else if (action == L"PreviousTouchLayoutGames") LoadTouchLayoutGames(-1);
+        else if (action == L"NextTouchLayoutGames") LoadTouchLayoutGames(1);
+        else if (action == L"ApplyTouchLayoutGame") ApplyTouchLayoutGame(false);
+        else if (action == L"ClearTouchLayoutGame") ApplyTouchLayoutGame(true);
+        else if (action == L"RefreshTouchLayouts") LoadTouchLayouts(true);
         else if (action == L"PreviousTouchLayouts") LoadTouchLayouts(false, false);
         else if (action == L"NextTouchLayouts") LoadTouchLayouts(false, true);
         else if (action == L"ImportSelectedTouchLayout") ImportSelectedTouchLayout();

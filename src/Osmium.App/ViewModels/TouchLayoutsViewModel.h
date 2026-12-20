@@ -31,6 +31,25 @@ namespace winrt::Osmium::ViewModels::implementation
         {
             return m_touchLayoutModeIndex == 3 ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
         }
+        Microsoft::UI::Xaml::Visibility MarketFilterVisibility() const noexcept
+        {
+            return m_touchLayoutModeIndex == 2 ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        bool IsGameFilterExpanded() const noexcept { return m_gameFilterExpanded; }
+        void IsGameFilterExpanded(bool value);
+        hstring TouchLayoutGameSearch() const { return m_gameSearch; }
+        void TouchLayoutGameSearch(hstring const& value);
+        hstring TouchLayoutGameLabel() const { return m_gameLabel; }
+        void TouchLayoutGameLabel(hstring const& value);
+        hstring TouchLayoutGameStatus() const { return m_gameStatus; }
+        void TouchLayoutGameStatus(hstring const& value);
+        Entries Games() const { return m_games; }
+        Entry SelectedGame() const { return m_selectedGame; }
+        void SelectedGame(Entry const& value);
+        bool CanPreviousGames() const noexcept { return m_canPreviousGames; }
+        void CanPreviousGames(bool value);
+        bool CanNextGames() const noexcept { return m_canNextGames; }
+        void CanNextGames(bool value);
         hstring TouchLayoutSearch() const { return m_touchLayoutSearch; }
         void TouchLayoutSearch(hstring const& value);
         hstring TouchLayoutStatus() const { return m_touchLayoutStatus; }
@@ -57,6 +76,10 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_touchLayoutSearch{}, m_touchLayoutName{};
         hstring m_touchLayoutStatus{};
         winrt::Osmium::ViewModels::PageActionViewModel m_actions;
+        hstring m_gameSearch, m_gameLabel, m_gameStatus;
+        bool m_gameFilterExpanded{}, m_canPreviousGames{}, m_canNextGames{};
+        Entries m_games{single_threaded_observable_vector<Entry>()};
+        Entry m_selectedGame{nullptr};
         Entries m_layouts{single_threaded_observable_vector<Entry>()};
         Entry m_selectedLayouts{nullptr};
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_propertyChanged;

@@ -880,6 +880,13 @@
   <data name="Xaml_AccountManageTouchLayouts.Content" xml:space="preserve"><value>管理模板</value></data>
   <data name="Xaml_Layouts_Mine_Content.Content" xml:space="preserve"><value>发布记录</value></data>
   <data name="Xaml_Layouts_DeleteListing_Content.Content" xml:space="preserve"><value>删除发布</value></data>
+  <data name="Xaml_Layouts_Search_Content.Content" xml:space="preserve"><value>搜索</value></data>
+  <data name="Xaml_Layouts_Game_Header.Header" xml:space="preserve"><value>搜索游戏</value></data>
+  <data name="Xaml_Layouts_GameSearch_PlaceholderText.PlaceholderText" xml:space="preserve"><value>搜索名称或ID</value></data>
+  <data name="Xaml_Layouts_ApplyGame_Content.Content" xml:space="preserve"><value>确定</value></data>
+  <data name="Xaml_Layouts_AllGames_Content.Content" xml:space="preserve"><value>全部游戏</value></data>
+  <data name="Layouts_LoadingGames" xml:space="preserve"><value>正在加载游戏…</value></data>
+  <data name="Layouts_NoGames" xml:space="preserve"><value>没有匹配的游戏</value></data>
   <data name="Layouts_Title" xml:space="preserve">
     <value>键位模板</value>
   </data>

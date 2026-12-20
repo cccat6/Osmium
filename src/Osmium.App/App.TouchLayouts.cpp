@@ -44,6 +44,9 @@ namespace winrt::Osmium::implementation
     void App::RefreshTouchLayoutLabels()
     {
         if (!m_touchLayoutsViewModel) return;
+        if (!m_touchLayoutGameId) m_touchLayoutsViewModel.TouchLayoutGameLabel(LocalizationService::GetString(L"Layouts_AllGames"));
+        if (!m_touchLayoutGameStatusKey.empty())
+            m_touchLayoutsViewModel.TouchLayoutGameStatus(LocalizationService::GetString(m_touchLayoutGameStatusKey));
         if (!m_touchLayoutStatusKey.empty())
             m_touchLayoutsViewModel.TouchLayoutStatus(LocalizationService::GetString(m_touchLayoutStatusKey));
         if (m_touchLayoutSummaries.empty()) return;
@@ -64,6 +67,120 @@ namespace winrt::Osmium::implementation
             if (std::wstring_view(replacement.Id()) == selectedId) newSelection = replacement;
         }
         if (newSelection) m_touchLayoutsViewModel.SelectedLayouts(newSelection);
+    }
+
+    void App::ApplyTouchLayoutGame(bool clear)
+    {
+        if (m_touchLayoutsViewModel.TouchLayoutModeIndex() != 2) return;
+        if (clear)
+        {
+            m_touchLayoutGameId.reset();
+            m_touchLayoutsViewModel.TouchLayoutGameLabel(LocalizationService::GetString(L"Layouts_AllGames"));
+        }
+        else
+        {
+            const winrt::Osmium::ViewModels::ListEntry game = m_touchLayoutsViewModel.SelectedGame();
+            if (!game || !m_account || m_touchLayoutGamesOwner != m_account->UserId()) return;
+            m_touchLayoutGameId = std::wstring(game.Id());
+            m_touchLayoutsViewModel.TouchLayoutGameLabel(game.DisplayText());
+        }
+        m_touchLayoutsViewModel.IsGameFilterExpanded(false);
+        LoadTouchLayouts(true);
+    }
+
+    winrt::fire_and_forget App::LoadTouchLayoutGames(int direction)
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_account || !m_account->IsLoggedIn() || m_account->IsLocked() ||
+            m_touchLayoutsViewModel.TouchLayoutModeIndex() != 2) co_return;
+        if ((direction < 0 && m_touchLayoutGameHistory.empty()) || (direction > 0 && !m_touchLayoutGameNext)) co_return;
+
+        const std::wstring owner = m_account->UserId();
+        const std::uint64_t request = ++m_touchLayoutGamesRequest;
+        std::optional<std::wstring> cursor = direction > 0 ? m_touchLayoutGameNext :
+            direction < 0 ? m_touchLayoutGameHistory.back() : std::nullopt;
+        std::wstring query = direction == 0 ? std::wstring(m_touchLayoutsViewModel.TouchLayoutGameSearch()) : m_touchLayoutGameQuery;
+        const std::size_t first = query.find_first_not_of(L" \t\r\n");
+        query = first == std::wstring::npos ? std::wstring{} : query.substr(first, query.find_last_not_of(L" \t\r\n") - first + 1);
+        if (!m_touchLayoutGameId)
+            m_touchLayoutsViewModel.TouchLayoutGameLabel(LocalizationService::GetString(L"Layouts_AllGames"));
+        m_touchLayoutGamesOwner.clear();
+        m_touchLayoutsViewModel.SelectedGame(nullptr);
+        m_touchLayoutsViewModel.Games().Clear();
+        m_touchLayoutsViewModel.CanPreviousGames(false);
+        m_touchLayoutsViewModel.CanNextGames(false);
+        m_touchLayoutGameStatusKey = L"Layouts_LoadingGames";
+        m_touchLayoutsViewModel.TouchLayoutGameStatus(LocalizationService::GetString(m_touchLayoutGameStatusKey));
+
+        const winrt::apartment_context ui;
+        co_await winrt::resume_background();
+        struct Game { std::wstring Id, Name; };
+        std::vector<Game> games;
+        std::optional<std::wstring> next;
+        int error = OsmiumErrorCode::InvalidResponse;
+        try
+        {
+            const auto after = cursor ? std::optional<std::wstring_view>(*cursor) : std::nullopt;
+            const AccountApiResult result = m_account->GetTouchLayoutGames(after, query);
+            if (!result.ok) error = result.code;
+            else if (result.data && result.data.ValueType() == JsonValueType::Object)
+            {
+                const JsonObject data = result.data.GetObject();
+                const auto items = data.GetNamedValue(L"items", nullptr);
+                const auto continuation = data.GetNamedValue(L"next", nullptr);
+                if (continuation && continuation.ValueType() == JsonValueType::String)
+                {
+                    std::wstring value(continuation.GetString());
+                    if (!value.empty()) next = std::move(value);
+                }
+                if (items && items.ValueType() == JsonValueType::Array)
+                {
+                    for (const auto& value : items.GetArray())
+                    {
+                        if (value.ValueType() != JsonValueType::Object) continue;
+                        const JsonObject item = value.GetObject();
+                        const auto text = [&item](wchar_t const* key)
+                        {
+                            const auto value = item.GetNamedValue(key, nullptr);
+                            return value && value.ValueType() == JsonValueType::String ? std::wstring(value.GetString()) : std::wstring{};
+                        };
+                        const std::wstring id = text(L"id");
+                        std::wstring name = text(L"name");
+                        if (!id.empty()) games.push_back({id, name.empty() ? id : std::move(name)});
+                    }
+                    error = OsmiumErrorCode::Ok;
+                }
+            }
+        }
+        catch (...) { error = OsmiumErrorCode::NetworkError; }
+        co_await ui;
+        if (m_exiting || !m_account || request != m_touchLayoutGamesRequest || owner != m_account->UserId() ||
+            m_quickLaunchSigningOut || m_touchLayoutsViewModel.TouchLayoutModeIndex() != 2) co_return;
+        m_touchLayoutGameStatusKey.clear();
+        if (error != OsmiumErrorCode::Ok)
+        {
+            m_touchLayoutsViewModel.TouchLayoutGameStatus(AccountError(error, L""));
+            co_return;
+        }
+        if (direction == 0) m_touchLayoutGameHistory.clear();
+        else if (direction > 0) m_touchLayoutGameHistory.push_back(m_touchLayoutGameCursor);
+        else m_touchLayoutGameHistory.pop_back();
+        m_touchLayoutGameCursor = std::move(cursor);
+        m_touchLayoutGameNext = std::move(next);
+        m_touchLayoutGameQuery = std::move(query);
+        m_touchLayoutGamesOwner = owner;
+        const auto entries = m_touchLayoutsViewModel.Games();
+        for (const Game& game : games)
+        {
+            const winrt::Osmium::ViewModels::ListEntry entry{hstring(game.Id), hstring(game.Name)};
+            entries.Append(entry);
+            if (m_touchLayoutGameId && *m_touchLayoutGameId == game.Id) m_touchLayoutsViewModel.SelectedGame(entry);
+        }
+        m_touchLayoutsViewModel.CanPreviousGames(!m_touchLayoutGameHistory.empty());
+        m_touchLayoutsViewModel.CanNextGames(m_touchLayoutGameNext.has_value());
+        if (games.empty()) m_touchLayoutGameStatusKey = L"Layouts_NoGames";
+        m_touchLayoutsViewModel.TouchLayoutGameStatus(m_touchLayoutGameStatusKey.empty() ? std::wstring{} :
+            LocalizationService::GetString(m_touchLayoutGameStatusKey));
     }
 
     winrt::fire_and_forget App::ShowTouchLayoutsDialog()
@@ -88,6 +205,27 @@ namespace winrt::Osmium::implementation
     winrt::fire_and_forget App::LoadTouchLayouts(bool reset, bool next, std::wstring completionKey)
     {
         auto lifetime = get_strong();
+        const std::wstring gameAccount = m_account && m_account->IsLoggedIn() ? m_account->UserId() : std::wstring{};
+        if (m_touchLayoutGamesAccount != gameAccount)
+        {
+            ++m_touchLayoutGamesRequest;
+            m_touchLayoutGamesAccount = gameAccount;
+            m_touchLayoutGamesOwner.clear();
+            m_touchLayoutGameId.reset();
+            m_touchLayoutGameCursor.reset();
+            m_touchLayoutGameNext.reset();
+            m_touchLayoutGameHistory.clear();
+            m_touchLayoutGameQuery.clear();
+            m_touchLayoutGameStatusKey.clear();
+            m_touchLayoutsViewModel.SelectedGame(nullptr);
+            m_touchLayoutsViewModel.Games().Clear();
+            m_touchLayoutsViewModel.TouchLayoutGameSearch(hstring{});
+            m_touchLayoutsViewModel.TouchLayoutGameLabel(LocalizationService::GetString(L"Layouts_AllGames"));
+            m_touchLayoutsViewModel.TouchLayoutGameStatus(hstring{});
+            m_touchLayoutsViewModel.CanPreviousGames(false);
+            m_touchLayoutsViewModel.CanNextGames(false);
+            m_touchLayoutsViewModel.IsGameFilterExpanded(false);
+        }
         if (m_exiting || !m_account || !m_account->IsLoggedIn() || m_account->IsLocked() || m_quickLaunchSigningOut)
         {
             ++m_touchLayoutRequest;
@@ -128,6 +266,7 @@ namespace winrt::Osmium::implementation
 
         const auto request = ++m_touchLayoutRequest;
         const auto mode = m_touchLayoutsViewModel.TouchLayoutModeIndex();
+        const std::optional<std::wstring> gameId = mode == 2 ? m_touchLayoutGameId : std::nullopt;
         auto query = std::wstring(m_touchLayoutsViewModel.TouchLayoutSearch());
         const auto first = query.find_first_not_of(L" \t\r\n");
         query = first == std::wstring::npos ? std::wstring{} :
@@ -146,8 +285,9 @@ namespace winrt::Osmium::implementation
         {
             const auto after = cursor ? std::optional<std::wstring_view>(*cursor) : std::nullopt;
             const auto search = mode == 2 && !query.empty() ? std::optional<std::wstring_view>(query) : std::nullopt;
+            const auto game = gameId ? std::optional<std::wstring_view>(*gameId) : std::nullopt;
             const auto result = mode == 0 ? m_account->GetTouchLayouts(after) :
-                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", after, search, std::nullopt);
+                m_account->GetLayoutExchange(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", after, search, game);
             if (!result.ok) error = result.code;
             else if (result.data && result.data.ValueType() == JsonValueType::Object)
             {
