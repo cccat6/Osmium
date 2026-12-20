@@ -10,6 +10,7 @@ import Osmium.Core.ClipboardService;
 import Osmium.Core.DeviceIdentity;
 import Osmium.Core.Engine;
 import Osmium.Core.LocalizationService;
+import Osmium.UI.Xaml.Services.DeviceRenameDialog;
 import Osmium.Core.RemoteSessionCoordinator;
 import Osmium.Core.SettingsService;
 import Osmium.Core.ServiceAutoStart;
@@ -252,20 +253,10 @@ namespace winrt::Osmium::implementation
         RefreshHomeActions();
         try
         {
-            const std::array args{original};
-            winrt::Osmium::ViewModels::DeviceRenameDialogViewModel viewModel(
-                hstring(original), hstring(custom), hstring(LocalizationService::Format(L"Set_DeviceRenameHintFmt", args)));
-            ContentDialog dialog;
-            dialog.XamlRoot(root);
-            dialog.RequestedTheme(m_window.Content().as<FrameworkElement>().ActualTheme());
-            dialog.Title(box_value(hstring(LocalizationService::GetString(L"Set_DeviceRenameTitle"))));
-            dialog.Content(viewModel);
-            dialog.ContentTemplate(Application::Current().Resources().Lookup(
-                box_value(L"DeviceRenameDialogContentTemplate")).as<DataTemplate>());
-            dialog.PrimaryButtonText(LocalizationService::GetString(L"Acc_SaveBtn"));
-            if (!custom.empty()) dialog.SecondaryButtonText(LocalizationService::GetString(L"Set_DeviceClearRenameBtn"));
-            dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
-            dialog.DefaultButton(ContentDialogButton::Primary);
+            const ::Osmium::UI::Xaml::Services::DeviceRenameDialog form =
+                ::Osmium::UI::Xaml::Services::CreateDeviceRenameDialog(root, m_window.Content().as<FrameworkElement>().ActualTheme(), original, custom);
+            const ContentDialog& dialog = form.m_dialog;
+            const ::winrt::Osmium::ViewModels::DeviceRenameDialogViewModel& viewModel = form.m_viewModel;
             dialog.PrimaryButtonClick([weak = get_weak(), id, viewModel, userId](ContentDialog const&, ContentDialogButtonClickEventArgs const& args)
             {
                 if (auto app = weak.get()) app->SubmitDeviceRename(hstring(id), viewModel.CustomName(), userId, true, args, viewModel);

@@ -63,6 +63,7 @@ import Osmium.Core.LocalizationService;
 import Osmium.Helpers.ThemeHelper;
 import Osmium.Helpers.WindowHelper;
 import Osmium.UI.Xaml.Services.WindowThemeService;
+import Osmium.UI.Xaml.Services.DeviceRenameDialog;
 import Osmium.UI.Xaml.Services.DeviceSummaryFormatter;
 import Osmium.Core.WindowManagerService;
 import Osmium.Core.QrCodeBitmap;
@@ -2356,21 +2357,10 @@ namespace winrt::Osmium::implementation
             if (rename)
             {
                 const auto originalName = device->rawDeviceName.empty() ? device->deviceName : device->rawDeviceName;
-                const std::array hintArgs{ originalName };
-                winrt::Osmium::ViewModels::DeviceRenameDialogViewModel viewModel(
-                    hstring(originalName), hstring(device->customName),
-                    hstring(LocalizationService::Format(L"Set_DeviceRenameHintFmt", hintArgs)));
-                ContentDialog dialog;
-                dialog.XamlRoot(root);
-                dialog.RequestedTheme(page.ActualTheme());
-                dialog.Title(box_value(hstring(LocalizationService::GetString(L"Set_DeviceRenameTitle"))));
-                dialog.Content(viewModel);
-                dialog.ContentTemplate(Application::Current().Resources().Lookup(
-                    box_value(L"DeviceRenameDialogContentTemplate")).as<DataTemplate>());
-                dialog.PrimaryButtonText(LocalizationService::GetString(L"Acc_SaveBtn"));
-                if (!device->customName.empty()) dialog.SecondaryButtonText(LocalizationService::GetString(L"Set_DeviceClearRenameBtn"));
-                dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
-                dialog.DefaultButton(ContentDialogButton::Primary);
+                const ::Osmium::UI::Xaml::Services::DeviceRenameDialog form =
+                    ::Osmium::UI::Xaml::Services::CreateDeviceRenameDialog(root, page.ActualTheme(), originalName, device->customName);
+                const ContentDialog& dialog = form.m_dialog;
+                const ::winrt::Osmium::ViewModels::DeviceRenameDialogViewModel& viewModel = form.m_viewModel;
                 const auto renameUser = m_account->UserId();
                 dialog.PrimaryButtonClick([weak = get_weak(), id, viewModel, renameUser](ContentDialog const&, ContentDialogButtonClickEventArgs const& args)
                                           {

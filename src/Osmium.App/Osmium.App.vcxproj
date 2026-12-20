@@ -281,6 +281,8 @@
     <ClCompile Include="Core\WindowBackground.cpp" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.ixx" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.cpp" />
+    <ClCompile Include="UI\Xaml\Services\DeviceRenameDialog.ixx" />
+    <ClCompile Include="UI\Xaml\Services\DeviceRenameDialog.cpp" />
     <ClCompile Include="UI\Xaml\Services\MessageDocumentPresentation.ixx" />
     <ClCompile Include="UI\Xaml\Services\ByteSizeFormatter.ixx" />
     <ClCompile Include="UI\Xaml\Services\AccentResources.ixx" />
