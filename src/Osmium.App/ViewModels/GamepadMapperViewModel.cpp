@@ -4,8 +4,6 @@
 #include "ViewModels/GamepadMapperViewModel.g.cpp"
 #endif
 
-import winrt.Windows.UI;
-import winrt.Microsoft.UI.Xaml.Media;
 import Osmium.Core.Engine;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.SettingsService;
@@ -14,7 +12,6 @@ namespace winrt::Osmium::ViewModels::implementation
 {
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Data;
-    using namespace Microsoft::UI::Xaml::Media;
     using namespace Windows::Foundation;
     using ::Osmium::Core::Engine;
     using ::Osmium::Core::LocalizationService;
@@ -84,14 +81,12 @@ namespace winrt::Osmium::ViewModels::implementation
         }
 
         Visibility Visible(bool value) { return value ? Visibility::Visible : Visibility::Collapsed; }
-        Brush Color(uint8_t a, uint8_t r, uint8_t g, uint8_t b) { return SolidColorBrush(Windows::UI::Color{a, r, g, b}); }
     }
 
     GamepadMapperViewModel::GamepadMapperViewModel()
     {
         ResetDefaults();
         RebuildMapping();
-        SetDarkTheme(false);
     }
 
     GamepadMapperViewModel::~GamepadMapperViewModel()
@@ -438,8 +433,9 @@ namespace winrt::Osmium::ViewModels::implementation
         bool changed{};
         for (auto const& entry : defaults)
         {
-            int next = connected && IsPressed(entry.key, state) ? 2 : m_listening == entry.key ? 1 : 0;
-            auto& previous = m_visualStates[std::wstring(entry.key)];
+            const GamepadPartState next = connected && IsPressed(entry.key, state) ? GamepadPartState::Pressed :
+                m_listening == entry.key ? GamepadPartState::Listening : GamepadPartState::Normal;
+            GamepadPartState& previous = m_visualStates[std::wstring(entry.key)];
             if (previous != next) { previous = next; changed = true; }
         }
         if (changed) { ++m_visualRevision; Notify(L"VisualRevision"); }
@@ -452,31 +448,9 @@ namespace winrt::Osmium::ViewModels::implementation
             if (m_motion[i] != motion[i]) { m_motion[i] = motion[i]; Notify(names[i]); }
     }
 
-    void GamepadMapperViewModel::SetDarkTheme(bool dark)
+    GamepadPartState GamepadMapperViewModel::PartState(hstring const& key) const
     {
-        if (m_dark == dark && m_card) return;
-        m_dark = dark;
-        m_card = dark ? Color(14, 255, 255, 255) : Color(255, 255, 255, 255);
-        m_border = dark ? Color(30, 255, 255, 255) : Color(20, 0, 0, 0);
-        m_brand = dark ? Color(255, 96, 205, 255) : Color(255, 0, 103, 192);
-        m_primary = dark ? Color(255, 255, 255, 255) : Color(255, 0, 0, 0);
-        m_pressed = dark ? Color(255, 244, 246, 250) : Color(255, 24, 28, 36);
-        m_pressedText = dark ? Color(255, 20, 22, 26) : Color(255, 255, 255, 255);
-        ++m_visualRevision;
-        Notify(L"VisualRevision");
+        const std::map<std::wstring, GamepadPartState, std::less<>>::const_iterator found = m_visualStates.find(std::wstring_view(key));
+        return found == m_visualStates.end() ? GamepadPartState::Normal : found->second;
     }
-
-    int GamepadMapperViewModel::PartState(std::wstring_view key) const
-    {
-        auto it = m_visualStates.find(key);
-        return it == m_visualStates.end() ? 0 : it->second;
-    }
-
-    Brush GamepadMapperViewModel::PartBackground(hstring const& key, int32_t) const { return PartState(key) == 2 ? m_pressed : m_card; }
-    Brush GamepadMapperViewModel::PartBorder(hstring const& key, int32_t) const
-    {
-        int state = PartState(key);
-        return state == 2 ? m_pressed : state == 1 ? m_brand : m_border;
-    }
-    Brush GamepadMapperViewModel::PartForeground(hstring const& key, int32_t) const { return PartState(key) == 2 ? m_pressedText : m_primary; }
 }

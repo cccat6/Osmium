@@ -1,5 +1,12 @@
 namespace Osmium.ViewModels
 {
+    enum GamepadPartState
+    {
+        Normal,
+        Listening,
+        Pressed
+    };
+
     [default_interface]
     runtimeclass GamepadMapperViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
@@ -27,13 +34,10 @@ namespace Osmium.ViewModels
         Double LeftTriggerWidth { get; };
         Double RightTriggerWidth { get; };
         String TokenLabel(String key, Int32 revision);
-        Microsoft.UI.Xaml.Media.Brush PartBackground(String key, Int32 revision);
-        Microsoft.UI.Xaml.Media.Brush PartBorder(String key, Int32 revision);
-        Microsoft.UI.Xaml.Media.Brush PartForeground(String key, Int32 revision);
+        GamepadPartState PartState(String key);
         void Activate();
         void Deactivate();
         void RefreshGamepads();
-        void SetDarkTheme(Boolean dark);
         void BeginBinding(String key);
         void CancelBinding();
         void ClearBinding();

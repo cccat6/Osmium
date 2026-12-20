@@ -14,9 +14,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         GamepadMapperPage();
         winrt::Osmium::ViewModels::GamepadMapperViewModel ViewModel() const { return m_viewModel; }
+        ::winrt::Microsoft::UI::Xaml::Style PartStyle(::winrt::hstring const& key, int32_t revision);
         void Page_Loaded(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void Page_Unloaded(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
-        void Page_ActualThemeChanged(Microsoft::UI::Xaml::FrameworkElement const&, winrt::Windows::Foundation::IInspectable const&);
         void RefreshGamepads_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void PadPart_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void ClearBinding_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);

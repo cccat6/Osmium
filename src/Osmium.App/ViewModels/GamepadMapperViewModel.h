@@ -6,7 +6,6 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Data;
-import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Dispatching;
 import Osmium.Core.NativeEngineApi;
 import Osmium.Core.OsmiumSettings;
@@ -47,13 +46,10 @@ namespace winrt::Osmium::ViewModels::implementation
         double LeftTriggerWidth() const noexcept { return m_motion[4]; }
         double RightTriggerWidth() const noexcept { return m_motion[5]; }
         hstring TokenLabel(hstring const& key, int32_t revision) const;
-        Microsoft::UI::Xaml::Media::Brush PartBackground(hstring const& key, int32_t revision) const;
-        Microsoft::UI::Xaml::Media::Brush PartBorder(hstring const& key, int32_t revision) const;
-        Microsoft::UI::Xaml::Media::Brush PartForeground(hstring const& key, int32_t revision) const;
+        GamepadPartState PartState(hstring const& key) const;
         void Activate();
         void Deactivate();
         void RefreshGamepads();
-        void SetDarkTheme(bool dark);
         void BeginBinding(hstring const& key);
         void CancelBinding();
         void ClearBinding();
@@ -80,14 +76,13 @@ namespace winrt::Osmium::ViewModels::implementation
         double ReadAxis(std::wstring_view key, OsmiumGamepadLiveState const& state) const;
         double ReadTrigger(std::wstring_view key, OsmiumGamepadLiveState const& state) const;
         bool IsPressed(std::wstring_view key, OsmiumGamepadLiveState const& state) const;
-        int PartState(std::wstring_view key) const;
         std::wstring_view Token(std::wstring_view key) const;
 
         ::Osmium::Core::OsmiumSettings m_settings{};
         Windows::Foundation::Collections::IObservableVector<Windows::Foundation::IInspectable> m_gamepads{single_threaded_observable_vector<Windows::Foundation::IInspectable>()};
         std::vector<OsmiumGamepadInfo> m_devices;
         std::map<std::wstring, std::wstring, std::less<>> m_bindings;
-        std::map<std::wstring, int, std::less<>> m_visualStates;
+        std::map<std::wstring, GamepadPartState, std::less<>> m_visualStates;
         std::array<double, 6> m_motion{};
         OsmiumGamepadLiveState m_baseline{};
         hstring m_mappingText;
@@ -98,10 +93,8 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_visualRevision{};
         bool m_refreshing{};
         bool m_active{};
-        bool m_dark{};
         Microsoft::UI::Dispatching::DispatcherQueueTimer m_timer{nullptr};
         event_token m_tickToken{};
-        Microsoft::UI::Xaml::Media::Brush m_card{nullptr}, m_border{nullptr}, m_brand{nullptr}, m_primary{nullptr}, m_pressed{nullptr}, m_pressedText{nullptr};
         event<Microsoft::UI::Xaml::Data::PropertyChangedEventHandler> m_changed;
         event<Windows::Foundation::EventHandler<Windows::Foundation::IInspectable>> m_behaviorChanged;
     };

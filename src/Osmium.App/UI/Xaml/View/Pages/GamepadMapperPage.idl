@@ -7,5 +7,6 @@ namespace Osmium.UI.Xaml.View.Pages
     {
         GamepadMapperPage();
         Osmium.ViewModels.GamepadMapperViewModel ViewModel { get; };
+        Microsoft.UI.Xaml.Style PartStyle(String key, Int32 revision);
     }
 }

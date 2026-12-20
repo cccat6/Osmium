@@ -16,13 +16,20 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using ::Osmium::Core::LocalizationService;
 
     GamepadMapperPage::GamepadMapperPage() { InitializeComponent(); }
+    ::winrt::Microsoft::UI::Xaml::Style GamepadMapperPage::PartStyle(::winrt::hstring const& key, int32_t)
+    {
+        using ::winrt::Osmium::ViewModels::GamepadPartState;
+        const GamepadPartState state = m_viewModel.PartState(key);
+        const ::winrt::hstring style = state == GamepadPartState::Pressed ? L"GamepadPressedNodeStyle" :
+            state == GamepadPartState::Listening ? L"GamepadListeningNodeStyle" : L"GamepadNodeButtonStyle";
+        return Resources().Lookup(::winrt::box_value(style)).as<::winrt::Microsoft::UI::Xaml::Style>();
+    }
+
     void GamepadMapperPage::Page_Loaded(IInspectable const&, RoutedEventArgs const&)
     {
-        m_viewModel.SetDarkTheme(ActualTheme() == ElementTheme::Dark);
         m_viewModel.Activate();
     }
     void GamepadMapperPage::Page_Unloaded(IInspectable const&, RoutedEventArgs const&) { m_viewModel.Deactivate(); }
-    void GamepadMapperPage::Page_ActualThemeChanged(FrameworkElement const&, IInspectable const&) { m_viewModel.SetDarkTheme(ActualTheme() == ElementTheme::Dark); }
     void GamepadMapperPage::RefreshGamepads_Click(IInspectable const&, RoutedEventArgs const&) { m_viewModel.RefreshGamepads(); }
     void GamepadMapperPage::PadPart_Click(IInspectable const& sender, RoutedEventArgs const&)
     {
