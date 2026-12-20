@@ -1575,6 +1575,7 @@ namespace winrt::Osmium::implementation
     void App::OnAccountAuthenticated()
     {
         m_accountViewModel.IsSignedIn(m_account && m_account->IsLoggedIn());
+        m_accountViewModel.SetAvatarData(m_account && m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
         StartLtokenRefresh();
         RefreshConnectCooldown();
         UpdateQuickLaunchPolicy();
@@ -3973,6 +3974,7 @@ namespace winrt::Osmium::implementation
             UpdateLocalDeviceCard(profile);
             m_accountViewModel.AccountEmail(m_account->Email());
             m_accountViewModel.AccountUsername(m_account->Username());
+            m_accountViewModel.SetAvatarData(m_account->IsLoggedIn() ? m_account->AvatarData() : std::wstring{});
             m_accountViewModel.IsSignedIn(m_account->IsLoggedIn());
             m_accountViewModel.AccountStatus(m_account->IsLoggedIn()
                 ? ::Osmium::Core::LocalizationService::Format(L"Acc_StateSignedInFmt",

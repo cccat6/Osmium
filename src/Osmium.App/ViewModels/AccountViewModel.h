@@ -104,6 +104,10 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Visibility QrImageVisibility() const { return m_qrImageVisibility; }
         void QrImageVisibility(Microsoft::UI::Xaml::Visibility value);
         hstring AccountUsername() const { return m_accountUsername; }
+        void SetAvatarData(hstring const& data);
+        ::winrt::Microsoft::UI::Xaml::Media::ImageSource AvatarSource() const { return m_avatarSource; }
+        ::winrt::Microsoft::UI::Xaml::Visibility AvatarVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility AvatarFallbackVisibility() const noexcept;
         void AccountUsername(hstring const& value);
         hstring BlacklistStatus() const { return m_blacklistStatus; }
         void BlacklistStatus(hstring const& value);
@@ -176,6 +180,8 @@ namespace winrt::Osmium::ViewModels::implementation
         void SetAuthMode(AuthMode mode);
         void NotifyAuthVisibility();
         void NotifyRegistrationPassword();
+        ::winrt::fire_and_forget LoadAvatarAsync(hstring data);
+        void SetAvatarSource(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         AuthMode m_authMode{AuthMode::Select};
         hstring m_accountSecurityStatus{};
         hstring m_newAccountEmail{};
@@ -213,6 +219,8 @@ namespace winrt::Osmium::ViewModels::implementation
         Microsoft::UI::Xaml::Media::ImageSource m_qrImageSource{nullptr};
         Microsoft::UI::Xaml::Visibility m_qrImageVisibility{Microsoft::UI::Xaml::Visibility::Collapsed};
         hstring m_accountUsername{};
+        hstring m_avatarData{};
+        ::winrt::Microsoft::UI::Xaml::Media::ImageSource m_avatarSource{nullptr};
         hstring m_blacklistStatus{};
         hstring m_accountHistoryStatus{};
         int32_t m_oauthProviderIndex{};

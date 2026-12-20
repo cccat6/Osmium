@@ -3,7 +3,7 @@
 #include <windows.h>
 #include <wincrypt.h>
 
-module Osmium.UI.Xaml.Services.QuickLaunchIconService;
+module Osmium.UI.Xaml.Services.ImageDataService;
 
 import std;
 import winrt_base;
@@ -14,7 +14,7 @@ import winrt.Windows.Storage.Streams;
 namespace Osmium::UI::Xaml::Services
 {
     winrt::Windows::Foundation::IAsyncOperation<winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage>
-        DecodeQuickLaunchIcon(std::wstring dataUri, bool grayscale)
+        DecodeImageData(std::wstring dataUri, bool grayscale)
     {
         const auto comma = dataUri.find(L',');
         if (comma == std::wstring::npos || dataUri.substr(0, comma).find(L";base64") == std::wstring::npos)

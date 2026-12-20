@@ -8,7 +8,7 @@
 import std;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml.Media;
-import Osmium.UI.Xaml.Services.QuickLaunchIconService;
+import Osmium.UI.Xaml.Services.ImageDataService;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -144,7 +144,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         {
             // WinRT async operations preserve the caller's UI apartment; create and publish the bitmap there.
             // WinRT 异步操作默认恢复调用方 Apartment，因此 BitmapImage 的创建和绑定更新仍在 UI 线程。
-            auto bitmap = co_await ::Osmium::UI::Xaml::Services::DecodeQuickLaunchIcon(
+            auto bitmap = co_await ::Osmium::UI::Xaml::Services::DecodeImageData(
                 std::wstring(expectedDataUri.c_str(), expectedDataUri.size()), grayscale);
             if (auto page = weakPage.get())
             {
@@ -195,7 +195,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         {
             // The preview belongs to the validation result, not to the page's visual lifetime.
             // 预览源随验证结果更新；协程帧拥有 ViewModel 强引用，页面卸载不影响数据一致性。
-            auto bitmap = co_await ::Osmium::UI::Xaml::Services::DecodeQuickLaunchIcon(
+            auto bitmap = co_await ::Osmium::UI::Xaml::Services::DecodeImageData(
                 std::wstring(expectedDataUri.c_str(), expectedDataUri.size()), false);
             if (viewModel.ValidatedIconData() == expectedDataUri && !viewModel.ValidatedIconSource())
                 viewModel.ValidatedIconSource(bitmap);

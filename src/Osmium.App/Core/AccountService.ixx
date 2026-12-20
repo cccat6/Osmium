@@ -144,6 +144,7 @@ export namespace Osmium::Core
         bool IsProfileComplete() const;
         std::wstring Email() const;
         std::wstring Username() const;
+        std::wstring AvatarData() const;
         std::wstring UserId() const;
         std::wstring CurrentLtoken() const;
         bool HasEmail() const;

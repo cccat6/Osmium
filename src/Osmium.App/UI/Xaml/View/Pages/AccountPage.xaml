@@ -199,6 +199,16 @@
                     <StackPanel x:Name="ProfilePanel" Spacing="12">
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">
+                                <Grid Width="48" Height="48" HorizontalAlignment="Left">
+                                    <Ellipse Fill="{ThemeResource ControlFillColorSecondaryBrush}" />
+                                    <FontIcon Glyph="&#xF5BE;" FontFamily="{StaticResource FluentIconsFont}" FontSize="22"
+                                              Visibility="{x:Bind ViewModel.AvatarFallbackVisibility, Mode=OneWay}" />
+                                    <Ellipse Visibility="{x:Bind ViewModel.AvatarVisibility, Mode=OneWay}">
+                                        <Ellipse.Fill>
+                                            <ImageBrush ImageSource="{x:Bind ViewModel.AvatarSource, Mode=OneWay}" Stretch="UniformToFill" />
+                                        </Ellipse.Fill>
+                                    </Ellipse>
+                                </Grid>
                                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Account_username_Header" loc:LiveLocalization.Key="Xaml_Account_username_Header" Text="{x:Bind ViewModel.AccountUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_Save_account_profile_Content" loc:LiveLocalization.Key="Xaml_Save_account_profile_Content" x:Name="saveAccountProfileButton" Tag="UpdateAccountProfile" Click="{x:Bind ViewModel.RequestAction}" />

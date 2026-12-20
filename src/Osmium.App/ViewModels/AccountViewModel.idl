@@ -56,6 +56,10 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Media.ImageSource QrImageSource;
         Microsoft.UI.Xaml.Visibility QrImageVisibility;
         String AccountUsername;
+        void SetAvatarData(String data);
+        Microsoft.UI.Xaml.Media.ImageSource AvatarSource { get; };
+        Microsoft.UI.Xaml.Visibility AvatarVisibility { get; };
+        Microsoft.UI.Xaml.Visibility AvatarFallbackVisibility { get; };
         String BlacklistStatus;
         String AccountHistoryStatus;
         Int32 OauthProviderIndex;

@@ -548,8 +548,8 @@
     <ClCompile Include="UI\Xaml\View\Pages\QuickLaunchPage.xaml.cpp">
       <DependentUpon>UI\Xaml\View\Pages\QuickLaunchPage.xaml</DependentUpon>
     </ClCompile>
-    <ClCompile Include="UI\Xaml\Services\QuickLaunchIconService.ixx" />
-    <ClCompile Include="UI\Xaml\Services\QuickLaunchIconService.cpp" />
+    <ClCompile Include="UI\Xaml\Services\ImageDataService.ixx" />
+    <ClCompile Include="UI\Xaml\Services\ImageDataService.cpp" />
     <ClCompile Include="UI\Xaml\Services\WindowThemeService.ixx" />
     <ClCompile Include="UI\Xaml\Services\WindowThemeService.cpp" />
     <Page Include="UI\Xaml\View\Pages\PortMappingPage.xaml" />

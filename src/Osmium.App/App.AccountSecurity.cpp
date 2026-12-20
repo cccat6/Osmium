@@ -77,6 +77,7 @@ namespace winrt::Osmium::implementation
                                                                   if (auto app = weak.get())
                                                                   {
                                                                       const std::wstring success = LocalizationService::GetString(resultKey);
+                                                                      app->m_accountViewModel.SetAvatarData(app->m_account->IsLoggedIn() ? app->m_account->AvatarData() : std::wstring{});
                                                                       if (signingOut)
                                                                       {
                                                                           app->m_quickLaunchSigningOut = false;

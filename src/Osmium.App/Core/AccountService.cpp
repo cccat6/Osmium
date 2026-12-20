@@ -2031,6 +2031,12 @@ namespace Osmium::Core
         std::lock_guard lock(tokenMutex_);
         return username_;
     }
+
+    std::wstring AccountService::AvatarData() const
+    {
+        std::lock_guard lock(tokenMutex_);
+        return avatarData_;
+    }
     std::wstring AccountService::UserId() const
     {
         std::lock_guard lock(tokenMutex_);

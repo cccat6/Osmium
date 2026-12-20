@@ -5,6 +5,8 @@
 #endif
 
 import std;
+import Osmium.UI.Xaml.Services.ImageDataService;
+import winrt.Microsoft.UI.Xaml.Media.Imaging;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
@@ -327,6 +329,54 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_qrImageVisibility == value) return;
         m_qrImageVisibility = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"QrImageVisibility"});
+    }
+
+    void AccountViewModel::SetAvatarData(hstring const& data)
+    {
+        if (m_avatarData == data) return;
+        m_avatarData = data;
+        SetAvatarSource(nullptr);
+        if (!data.empty()) LoadAvatarAsync(data);
+    }
+
+    void AccountViewModel::SetAvatarSource(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source)
+    {
+        if (m_avatarSource == source) return;
+        m_avatarSource = source;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarSource"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarVisibility"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarFallbackVisibility"});
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AvatarVisibility() const noexcept
+    {
+        return m_avatarSource ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility AccountViewModel::AvatarFallbackVisibility() const noexcept
+    {
+        return m_avatarSource ? ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed : ::winrt::Microsoft::UI::Xaml::Visibility::Visible;
+    }
+
+    ::winrt::fire_and_forget AccountViewModel::LoadAvatarAsync(hstring data)
+    {
+        const ::winrt::com_ptr<AccountViewModel> lifetime = get_strong();
+        // The legacy avatar editor emits up to 48 KiB of compressed image data.
+        if (data.size() > 128 * 1024 || !std::wstring_view(data).starts_with(L"data:image/")) co_return;
+        try
+        {
+            const ::winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image =
+                co_await ::Osmium::UI::Xaml::Services::DecodeImageData(std::wstring(data), false);
+            if (m_avatarData == data) SetAvatarSource(image);
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            OutputDebugStringW((L"Account avatar could not be decoded: " + std::wstring(error.message()) + L"\r\n").c_str());
+        }
+        catch (std::exception const& error)
+        {
+            OutputDebugStringA((std::string("Account avatar could not be decoded: ") + error.what() + "\r\n").c_str());
+        }
     }
 
     void AccountViewModel::AccountUsername(hstring const& value)
