@@ -255,6 +255,7 @@
                     </controls:SettingsRowCard>
                 </StackPanel>
                 <StackPanel x:Name="CaptureSecurityPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <TextBlock x:Uid="Xaml_Host_SecVideo_Text" loc:LiveLocalization.Key="Xaml_Host_SecVideo_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                     <controls:SettingsRowCard x:Uid="Xaml_HostVideo_Codec_Title" loc:LiveLocalization.Key="Xaml_HostVideo_Codec_Title" Glyph="&#xE950;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.HostCodecIndex, Mode=TwoWay}">
@@ -421,6 +422,10 @@
                                                   IsEnabled="{x:Bind ViewModel.HostAllowRemoteDriverMgmt, Mode=OneWay}"
                                                   IsOn="{x:Bind ViewModel.HostRequireDriverConfirm, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_Allow_host_file_transfer_Title" loc:LiveLocalization.Key="Xaml_Allow_host_file_transfer_Title" IsGrouped="True" Glyph="&#xF4C8;">
+                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding HostAllowFileTransfer, Mode=TwoWay}" />
+                                </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
@@ -478,9 +483,11 @@
                     <TextBlock x:Uid="Xaml_Host_SettingsLocked_Text" loc:LiveLocalization.Key="Xaml_Host_SettingsLocked_Text"
                                TextWrapping="Wrap" Visibility="{x:Bind InverseBooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}" />
                     <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}">
+                        <TextBlock x:Uid="Xaml_Power_SecLocalTitle_Text" loc:LiveLocalization.Key="Xaml_Power_SecLocalTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_shutdown_and_restart_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_shutdown_and_restart_Title" Glyph="&#xE7E8;">
                             <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostAllowRemotePower, Mode=TwoWay}" />
                         </controls:SettingsRowCard>
+                        <TextBlock x:Uid="Xaml_Power_SecEnvTitle_Text" loc:LiveLocalization.Key="Xaml_Power_SecEnvTitle_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <TextBlock x:Uid="Xaml_Wake_on_LAN_Text" loc:LiveLocalization.Key="Xaml_Wake_on_LAN_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
                             <StackPanel Spacing="10">
@@ -914,7 +921,7 @@
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
-                    <TextBlock x:Uid="Xaml_Clipboard_and_file_transfer_Text" loc:LiveLocalization.Key="Xaml_Clipboard_and_file_transfer_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
+                    <TextBlock x:Uid="Xaml_Set_SecClipboardTransfer_Text" loc:LiveLocalization.Key="Xaml_Set_SecClipboardTransfer_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Share_clipboard_Title" loc:LiveLocalization.Key="Xaml_Share_clipboard_Title" IsGrouped="True" Glyph="&#xE77F;">
@@ -928,10 +935,6 @@
                             <controls:SettingsRowCard x:Uid="Xaml_SharedClipboardMaxSize_Title" loc:LiveLocalization.Key="Xaml_SharedClipboardMaxSize_Title" IsGrouped="True" ShowIcon="False">
                                 <NumberBox Style="{StaticResource OsmiumRowNumberBoxStyle}" Minimum="1" Maximum="64" SmallChange="1"
                                            SpinButtonPlacementMode="Inline" Value="{Binding SharedClipboardMaxSizeMb, Mode=TwoWay}" />
-                            </controls:SettingsRowCard>
-                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
-                            <controls:SettingsRowCard x:Uid="Xaml_Allow_host_file_transfer_Title" loc:LiveLocalization.Key="Xaml_Allow_host_file_transfer_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding HostAllowFileTransfer, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>

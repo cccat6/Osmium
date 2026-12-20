@@ -4949,9 +4949,6 @@ Pairing code {2}</value></data>
   <data name="Xaml_Choose_privacy_wallpaper_Content.Content" xml:space="preserve">
     <value>Choose privacy wallpaper</value>
   </data>
-  <data name="Xaml_Clipboard_and_file_transfer_Text.Text" xml:space="preserve">
-    <value>Clipboard and file transfer</value>
-  </data>
   <data name="Xaml_Clipboard_and_files_Text.Text" xml:space="preserve">
     <value>Clipboard and files</value>
   </data>
@@ -6889,4 +6886,8 @@ is controlling {1}</value></data>
   <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>Create high-entropy keys for quick passwordless sign-in across devices</value></data>
   <data name="Xaml_Host_SecSecurity_Text.Text" xml:space="preserve"><value>Access &amp; Security</value></data>
   <data name="Set_LocalLogsReadFailed" xml:space="preserve"><value>Could not read local log statistics.</value></data>
+  <data name="Xaml_Host_SecVideo_Text.Text" xml:space="preserve"><value>Capture &amp; Encoding</value></data>
+  <data name="Xaml_Set_SecClipboardTransfer_Text.Text" xml:space="preserve"><value>Clipboard</value></data>
+  <data name="Xaml_Power_SecLocalTitle_Text.Text" xml:space="preserve"><value>This PC Remote Power</value></data>
+  <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>Network Adapter &amp; Wake Environment</value></data>
 </root>

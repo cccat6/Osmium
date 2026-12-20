@@ -4949,9 +4949,6 @@
   <data name="Xaml_Choose_privacy_wallpaper_Content.Content" xml:space="preserve">
     <value>选择隐私壁纸</value>
   </data>
-  <data name="Xaml_Clipboard_and_file_transfer_Text.Text" xml:space="preserve">
-    <value>剪贴板和文件传输</value>
-  </data>
   <data name="Xaml_Clipboard_and_files_Text.Text" xml:space="preserve">
     <value>剪贴板和文件</value>
   </data>
@@ -6889,4 +6886,8 @@
   <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>创建高强度登录密钥，在各端免密快速登录账号</value></data>
   <data name="Xaml_Host_SecSecurity_Text.Text" xml:space="preserve"><value>访问与安全</value></data>
   <data name="Set_LocalLogsReadFailed" xml:space="preserve"><value>无法读取本地日志统计信息。</value></data>
+  <data name="Xaml_Host_SecVideo_Text.Text" xml:space="preserve"><value>采集与编码</value></data>
+  <data name="Xaml_Set_SecClipboardTransfer_Text.Text" xml:space="preserve"><value>剪贴板</value></data>
+  <data name="Xaml_Power_SecLocalTitle_Text.Text" xml:space="preserve"><value>本机远程开关机</value></data>
+  <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>网卡与唤醒环境</value></data>
 </root>
