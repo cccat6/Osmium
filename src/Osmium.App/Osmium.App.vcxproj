@@ -405,6 +405,16 @@
     <ClCompile Include="UI\Xaml\Control\SettingsRowCard.xaml.cpp">
       <DependentUpon>UI\Xaml\Control\SettingsRowCard.xaml</DependentUpon>
     </ClCompile>
+    <Page Include="UI\Xaml\Control\DevicePresenceLabel.xaml" />
+    <Midl Include="UI\Xaml\Control\DevicePresenceLabel.idl">
+      <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\DevicePresenceLabel.xaml.h">
+      <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\DevicePresenceLabel.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
+    </ClCompile>
     <Page Include="UI\Xaml\Control\Dialog\OperationProgressDialogContent.xaml" />
     <Midl Include="UI\Xaml\Control\Dialog\OperationProgressDialogContent.idl">
       <DependentUpon>UI\Xaml\Control\Dialog\OperationProgressDialogContent.xaml</DependentUpon>

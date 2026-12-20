@@ -1,0 +1,8 @@
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass DevicePresenceLabel : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        DevicePresenceLabel();
+    }
+}

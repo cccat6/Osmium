@@ -365,6 +365,7 @@ export namespace Osmium::Core
         std::vector<std::wstring> wolBroadcasts;
         std::wstring rawDeviceName;
         std::wstring customName;
+        std::wstring tagColor;
         std::wstring activeSessionId;
         std::wstring controllerUserId;
         std::wstring controllerUserName;

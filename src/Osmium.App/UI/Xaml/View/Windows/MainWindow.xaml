@@ -139,13 +139,9 @@
                 <NavigationViewItem
                     x:Name="LocalDeviceNavItem"
                     Tag="Overview"
-                    ToolTipService.ToolTip="{x:Bind OverviewPage.ViewModel.EffectiveDeviceName, Mode=OneWay}">
-                    <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource FluentIconsFont}" Glyph="&#xF35A;" />
-                    </NavigationViewItem.Icon>
+                    HorizontalContentAlignment="Stretch">
                     <NavigationViewItem.Content>
-                        <TextBlock Text="{x:Bind OverviewPage.ViewModel.EffectiveDeviceName, Mode=OneWay}"
-                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <controls:DevicePresenceLabel x:Name="LocalPresenceLabel" />
                     </NavigationViewItem.Content>
                 </NavigationViewItem>
                 <NavigationViewItemHeader x:Name="NavHeaderRemote" x:Uid="Xaml_Nav_SectionRemoteAssist_Content" loc:LiveLocalization.Key="Xaml_Nav_SectionRemoteAssist_Content" />

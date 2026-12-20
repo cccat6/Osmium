@@ -306,6 +306,8 @@ namespace winrt::Osmium::implementation
                                         ::Osmium::Core::IsServiceHostStreaming();
                                     self->m_overviewViewModel.UpdateHostState(self->m_signaling && self->m_signaling->IsConnected(),
                                                                               hostStreaming);
+                                    if (self->m_window)
+                                        self->m_window.UpdateLocalPresence(self->m_signaling && self->m_signaling->IsConnected(), hostStreaming, false);
                                     self->m_settingsViewModel.HostDisplayBehaviorEnabled(
                                         ::Osmium::Core::SupportsVirtualDisplay() && !hostStreaming);
                                     self->RefreshHomeActions();
@@ -2490,7 +2492,8 @@ namespace winrt::Osmium::implementation
             const auto detail = status + L" - " + device.osVersion + L" - " + std::wstring(ipText);
             const auto displayText = device.deviceName + L" - " +
                 ::Osmium::Core::DeviceIdentity::FormatDeviceId(device.deviceId);
-            auto entry = RemoteDeviceEntry(device.deviceId, displayText, device.deviceName, detail, device.online);
+            auto entry = RemoteDeviceEntry(device.deviceId, displayText, device.deviceName, detail, device.online,
+                                           device.isBeingControlled, device.tagColor);
             if (previous && entry.DeviceId() == selectedId) selected = entry;
             next.push_back(std::move(entry));
         }
@@ -2526,6 +2529,8 @@ namespace winrt::Osmium::implementation
         if (!m_window || !m_remoteConnectViewModel) return;
         auto entries = m_remoteConnectViewModel.AccountDevices();
         m_window.UpdatePeerNavigation(entries.GetView(), m_deviceId);
+        const bool hostStreaming = (m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming();
+        m_window.UpdateLocalPresence(m_signaling && m_signaling->IsConnected(), hostStreaming, true);
         std::vector<hstring> visible;
         if (m_settingsModel.ShowSameAccountDevicesInSidebar && m_account && m_account->IsLoggedIn() && !m_quickLaunchSigningOut)
         {

@@ -33,6 +33,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void LanClientWindowOpened(std::wstring_view deviceId);
         void ApplySidebarVisibility(bool showLocalDevice, winrt::Windows::Foundation::Collections::IVectorView<hstring> const& visibleDeviceIds);
         void UpdatePeerNavigation(winrt::Windows::Foundation::Collections::IVectorView<winrt::Osmium::ViewModels::RemoteDeviceEntry> const& devices, hstring const& localDeviceId);
+        void UpdateLocalPresence(bool online, bool controlled, bool refresh);
         hstring SelectedPeerDeviceId() const
         {
             return m_selectedPeerDeviceId;
@@ -90,6 +91,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         hstring m_selectedSection{ L"Overview" };
         hstring m_selectedPeerDeviceId;
         std::map<hstring, Microsoft::UI::Xaml::Controls::NavigationViewItem> m_peerItems;
+        hstring m_localTagColor;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_peerDeviceSelected;
         bool m_initialized{};
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_launchSplashTimer{ nullptr };

@@ -1,5 +1,9 @@
 # Windows C# → C++/WinRT Migration Audit
 
+## Sidebar device presence
+
+The sidebar now uses a XAML device label with online, offline and controlled states, local-device badges, accessible names and the five C# annotation colors. Account responses supply the color and controlled state; the existing UI timer refreshes local presence. Color editing and full interactive parity remain separate from this display change. Windows build and visual verification are pending.
+
 ## Live localization for newly created elements
 
 The localization registry now retains the active language from startup and queues newly registered elements for translation after XAML construction. Existing elements still refresh on a language change. The source path and resource keys were checked statically. Opening pages after switching languages and repeated switching need Windows runtime verification.

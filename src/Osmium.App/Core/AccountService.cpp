@@ -105,6 +105,7 @@ namespace Osmium::Core
                 entry.wolBroadcasts = ReadStringArray(device, L"wol_broadcasts");
                 entry.rawDeviceName = ReadString(device, L"raw_device_name");
                 entry.customName = ReadString(device, L"custom_name");
+                entry.tagColor = ReadString(device, L"tag_color");
                 entry.activeSessionId = ReadString(device, L"active_session_id");
                 entry.controllerUserId = ReadString(device, L"controller_user_id");
                 entry.controllerUserName = ReadString(device, L"controller_user_name");

@@ -214,3 +214,7 @@ The C# Settings About card maps to `SettingsPage.xaml`, `SettingsViewModel.*` an
 ## Window close confirmation
 
 `SettingsPage.xaml`, `SettingsViewModel.*`, `OsmiumSettings.ixx`, and `SettingsService.cpp` carry the C# `ConfirmRemoteWindowClose` preference. `RemoteSessionWindow.CloseConfirmation.cpp` owns the system close dialog and restores interaction after cancellation. The preference is applied to existing windows when settings are saved. Windows build and interaction tests remain pending.
+
+## Sidebar presence label
+
+`DevicePresenceLabel.xaml` and its C++ implementation map the C# status dot, badge, theme colors and accessibility text. `MainWindow` updates the label from `RemoteDeviceEntry`; account parsing retains `tag_color`. Local presence follows the existing UI timer. Visual and language-switch checks remain pending.

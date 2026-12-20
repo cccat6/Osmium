@@ -5,11 +5,15 @@ namespace Osmium.ViewModels
     {
         RemoteDeviceEntry(String deviceId, String displayText, String name, Boolean online);
         RemoteDeviceEntry(String deviceId, String displayText, String name, String detailText, Boolean online);
+        RemoteDeviceEntry(String deviceId, String displayText, String name, String detailText, Boolean online,
+                          Boolean isBeingControlled, String tagColor);
         String DeviceId { get; };
         String DisplayText { get; };
         String Name { get; };
         String DetailText { get; };
         Boolean Online { get; };
+        Boolean IsBeingControlled { get; };
+        String TagColor { get; };
         Microsoft.UI.Xaml.Visibility PowerActionsVisibility { get; };
         Microsoft.UI.Xaml.Visibility WakeActionVisibility { get; };
         Microsoft.UI.Xaml.Visibility OnlinePowerActionsVisibility { get; };

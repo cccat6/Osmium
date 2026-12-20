@@ -1,5 +1,6 @@
 ﻿#include "XamlWorkaround.h"
 #include "UI/Xaml/View/Windows/MainWindow.xaml.h"
+#include "UI/Xaml/Control/DevicePresenceLabel.xaml.h"
 #include "ViewModels/LanDevicesViewModel.h"
 #include "Generated Files/UI/Xaml/View/Windows/MainWindow.xaml.g.hpp"
 #if __has_include("UI/Xaml/View/Windows/MainWindow.g.cpp")
@@ -13,6 +14,7 @@ import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
+import winrt.Osmium.UI.Xaml.Control;
 import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Windowing;
 import winrt.Microsoft.UI;
@@ -649,9 +651,15 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     {
         auto items = NavigationRoot().MenuItems();
         std::set<hstring> ids;
+        m_localTagColor = L"";
         for (auto const& device : devices)
         {
-            if (!device || device.DeviceId().empty() || device.DeviceId() == localDeviceId) continue;
+            if (!device || device.DeviceId().empty()) continue;
+            if (device.DeviceId() == localDeviceId)
+            {
+                m_localTagColor = device.TagColor();
+                continue;
+            }
             const auto id = device.DeviceId();
             if (!ids.insert(id).second) continue;
             auto it = m_peerItems.find(id);
@@ -659,17 +667,24 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             {
                 NavigationViewItem item;
                 item.Tag(box_value(hstring(L"PeerDevice:") + id));
-                item.Icon(SymbolIcon{ Symbol::Contact });
-                item.Content(box_value(device.Name()));
-                item.Opacity(device.Online() ? 1.0 : 0.55);
+                item.HorizontalContentAlignment(HorizontalAlignment::Stretch);
+                const ::winrt::com_ptr<::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel> label =
+                    ::winrt::make_self<::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel>();
+                label->Update(device.Name(), device.Online(), false, device.IsBeingControlled(), device.TagColor(), true);
+                item.Content(label.as<::winrt::Osmium::UI::Xaml::Control::DevicePresenceLabel>());
+                ToolTipService::SetToolTip(item, box_value(label->ToolTipText()));
                 // Keep same-account peers between the local entry and the Remote Assist section header.
                 items.InsertAt(static_cast<uint32_t>(m_peerItems.size() + 2), item);
                 m_peerItems.emplace(id, item);
             }
             else
             {
-                it->second.Content(box_value(device.Name()));
-                it->second.Opacity(device.Online() ? 1.0 : 0.55);
+                const ::winrt::Osmium::UI::Xaml::Control::DevicePresenceLabel label =
+                    it->second.Content().as<::winrt::Osmium::UI::Xaml::Control::DevicePresenceLabel>();
+                ::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel* const implementation =
+                    ::winrt::get_self<::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel>(label);
+                implementation->Update(device.Name(), device.Online(), false, device.IsBeingControlled(), device.TagColor(), true);
+                ToolTipService::SetToolTip(it->second, box_value(implementation->ToolTipText()));
             }
         }
         for (auto it = m_peerItems.begin(); it != m_peerItems.end();)
@@ -683,6 +698,15 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (items.IndexOf(it->second, index)) items.RemoveAt(index);
             it = m_peerItems.erase(it);
         }
+    }
+
+    void MainWindow::UpdateLocalPresence(bool online, bool controlled, bool refresh)
+    {
+        const ::winrt::Osmium::UI::Xaml::Control::DevicePresenceLabel label = LocalPresenceLabel();
+        ::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel* const implementation =
+            ::winrt::get_self<::winrt::Osmium::UI::Xaml::Control::implementation::DevicePresenceLabel>(label);
+        if (implementation->Update(OverviewViewModel().EffectiveDeviceName(), online, true, controlled, m_localTagColor, refresh))
+            ToolTipService::SetToolTip(LocalDeviceNavItem(), box_value(implementation->ToolTipText()));
     }
 
     void MainWindow::Navigation_SelectionChanged(NavigationView const&, NavigationViewSelectionChangedEventArgs const& args)

@@ -13,12 +13,18 @@ namespace winrt::Osmium::ViewModels::implementation
         RemoteDeviceEntry(hstring const& deviceId, hstring const& displayText, hstring const& name,
                           hstring const& detailText, bool online)
             : m_deviceId(deviceId), m_displayText(displayText), m_name(name), m_detailText(detailText), m_online(online) {}
+        RemoteDeviceEntry(hstring const& deviceId, hstring const& displayText, hstring const& name,
+                          hstring const& detailText, bool online, bool isBeingControlled, hstring const& tagColor)
+            : m_deviceId(deviceId), m_displayText(displayText), m_name(name), m_detailText(detailText),
+              m_tagColor(tagColor), m_online(online), m_isBeingControlled(isBeingControlled) {}
         hstring DeviceId() const { return m_deviceId; }
         hstring DisplayText() const { return m_displayText; }
         hstring Name() const { return m_name; }
         // This is the legacy account-device card's secondary line: presence, OS version, and last IP.
         hstring DetailText() const { return m_detailText; }
         bool Online() const noexcept { return m_online; }
+        bool IsBeingControlled() const noexcept { return m_isBeingControlled; }
+        hstring TagColor() const { return m_tagColor; }
         Microsoft::UI::Xaml::Visibility PowerActionsVisibility() const noexcept
         {
             return !m_isCurrentDevice && m_isComputerDevice && m_allowRemotePower
@@ -53,7 +59,9 @@ namespace winrt::Osmium::ViewModels::implementation
     private:
         hstring m_deviceId, m_displayText, m_name;
         hstring m_detailText;
+        hstring m_tagColor;
         bool m_online{};
+        bool m_isBeingControlled{};
         bool m_isCurrentDevice{}, m_isComputerDevice{}, m_allowRemotePower{}, m_hasWakeMac{}, m_hostStreaming{}, m_profileComplete{};
         hstring m_noMacTooltip, m_incompleteProfileTooltip;
     };
