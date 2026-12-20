@@ -275,6 +275,7 @@
     <ClCompile Include="Core\WindowBackground.cpp" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.ixx" />
     <ClCompile Include="UI\Xaml\Services\DeviceSummaryFormatter.cpp" />
+    <ClCompile Include="UI\Xaml\Services\MessageDocumentPresentation.ixx" />
     <ClCompile Include="UI\Xaml\Services\ByteSizeFormatter.ixx" />
     <ClCompile Include="UI\Xaml\Services\AccentResources.ixx" />
     <ClCompile Include="UI\Xaml\Services\AccentResources.cpp" />
@@ -413,6 +414,16 @@
       <DependentUpon>UI\Xaml\Control\SettingsRowCard.xaml</DependentUpon>
     </ClCompile>
     <Page Include="UI\Xaml\Control\DevicePresenceLabel.xaml" />
+    <Page Include="UI\Xaml\Control\MessageDocumentContent.xaml" />
+    <Midl Include="UI\Xaml\Control\MessageDocumentContent.idl">
+      <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\MessageDocumentContent.xaml.h">
+      <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\MessageDocumentContent.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
+    </ClCompile>
     <Midl Include="UI\Xaml\Control\DevicePresenceLabel.idl">
       <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
     </Midl>

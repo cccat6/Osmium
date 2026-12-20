@@ -1,0 +1,8 @@
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass MessageDocumentContent : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        MessageDocumentContent();
+    }
+}

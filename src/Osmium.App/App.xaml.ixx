@@ -18,6 +18,7 @@ import Osmium.Core.Engine;
 import Osmium.Core.BossKeyController;
 import Osmium.Core.AccountService;
 import Osmium.Core.MessageCenterService;
+import Osmium.UI.Xaml.Services.MessageDocumentPresentation;
 import Osmium.Core.WindowBackground;
 import Osmium.Core.AccountModels;
 import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
@@ -69,12 +70,7 @@ export namespace winrt::Osmium::implementation
         enum class ProfileDisplayState { Unknown, Ready, ReadFailed };
         void UpdateProfilePresentation(ProfileDisplayState state);
         void LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile);
-        struct MessageImage final
-        {
-            winrt::Microsoft::UI::Xaml::Controls::Image image;
-            winrt::Microsoft::UI::Xaml::Controls::TextBlock fallback;
-            std::wstring url;
-        };
+        using MessageImage = ::Osmium::UI::Xaml::Services::MessageImage;
         ::Osmium::Core::AccountApiResult ResolveCaptcha(::Osmium::Core::AccountApiResult result, bool applyLoginSession = false);
         static std::wstring AccountError(int code, std::wstring_view prefix);
         void InitializeAccount();

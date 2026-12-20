@@ -4,6 +4,8 @@
 
 Message rows now display localized publication time, a separate unread indicator, accessible unread titles and bounded previews. Refresh replaces changed entries and retains unchanged rows. Windows rendering and interaction remain unverified.
 
+The message detail's scroll container, sender and share guidance live in `MessageDocumentContent.xaml`. Its renderer creates the variable rich-text and image blocks; image loading and cancellation remain owned by the application.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.
