@@ -37,6 +37,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             {
                 const auto name = args.PropertyName();
                 if (name == L"IsConnected" || name == L"IsHosting") self->RefreshHeroWallpaper();
+                if (name == L"IsHosting") self->UpdateHostOverlay();
                 else if (std::wstring_view(name).starts_with(L"ExtendedDisplay"))
                     self->RefreshExtendedDisplays();
             }
@@ -84,12 +85,18 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void RemoteHomePage::Page_Loaded(IInspectable const&, RoutedEventArgs const&)
     {
         UpdateHeroCard();
+        UpdateHostOverlay();
         RefreshHeroWallpaper();
         RefreshExtendedDisplays();
     }
 
     void RemoteHomePage::Page_Unloaded(IInspectable const&, RoutedEventArgs const&)
     {
+        m_hostOverlayFadeCompleted.revoke();
+        if (m_hostOverlayFade) m_hostOverlayFade.Stop();
+        m_hostOverlayFade = nullptr;
+        HostControllingOverlay().Opacity(0);
+        HostControllingOverlay().Visibility(Visibility::Collapsed);
         ++m_wallpaperRevision;
         m_wallpaperFadeCompleted.revoke();
         if (m_wallpaperFade) m_wallpaperFade.Stop();
@@ -115,6 +122,63 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         const auto sessionId = unbox_value<hstring>(sender.as<FrameworkElement>().Tag());
         m_viewModel.RequestHostAction(hstring{ L"DisconnectExtendedDisplay:" } + sessionId);
+    }
+
+    void RemoteHomePage::UpdateHostOverlay()
+    {
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::DoubleAnimation;
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard;
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline;
+        if (!IsLoaded()) return;
+        const bool hosting = m_viewModel.IsHosting();
+        const ::winrt::Microsoft::UI::Xaml::Controls::Border overlay = HostControllingOverlay();
+        const double opacity = overlay.Visibility() == Visibility::Visible ? overlay.Opacity() : 0;
+        m_hostOverlayFadeCompleted.revoke();
+        if (m_hostOverlayFade) m_hostOverlayFade.Stop();
+        m_hostOverlayFade = nullptr;
+
+        const auto finish = [&]
+        {
+            overlay.Opacity(hosting ? 1 : 0);
+            overlay.Visibility(hosting ? Visibility::Visible : Visibility::Collapsed);
+        };
+        if ((hosting && opacity >= 1) || (!hosting && opacity <= 0))
+        {
+            finish();
+            return;
+        }
+        try
+        {
+            if (!::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+            {
+                finish();
+                return;
+            }
+            overlay.Visibility(Visibility::Visible);
+            overlay.Opacity(opacity);
+            m_hostOverlayFade = Resources().Lookup(box_value(hstring{hosting ? L"HostOverlayFadeIn" : L"HostOverlayFadeOut"})).as<Storyboard>();
+            const Timeline animation = m_hostOverlayFade.Children().GetAt(0);
+            animation.as<DoubleAnimation>().From(box_value(opacity).as<::winrt::Windows::Foundation::IReference<double>>());
+            Storyboard::SetTarget(animation, overlay);
+            m_hostOverlayFadeCompleted = m_hostOverlayFade.as<Timeline>().Completed(::winrt::auto_revoke,
+                [weak = get_weak(), hosting](IInspectable const& sender, IInspectable const&)
+                {
+                    const ::winrt::com_ptr<RemoteHomePage> page = weak.get();
+                    if (!page || !page->m_hostOverlayFade || page->m_hostOverlayFade != sender.try_as<Storyboard>()) return;
+                    page->m_hostOverlayFadeCompleted.revoke();
+                    page->HostControllingOverlay().Opacity(hosting ? 1 : 0);
+                    if (!hosting) page->HostControllingOverlay().Visibility(Visibility::Collapsed);
+                    page->m_hostOverlayFade = nullptr;
+                });
+            m_hostOverlayFade.Begin();
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            m_hostOverlayFadeCompleted.revoke();
+            m_hostOverlayFade = nullptr;
+            finish();
+            OutputDebugStringW(error.message().c_str());
+        }
     }
 
     void RemoteHomePage::UpdateHeroCard()

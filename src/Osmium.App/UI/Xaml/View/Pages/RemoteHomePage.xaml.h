@@ -32,6 +32,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     private:
         void UpdateHeroCard();
+        void UpdateHostOverlay();
         void RefreshExtendedDisplays();
         void RefreshHeroWallpaper();
         void ApplyHeroWallpaper(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
@@ -42,6 +43,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ::Osmium::UI::Shell::TrimmedToolTipController m_profileToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_statusToolTip;
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_viewModel;
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_hostOverlayFade{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_hostOverlayFadeCompleted;
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_wallpaperFade{nullptr};
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_wallpaperFadeCompleted;
         std::wstring m_wallpaperIdentity;
