@@ -3,6 +3,7 @@ module;
 #include <windows.h>
 #include <shellapi.h>
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 
 module Osmium.App;
 
@@ -51,6 +52,20 @@ namespace winrt::Osmium::implementation
 
     void App::HandleSettingsPropertyChanged(hstring const& name)
     {
+        constexpr std::array<std::wstring_view, 26> mediaProperties{
+            L"VideoWidth", L"VideoFrameRate", L"VideoBitrate", L"AutoAdjustBitrate", L"UnlockBitrate",
+            L"StreamWindowModeIndex", L"RemoteDisplayModeIndex", L"VideoCodecIndex", L"VideoDecoderIndex",
+            L"EncoderGpuIndex", L"DecoderGpuIndex", L"AudioChannelsIndex", L"EnableVsync", L"EnableFramePacing",
+            L"EnableHdr", L"EnableYuv444", L"ShowConnectionWarnings", L"ShowConfigurationWarnings",
+            L"ShowPerformanceOverlay", L"MuteOnFocusLoss", L"MuteHostSpeakers", L"AbsoluteMouseMode",
+            L"AbsoluteTouchMode", L"SwapMouseButtons", L"ReverseScrollDirection", L"MultiController"};
+        if (m_mediaSettingsInitialized && !m_refreshingGpuOptions && !m_exiting &&
+            (std::ranges::find(mediaProperties, std::wstring_view(name)) != mediaProperties.end() ||
+             name == L"SwapFaceButtons" || name == L"GamepadMouse" || name == L"BackgroundGamepad"))
+        {
+            SaveMediaPreferences(name == L"ShowPerformanceOverlay");
+            return;
+        }
         if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
             SaveSidebarPreference(name);
         else if (name == L"HostDisplayBehaviorIndex")
@@ -70,6 +85,8 @@ namespace winrt::Osmium::implementation
     void App::RefreshGpuOptions()
     {
         if (!m_engine) return;
+        m_refreshingGpuOptions = true;
+        const auto resetRefreshing = wil::scope_exit([this] { m_refreshingGpuOptions = false; });
         try
         {
             const std::vector<::Osmium::Core::OsmiumGpuInfo> graphics = m_engine->ReadGraphics();
@@ -328,6 +345,91 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
         m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
                                                profile.refreshPolicy == L"OnAppStartup" ? 2 : 1);
+        m_mediaSettingsInitialized = true;
+    }
+
+    bool App::ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings)
+    {
+        bool changed = false;
+        const auto assign = [&changed]<typename T>(T& field, T value)
+        {
+            if (field == value) return;
+            field = std::move(value);
+            changed = true;
+        };
+        assign(settings.MuteHostSpeakers, m_settingsViewModel.MuteHostSpeakers());
+        assign(settings.AbsoluteMouseMode, m_settingsViewModel.AbsoluteMouseMode());
+        assign(settings.AbsoluteTouchMode, m_settingsViewModel.AbsoluteTouchMode());
+        assign(settings.SwapMouseButtons, m_settingsViewModel.SwapMouseButtons());
+        assign(settings.ReverseScrollDirection, m_settingsViewModel.ReverseScrollDirection());
+        assign(settings.MultiController, m_settingsViewModel.MultiController());
+        assign(settings.SwapFaceButtons, m_settingsViewModel.SwapFaceButtons());
+        assign(settings.GamepadMouse, m_settingsViewModel.GamepadMouse());
+        assign(settings.BackgroundGamepad, m_settingsViewModel.BackgroundGamepad());
+        assign(settings.MuteOnFocusLoss, m_settingsViewModel.MuteOnFocusLoss());
+        assign(settings.EnableVsync, m_settingsViewModel.EnableVsync());
+        assign(settings.EnableFramePacing, m_settingsViewModel.EnableFramePacing());
+        assign(settings.EnableHdr, m_settingsViewModel.EnableHdr());
+        assign(settings.EnableYuv444, m_settingsViewModel.EnableYuv444());
+        assign(settings.ShowConnectionWarnings, m_settingsViewModel.ShowConnectionWarnings());
+        assign(settings.ShowConfigurationWarnings, m_settingsViewModel.ShowConfigurationWarnings());
+        if (settings.TargetWidth != m_settingsViewModel.VideoWidth() || settings.TargetHeight != m_settingsViewModel.VideoHeight())
+            assign(settings.ClientScalePercent, 100);
+        assign(settings.TargetWidth, m_settingsViewModel.VideoWidth());
+        assign(settings.TargetHeight, m_settingsViewModel.VideoHeight());
+        assign(settings.Fps, m_settingsViewModel.VideoFrameRate());
+        assign(settings.BitrateKbps, static_cast<int32_t>(m_settingsViewModel.VideoBitrate()));
+        assign(settings.AutoAdjustBitrate, m_settingsViewModel.AutoAdjustBitrate());
+        assign(settings.UnlockBitrate, m_settingsViewModel.UnlockBitrate());
+        const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> encoders =
+            m_settingsViewModel.EncoderGpuOptions();
+        const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> decoders =
+            m_settingsViewModel.DecoderGpuOptions();
+        const int encoderIndex = m_settingsViewModel.EncoderGpuIndex(), decoderIndex = m_settingsViewModel.DecoderGpuIndex();
+        if (encoderIndex >= 0 && static_cast<std::uint32_t>(encoderIndex) < encoders.Size())
+        {
+            const ::winrt::Osmium::ViewModels::ListEntry selected = encoders.GetAt(encoderIndex);
+            assign(settings.PreferredEncoderGpuId, std::wstring(selected.Id()));
+            assign(settings.PreferredEncoderGpuName, std::wstring(selected.Subtitle()));
+        }
+        if (decoderIndex >= 0 && static_cast<std::uint32_t>(decoderIndex) < decoders.Size())
+        {
+            const ::winrt::Osmium::ViewModels::ListEntry selected = decoders.GetAt(decoderIndex);
+            assign(settings.PreferredDecoderGpuId, std::wstring(selected.Id()));
+            assign(settings.PreferredDecoderGpuName, std::wstring(selected.Subtitle()));
+        }
+        assign(settings.VideoCodec, static_cast<::Osmium::Core::VideoCodecPreference>(
+            std::clamp(m_settingsViewModel.VideoCodecIndex(), 0, 3)));
+        assign(settings.VideoDecoderMode, static_cast<::Osmium::Core::HardwarePreference>(
+            std::clamp(m_settingsViewModel.VideoDecoderIndex(), 0, 2)));
+        assign(settings.AudioChannels, static_cast<::Osmium::Core::AudioChannelConfig>(
+            std::clamp(m_settingsViewModel.AudioChannelsIndex(), 0, 2)));
+        const int windowMode = m_settingsViewModel.StreamWindowModeIndex(), displayMode = m_settingsViewModel.RemoteDisplayModeIndex();
+        if (windowMode >= 0 && windowMode <= 2) assign(settings.WindowMode, static_cast<::Osmium::Core::StreamWindowMode>(windowMode));
+        if (displayMode >= 0 && displayMode <= 2) assign(settings.DisplayMode, static_cast<::Osmium::Core::RemoteDisplayMode>(displayMode));
+        return changed;
+    }
+
+    void App::SaveMediaPreferences(bool performanceOverlay)
+    {
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            bool changed = ApplyMediaPreferences(settings);
+            if (performanceOverlay && settings.ShowPerformanceOverlay != m_settingsViewModel.ShowPerformanceOverlay())
+            {
+                settings.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
+                changed = true;
+            }
+            if (!changed) return;
+            service.SaveSettings(settings);
+            ApplyMediaPreferences(m_settingsModel);
+            if (performanceOverlay) m_settingsModel.ShowPerformanceOverlay = settings.ShowPerformanceOverlay;
+            if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
+        }
+        catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }
+        catch (const std::exception& error) { ShowErrorDialog(::winrt::to_hstring(error.what())); }
     }
 
     void App::SavePreferences()
@@ -390,61 +492,9 @@ namespace winrt::Osmium::implementation
                 std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
             m_settingsModel.ShowLaunchAnimation = m_settingsViewModel.ShowLaunchAnimation();
-            m_settingsModel.MuteHostSpeakers = m_settingsViewModel.MuteHostSpeakers();
-            m_settingsModel.AbsoluteMouseMode = m_settingsViewModel.AbsoluteMouseMode();
-            m_settingsModel.AbsoluteTouchMode = m_settingsViewModel.AbsoluteTouchMode();
-            m_settingsModel.SwapMouseButtons = m_settingsViewModel.SwapMouseButtons();
-            m_settingsModel.ReverseScrollDirection = m_settingsViewModel.ReverseScrollDirection();
-            m_settingsModel.MultiController = m_settingsViewModel.MultiController();
-            m_settingsModel.SwapFaceButtons = m_settingsViewModel.SwapFaceButtons();
-            m_settingsModel.GamepadMouse = m_settingsViewModel.GamepadMouse();
-            m_settingsModel.BackgroundGamepad = m_settingsViewModel.BackgroundGamepad();
-            m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
-            if (m_settingsModel.TargetWidth != m_settingsViewModel.VideoWidth() ||
-                m_settingsModel.TargetHeight != m_settingsViewModel.VideoHeight()) m_settingsModel.ClientScalePercent = 100;
-            m_settingsModel.TargetWidth = m_settingsViewModel.VideoWidth();
-            m_settingsModel.TargetHeight = m_settingsViewModel.VideoHeight();
-            m_settingsModel.Fps = m_settingsViewModel.VideoFrameRate();
-            m_settingsModel.BitrateKbps = static_cast<int32_t>(m_settingsViewModel.VideoBitrate());
-            m_settingsModel.AutoAdjustBitrate = m_settingsViewModel.AutoAdjustBitrate();
-            m_settingsModel.UnlockBitrate = m_settingsViewModel.UnlockBitrate();
-            const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> encoders =
-                m_settingsViewModel.EncoderGpuOptions();
-            const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> decoders =
-                m_settingsViewModel.DecoderGpuOptions();
-            const int encoderIndex = m_settingsViewModel.EncoderGpuIndex(), decoderIndex = m_settingsViewModel.DecoderGpuIndex();
-            if (encoderIndex >= 0 && static_cast<std::uint32_t>(encoderIndex) < encoders.Size())
-            {
-                const ::winrt::Osmium::ViewModels::ListEntry selected = encoders.GetAt(encoderIndex);
-                m_settingsModel.PreferredEncoderGpuId = std::wstring(selected.Id());
-                m_settingsModel.PreferredEncoderGpuName = std::wstring(selected.Subtitle());
-            }
-            if (decoderIndex >= 0 && static_cast<std::uint32_t>(decoderIndex) < decoders.Size())
-            {
-                const ::winrt::Osmium::ViewModels::ListEntry selected = decoders.GetAt(decoderIndex);
-                m_settingsModel.PreferredDecoderGpuId = std::wstring(selected.Id());
-                m_settingsModel.PreferredDecoderGpuName = std::wstring(selected.Subtitle());
-            }
-            m_settingsModel.VideoCodec = static_cast<::Osmium::Core::VideoCodecPreference>(
-                std::clamp(m_settingsViewModel.VideoCodecIndex(), 0, 3));
-            m_settingsModel.VideoDecoderMode = static_cast<::Osmium::Core::HardwarePreference>(
-                std::clamp(m_settingsViewModel.VideoDecoderIndex(), 0, 2));
-            m_settingsModel.AudioChannels = static_cast<::Osmium::Core::AudioChannelConfig>(
-                std::clamp(m_settingsViewModel.AudioChannelsIndex(), 0, 2));
-            const int windowMode = m_settingsViewModel.StreamWindowModeIndex();
-            if (windowMode >= 0 && windowMode <= 2)
-                m_settingsModel.WindowMode = static_cast<::Osmium::Core::StreamWindowMode>(windowMode);
-            const int displayMode = m_settingsViewModel.RemoteDisplayModeIndex();
-            if (displayMode >= 0 && displayMode <= 2)
-                m_settingsModel.DisplayMode = static_cast<::Osmium::Core::RemoteDisplayMode>(displayMode);
-            m_settingsModel.EnableVsync = m_settingsViewModel.EnableVsync();
-            m_settingsModel.EnableFramePacing = m_settingsViewModel.EnableFramePacing();
-            m_settingsModel.EnableHdr = m_settingsViewModel.EnableHdr();
-            m_settingsModel.EnableYuv444 = m_settingsViewModel.EnableYuv444();
-            m_settingsModel.ShowConnectionWarnings = m_settingsViewModel.ShowConnectionWarnings();
-            m_settingsModel.ShowConfigurationWarnings = m_settingsViewModel.ShowConfigurationWarnings();
+            ApplyMediaPreferences(m_settingsModel);
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
             m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
             m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);

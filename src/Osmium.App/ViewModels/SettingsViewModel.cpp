@@ -448,16 +448,18 @@ namespace winrt::Osmium::ViewModels::implementation
         if (!std::isfinite(value)) return;
         const int32_t bitrate = static_cast<int32_t>(std::round(std::clamp(value, 500.0, VideoBitrateMaximum()) / 500.0) * 500.0);
         if (m_videoBitrate == bitrate) return;
-        AutoAdjustBitrate(false);
+        const bool wasAutomatic = m_autoAdjustBitrate;
+        m_autoAdjustBitrate = false;
         UpdateVideoBitrate(bitrate);
+        if (wasAutomatic) Notify(L"AutoAdjustBitrate");
     }
 
     void SettingsViewModel::AutoAdjustBitrate(bool value)
     {
         if (m_autoAdjustBitrate == value) return;
         m_autoAdjustBitrate = value;
-        Notify(L"AutoAdjustBitrate");
         if (value) UpdateVideoBitrate(RecommendedVideoBitrate());
+        Notify(L"AutoAdjustBitrate");
     }
 
     void SettingsViewModel::UnlockBitrate(bool value)
@@ -539,12 +541,12 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_videoWidth == width && m_videoHeight == height) return;
         m_videoWidth = width;
         m_videoHeight = height;
+        RefreshVideoBitrate();
         Notify(L"VideoWidth");
         Notify(L"VideoHeight");
         Notify(L"VideoResolutionIndex");
         Notify(L"CustomResolutionVisibility");
         Notify(L"CustomResolutionLabel");
-        RefreshVideoBitrate();
     }
 
     int32_t SettingsViewModel::VideoFrameRateIndex() const noexcept
@@ -565,11 +567,11 @@ namespace winrt::Osmium::ViewModels::implementation
         if (value != -1 && value != -2) value = std::clamp(value, 10, 460);
         if (m_videoFrameRate == value) return;
         m_videoFrameRate = value;
+        RefreshVideoBitrate();
         Notify(L"VideoFrameRate");
         Notify(L"VideoFrameRateIndex");
         Notify(L"CustomFrameRateVisibility");
         Notify(L"CustomFrameRateLabel");
-        RefreshVideoBitrate();
     }
 
     hstring SettingsViewModel::CustomResolutionLabel() const
@@ -664,8 +666,8 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_enableYuv444 == value) return;
         m_enableYuv444 = value;
-        Notify(L"EnableYuv444");
         RefreshVideoBitrate();
+        Notify(L"EnableYuv444");
     }
 
     void SettingsViewModel::ShowConnectionWarnings(bool value)
