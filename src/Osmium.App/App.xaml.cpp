@@ -2253,7 +2253,7 @@ namespace winrt::Osmium::implementation
                 ShowErrorDialog(::Osmium::Core::LocalizationService::GetString(L"Clipboard_CopyDeviceIdFailed"));
         }
         else if (action == L"Refresh") RefreshAccountDevices();
-        else if (action == L"ManageDevices") m_window.NavigateToAccount(L"Devices");
+        else if (action == L"ManageDevices") m_window.NavigateToSettings(L"Devices");
         else if (action == L"FileTransfer" && device->IsComputerDevice()) OpenPeerFileWorkspace(device->deviceId, device->deviceName);
         else if (action == L"Annotate") EditDeviceAnnotations(device->deviceId);
         else if (action == L"Rename" || action == L"Wake" || action == L"Restart" || action == L"Shutdown") RunPeerManagement(action);

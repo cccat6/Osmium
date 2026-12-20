@@ -9,6 +9,7 @@
 import std;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Windows.UI.ViewManagement;
+import winrt.Microsoft.UI.Dispatching;
 import Osmium.Core.QrCodeBitmap;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.AccentResources;
@@ -167,6 +168,41 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ::winrt::Microsoft::UI::Xaml::Media::RectangleGeometry clip;
         clip.Rect({0, 0, size.Width, size.Height});
         SettingsTabViewport().Clip(clip);
+    }
+
+    void SettingsPage::SelectTab(hstring const& tab)
+    {
+        const hstring target = tab == L"AccessSecurity" ? hstring{L"CaptureSecurity"} : tab;
+        for (const ::winrt::Windows::Foundation::IInspectable& entry : SettingsNavigation().MenuItems())
+        {
+            const NavigationViewItem item = entry.try_as<NavigationViewItem>();
+            if (!item || unbox_value_or<hstring>(item.Tag(), L"") != target) continue;
+            if (!item.IsEnabled() || ((target == L"CaptureSecurity" || target == L"RemotePower") &&
+                !m_viewModel.HostSettingsEnabled())) return;
+            if (SettingsNavigation().SelectedItem() == item)
+            {
+                if (target == L"Devices") RefreshDevicesIfSelected();
+            }
+            else SettingsNavigation().SelectedItem(item);
+
+            if (tab == L"AccessSecurity")
+            {
+                DispatcherQueue().TryEnqueue(::winrt::Microsoft::UI::Dispatching::DispatcherQueuePriority::Low,
+                    [weak = get_weak()]
+                    {
+                        if (const ::winrt::com_ptr<SettingsPage> page = weak.get(); page && page->IsLoaded() &&
+                            page->m_currentTabIndex == 1 && page->m_viewModel.HostSettingsEnabled())
+                        {
+                            page->SettingsTabViewport().UpdateLayout();
+                            ::winrt::Microsoft::UI::Xaml::BringIntoViewOptions options;
+                            options.VerticalAlignmentRatio(0);
+                            options.AnimationDesired(false);
+                            page->AccessSecurityHeading().StartBringIntoView(options);
+                        }
+                    });
+            }
+            return;
+        }
     }
 
     void SettingsPage::SettingsNavigation_SelectionChanged(NavigationView const&, NavigationViewSelectionChangedEventArgs const& args)

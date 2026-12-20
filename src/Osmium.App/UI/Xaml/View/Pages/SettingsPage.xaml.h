@@ -17,6 +17,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ::winrt::Microsoft::UI::Xaml::Visibility BooleanVisibility(bool value) const noexcept;
         ::winrt::Microsoft::UI::Xaml::Visibility InverseBooleanVisibility(bool value) const noexcept;
         void RefreshDevicesIfSelected();
+        void SelectTab(hstring const& tab);
         void ResetVideoBitrate_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void CustomVideoFormat_Click(::winrt::Windows::Foundation::IInspectable const& sender,

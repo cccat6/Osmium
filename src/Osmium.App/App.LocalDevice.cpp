@@ -80,7 +80,7 @@ namespace winrt::Osmium::implementation
                 const bool useFixedCode = action == L"FixedCode";
                 if (useFixedCode && profile.fixedAccessCode.empty())
                 {
-                    m_window.NavigateTo(L"Settings");
+                    m_window.NavigateToSettings(L"AccessSecurity");
                     return;
                 }
                 settings.SaveAccessCodeSettings(profile.fixedAccessCode, useFixedCode, profile.refreshPolicy);

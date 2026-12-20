@@ -650,10 +650,10 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_settingsOpened.remove(token);
     }
 
-    void MainWindow::NavigateToAccount(hstring const& initialTab)
+    void MainWindow::NavigateToSettings(hstring const& initialTab)
     {
-        NavigateTo(L"Account");
-        if (!initialTab.empty()) AccountPage().SelectTab(initialTab);
+        NavigateTo(L"Settings");
+        if (!initialTab.empty()) SettingsPage().SelectTab(initialTab);
     }
 
     void MainWindow::NavigateTo(hstring const& section)

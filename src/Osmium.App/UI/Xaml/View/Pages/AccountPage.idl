@@ -7,7 +7,6 @@ namespace Osmium.UI.Xaml.View.Pages
     {
         AccountPage();
         Osmium.ViewModels.AccountViewModel ViewModel { get; };
-        void SelectTab(String tab);
         Microsoft.UI.Xaml.Visibility AccountVisibility(Boolean signedIn);
         Boolean CanLoadHistory(Boolean loading);
         Microsoft.UI.Xaml.Visibility SignInVisibility(Boolean signedIn);

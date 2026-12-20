@@ -6890,4 +6890,5 @@ is controlling {1}</value></data>
   <data name="Xaml_AccountRowRecovery.Description" xml:space="preserve"><value>Reset password or sign in when locked out</value></data>
   <data name="Xaml_AccountRowTwoFa.Description" xml:space="preserve"><value>Require a 6-digit authenticator code when signing in with email and password</value></data>
   <data name="Xaml_AccountRowKeys.Description" xml:space="preserve"><value>Create high-entropy keys for quick passwordless sign-in across devices</value></data>
+  <data name="Xaml_Host_SecSecurity_Text.Text" xml:space="preserve"><value>Access &amp; Security</value></data>
 </root>

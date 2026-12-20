@@ -28,7 +28,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         Microsoft::UI::Xaml::Visibility SectionVisibility(hstring const& section, hstring const& selectedSection) const noexcept;
         void NavigateTo(hstring const& section);
-        void NavigateToAccount(hstring const& initialTab);
+        void NavigateToSettings(hstring const& initialTab);
         void SetBackground(Microsoft::UI::Xaml::Media::ImageSource const& image, double brightness);
         void RefreshAccent();
         void SetLanRemoteService(std::shared_ptr<::Osmium::Core::LanRemoteService> service);

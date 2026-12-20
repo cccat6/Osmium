@@ -10,7 +10,7 @@ Pagination is disabled while a request is in flight, and a refresh supersedes ol
 
 ## Account navigation
 
-Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab when navigating to Account. Windows navigation and rendering remain unverified.
+Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab in Settings, matching the C# sidebar settings entry. Settings navigation also selects the requested tab and reveals the security section when available. Windows navigation and rendering remain unverified.
 
 ## Message image presentation
 

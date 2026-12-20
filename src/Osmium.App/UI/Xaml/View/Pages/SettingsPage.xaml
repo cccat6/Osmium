@@ -357,6 +357,8 @@
                                TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                Visibility="{x:Bind InverseBooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}" />
                     <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}">
+                        <TextBlock x:Name="AccessSecurityHeading" x:Uid="Xaml_Host_SecSecurity_Text"
+                                   loc:LiveLocalization.Key="Xaml_Host_SecSecurity_Text" Style="{StaticResource OsmiumSectionHeaderStyle}" />
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_control_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_control_Title" IsGrouped="True" Glyph="&#xEABB;">

@@ -9,6 +9,7 @@ namespace Osmium.UI.Xaml.View.Pages
         Microsoft.UI.Xaml.Visibility BooleanVisibility(Boolean value);
         Microsoft.UI.Xaml.Visibility InverseBooleanVisibility(Boolean value);
         void RefreshDevicesIfSelected();
+        void SelectTab(String tab);
         Osmium.ViewModels.SettingsViewModel ViewModel { get; };
     }
 }
