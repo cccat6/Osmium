@@ -6581,4 +6581,21 @@ is controlling {1}</value></data>
   <data name="Ui_StateVideoInitFailed" xml:space="preserve"><value>Could not initialize the remote video pipeline</value></data>
   <data name="Ui_StateClipboardRejected" xml:space="preserve"><value>Clipboard transfer was rejected by the peer</value></data>
   <data name="Ui_StateFileTransferDisabled" xml:space="preserve"><value>The host has disabled file transfer</value></data>
+  <data name="Ui_StateBackgroundEnabling" xml:space="preserve"><value>Enabling the background host…</value></data>
+  <data name="Ui_StateBackgroundDisabling" xml:space="preserve"><value>Disabling the background host…</value></data>
+  <data name="Ui_StateBackgroundUpdated" xml:space="preserve"><value>Background host setting updated.</value></data>
+  <data name="Ui_StateBackgroundFailed" xml:space="preserve"><value>Could not update the background host setting.</value></data>
+  <data name="Ui_StateQrCreateFailedFmt" xml:space="preserve"><value>Could not create QR sign-in session ({0}).</value></data>
+  <data name="Ui_StateQrExpiredFmt" xml:space="preserve"><value>QR sign-in expired ({0}).</value></data>
+  <data name="Ui_StateQrSucceeded" xml:space="preserve"><value>QR sign-in succeeded.</value></data>
+  <data name="Ui_StateQrInvalid" xml:space="preserve"><value>QR sign-in returned an invalid session.</value></data>
+  <data name="Ui_StateDevicesLoadedFmt" xml:space="preserve"><value>Loaded {0} account devices.</value></data>
+  <data name="Ui_StateDevicesFailedFmt" xml:space="preserve"><value>Could not load devices ({0}).</value></data>
+  <data name="Ui_StateProfileUpdated" xml:space="preserve"><value>Account profile updated.</value></data>
+  <data name="Ui_StateQuickLaunchSaved" xml:space="preserve"><value>Quick-launch app saved.</value></data>
+  <data name="Ui_StateQuickLaunchSaveFailedFmt" xml:space="preserve"><value>Could not save app ({0}).</value></data>
+  <data name="Ui_StateAccountUnblocked" xml:space="preserve"><value>Account unblocked.</value></data>
+  <data name="Ui_StateUnblockFailedFmt" xml:space="preserve"><value>Could not unblock account ({0}).</value></data>
+  <data name="Ui_StateDeviceUpdated" xml:space="preserve"><value>Device updated.</value></data>
+  <data name="Ui_StateDeviceUpdateFailedFmt" xml:space="preserve"><value>Device request failed ({0}).</value></data>
 </root>

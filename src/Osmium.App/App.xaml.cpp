@@ -1080,7 +1080,7 @@ namespace winrt::Osmium::implementation
         try
         {
             m_signaling->SendQuickLaunchBrowseRequest(m_pendingQuickLaunch->Id, target, path);
-            m_quickLaunchViewModel.Status(L"Browsing remote device...");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateBrowsingDevice"));
         }
         catch (...)
         {
@@ -1125,7 +1125,7 @@ namespace winrt::Osmium::implementation
         try
         {
             m_signaling->SendQuickLaunchValidateRequest(m_pendingQuickLaunch->Id, target, path);
-            m_quickLaunchViewModel.Status(L"Validating remote executable...");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateValidatingExecutable"));
         }
         catch (...)
         {
@@ -1303,7 +1303,7 @@ namespace winrt::Osmium::implementation
         try
         {
             m_signaling->SendQuickLaunchStartRequest(m_pendingQuickLaunch->Id, target, appId, path, name);
-            m_quickLaunchViewModel.Status(L"Waiting for remote application...");
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateWaitingApplication"));
         }
         catch (...)
         {
@@ -1321,7 +1321,7 @@ namespace winrt::Osmium::implementation
         const auto status = message.GetNamedString(L"status", L"");
         if (status == L"launching")
         {
-            m_quickLaunchViewModel.Status(L"Waiting for application readiness..."); return;
+            m_quickLaunchViewModel.Status(::Osmium::Core::LocalizationService::GetString(L"Ui_StateWaitingReady")); return;
         }
         if (status != L"ready") return;
         const auto target = m_pendingQuickLaunch->Target;
@@ -1922,7 +1922,7 @@ namespace winrt::Osmium::implementation
         }
         const auto dataDirectory = settings.DataDirectory();
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(enabled ? L"Enabling the background host…" : L"Disabling the background host…");
+        m_accountViewModel.AccountStatus(enabled ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateBackgroundEnabling") : ::Osmium::Core::LocalizationService::GetString(L"Ui_StateBackgroundDisabling"));
         std::thread([weak = get_weak(), dispatcher, enabled, dataDirectory]
                     {
                         bool success = false;
@@ -1940,8 +1940,8 @@ namespace winrt::Osmium::implementation
                                                                   {
                                                                       const bool active = ::Osmium::Core::IsServiceAutoStartEnabled();
                                                                       app->m_settingsViewModel.ServiceAutoStart(active);
-                                                                      app->m_accountViewModel.AccountStatus(success ? L"Background host setting updated" :
-                                                                                                            L"Could not update the background host setting");
+                                                                      app->m_accountViewModel.AccountStatus(success ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateBackgroundUpdated") :
+                                                                                                            ::Osmium::Core::LocalizationService::GetString(L"Ui_StateBackgroundFailed"));
                                                                   }
                                                               });
                     }).detach();
@@ -1977,7 +1977,7 @@ namespace winrt::Osmium::implementation
                                           {
                                               if (dispatcher) dispatcher.TryEnqueue([weak, code = created.code]
                                                                                     {
-                                                                                        if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"Could not create QR sign-in session (" + std::to_wstring(code) + L")");
+                                                                                        if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::Format(L"Ui_StateQrCreateFailedFmt", std::array{std::to_wstring(code)}));
                                                                                     });
                                               return;
                                           }
@@ -2035,7 +2035,7 @@ namespace winrt::Osmium::implementation
                                               {
                                                   if (dispatcher) dispatcher.TryEnqueue([weak, code = status.code]
                                                                                         {
-                                                                                            if (auto target = weak.get()) target->m_accountViewModel.QrStatus(L"QR sign-in expired (" + std::to_wstring(code) + L")");
+                                                                                            if (auto target = weak.get()) target->m_accountViewModel.QrStatus(::Osmium::Core::LocalizationService::Format(L"Ui_StateQrExpiredFmt", std::array{std::to_wstring(code)}));
                                                                                         });
                                                   return;
                                               }
@@ -2056,7 +2056,7 @@ namespace winrt::Osmium::implementation
                                                                                         {
                                                                                             if (auto target = weak.get())
                                                                                             {
-                                                                                                target->m_accountViewModel.QrStatus(applied ? L"QR sign-in succeeded." : L"QR sign-in returned an invalid session.");
+                                                                                                target->m_accountViewModel.QrStatus(applied ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrSucceeded") : ::Osmium::Core::LocalizationService::GetString(L"Ui_StateQrInvalid"));
                                                                                                 target->m_accountViewModel.QrImageVisibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
                                                                                                 target->m_qrId.clear(); target->m_qrPollSecret.clear();
                                                                                                 if (applied)
@@ -3061,10 +3061,10 @@ namespace winrt::Osmium::implementation
                                                                       {
                                                                           const auto devices = app->m_account->Devices();
                                                                           app->ApplyAccountDeviceList(devices);
-                                                                          app->m_remoteConnectViewModel.Status(L"Loaded " + std::to_wstring(devices.size()) + L" account devices");
+                                                                          app->m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::Format(L"Ui_StateDevicesLoadedFmt", std::array{std::to_wstring(devices.size())}));
                                                                       }
-                                                                      else app->m_remoteConnectViewModel.Status(L"Could not load devices (" + std::to_wstring(errorCode) + L")");
-                                                                      if (!app->m_window.SelectedPeerDeviceId().empty()) app->m_window.PeerDetails().SetStatus(errorCode == 0 ? hstring{} : hstring(L"Could not load devices (" + std::to_wstring(errorCode) + L")"));
+                                                                      else app->m_remoteConnectViewModel.Status(::Osmium::Core::LocalizationService::Format(L"Ui_StateDevicesFailedFmt", std::array{std::to_wstring(errorCode)}));
+                                                                      if (!app->m_window.SelectedPeerDeviceId().empty()) app->m_window.PeerDetails().SetStatus(errorCode == 0 ? hstring{} : hstring(::Osmium::Core::LocalizationService::Format(L"Ui_StateDevicesFailedFmt", std::array{std::to_wstring(errorCode)})));
                                                                   }
                                                               });
                     }).detach();
@@ -3095,7 +3095,7 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Account profile updated" :
+                                                                      app->m_accountViewModel.AccountStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateProfileUpdated") :
                                                                                                             L"Profile update failed (" + std::to_wstring(code) + L")");
                                                                       if (ok) app->m_accountViewModel.AccountUsername(app->m_account->Username());
                                                                   }
@@ -3404,7 +3404,7 @@ namespace winrt::Osmium::implementation
                                                                       app->m_quickLaunchViewModel.IsSaving(false);
                                                                       if (!app->m_account || !app->m_account->IsLoggedIn() || app->m_account->IsLocked() ||
                                                                           app->m_quickLaunchSigningOut || app->m_account->UserId() != user) return;
-                                                                      app->m_quickLaunchViewModel.SavedStatus(ok ? L"Quick-launch app saved." : L"Could not save app (" + std::to_wstring(code) + L")");
+                                                                      app->m_quickLaunchViewModel.SavedStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateQuickLaunchSaved") : ::Osmium::Core::LocalizationService::Format(L"Ui_StateQuickLaunchSaveFailedFmt", std::array{std::to_wstring(code)}));
                                                                       if (ok)
                                                                       {
                                                                           app->m_quickLaunchViewModel.IsAddWizardOpen(false);
@@ -3565,7 +3565,7 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.BlacklistStatus(ok ? L"Account unblocked." : L"Could not unblock account (" + std::to_wstring(code) + L")");
+                                                                      app->m_accountViewModel.BlacklistStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateAccountUnblocked") : ::Osmium::Core::LocalizationService::Format(L"Ui_StateUnblockFailedFmt", std::array{std::to_wstring(code)}));
                                                                       if (ok) app->RefreshBlacklist();
                                                                   }
                                                               });
@@ -3690,8 +3690,7 @@ namespace winrt::Osmium::implementation
                                                               {
                                                                   if (auto app = weak.get())
                                                                   {
-                                                                      app->m_accountViewModel.AccountStatus(ok ? L"Device updated" : L"Device request failed (" +
-                                                                                                            std::to_wstring(code) + L")");
+                                                                      app->m_accountViewModel.AccountStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateDeviceUpdated") : ::Osmium::Core::LocalizationService::Format(L"Ui_StateDeviceUpdateFailedFmt", std::array{std::to_wstring(code)}));
                                                                       if (ok) app->RefreshAccountDevices();
                                                                   }
                                                               });

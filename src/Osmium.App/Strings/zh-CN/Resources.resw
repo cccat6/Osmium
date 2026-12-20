@@ -6581,4 +6581,21 @@
   <data name="Ui_StateVideoInitFailed" xml:space="preserve"><value>无法初始化远程视频管线。</value></data>
   <data name="Ui_StateClipboardRejected" xml:space="preserve"><value>对端拒绝了剪贴板传输。</value></data>
   <data name="Ui_StateFileTransferDisabled" xml:space="preserve"><value>主机已禁用文件传输。</value></data>
+  <data name="Ui_StateBackgroundEnabling" xml:space="preserve"><value>正在启用后台主机…</value></data>
+  <data name="Ui_StateBackgroundDisabling" xml:space="preserve"><value>正在禁用后台主机…</value></data>
+  <data name="Ui_StateBackgroundUpdated" xml:space="preserve"><value>后台主机设置已更新。</value></data>
+  <data name="Ui_StateBackgroundFailed" xml:space="preserve"><value>无法更新后台主机设置。</value></data>
+  <data name="Ui_StateQrCreateFailedFmt" xml:space="preserve"><value>无法创建二维码登录会话（{0}）。</value></data>
+  <data name="Ui_StateQrExpiredFmt" xml:space="preserve"><value>二维码登录已过期（{0}）。</value></data>
+  <data name="Ui_StateQrSucceeded" xml:space="preserve"><value>二维码登录成功。</value></data>
+  <data name="Ui_StateQrInvalid" xml:space="preserve"><value>二维码登录返回了无效会话。</value></data>
+  <data name="Ui_StateDevicesLoadedFmt" xml:space="preserve"><value>已加载 {0} 台账号设备。</value></data>
+  <data name="Ui_StateDevicesFailedFmt" xml:space="preserve"><value>无法加载设备（{0}）。</value></data>
+  <data name="Ui_StateProfileUpdated" xml:space="preserve"><value>账号资料已更新。</value></data>
+  <data name="Ui_StateQuickLaunchSaved" xml:space="preserve"><value>快捷启动应用已保存。</value></data>
+  <data name="Ui_StateQuickLaunchSaveFailedFmt" xml:space="preserve"><value>无法保存应用（{0}）。</value></data>
+  <data name="Ui_StateAccountUnblocked" xml:space="preserve"><value>账号已解除屏蔽。</value></data>
+  <data name="Ui_StateUnblockFailedFmt" xml:space="preserve"><value>无法解除账号屏蔽（{0}）。</value></data>
+  <data name="Ui_StateDeviceUpdated" xml:space="preserve"><value>设备已更新。</value></data>
+  <data name="Ui_StateDeviceUpdateFailedFmt" xml:space="preserve"><value>设备请求失败（{0}）。</value></data>
 </root>
