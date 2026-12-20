@@ -13,6 +13,8 @@ namespace Osmium::Core
     namespace
     {
         constexpr std::uintmax_t MaxSourceFileBytes = 64ull * 1024 * 1024;
+        constexpr std::uint32_t MaxImageDimension = 32'768;
+        constexpr std::uint64_t MaxDisplayPixels = 9'000'000;
         std::mutex cacheMutex;
         std::filesystem::path cachePath;
         std::filesystem::file_time_type cacheWriteTime{};
@@ -207,11 +209,14 @@ namespace Osmium::Core
             const auto decoder = BitmapDecoder::CreateAsync(input).get();
             const auto width = decoder.OrientedPixelWidth(), height = decoder.OrientedPixelHeight();
             if (!width || !height) return {};
-            if (maxPixels && (width > 32768 || height > 32768 || static_cast<std::uint64_t>(width) * height > 100000000))
+            if (maxPixels && (width > MaxImageDimension || height > MaxImageDimension || static_cast<std::uint64_t>(width) * height > 100000000))
                 return {};
-            const double edgeScale = std::min(1.0, static_cast<double>(limit) / std::max(width, height));
-            const double pixelScale = maxPixels ? std::sqrt(static_cast<double>(maxPixels) / (static_cast<double>(width) * height)) : 1.0;
-            const double scale = std::min(edgeScale, pixelScale);
+            // Hero variants use a target width. Backgrounds use a maximum edge.
+            const double sizeScale = std::min(1.0, static_cast<double>(limit) / (maxPixels ? std::max(width, height) : width));
+            const double pixelScale = std::sqrt(static_cast<double>(maxPixels ? maxPixels : MaxDisplayPixels) /
+                (static_cast<double>(width) * height));
+            const double dimensionScale = static_cast<double>(MaxImageDimension) / std::max(width, height);
+            const double scale = std::min({sizeScale, pixelScale, dimensionScale});
             const auto outWidth = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::nearbyint(width * scale) : std::round(width * scale)));
             const auto outHeight = std::max(1u, static_cast<std::uint32_t>(maxPixels ? std::nearbyint(height * scale) : std::round(height * scale)));
             const bool swapped = decoder.PixelWidth() != width && decoder.PixelWidth() == height;
