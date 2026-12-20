@@ -64,8 +64,13 @@ namespace Osmium::Core
             if (trim == std::wstring::npos) continue;
             const auto end = friendly.find_last_not_of(L" \t\r\n");
             friendly = friendly.substr(trim, end - trim + 1);
-            if (friendly.find(L"Generic") != std::wstring::npos) continue;
-            result.emplace_back(std::wstring(source.viewGdiDeviceName), std::move(friendly));
+            if (!std::ranges::search(friendly, std::wstring_view{L"Generic"}, [](wchar_t left, wchar_t right)
+                { return std::towlower(left) == std::towlower(right); }).empty()) continue;
+            const std::wstring device(source.viewGdiDeviceName);
+            const FriendlyMonitorNames::iterator existing = std::ranges::find_if(result,
+                [&device](FriendlyMonitorNames::value_type const& entry) { return EqualInsensitive(entry.first, device); });
+            if (existing == result.end()) result.emplace_back(device, std::move(friendly));
+            else existing->second = std::move(friendly);
         }
         return result;
     }
