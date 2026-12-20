@@ -6892,4 +6892,24 @@ is controlling {1}</value></data>
   <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>Network Adapter &amp; Wake Environment</value></data>
   <data name="Xaml_Acc_PageTitle_Text.Text" xml:space="preserve"><value>Account &amp; Security</value></data>
   <data name="Xaml_Acc_OAuthSectionTitle_Text.Text" xml:space="preserve"><value>Or continue with</value></data>
+  <data name="Xaml_Gamepad_HeaderTitle_Text.Text" xml:space="preserve"><value>Gamepad Mapper</value></data>
+  <data name="Xaml_Gamepad_PresetXboxBtn_Text.Text" xml:space="preserve"><value>Reset Default</value></data>
+  <data name="Xaml_Gamepad_RowSelect_Title.Title" xml:space="preserve"><value>Controller</value></data>
+  <data name="Xaml_Gamepad_VisualTitle_Text.Text" xml:space="preserve"><value>Visual Controller Mapper &amp; Live Tester</value></data>
+  <data name="Xaml_Gamepad_SwapBadge_Text.Text" xml:space="preserve"><value>A/B &amp; X/Y face swap active</value></data>
+  <data name="Xaml_Gamepad_ClearBindBtn_Content.Content" xml:space="preserve"><value>Clear Binding</value></data>
+  <data name="Xaml_Gamepad_CancelBindBtn_Content.Content" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Xaml_Gamepad_LabelLT_Text.Text" xml:space="preserve"><value>LT</value></data>
+  <data name="Xaml_Gamepad_LabelLB_Text.Text" xml:space="preserve"><value>LB</value></data>
+  <data name="Xaml_Gamepad_LabelRT_Text.Text" xml:space="preserve"><value>RT</value></data>
+  <data name="Xaml_Gamepad_LabelRB_Text.Text" xml:space="preserve"><value>RB</value></data>
+  <data name="Xaml_Gamepad_LabelL3_Text.Text" xml:space="preserve"><value>L3</value></data>
+  <data name="Xaml_Gamepad_LabelR3_Text.Text" xml:space="preserve"><value>R3</value></data>
+  <data name="Xaml_Gamepad_AdvancedRawLabel_Text.Text" xml:space="preserve"><value>Generated Mapping</value></data>
+  <data name="Xaml_Gamepad_ApplyBtn_Content.Content" xml:space="preserve"><value>Apply</value></data>
+  <data name="Xaml_Gamepad_QuickSettingsTitle_Text.Text" xml:space="preserve"><value>Controller Behavior</value></data>
+  <data name="Xaml_Set_MultiGamepad_Title.Title" xml:space="preserve"><value>Multi-Controller Support</value></data>
+  <data name="Xaml_Set_SwapFace_Title.Title" xml:space="preserve"><value>Swap A/B and X/Y Face Buttons</value></data>
+  <data name="Xaml_Set_GamepadMouse_Title.Title" xml:space="preserve"><value>Hold Start for Gamepad Mouse</value></data>
+  <data name="Xaml_Set_BgGamepad_Title.Title" xml:space="preserve"><value>Capture Gamepad in Background</value></data>
 </root>

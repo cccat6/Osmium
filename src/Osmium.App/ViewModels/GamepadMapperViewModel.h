@@ -29,7 +29,6 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring BindingHint() const;
         Microsoft::UI::Xaml::Visibility ListeningVisibility() const;
         Microsoft::UI::Xaml::Visibility SwapVisibility() const;
-        int32_t LanguageRevision() const noexcept { return m_languageRevision; }
         int32_t BindingRevision() const noexcept { return m_bindingRevision; }
         int32_t VisualRevision() const noexcept { return m_visualRevision; }
         bool MultiController() const noexcept { return m_settings.MultiController; }
@@ -46,9 +45,8 @@ namespace winrt::Osmium::ViewModels::implementation
         double RightStickY() const noexcept { return m_motion[3]; }
         double LeftTriggerWidth() const noexcept { return m_motion[4]; }
         double RightTriggerWidth() const noexcept { return m_motion[5]; }
-        hstring Localize(hstring const& key, int32_t revision) const;
         hstring TokenLabel(hstring const& key, int32_t revision) const;
-        hstring FaceLabel(hstring const& key, bool swapped, int32_t revision) const;
+        hstring FaceLabel(hstring const& key, bool swapped) const;
         Microsoft::UI::Xaml::Media::Brush PartBackground(hstring const& key, int32_t revision) const;
         Microsoft::UI::Xaml::Media::Brush PartBorder(hstring const& key, int32_t revision) const;
         Microsoft::UI::Xaml::Media::Brush PartForeground(hstring const& key, int32_t revision) const;
@@ -96,7 +94,6 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_status;
         std::wstring m_listening;
         int32_t m_selected{-1};
-        int32_t m_languageRevision{};
         int32_t m_bindingRevision{};
         int32_t m_visualRevision{};
         bool m_refreshing{};

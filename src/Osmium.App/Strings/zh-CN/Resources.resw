@@ -6892,4 +6892,24 @@
   <data name="Xaml_Power_SecEnvTitle_Text.Text" xml:space="preserve"><value>网卡与唤醒环境</value></data>
   <data name="Xaml_Acc_PageTitle_Text.Text" xml:space="preserve"><value>账户与安全</value></data>
   <data name="Xaml_Acc_OAuthSectionTitle_Text.Text" xml:space="preserve"><value>其他登录方式</value></data>
+  <data name="Xaml_Gamepad_HeaderTitle_Text.Text" xml:space="preserve"><value>手柄映射</value></data>
+  <data name="Xaml_Gamepad_PresetXboxBtn_Text.Text" xml:space="preserve"><value>恢复默认布局</value></data>
+  <data name="Xaml_Gamepad_RowSelect_Title.Title" xml:space="preserve"><value>选择控制器</value></data>
+  <data name="Xaml_Gamepad_VisualTitle_Text.Text" xml:space="preserve"><value>图形化按键映射与实时测试</value></data>
+  <data name="Xaml_Gamepad_SwapBadge_Text.Text" xml:space="preserve"><value>已启用A/B - X/Y键值互换</value></data>
+  <data name="Xaml_Gamepad_ClearBindBtn_Content.Content" xml:space="preserve"><value>清除该键</value></data>
+  <data name="Xaml_Gamepad_CancelBindBtn_Content.Content" xml:space="preserve"><value>取消监听</value></data>
+  <data name="Xaml_Gamepad_LabelLT_Text.Text" xml:space="preserve"><value>LT</value></data>
+  <data name="Xaml_Gamepad_LabelLB_Text.Text" xml:space="preserve"><value>LB</value></data>
+  <data name="Xaml_Gamepad_LabelRT_Text.Text" xml:space="preserve"><value>RT</value></data>
+  <data name="Xaml_Gamepad_LabelRB_Text.Text" xml:space="preserve"><value>RB</value></data>
+  <data name="Xaml_Gamepad_LabelL3_Text.Text" xml:space="preserve"><value>L3</value></data>
+  <data name="Xaml_Gamepad_LabelR3_Text.Text" xml:space="preserve"><value>R3</value></data>
+  <data name="Xaml_Gamepad_AdvancedRawLabel_Text.Text" xml:space="preserve"><value>映射配置预览</value></data>
+  <data name="Xaml_Gamepad_ApplyBtn_Content.Content" xml:space="preserve"><value>应用</value></data>
+  <data name="Xaml_Gamepad_QuickSettingsTitle_Text.Text" xml:space="preserve"><value>手柄控制行为</value></data>
+  <data name="Xaml_Set_MultiGamepad_Title.Title" xml:space="preserve"><value>支持多手柄接入</value></data>
+  <data name="Xaml_Set_SwapFace_Title.Title" xml:space="preserve"><value>交换手柄A/B与X/Y按键</value></data>
+  <data name="Xaml_Set_GamepadMouse_Title.Title" xml:space="preserve"><value>长按Start键启用手柄鼠标</value></data>
+  <data name="Xaml_Set_BgGamepad_Title.Title" xml:space="preserve"><value>窗口失焦时保持手柄输入</value></data>
 </root>

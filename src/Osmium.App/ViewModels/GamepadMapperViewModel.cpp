@@ -106,7 +106,6 @@ namespace winrt::Osmium::ViewModels::implementation
     void GamepadMapperViewModel::BehaviorChanged(event_token const& token) noexcept { m_behaviorChanged.remove(token); }
 
     Windows::Foundation::Collections::IObservableVector<IInspectable> GamepadMapperViewModel::Gamepads() const { return m_gamepads; }
-    hstring GamepadMapperViewModel::Localize(hstring const& key, int32_t) const { return hstring(LocalizationService::GetString(key)); }
     Visibility GamepadMapperViewModel::StatusVisibility() const { return Visible(!m_status.empty()); }
     Visibility GamepadMapperViewModel::ListeningVisibility() const { return Visible(!m_listening.empty()); }
     Visibility GamepadMapperViewModel::SwapVisibility() const { return Visible(m_settings.SwapFaceButtons); }
@@ -157,8 +156,6 @@ namespace winrt::Osmium::ViewModels::implementation
             Notify(L"GamepadMouse");
             Notify(L"BackgroundGamepad");
             Notify(L"SwapVisibility");
-            ++m_languageRevision;
-            Notify(L"LanguageRevision");
             Notify(L"BindingHint");
             RefreshGamepads();
             if (!m_timer)
@@ -349,7 +346,7 @@ namespace winrt::Osmium::ViewModels::implementation
         return hstring(result);
     }
 
-    hstring GamepadMapperViewModel::FaceLabel(hstring const& key, bool swapped, int32_t) const
+    hstring GamepadMapperViewModel::FaceLabel(hstring const& key, bool swapped) const
     {
         std::wstring name(key);
         if (swapped)
