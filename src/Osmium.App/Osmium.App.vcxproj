@@ -127,6 +127,7 @@
     <ClCompile Include="App.AccountDevices.cpp" />
     <ClCompile Include="App.AccountAuthentication.cpp" />
     <ClCompile Include="App.AccountSecurity.cpp" />
+    <ClCompile Include="App.Updates.cpp" />
     <ClCompile Include="App.Announcements.cpp" />
     <ClCompile Include="App.FileWorkspace.cpp" />
     <ClCompile Include="App.LocalDevice.cpp" />
@@ -638,6 +639,16 @@
       <DependentUpon>UI\Xaml\View\Windows\RemoteSessionWindow.xaml</DependentUpon>
     </ClCompile>
     <Page Include="UI\Xaml\View\Windows\ServerAnnouncementWindow.xaml" />
+    <Page Include="UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml" />
+    <Midl Include="UI\Xaml\View\Windows\UpdateAnnouncementWindow.idl">
+      <DependentUpon>UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml.h">
+      <DependentUpon>UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml.cpp">
+      <DependentUpon>UI\Xaml\View\Windows\UpdateAnnouncementWindow.xaml</DependentUpon>
+    </ClCompile>
     <Midl Include="UI\Xaml\View\Windows\ServerAnnouncementWindow.idl">
       <DependentUpon>UI\Xaml\View\Windows\ServerAnnouncementWindow.xaml</DependentUpon>
     </Midl>

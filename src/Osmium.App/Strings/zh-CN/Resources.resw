@@ -6441,4 +6441,7 @@
   <data name="Xaml_MessageCenter_Delete.Text" xml:space="preserve"><value>删除消息</value></data>
   <data name="Session_LinkInterrupted" xml:space="preserve"><value>连接已中断</value></data>
   <data name="Session_Connected" xml:space="preserve"><value>已连接</value></data>
+  <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>下载便携版</value></data>
+  <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>关闭</value></data>
+  <data name="Update_BuildFmt" xml:space="preserve"><value>构建 {0}</value></data>
 </root>

@@ -145,6 +145,7 @@ namespace winrt::Osmium::implementation
         ApplyThemeToWindow(m_pendingRemoteConnectionWindow);
         for (auto const& [sessionId, window] : m_clientSessionWindows) ApplyThemeToWindow(window);
         ApplyThemeToWindow(m_announcementWindow);
+        ApplyThemeToWindow(m_updateAnnouncementWindow);
         ApplyThemeToWindow(m_trayIcon);
         for (auto const& [ruleId, window] : m_shellWindows) ApplyThemeToWindow(window);
         for (auto const& [sessionId, window] : m_remoteTerminalWindows) ApplyThemeToWindow(window);

@@ -1,0 +1,21 @@
+#pragma once
+
+import winrt.Windows.Foundation;
+import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Xaml.Controls;
+#include "UI/Xaml/View/Windows/UpdateAnnouncementWindow.g.h"
+
+namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
+{
+    struct UpdateAnnouncementWindow : UpdateAnnouncementWindowT<UpdateAnnouncementWindow>
+    {
+        void Configure(hstring const& version, hstring const& build, hstring const& downloadUrl,
+            Microsoft::UI::Xaml::ElementTheme theme);
+        void Close_Click(Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+    };
+}
+
+namespace winrt::Osmium::UI::Xaml::View::Windows::factory_implementation
+{
+    struct UpdateAnnouncementWindow : UpdateAnnouncementWindowT<UpdateAnnouncementWindow, implementation::UpdateAnnouncementWindow> {};
+}

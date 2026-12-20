@@ -6441,4 +6441,7 @@ is controlling {1}</value></data>
   <data name="Xaml_MessageCenter_Delete.Text" xml:space="preserve"><value>Delete message</value></data>
   <data name="Session_LinkInterrupted" xml:space="preserve"><value>Connection interrupted</value></data>
   <data name="Session_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Xaml_Update_DownloadPortable_Content.Content" xml:space="preserve"><value>Download portable version</value></data>
+  <data name="Xaml_Update_Close_Content.Content" xml:space="preserve"><value>Close</value></data>
+  <data name="Update_BuildFmt" xml:space="preserve"><value>Build {0}</value></data>
 </root>

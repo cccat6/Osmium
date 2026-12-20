@@ -35,6 +35,7 @@ import Osmium.Core.OsmiumSettings;
 import Osmium.Core.ServerAnnouncement;
 import Osmium.Core.RemotePowerService;
 import Osmium.Core.TaskbarFlashController;
+import Osmium.Update.Models;
 import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Shell;
 
@@ -146,6 +147,8 @@ export namespace winrt::Osmium::implementation
         void HandleTouchLayoutsAction(winrt::hstring const& action);
         void HandleQuickLaunchAction(winrt::hstring const& action);
         void CheckForUpdates();
+        void ShowUpdateAnnouncement(::Osmium::Update::WindowsRelease const& release);
+        void CloseUpdateAnnouncement() noexcept;
         void RefreshConnectCooldown(bool refreshLabel = false);
         void RefreshLocalizedState();
         void RestartForLanguage();
@@ -347,6 +350,7 @@ export namespace winrt::Osmium::implementation
         std::deque<::Osmium::Core::ServerAnnouncement> m_pendingAnnouncements;
         std::set<std::wstring, std::less<>> m_queuedAnnouncementIds;
         winrt::Osmium::UI::Xaml::View::Windows::ServerAnnouncementWindow m_announcementWindow{ nullptr };
+        winrt::Osmium::UI::Xaml::View::Windows::UpdateAnnouncementWindow m_updateAnnouncementWindow{ nullptr };
         winrt::Osmium::UI::Xaml::View::Windows::MainWindow m_window{ nullptr };
         winrt::Microsoft::Windows::AppLifecycle::AppInstance::Activated_revoker m_activationRevoker;
         winrt::Osmium::ViewModels::RemoteHomeViewModel m_overviewViewModel{ nullptr };

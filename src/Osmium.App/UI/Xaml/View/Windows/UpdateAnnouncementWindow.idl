@@ -1,0 +1,9 @@
+namespace Osmium.UI.Xaml.View.Windows
+{
+    [default_interface]
+    runtimeclass UpdateAnnouncementWindow : Microsoft.UI.Xaml.Window
+    {
+        UpdateAnnouncementWindow();
+        void Configure(String version, String build, String downloadUrl, Microsoft.UI.Xaml.ElementTheme theme);
+    }
+}
