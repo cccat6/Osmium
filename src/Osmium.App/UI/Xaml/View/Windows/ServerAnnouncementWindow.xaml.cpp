@@ -37,7 +37,22 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         ::Osmium::Core::ResizeWindowWithDpi(appWindow, *this, 500, 400);
         ::Osmium::Core::CenterWindowOnScreen(appWindow, 500, 400);
-        ::Osmium::Core::ApplyDialogWindowFrame(Microsoft::UI::GetWindowFromWindowId(appWindow.Id()), theme == ElementTheme::Dark);
+        const bool dark = theme == ElementTheme::Dark || (theme == ElementTheme::Default && Root().ActualTheme() == ElementTheme::Dark);
+        ::Osmium::Core::ApplyDialogWindowFrame(Microsoft::UI::GetWindowFromWindowId(appWindow.Id()), dark);
+
+        Root().ActualThemeChanged([weak = get_weak()](auto const& root, auto const&)
+        {
+            if (const auto self = weak.get())
+            {
+                try
+                {
+                    ::Osmium::Core::ApplyDialogWindowFrame(
+                        Microsoft::UI::GetWindowFromWindowId(self->AppWindow().Id()),
+                        root.ActualTheme() == Microsoft::UI::Xaml::ElementTheme::Dark);
+                }
+                catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            }
+        });
 
         appWindow.Closing([weak = get_weak()](auto const&, auto const& args)
         {

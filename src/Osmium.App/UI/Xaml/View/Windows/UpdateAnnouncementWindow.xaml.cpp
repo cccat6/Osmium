@@ -35,8 +35,23 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         }
         ::Osmium::Core::ResizeWindowWithDpi(window, *this, 480, 380);
         ::Osmium::Core::CenterWindowOnScreen(window, 480, 380);
-        ::Osmium::Core::ApplyDialogWindowFrame(Microsoft::UI::GetWindowFromWindowId(window.Id()),
-            theme == Microsoft::UI::Xaml::ElementTheme::Dark);
+        const bool dark = theme == Microsoft::UI::Xaml::ElementTheme::Dark ||
+            (theme == Microsoft::UI::Xaml::ElementTheme::Default && Root().ActualTheme() == Microsoft::UI::Xaml::ElementTheme::Dark);
+        ::Osmium::Core::ApplyDialogWindowFrame(Microsoft::UI::GetWindowFromWindowId(window.Id()), dark);
+
+        Root().ActualThemeChanged([weak = get_weak()](auto const& root, auto const&)
+        {
+            if (const auto self = weak.get())
+            {
+                try
+                {
+                    ::Osmium::Core::ApplyDialogWindowFrame(
+                        Microsoft::UI::GetWindowFromWindowId(self->AppWindow().Id()),
+                        root.ActualTheme() == Microsoft::UI::Xaml::ElementTheme::Dark);
+                }
+                catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            }
+        });
     }
 
     void UpdateAnnouncementWindow::RefreshLocalizedLabels()
@@ -45,9 +60,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         const std::array arguments{std::wstring(m_version)};
         Title(LocalizationService::GetString(L"Update_WindowTitle"));
         Heading().Text(LocalizationService::Format(L"Update_TitleFmt", arguments));
-        const std::array buildArguments{std::wstring(m_build)};
-        Notes().Text(m_build.empty() ? hstring(LocalizationService::GetString(L"Update_NoNotes")) :
-            hstring(LocalizationService::Format(L"Update_BuildFmt", buildArguments)));
+        BuildLabel().Visibility(m_build.empty() ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible);
+        if (!m_build.empty())
+        {
+            const std::array buildArguments{std::wstring(m_build)};
+            BuildLabel().Text(LocalizationService::Format(L"Update_BuildFmt", buildArguments));
+        }
+        Notes().Text(LocalizationService::GetString(L"Update_NoNotes"));
     }
 
     void UpdateAnnouncementWindow::Close_Click(::winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&)
