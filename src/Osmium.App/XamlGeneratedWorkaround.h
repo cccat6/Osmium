@@ -57,6 +57,8 @@ import winrt.Osmium.ViewModels;
 #include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
 #include "UI/Xaml/Control/AccountDevicesPane.xaml.h"
 #include "UI/Xaml/Control/ManagedAccountDevicesPane.xaml.h"
+// Attached properties are activated by XamlTypeInfo without a XAML code-behind header.
+#include "UI/Xaml/Control/LiveLocalization.h"
 #include "UI/Xaml/Control/CursorLockGrid.h"
 #include "UI/Xaml/Control/OsmiumLogoControl.xaml.h"
 #include "UI/Xaml/Control/SettingsRowCard.xaml.h"

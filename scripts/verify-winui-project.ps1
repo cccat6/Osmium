@@ -15,6 +15,11 @@ $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
 [xml] $projectXml = Get-Content -LiteralPath (Join-Path $project 'Osmium.App.vcxproj') -Raw -Encoding UTF8
 $errorsFound = [System.Collections.Generic.List[string]]::new()
+# XamlTypeInfo activates this attached-property class without a XAML code-behind header.
+$generatedWorkaround = [IO.File]::ReadAllText((Join-Path $project 'XamlGeneratedWorkaround.h'))
+if (-not $generatedWorkaround.Contains('#include "UI/Xaml/Control/LiveLocalization.h"')) {
+    $errorsFound.Add('XamlGeneratedWorkaround.h must include the LiveLocalization implementation header')
+}
 $items = [System.Collections.Generic.Dictionary[string, System.Xml.XmlElement]]::new([StringComparer]::OrdinalIgnoreCase)
 $definitions = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 $definitionPattern = [regex]::new('\b([A-Za-z_]\w*)::([A-Za-z_]\w*)\s*\(')
