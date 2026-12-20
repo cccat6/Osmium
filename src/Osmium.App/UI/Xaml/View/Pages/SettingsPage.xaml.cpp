@@ -51,9 +51,14 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             SettingsNavigation().SelectedItem(SettingsNavigation().MenuItems().GetAt(0));
     }
 
-    Visibility SettingsPage::BooleanVisibility(bool value, bool expected) const noexcept
+    Visibility SettingsPage::BooleanVisibility(bool value) const noexcept
     {
-        return value == expected ? Visibility::Visible : Visibility::Collapsed;
+        return value ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    Visibility SettingsPage::InverseBooleanVisibility(bool value) const noexcept
+    {
+        return value ? Visibility::Collapsed : Visibility::Visible;
     }
 
     void SettingsPage::RefreshDevicesIfSelected()

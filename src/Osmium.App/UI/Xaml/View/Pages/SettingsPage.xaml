@@ -398,8 +398,8 @@
                     </Border>
                     <TextBlock x:Uid="Xaml_Host_SettingsLocked_Text" loc:LiveLocalization.Key="Xaml_Host_SettingsLocked_Text"
                                TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                               Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled, false), Mode=OneWay}" />
-                    <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled, true), Mode=OneWay}">
+                               Visibility="{x:Bind InverseBooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}" />
+                    <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}">
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_control_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_control_Title" IsGrouped="True" Glyph="&#xEABB;">
@@ -518,8 +518,8 @@
                 </StackPanel>
                 <StackPanel x:Name="RemotePowerPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
                     <TextBlock x:Uid="Xaml_Host_SettingsLocked_Text" loc:LiveLocalization.Key="Xaml_Host_SettingsLocked_Text"
-                               TextWrapping="Wrap" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled, false), Mode=OneWay}" />
-                    <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled, true), Mode=OneWay}">
+                               TextWrapping="Wrap" Visibility="{x:Bind InverseBooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}" />
+                    <StackPanel Spacing="10" Visibility="{x:Bind BooleanVisibility(ViewModel.HostSettingsEnabled), Mode=OneWay}">
                         <controls:SettingsRowCard x:Uid="Xaml_Allow_remote_shutdown_and_restart_Title" loc:LiveLocalization.Key="Xaml_Allow_remote_shutdown_and_restart_Title" Glyph="&#xE7E8;">
                             <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostAllowRemotePower, Mode=TwoWay}" />
                         </controls:SettingsRowCard>
@@ -765,7 +765,7 @@
                     <TextBlock Text="{x:Bind ViewModel.ManagedAccount.ManagedDeviceStatus, Mode=OneWay}" TextWrapping="Wrap"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                     <controls:SettingsRowCard x:Uid="Xaml_SettingsDevicesHeader" loc:LiveLocalization.Key="Xaml_SettingsDevicesHeader"
-                                              Glyph="&#xF35A;" Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn, true), Mode=OneWay}">
+                                              Glyph="&#xF35A;" Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <TextBlock Text="{x:Bind ViewModel.ManagedAccount.ManagedDeviceCountText, Mode=OneWay}"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
@@ -775,22 +775,22 @@
                         </StackPanel>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_SettingsDevicesLogin" loc:LiveLocalization.Key="Xaml_SettingsDevicesLogin"
-                                              Glyph="&#xEAC8;" Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn, false), Mode=OneWay}">
+                                              Glyph="&#xEAC8;" Visibility="{x:Bind InverseBooleanVisibility(ViewModel.ManagedAccount.IsSignedIn), Mode=OneWay}">
                         <Button x:Uid="Xaml_SettingsDevicesSignIn" loc:LiveLocalization.Key="Xaml_SettingsDevicesSignIn"
                                 Tag="SignIn" Click="{x:Bind ViewModel.RequestAction}" />
                     </controls:SettingsRowCard>
                     <ProgressRing Width="24" Height="24" HorizontalAlignment="Left"
                                   IsActive="{x:Bind ViewModel.ManagedAccount.IsManagedDevicePageLoading, Mode=OneWay}"
-                                  Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsManagedDevicePageLoading, true), Mode=OneWay}" />
+                                  Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsManagedDevicePageLoading), Mode=OneWay}" />
                     <ItemsControl ItemsSource="{x:Bind ViewModel.ManagedAccount.ManagedDevices, Mode=OneWay}"
                                   ItemTemplate="{StaticResource SettingsManagedDeviceTemplate}"
-                                  Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn, true), Mode=OneWay}">
+                                  Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn), Mode=OneWay}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                     </ItemsControl>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8"
-                                Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn, true), Mode=OneWay}">
+                                Visibility="{x:Bind BooleanVisibility(ViewModel.ManagedAccount.IsSignedIn), Mode=OneWay}">
                         <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content"
                                 Tag="Previous" Click="ManagedDevicePageAction_Click"
                                 IsEnabled="{x:Bind ViewModel.ManagedAccount.HasPreviousManagedDevicePage, Mode=OneWay}" />

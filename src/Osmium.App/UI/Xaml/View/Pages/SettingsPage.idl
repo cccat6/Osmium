@@ -6,8 +6,8 @@ namespace Osmium.UI.Xaml.View.Pages
     runtimeclass SettingsPage : Microsoft.UI.Xaml.Controls.Page
     {
         SettingsPage();
-        Microsoft.UI.Xaml.Visibility DeviceVisibility(Boolean value, Boolean expected);
-        Microsoft.UI.Xaml.Visibility BooleanVisibility(Boolean value, Boolean expected);
+        Microsoft.UI.Xaml.Visibility BooleanVisibility(Boolean value);
+        Microsoft.UI.Xaml.Visibility InverseBooleanVisibility(Boolean value);
         void RefreshDevicesIfSelected();
         Osmium.ViewModels.SettingsViewModel ViewModel { get; };
     }

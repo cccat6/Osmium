@@ -146,6 +146,9 @@ foreach ($entry in $items.GetEnumerator()) {
     $pageIdl = if (Test-Path -LiteralPath $pageIdlPath -PathType Leaf) { [IO.File]::ReadAllText($pageIdlPath) } else { '' }
     foreach ($node in $xaml.SelectNodes('//*')) {
         foreach ($attribute in $node.Attributes) {
+            if ($attribute.Value -match '^\{x:Bind\s+\w+\([^)]*\b(?:true|false)\s*[,)]') {
+                $errorsFound.Add("$($path): x:Bind function arguments must use properties or single-argument helpers instead of boolean literals")
+            }
             $functionBinding = [regex]::Match($attribute.Value, '^\{x:Bind\s+([A-Za-z_]\w*)\s*\(')
             if ($functionBinding.Success) {
                 $scope = $node
