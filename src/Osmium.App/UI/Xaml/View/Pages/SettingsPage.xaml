@@ -81,7 +81,7 @@
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Set_Language_Title" loc:LiveLocalization.Key="Xaml_Set_Language_Title" IsGrouped="True" Glyph="&#xF834;">
                                 <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                          SelectedIndex="{x:Bind ViewModel.LanguageIndex, Mode=TwoWay}"
+                                          SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}"
                                           SelectionChanged="LanguagePreference_SelectionChanged">
                                     <ComboBoxItem x:Uid="Xaml_Set_LangAuto_Content" loc:LiveLocalization.Key="Xaml_Set_LangAuto_Content" />
                                     <ComboBoxItem x:Uid="Xaml_Set_LangZh_Content" loc:LiveLocalization.Key="Xaml_Set_LangZh_Content" />
@@ -91,7 +91,7 @@
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_Theme_Title" loc:LiveLocalization.Key="Xaml_Set_Theme_Title" IsGrouped="True" ShowIcon="False">
                                 <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                          SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}"
+                                          SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}"
                                           SelectionChanged="ThemePreference_SelectionChanged">
                                     <ComboBoxItem x:Uid="Xaml_Set_ThemeLight_Content" loc:LiveLocalization.Key="Xaml_Set_ThemeLight_Content" />
                                     <ComboBoxItem x:Uid="Xaml_Set_ThemeDark_Content" loc:LiveLocalization.Key="Xaml_Set_ThemeDark_Content" />
@@ -100,10 +100,10 @@
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_BackgroundImage_Title" loc:LiveLocalization.Key="Xaml_BackgroundImage_Title" IsGrouped="True" ShowIcon="False"
-                                Description="{x:Bind ViewModel.WindowBackgroundDescription, Mode=OneWay}">
+                                Description="{Binding WindowBackgroundDescription, Mode=OneWay}">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <DropDownButton loc:LiveLocalization.Key="{x:Bind ViewModel.BackgroundFileActionKey, Mode=OneWay}"
-                                                    IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}">
+                                    <DropDownButton loc:LiveLocalization.Key="{Binding BackgroundFileActionKey, Mode=OneWay}"
+                                                    IsEnabled="{Binding CanChooseWindowBackground, Mode=OneWay}">
                                         <DropDownButton.Flyout>
                                             <MenuFlyout>
                                                 <MenuFlyoutItem x:Uid="Xaml_BackgroundFile_Text" loc:LiveLocalization.Key="Xaml_BackgroundFile_Text"
@@ -118,25 +118,25 @@
                                         </DropDownButton.Flyout>
                                     </DropDownButton>
                                     <Button x:Uid="Xaml_BackgroundRemove_Content" loc:LiveLocalization.Key="Xaml_BackgroundRemove_Content"
-                                            Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanRemoveWindowBackground, Mode=OneWay}"
-                                            Visibility="{x:Bind ViewModel.BackgroundRemoveVisibility, Mode=OneWay}" />
-                                    <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.WindowBackgroundBusy, Mode=OneWay}"
-                                                  Visibility="{x:Bind ViewModel.BackgroundBusyVisibility, Mode=OneWay}" />
+                                            Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{Binding CanRemoveWindowBackground, Mode=OneWay}"
+                                            Visibility="{Binding BackgroundRemoveVisibility, Mode=OneWay}" />
+                                    <ProgressRing Width="20" Height="20" IsActive="{Binding WindowBackgroundBusy, Mode=OneWay}"
+                                                  Visibility="{Binding BackgroundBusyVisibility, Mode=OneWay}" />
                                 </StackPanel>
                             </controls:SettingsRowCard>
-                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" Visibility="{x:Bind ViewModel.BackgroundAccentVisibility, Mode=OneWay}" />
+                            <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" Visibility="{Binding BackgroundAccentVisibility, Mode=OneWay}" />
                             <controls:SettingsRowCard x:Uid="Xaml_BackgroundAccent_Title" loc:LiveLocalization.Key="Xaml_BackgroundAccent_Title" IsGrouped="True" ShowIcon="False"
-                                Description="{x:Bind ViewModel.BackgroundAccentDescription, Mode=OneWay}"
-                                Visibility="{x:Bind ViewModel.BackgroundAccentVisibility, Mode=OneWay}">
+                                Description="{Binding BackgroundAccentDescription, Mode=OneWay}"
+                                Visibility="{Binding BackgroundAccentVisibility, Mode=OneWay}">
                                 <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
-                                              IsOn="{x:Bind ViewModel.UseBackgroundAccent, Mode=TwoWay}"
-                                              IsEnabled="{x:Bind ViewModel.CanUseBackgroundAccent, Mode=OneWay}" />
+                                              IsOn="{Binding UseBackgroundAccent, Mode=TwoWay}"
+                                              IsEnabled="{Binding CanUseBackgroundAccent, Mode=OneWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_AccentColor_Title" loc:LiveLocalization.Key="Xaml_AccentColor_Title" IsGrouped="True" ShowIcon="False">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_AccentChoose_Content" loc:LiveLocalization.Key="Xaml_AccentChoose_Content"
-                                            IsEnabled="{x:Bind ViewModel.CanChooseAccent, Mode=OneWay}">
+                                            IsEnabled="{Binding CanChooseAccent, Mode=OneWay}">
                                         <Button.Flyout>
                                             <Flyout Opened="WindowAccent_Opened" Closed="WindowAccent_Closed">
                                                 <StackPanel Padding="16" Spacing="12">
@@ -196,17 +196,17 @@
                                         </Button.Flyout>
                                     </Button>
                                     <Button x:Uid="Xaml_AccentReset_Content" loc:LiveLocalization.Key="Xaml_AccentReset_Content"
-                                            Tag="ResetAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanResetAccent, Mode=OneWay}" />
+                                            Tag="ResetAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{Binding CanResetAccent, Mode=OneWay}" />
                                 </StackPanel>
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
                     <InfoBar Severity="Error" IsClosable="True"
-                             IsOpen="{x:Bind ViewModel.WindowBackgroundErrorOpen, Mode=TwoWay}"
-                             Message="{x:Bind ViewModel.WindowBackgroundErrorText, Mode=OneWay}" />
+                             IsOpen="{Binding WindowBackgroundErrorOpen, Mode=TwoWay}"
+                             Message="{Binding WindowBackgroundErrorText, Mode=OneWay}" />
                     <controls:SettingsRowCard x:Uid="Xaml_Set_UiMode_Title" loc:LiveLocalization.Key="Xaml_Set_UiMode_Title" Glyph="&#xEE5E;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}"
-                                  SelectedIndex="{x:Bind ViewModel.UiDisplayModeIndex, Mode=TwoWay}">
+                                  SelectedIndex="{Binding UiDisplayModeIndex, Mode=TwoWay}">
                             <ComboBoxItem x:Uid="Xaml_Set_UiWindowed_Content" loc:LiveLocalization.Key="Xaml_Set_UiWindowed_Content" />
                             <ComboBoxItem x:Uid="Xaml_Set_UiMaximized_Content" loc:LiveLocalization.Key="Xaml_Set_UiMaximized_Content" />
                             <ComboBoxItem x:Uid="Xaml_Set_UiFullscreen_Content" loc:LiveLocalization.Key="Xaml_Set_UiFullscreen_Content" />
@@ -215,31 +215,31 @@
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Set_CloseToTray_Title" loc:LiveLocalization.Key="Xaml_Set_CloseToTray_Title" IsGrouped="True" Glyph="&#xE8BB;">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.CloseToTray, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding CloseToTray, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_HideToTrayOnMinimize_Title" loc:LiveLocalization.Key="Xaml_Set_HideToTrayOnMinimize_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HideToTrayOnMinimize, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding HideToTrayOnMinimize, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_ConfirmRemoteWindowClose_Title" loc:LiveLocalization.Key="Xaml_Set_ConfirmRemoteWindowClose_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ConfirmRemoteWindowClose, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding ConfirmRemoteWindowClose, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_ShowLaunchAnimation_Title" loc:LiveLocalization.Key="Xaml_Set_ShowLaunchAnimation_Title">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ShowLaunchAnimation, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding ShowLaunchAnimation, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Start_Osmium_when_I_sign_in_Title" loc:LiveLocalization.Key="Xaml_Start_Osmium_when_I_sign_in_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.AutoStart, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding AutoStart, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title" loc:LiveLocalization.Key="Xaml_Keep_remote_hosting_available_without_the_desktop_app_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.ServiceAutoStart, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding ServiceAutoStart, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_Set_KeepAwake_Title" loc:LiveLocalization.Key="Xaml_Set_KeepAwake_Title" IsGrouped="True" ShowIcon="False">
-                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.KeepAwake, Mode=TwoWay}" />
+                                <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{Binding KeepAwake, Mode=TwoWay}" />
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
@@ -251,7 +251,7 @@
                             </StackPanel>
                         </controls:SettingsRowCard.ActionContent>
                         <controls:SettingsRowCard.FooterContent>
-                            <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.SystemServiceStatus, Mode=OneWay}" />
+                            <TextBlock TextWrapping="Wrap" Text="{Binding SystemServiceStatus, Mode=OneWay}" />
                         </controls:SettingsRowCard.FooterContent>
                     </controls:SettingsRowCard>
                 </StackPanel>
@@ -990,13 +990,13 @@
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_About_Version_Title" loc:LiveLocalization.Key="Xaml_About_Version_Title"
                                                       Glyph="&#xF4A4;" IsGrouped="True">
-                                <TextBlock Text="{x:Bind ViewModel.ApplicationVersion, Mode=OneWay}" IsTextSelectionEnabled="True"
+                                <TextBlock Text="{Binding ApplicationVersion, Mode=OneWay}" IsTextSelectionEnabled="True"
                                            VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                             <controls:SettingsRowCard x:Uid="Xaml_About_Build_Title" loc:LiveLocalization.Key="Xaml_About_Build_Title"
                                                       Glyph="&#xF1FB;" IsGrouped="True">
-                                <TextBlock Text="{x:Bind ViewModel.ApplicationBuild, Mode=OneWay}" IsTextSelectionEnabled="True"
+                                <TextBlock Text="{Binding ApplicationBuild, Mode=OneWay}" IsTextSelectionEnabled="True"
                                            TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </controls:SettingsRowCard>
                             <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
@@ -1018,14 +1018,14 @@
                         <controls:SettingsRowCard x:Uid="Xaml_About_CheckUpdate_Title" loc:LiveLocalization.Key="Xaml_About_CheckUpdate_Title" Glyph="&#xE895;">
                             <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                                 <TextBlock x:Name="updateStatus_" FontSize="12" MaxWidth="240" TextWrapping="Wrap"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.UpdateStatus, Mode=OneWay}" />
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{Binding UpdateStatus, Mode=OneWay}" />
                                 <Button x:Uid="Xaml_About_RowCheckUpdate_Content" loc:LiveLocalization.Key="Xaml_About_RowCheckUpdate_Content" x:Name="checkUpdateButton"
-                                        Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanCheckForUpdates, Mode=OneWay}" />
+                                        Tag="CheckForUpdates" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{Binding CanCheckForUpdates, Mode=OneWay}" />
                             </StackPanel>
                         </controls:SettingsRowCard>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <HyperlinkButton x:Uid="Xaml_Update_DownloadArchive_Content" loc:LiveLocalization.Key="Xaml_Update_DownloadArchive_Content"
-                                Visibility="{x:Bind ViewModel.UpdateArchiveLinkVisibility, Mode=OneWay}" NavigateUri="{x:Bind ViewModel.UpdateArchiveLinkUri, Mode=OneWay}" />
+                                Visibility="{Binding UpdateArchiveLinkVisibility, Mode=OneWay}" NavigateUri="{Binding UpdateArchiveLinkUri, Mode=OneWay}" />
                         </StackPanel>
                     </StackPanel>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}" Padding="18,14">
