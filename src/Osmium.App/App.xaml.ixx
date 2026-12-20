@@ -371,6 +371,7 @@ export namespace winrt::Osmium::implementation
         void RefreshGpuOptions();
         void RefreshVideoDisplayOptions();
         void ApplyRemoteClosePreference();
+        void ApplyConnectionWarningPreference();
         void SavePreferences();
         bool ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings);
         void SaveMediaPreferences(bool performanceOverlay);

@@ -171,6 +171,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             hstring{LocalizationService::GetString(L"Session_MouseVirtual")},
             hstring{LocalizationService::GetString(L"Session_MouseSmart")}};
         UpdateMouseStatus();
+        RefreshNetworkWarningText();
         const auto showBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarShow"));
         const auto hideBar = hstring(LocalizationService::GetString(L"Session_FullscreenBarHide"));
         winrt::Microsoft::UI::Xaml::Controls::ToolTipService::SetToolTip(FullscreenRevealButton(), box_value(showBar));
@@ -502,6 +503,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             m_viewModel.HostNotice(L"");
         const auto seconds = std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - m_startTime).count();
         const auto& stats = snapshot.stats;
+        UpdateNetworkWarning(stats, now);
         UpdatePerformanceHud(stats, seconds);
         UpdateAuxFeatures(snapshot);
         SampleNetworkOsd(stats);

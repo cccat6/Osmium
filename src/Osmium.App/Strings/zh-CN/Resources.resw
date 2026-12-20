@@ -533,6 +533,7 @@
   <data name="Session_TitlePacketLossFmt" xml:space="preserve">
     <value>{0:F2}% 丢包</value>
   </data>
+  <data name="Session_DismissNetworkWarning" xml:space="preserve"><value>关闭网络警告</value></data>
   <data name="Session_WeakNetworkNotice" xml:space="preserve">
     <value>网络连接质量不佳，音视频可能卡顿，操作可能延迟</value>
   </data>

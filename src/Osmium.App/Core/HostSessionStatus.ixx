@@ -61,7 +61,7 @@ export namespace Osmium::Core
         int ActiveDisplayIndex{-1}, NativeWidth{}, NativeHeight{}, StreamWidth{}, StreamHeight{};
         int Fps{}, BitrateKbps{}, MouseMode{}, TransportRoute{};
         bool ScreenLocked{}, SecureDesktopActive{}, HostHdrEnabled{}, Hdr{}, Yuv444{};
-        bool InputAllowed{true}, PhysicalKeyboard{}, VirtualKeyboardAllowed{};
+        bool InputAllowed{true}, PhysicalKeyboard{}, VirtualKeyboardAllowed{}, BandwidthDrop{};
         bool VirtualSpeakerActive{}, VirtualMicActive{}, TouchInput{}, ExtendedDisplay{};
         bool AllowDriverManagement{}, AllowPrivacyScreen{}, PrivacyScreenActive{}, HasUsbIpDriver{};
         std::uint32_t LastActionSequence{};
@@ -151,6 +151,7 @@ export namespace Osmium::Core
                 result.BitrateKbps = Number(root, L"bitrateKbps");
                 result.MouseMode = Number(root, L"mouseMode");
                 result.TransportRoute = Number(root, L"transportRoute");
+                result.BandwidthDrop = root.GetNamedBoolean(L"bandwidthDrop", false);
                 result.ScreenLocked = root.GetNamedBoolean(L"screenLocked", false);
                 result.SecureDesktopActive = root.GetNamedBoolean(L"secureDesktopActive", false);
                 result.HostHdrEnabled = root.GetNamedBoolean(L"hostHdrEnabled", false);

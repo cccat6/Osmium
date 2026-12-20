@@ -53,7 +53,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
             if (auto self = weak.get()) self->LayoutNetworkOsd();
         };
         VideoStage().SizeChanged(layout);
-        TransferNotice().SizeChanged(layout);
         NetworkOsdPlot().SizeChanged([weak = get_weak()](auto const&, auto const&)
         {
             if (auto self = weak.get()) self->DrawNetworkOsd();
@@ -101,7 +100,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         overlay.Visibility(visible ? Visibility::Visible : Visibility::Collapsed);
         if (!visible) return;
 
-        overlay.Margin(Thickness{14, 12, 14, 12});
         const double fontSize = m_networkOsdSize == NetworkOsdSize::Small ? 10 :
             m_networkOsdSize == NetworkOsdSize::Large ? 13 : 11;
         NetworkOsdTitle().FontSize(fontSize);

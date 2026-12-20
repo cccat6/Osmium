@@ -34,6 +34,7 @@ namespace winrt::Osmium::implementation
             ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window);
         implementation->SetBossKeyController(m_bossKey.get());
         implementation->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        implementation->SetShowConnectionWarnings(m_settingsModel.ShowConnectionWarnings);
         window.SetOsdPositionLocked(m_settingsModel.OsdPositionLocked);
         window.OsdPositionLockRequested([weak = get_weak()](auto const&, auto const& args)
         {
@@ -82,6 +83,19 @@ namespace winrt::Osmium::implementation
             if (window)
                 winrt::get_self<winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window)
                     ->SetConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        };
+        apply(m_remoteSessionWindow);
+        apply(m_pendingRemoteConnectionWindow);
+        for (const auto& [id, window] : m_clientSessionWindows) apply(window);
+    }
+
+    void App::ApplyConnectionWarningPreference()
+    {
+        const auto apply = [this](::winrt::Osmium::UI::Xaml::View::Windows::RemoteSessionWindow const& window)
+        {
+            if (window)
+                ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::RemoteSessionWindow>(window)
+                    ->SetShowConnectionWarnings(m_settingsModel.ShowConnectionWarnings);
         };
         apply(m_remoteSessionWindow);
         apply(m_pendingRemoteConnectionWindow);

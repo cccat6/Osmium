@@ -50,6 +50,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void Osd_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
         void SetBossKeyController(::Osmium::Core::BossKeyController* controller) noexcept;
         void SetConfirmRemoteWindowClose(bool value) noexcept { m_confirmRemoteWindowClose = value; }
+        void SetShowConnectionWarnings(bool value);
+        void DismissNetworkWarning_Click(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         winrt::event_token RemoteTerminalRequested(
             winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
         void RemoteTerminalRequested(winrt::event_token const& token);
@@ -147,6 +149,19 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void UpdateOsdInteraction();
         void FinishOsdDrag(bool releaseCapture);
         void SaveOsdLayout();
+        void UpdateNetworkWarning(::OsmiumClientStats const& stats, std::chrono::steady_clock::time_point now);
+        void RefreshNetworkWarningText();
+        enum class NetworkWarningKind { None, Weak, Bandwidth };
+        void SetNetworkWarning(NetworkWarningKind kind);
+        struct NetworkWarningState
+        {
+            std::deque<std::chrono::steady_clock::time_point> PoorSamples;
+            std::chrono::steady_clock::time_point LastSample{}, LastPoor{}, BandwidthUntil{};
+            double BaselineRtt{};
+            int Route{};
+            bool Weak{}, Dismissed{}, BandwidthSeen{};
+            NetworkWarningKind Kind{NetworkWarningKind::None};
+        };
         struct OsdDrag
         {
             Microsoft::UI::Xaml::FrameworkElement Panel{nullptr};
@@ -279,7 +294,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ::Osmium::Core::RemoteOsdLayout m_osdLayout;
         std::optional<OsdDrag> m_osdDrag;
         Microsoft::UI::Xaml::FrameworkElement m_osdHovered{nullptr};
-        bool m_osdPositionLocked{};
+        bool m_osdPositionLocked{}, m_showConnectionWarnings{true};
+        NetworkWarningState m_networkWarning;
         winrt::event<winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable>> m_osdPositionLockRequested, m_osdLayoutSaved;
         bool m_showNetworkOsd{}, m_automaticRelayFallback{ true };
         ::Osmium::Core::NetworkOsdSize m_networkOsdSize{ ::Osmium::Core::NetworkOsdSize::Medium };

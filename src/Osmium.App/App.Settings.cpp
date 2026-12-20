@@ -539,6 +539,7 @@ namespace winrt::Osmium::implementation
             if (!ApplyMediaPreferences(settings)) return;
             service.SaveSettings(settings);
             ApplyMediaPreferences(m_settingsModel);
+            ApplyConnectionWarningPreference();
             if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
         }
         catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }
@@ -617,6 +618,7 @@ namespace winrt::Osmium::implementation
             }
             settings.SaveSettings(m_settingsModel);
             ApplyRemoteClosePreference();
+            ApplyConnectionWarningPreference();
             if (m_settingsModel.Language != m_appliedLanguagePreference || m_localizationRefreshIncomplete)
                 ApplyLanguagePreference(m_settingsModel.Language);
             else
