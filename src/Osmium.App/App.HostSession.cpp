@@ -104,31 +104,6 @@ namespace winrt::Osmium::implementation
             });
     }
 
-    void App::ApplyUiDisplayMode()
-    {
-        if (!m_window) return;
-        try
-        {
-            const auto appWindow = m_window.AppWindow();
-            if (m_settingsModel.UiDisplayMode == ::Osmium::Core::UiWindowDisplayMode::Fullscreen)
-            {
-                appWindow.SetPresenter(winrt::Microsoft::UI::Windowing::AppWindowPresenterKind::FullScreen);
-                return;
-            }
-
-            appWindow.SetPresenter(winrt::Microsoft::UI::Windowing::AppWindowPresenterKind::Overlapped);
-            if (const auto presenter = appWindow.Presenter().try_as<winrt::Microsoft::UI::Windowing::OverlappedPresenter>())
-            {
-                if (m_settingsModel.UiDisplayMode == ::Osmium::Core::UiWindowDisplayMode::Maximized) presenter.Maximize();
-                else presenter.Restore();
-            }
-        }
-        catch (...)
-        {
-            if (m_logging) m_logging->Warn("Could not apply the configured main-window display mode");
-        }
-    }
-
     void App::BindHostSessionUi()
     {
         if (!m_window) return;

@@ -9,6 +9,7 @@ module Osmium.App;
 import std;
 import winrt_base;
 import winrt.Microsoft.UI.Xaml;
+import winrt.Microsoft.UI.Windowing;
 import winrt.Microsoft.Windows.AppLifecycle;
 import winrt.WinUI3Package;
 import winrt.Osmium.UI.Xaml.View.Windows;
@@ -30,6 +31,36 @@ import Osmium.UI.Xaml.View.Windows.AccountChallengePresenter;
 
 namespace winrt::Osmium::implementation
 {
+    void App::ApplyUiDisplayMode()
+    {
+        if (!m_window) return;
+        using namespace ::winrt::Microsoft::UI::Windowing;
+        try
+        {
+            const AppWindow appWindow = m_window.AppWindow();
+            const AppWindowPresenter presenter = appWindow.Presenter();
+            if (m_settingsModel.UiDisplayMode == ::Osmium::Core::UiWindowDisplayMode::Fullscreen)
+            {
+                if (presenter.Kind() != AppWindowPresenterKind::FullScreen)
+                    appWindow.SetPresenter(AppWindowPresenterKind::FullScreen);
+                return;
+            }
+
+            if (presenter.Kind() != AppWindowPresenterKind::Overlapped)
+                appWindow.SetPresenter(AppWindowPresenterKind::Overlapped);
+            const OverlappedPresenter overlapped = appWindow.Presenter().as<OverlappedPresenter>();
+            if (m_settingsModel.UiDisplayMode == ::Osmium::Core::UiWindowDisplayMode::Maximized)
+            {
+                if (overlapped.State() != OverlappedPresenterState::Maximized) overlapped.Maximize();
+            }
+            else if (overlapped.State() != OverlappedPresenterState::Restored) overlapped.Restore();
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            if (m_logging) m_logging->Warn("Could not apply the configured main-window display mode: " + ::winrt::to_string(error.message()));
+        }
+    }
+
     void App::RefreshLocalizedState()
     {
         using ::Osmium::Core::LocalizationService;
