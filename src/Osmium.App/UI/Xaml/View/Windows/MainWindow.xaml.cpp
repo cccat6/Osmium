@@ -48,10 +48,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                             {
                                 if (auto self = weak.get(); self && self->m_hostWindowLocked) args.Cancel(true);
                             });
-        LaunchSplashAtlasImage().ImageFailed([weak = get_weak()](auto const&, auto const&)
-                                             {
-                                                 if (auto self = weak.get()) self->DismissLaunchAnimation();
-                                             });
         try
         {
             SystemBackdrop(Media::MicaBackdrop{});
@@ -418,101 +414,13 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
 
     void MainWindow::StartLaunchAnimation()
     {
-        try
-        {
-            if (m_launchSplashTimer || m_launchSplashFade) DismissLaunchAnimation();
-            if (!::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled()) return;
-            LaunchSplashAtlasImage().Source(Media::Imaging::BitmapImage{
-                winrt::Windows::Foundation::Uri{ L"ms-appx:///Assets/launch/osmium-launch-atlas.png" } });
-            LaunchSplashHost().Opacity(1);
-            LaunchSplashHost().Visibility(Visibility::Visible);
-            LaunchSplashOffset().X(0);
-            LaunchSplashOffset().Y(0);
-            m_launchSplashFrame = -1;
-            m_launchSplashStarted = std::chrono::steady_clock::now();
-            if (!m_launchSplashTimer)
-            {
-                m_launchSplashTimer = DispatcherQueue().CreateTimer();
-                m_launchSplashTimer.Interval(std::chrono::milliseconds(8));
-                m_launchSplashTimer.Tick([weak = get_weak()](auto const&, auto const&)
-                                         {
-                                             if (auto self = weak.get())
-                                             {
-                                                 try
-                                                 {
-                                                     self->AdvanceLaunchAnimation();
-                                                 }
-                                                 catch (...)
-                                                 {
-                                                     self->DismissLaunchAnimation();
-                                                 }
-                                             }
-                                         });
-            }
-            m_launchSplashTimer.Start();
-            AdvanceLaunchAnimation();
-        }
-        catch (...)
-        {
-            DismissLaunchAnimation();
-        }
-    }
-
-    void MainWindow::AdvanceLaunchAnimation()
-    {
-        if (!m_launchSplashTimer || LaunchSplashHost().Visibility() != Visibility::Visible) return;
-        const auto elapsed = std::chrono::steady_clock::now() - m_launchSplashStarted;
-        constexpr auto playback = std::chrono::seconds(2);
-        if (elapsed < playback)
-        {
-            const int frame = std::min(239, static_cast<int>(
-                std::chrono::duration<double>(elapsed).count() * 120.0));
-            if (frame != m_launchSplashFrame)
-            {
-                m_launchSplashFrame = frame;
-                LaunchSplashOffset().X(-static_cast<double>(frame % 16) * 192);
-                LaunchSplashOffset().Y(-static_cast<double>(frame / 16) * 192);
-            }
-            return;
-        }
-        m_launchSplashTimer.Stop();
-        LaunchSplashOffset().X(-15.0 * 192);
-        LaunchSplashOffset().Y(-14.0 * 192);
-        using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
-        m_launchSplashFade = Root().Resources().Lookup(box_value(L"LaunchSplashFade")).as<Storyboard>();
-        const Timeline fade = m_launchSplashFade.Children().GetAt(0);
-        Storyboard::SetTarget(fade, LaunchSplashHost());
-        m_launchSplashFadeCompleted = m_launchSplashFade.as<Timeline>().Completed(::winrt::auto_revoke,
-            [weak = get_weak()](::winrt::Windows::Foundation::IInspectable const&,
-                ::winrt::Windows::Foundation::IInspectable const&)
-            {
-                if (const ::winrt::com_ptr<MainWindow> self = weak.get()) self->DismissLaunchAnimation();
-            });
-        m_launchSplashFade.Begin();
+        LaunchSplash().Start();
     }
 
     void MainWindow::DismissLaunchAnimation() noexcept
     {
-        m_launchSplashFadeCompleted.revoke();
-        try
-        {
-            if (m_launchSplashTimer) m_launchSplashTimer.Stop();
-            if (m_launchSplashFade) m_launchSplashFade.Stop();
-        }
+        try { LaunchSplash().Dismiss(); }
         catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
-        m_launchSplashFade = nullptr;
-        try
-        {
-            if (LaunchSplashHost())
-            {
-                LaunchSplashHost().Visibility(Visibility::Collapsed);
-                LaunchSplashHost().Opacity(0);
-            }
-            LaunchSplashAtlasImage().Source(nullptr);
-        }
-        catch (...)
-        {
-        }
     }
 
     void MainWindow::InitializeChrome()

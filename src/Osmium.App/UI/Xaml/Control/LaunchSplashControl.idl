@@ -1,0 +1,10 @@
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass LaunchSplashControl : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        LaunchSplashControl();
+        void Start();
+        void Dismiss();
+    }
+}
