@@ -493,6 +493,7 @@ OSMIUM_API int32_t Osmium_StartHostSessionWithDriverConfirmContext(
     void** outHostHandle);
 
 OSMIUM_API void Osmium_StopHostSession(void* hostHandle);
+OSMIUM_API void Osmium_StopStalledHostSession(void* hostHandle);
 OSMIUM_API int32_t Osmium_AttachHostAudioTransport(void* hostHandle, void* audioTransport);
 OSMIUM_API void Osmium_HostSetFixedFrameRate(void* hostHandle, int32_t enabled);
 OSMIUM_API void Osmium_HostAllowPrivacyScreen(void* hostHandle, const wchar_t* wallpaperPath);
