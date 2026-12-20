@@ -6,6 +6,7 @@
 
 import std;
 import Osmium.Core.AppVersionInfo;
+import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
@@ -54,13 +55,76 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{ L"LanguageRestartRequired" });
     }
 
-    void SettingsViewModel::WindowBackgroundAvailable(bool value)
+    void SettingsViewModel::SetWindowBackgroundState(WindowBackgroundState state, bool hasAccent, bool hasManualAccent)
     {
-        if (m_windowBackgroundAvailable == value) return;
-        m_windowBackgroundAvailable = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundAvailable"});
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanRemoveWindowBackground"});
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanUseBackgroundAccent"});
+        if (m_backgroundState == state && m_backgroundHasAccent == hasAccent && m_hasManualAccent == hasManualAccent) return;
+        m_backgroundState = state;
+        m_backgroundHasAccent = hasAccent;
+        m_hasManualAccent = hasManualAccent;
+        for (wchar_t const* name : {L"BackgroundState", L"BackgroundAccentVisibility", L"BackgroundRemoveVisibility",
+            L"BackgroundFileActionKey", L"CanRemoveWindowBackground", L"CanUseBackgroundAccent", L"CanResetAccent",
+            L"WindowBackgroundDescription", L"BackgroundAccentDescription"})
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::BackgroundAccentVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_backgroundState == WindowBackgroundState::Ready ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::BackgroundRemoveVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_backgroundState != WindowBackgroundState::Missing ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::BackgroundBusyVisibility() const noexcept
+    {
+        using ::winrt::Microsoft::UI::Xaml::Visibility;
+        return m_windowBackgroundBusy ? Visibility::Visible : Visibility::Collapsed;
+    }
+
+    hstring SettingsViewModel::BackgroundFileActionKey() const
+    {
+        return m_backgroundState == WindowBackgroundState::Missing ? L"Xaml_BackgroundFile_Content" : L"Xaml_BackgroundChange_Content";
+    }
+
+    hstring SettingsViewModel::WindowBackgroundDescription() const
+    {
+        return ::Osmium::Core::LocalizationService::GetString(m_backgroundState == WindowBackgroundState::Unreadable
+            ? L"Set_BackgroundError" : L"Set_MainBackgroundHint");
+    }
+
+    hstring SettingsViewModel::BackgroundAccentDescription() const
+    {
+        return ::Osmium::Core::LocalizationService::GetString(m_useBackgroundAccent && !m_backgroundHasAccent
+            ? L"Set_BackgroundAccentNeutral" : L"Set_BackgroundAccentHint");
+    }
+
+    hstring SettingsViewModel::WindowBackgroundErrorText() const
+    {
+        return m_backgroundErrorKey.empty() ? hstring{} :
+            hstring{::Osmium::Core::LocalizationService::GetString(std::wstring_view(m_backgroundErrorKey))};
+    }
+
+    void SettingsViewModel::WindowBackgroundErrorOpen(bool value)
+    {
+        if (!value) SetWindowBackgroundError(L"");
+    }
+
+    void SettingsViewModel::SetWindowBackgroundError(hstring const& key)
+    {
+        if (m_backgroundErrorKey == key) return;
+        m_backgroundErrorKey = key;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundErrorText"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundErrorOpen"});
+    }
+
+    void SettingsViewModel::RefreshBackgroundLocalization()
+    {
+        for (wchar_t const* name : {L"WindowBackgroundDescription", L"BackgroundAccentDescription", L"WindowBackgroundErrorText"})
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
     }
 
     void SettingsViewModel::WindowBackgroundBusy(bool value)
@@ -68,6 +132,7 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_windowBackgroundBusy == value) return;
         m_windowBackgroundBusy = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"WindowBackgroundBusy"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"BackgroundBusyVisibility"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanChooseWindowBackground"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanRemoveWindowBackground"});
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanUseBackgroundAccent"});
@@ -79,6 +144,8 @@ namespace winrt::Osmium::ViewModels::implementation
         if (m_useBackgroundAccent == value) return;
         m_useBackgroundAccent = value;
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"UseBackgroundAccent"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"BackgroundAccentDescription"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanResetAccent"});
     }
 
     void SettingsViewModel::ThemeIndex(int32_t value)

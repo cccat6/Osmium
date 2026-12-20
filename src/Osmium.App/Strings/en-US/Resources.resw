@@ -6700,6 +6700,7 @@ is controlling {1}</value></data>
   <data name="DeviceSummary_DisplayMissing" xml:space="preserve"><value>Virtual display driver not installed</value></data>
   <data name="DeviceSummary_ActiveDisplaysFmt" xml:space="preserve"><value>{0} active virtual displays</value></data>
   <data name="Xaml_BackgroundImage_Title.Title" xml:space="preserve"><value>Window background</value></data>
+  <data name="Xaml_BackgroundChange_Content.Content" xml:space="preserve"><value>Change image</value></data>
   <data name="Xaml_BackgroundFile_Content.Content" xml:space="preserve"><value>Choose image</value></data>
   <data name="Xaml_BackgroundUrl_Content.Content" xml:space="preserve"><value>Image URL</value></data>
   <data name="Xaml_BackgroundRemove_Content.Content" xml:space="preserve"><value>Remove</value></data>

@@ -2,6 +2,7 @@ import "ViewModels/PageActionViewModel.idl";
 
 namespace Osmium.ViewModels
 {
+    enum WindowBackgroundState { Missing, Ready, Unreadable };
     [default_interface]
     runtimeclass SettingsViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
@@ -10,7 +11,18 @@ namespace Osmium.ViewModels
         Int32 LanguageIndex;
         Boolean LanguageRestartRequired;
         Int32 ThemeIndex;
-        Boolean WindowBackgroundAvailable;
+        WindowBackgroundState BackgroundState { get; };
+        void SetWindowBackgroundState(WindowBackgroundState state, Boolean hasAccent, Boolean hasManualAccent);
+        Microsoft.UI.Xaml.Visibility BackgroundAccentVisibility { get; };
+        Microsoft.UI.Xaml.Visibility BackgroundRemoveVisibility { get; };
+        Microsoft.UI.Xaml.Visibility BackgroundBusyVisibility { get; };
+        String BackgroundFileActionKey { get; };
+        String WindowBackgroundDescription { get; };
+        String BackgroundAccentDescription { get; };
+        String WindowBackgroundErrorText { get; };
+        Boolean WindowBackgroundErrorOpen;
+        void SetWindowBackgroundError(String key);
+        void RefreshBackgroundLocalization();
         Boolean WindowBackgroundBusy;
         Boolean CanChooseWindowBackground { get; };
         Boolean CanRemoveWindowBackground { get; };

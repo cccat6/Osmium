@@ -20,16 +20,28 @@ namespace winrt::Osmium::ViewModels::implementation
         bool LanguageRestartRequired() const noexcept { return m_languageRestartRequired; }
         void LanguageRestartRequired(bool value);
         int32_t ThemeIndex() const { return m_themeIndex; }
-        bool WindowBackgroundAvailable() const noexcept { return m_windowBackgroundAvailable; }
-        void WindowBackgroundAvailable(bool value);
+        WindowBackgroundState BackgroundState() const noexcept { return m_backgroundState; }
+        void SetWindowBackgroundState(WindowBackgroundState state, bool hasAccent, bool hasManualAccent);
+        ::winrt::Microsoft::UI::Xaml::Visibility BackgroundAccentVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility BackgroundRemoveVisibility() const noexcept;
+        ::winrt::Microsoft::UI::Xaml::Visibility BackgroundBusyVisibility() const noexcept;
+        hstring BackgroundFileActionKey() const;
+        hstring WindowBackgroundDescription() const;
+        hstring BackgroundAccentDescription() const;
+        hstring WindowBackgroundErrorText() const;
+        bool WindowBackgroundErrorOpen() const noexcept { return !m_backgroundErrorKey.empty(); }
+        void WindowBackgroundErrorOpen(bool value);
+        void SetWindowBackgroundError(hstring const& key);
+        void RefreshBackgroundLocalization();
         bool WindowBackgroundBusy() const noexcept { return m_windowBackgroundBusy; }
         void WindowBackgroundBusy(bool value);
         bool CanChooseWindowBackground() const noexcept { return !m_windowBackgroundBusy; }
-        bool CanRemoveWindowBackground() const noexcept { return m_windowBackgroundAvailable && !m_windowBackgroundBusy; }
+        bool CanRemoveWindowBackground() const noexcept { return m_backgroundState != WindowBackgroundState::Missing && !m_windowBackgroundBusy; }
         bool UseBackgroundAccent() const noexcept { return m_useBackgroundAccent; }
         void UseBackgroundAccent(bool value);
-        bool CanUseBackgroundAccent() const noexcept { return m_windowBackgroundAvailable && !m_windowBackgroundBusy; }
-        bool CanResetAccent() const noexcept { return !m_windowBackgroundBusy; }
+        bool CanUseBackgroundAccent() const noexcept { return m_backgroundState == WindowBackgroundState::Ready && !m_windowBackgroundBusy; }
+        bool CanResetAccent() const noexcept { return !m_windowBackgroundBusy && (m_hasManualAccent ||
+            (m_backgroundState == WindowBackgroundState::Ready && m_useBackgroundAccent)); }
         void ThemeIndex(int32_t value);
         int32_t ConnectionModeIndex() const { return m_connectionModeIndex; }
         int32_t UiDisplayModeIndex() const { return m_uiDisplayModeIndex; }
@@ -246,7 +258,9 @@ namespace winrt::Osmium::ViewModels::implementation
             Notify(propertyName);
         }
         hstring m_systemServiceStatus{};
-        bool m_windowBackgroundAvailable{}, m_windowBackgroundBusy{};
+        WindowBackgroundState m_backgroundState{WindowBackgroundState::Missing};
+        bool m_backgroundHasAccent{}, m_hasManualAccent{}, m_windowBackgroundBusy{};
+        hstring m_backgroundErrorKey{};
         bool m_useBackgroundAccent{true};
         int32_t m_languageIndex{};
         bool m_languageRestartRequired{};

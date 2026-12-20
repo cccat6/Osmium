@@ -59,18 +59,26 @@
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
-                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundImage_Title" loc:LiveLocalization.Key="Xaml_BackgroundImage_Title" Glyph="&#xE91B;">
+                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundImage_Title" loc:LiveLocalization.Key="Xaml_BackgroundImage_Title" Glyph="&#xE91B;"
+                        Description="{x:Bind ViewModel.WindowBackgroundDescription, Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Uid="Xaml_BackgroundFile_Content" loc:LiveLocalization.Key="Xaml_BackgroundFile_Content"
+                            <Button loc:LiveLocalization.Key="{x:Bind ViewModel.BackgroundFileActionKey, Mode=OneWay}"
                                     Tag="ChooseBackgroundFile" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
                             <Button x:Uid="Xaml_BackgroundUrl_Content" loc:LiveLocalization.Key="Xaml_BackgroundUrl_Content"
                                     Tag="ChooseBackgroundUrl" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanChooseWindowBackground, Mode=OneWay}" />
                             <Button x:Uid="Xaml_BackgroundRemove_Content" loc:LiveLocalization.Key="Xaml_BackgroundRemove_Content"
-                                    Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanRemoveWindowBackground, Mode=OneWay}" />
-                            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.WindowBackgroundBusy, Mode=OneWay}" />
+                                    Tag="RemoveBackground" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanRemoveWindowBackground, Mode=OneWay}"
+                                    Visibility="{x:Bind ViewModel.BackgroundRemoveVisibility, Mode=OneWay}" />
+                            <ProgressRing Width="20" Height="20" IsActive="{x:Bind ViewModel.WindowBackgroundBusy, Mode=OneWay}"
+                                          Visibility="{x:Bind ViewModel.BackgroundBusyVisibility, Mode=OneWay}" />
                         </StackPanel>
                     </controls:SettingsRowCard>
-                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundAccent_Title" loc:LiveLocalization.Key="Xaml_BackgroundAccent_Title">
+                    <InfoBar Severity="Error" IsClosable="True"
+                             IsOpen="{x:Bind ViewModel.WindowBackgroundErrorOpen, Mode=TwoWay}"
+                             Message="{x:Bind ViewModel.WindowBackgroundErrorText, Mode=OneWay}" />
+                    <controls:SettingsRowCard x:Uid="Xaml_BackgroundAccent_Title" loc:LiveLocalization.Key="Xaml_BackgroundAccent_Title"
+                        Description="{x:Bind ViewModel.BackgroundAccentDescription, Mode=OneWay}"
+                        Visibility="{x:Bind ViewModel.BackgroundAccentVisibility, Mode=OneWay}">
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
                                       IsOn="{x:Bind ViewModel.UseBackgroundAccent, Mode=TwoWay}"
                                       IsEnabled="{x:Bind ViewModel.CanUseBackgroundAccent, Mode=OneWay}" />

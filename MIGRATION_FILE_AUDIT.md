@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Window background settings
+
+The settings page distinguishes a missing, usable and unreadable background copy. The image action changes to “Change image” when a copy exists, removal is offered only for an existing copy, and automatic accent controls require a readable image. Import and removal failures appear in a dismissible settings InfoBar. Localized hints and accent-reset availability follow the current state. Windows interactions remain unverified.
+
 ## Update announcement lifecycle
 
 The UI retains a verified release until the main window is visible and session activity permits an announcement. Automatic announcements respect the persisted last-announced version; manual checks can show the version again. Startup avoids a duplicate check when the signed startup check already confirmed the installed version. A cached result after a network failure does not count as a fresh check. Windows startup and session transitions remain unverified.

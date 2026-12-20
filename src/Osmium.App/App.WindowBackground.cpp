@@ -23,6 +23,12 @@ namespace winrt::Osmium::implementation
 {
     using ::Osmium::Core::LocalizationService;
 
+    void App::UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState state)
+    {
+        m_settingsViewModel.SetWindowBackgroundState(state, m_windowBackgroundAccent.has_value(),
+            m_settingsModel.ThemeAccentArgb.has_value());
+    }
+
     void App::ApplyWindowAccent()
     {
         const std::optional<std::uint32_t> selected = m_settingsModel.UseBackgroundAccent && m_windowBackgroundAccent
@@ -51,6 +57,7 @@ namespace winrt::Osmium::implementation
             m_settingsModel.UseBackgroundAccent = useBackground;
             m_settingsModel.ThemeAccentArgb = manual;
             m_settingsViewModel.UseBackgroundAccent(useBackground);
+            UpdateWindowBackgroundPresentation(m_settingsViewModel.BackgroundState());
             ApplyWindowAccent();
         }
         catch (winrt::hresult_error const& error)
@@ -117,24 +124,38 @@ namespace winrt::Osmium::implementation
         {
             m_windowBackgroundAccent.reset();
             m_window.SetBackground(nullptr, 0.5);
-            m_settingsViewModel.WindowBackgroundAvailable(false);
+            UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
             ApplyWindowAccent();
             co_return;
         }
-        winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
-        winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
-        writer.WriteBytes(background.png);
-        co_await writer.StoreAsync();
-        writer.DetachStream();
-        co_await stream.FlushAsync();
-        stream.Seek(0);
-        winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
-        co_await image.SetSourceAsync(stream);
-        if (m_exiting || !m_window || revision != m_backgroundRevision) co_return;
-        m_window.SetBackground(image, background.brightness);
-        m_windowBackgroundAccent = background.accent;
-        m_settingsViewModel.WindowBackgroundAvailable(true);
-        ApplyWindowAccent();
+        try
+        {
+            winrt::Windows::Storage::Streams::InMemoryRandomAccessStream stream;
+            winrt::Windows::Storage::Streams::DataWriter writer(stream.GetOutputStreamAt(0));
+            writer.WriteBytes(background.png);
+            co_await writer.StoreAsync();
+            writer.DetachStream();
+            co_await stream.FlushAsync();
+            stream.Seek(0);
+            winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage image;
+            co_await image.SetSourceAsync(stream);
+            if (m_exiting || !m_window || revision != m_backgroundRevision) co_return;
+            m_window.SetBackground(image, background.brightness);
+            m_windowBackgroundAccent = background.accent;
+            UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Ready);
+            ApplyWindowAccent();
+        }
+        catch (...)
+        {
+            if (!m_exiting && m_window && revision == m_backgroundRevision)
+            {
+                m_windowBackgroundAccent.reset();
+                m_window.SetBackground(nullptr, 0.5);
+                UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Unreadable);
+                ApplyWindowAccent();
+            }
+            throw;
+        }
     }
 
     winrt::fire_and_forget App::RestoreWindowBackground()
@@ -159,7 +180,9 @@ namespace winrt::Osmium::implementation
         catch (std::exception const& error) { failure = error.what(); }
         co_await uiThread;
         if (m_exiting || revision != m_backgroundRevision) co_return;
-        m_settingsViewModel.WindowBackgroundAvailable(exists);
+        m_windowBackgroundAccent.reset();
+        UpdateWindowBackgroundPresentation(exists ? ::winrt::Osmium::ViewModels::WindowBackgroundState::Unreadable :
+            ::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
         try { ApplyWindowAccent(); }
         catch (winrt::hresult_error const& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
         catch (std::exception const& error) { if (m_logging) m_logging->Warn(error.what()); }
@@ -186,6 +209,7 @@ namespace winrt::Osmium::implementation
     {
         const auto lifetime = get_strong();
         if (m_exiting || !m_window || m_settingsViewModel.WindowBackgroundBusy()) co_return;
+        m_settingsViewModel.SetWindowBackgroundError(L"");
         m_settingsViewModel.WindowBackgroundBusy(true);
         const std::uint64_t revision = ++m_backgroundRevision;
         m_backgroundCancellation.request_stop();
@@ -255,10 +279,13 @@ namespace winrt::Osmium::implementation
                     if (background.png.empty())
                     {
                         if (m_logging && !failure.empty()) m_logging->Warn(failure);
-                        ShowErrorDialog(LocalizationService::GetString(L"WindowBackground_ImportFailed"));
+                        m_settingsViewModel.SetWindowBackgroundError(L"Set_BackgroundError");
                     }
                     else
                     {
+                        // The new copy has been saved. Until the UI decodes it, it is not usable for accent extraction.
+                        m_windowBackgroundAccent.reset();
+                        UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Unreadable);
                         co_await DisplayWindowBackground(std::move(background), revision);
                         m_overviewViewModel.Status(LocalizationService::GetString(L"WindowBackground_Saved"));
                     }
@@ -267,11 +294,13 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const& error)
         {
-            if (!m_exiting) ShowErrorDialog(error.message());
+            if (!m_exiting) m_settingsViewModel.SetWindowBackgroundError(L"Set_BackgroundError");
+            if (m_logging) m_logging->Warn(winrt::to_string(error.message()));
         }
         catch (std::exception const& error)
         {
-            if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what()));
+            if (!m_exiting) m_settingsViewModel.SetWindowBackgroundError(L"Set_BackgroundError");
+            if (m_logging) m_logging->Warn(error.what());
         }
         if (!m_exiting) m_settingsViewModel.WindowBackgroundBusy(false);
     }
@@ -279,6 +308,7 @@ namespace winrt::Osmium::implementation
     void App::RemoveWindowBackground()
     {
         if (m_exiting || m_settingsViewModel.WindowBackgroundBusy()) return;
+        m_settingsViewModel.SetWindowBackgroundError(L"");
         try
         {
             const ::Osmium::Core::SettingsService settings(::Osmium::Core::ExecutableDirectory());
@@ -287,19 +317,19 @@ namespace winrt::Osmium::implementation
             ++m_backgroundRevision;
             m_window.SetBackground(nullptr, 0.5);
             m_windowBackgroundAccent.reset();
-            m_settingsViewModel.WindowBackgroundAvailable(false);
+            UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState::Missing);
             ApplyWindowAccent();
             m_overviewViewModel.Status(LocalizationService::GetString(L"WindowBackground_Removed"));
         }
         catch (winrt::hresult_error const& error)
         {
             if (m_logging) m_logging->Warn(winrt::to_string(error.message()));
-            ShowErrorDialog(LocalizationService::GetString(L"WindowBackground_RemoveFailed"));
+            m_settingsViewModel.SetWindowBackgroundError(L"Set_BackgroundDeleteError");
         }
         catch (std::exception const& error)
         {
             if (m_logging) m_logging->Warn(error.what());
-            ShowErrorDialog(LocalizationService::GetString(L"WindowBackground_RemoveFailed"));
+            m_settingsViewModel.SetWindowBackgroundError(L"Set_BackgroundDeleteError");
         }
     }
 }

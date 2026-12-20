@@ -349,6 +349,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget ChooseWindowAccent();
         void ResetWindowAccent();
         void SaveBackgroundAccentPreference();
+        void UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState state);
         void SaveWindowAccent(bool useBackground, std::optional<std::uint32_t> manual);
         void ApplyWindowAccent();
         winrt::Windows::Foundation::IAsyncAction DisplayWindowBackground(::Osmium::Core::WindowBackground background, std::uint64_t revision);

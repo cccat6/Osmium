@@ -6700,6 +6700,7 @@
   <data name="DeviceSummary_DisplayMissing" xml:space="preserve"><value>虚拟显示驱动未安装</value></data>
   <data name="DeviceSummary_ActiveDisplaysFmt" xml:space="preserve"><value>{0} 个活动虚拟显示器</value></data>
   <data name="Xaml_BackgroundImage_Title.Title" xml:space="preserve"><value>窗口背景</value></data>
+  <data name="Xaml_BackgroundChange_Content.Content" xml:space="preserve"><value>更换图片</value></data>
   <data name="Xaml_BackgroundFile_Content.Content" xml:space="preserve"><value>选择图片</value></data>
   <data name="Xaml_BackgroundUrl_Content.Content" xml:space="preserve"><value>图片网址</value></data>
   <data name="Xaml_BackgroundRemove_Content.Content" xml:space="preserve"><value>移除</value></data>
