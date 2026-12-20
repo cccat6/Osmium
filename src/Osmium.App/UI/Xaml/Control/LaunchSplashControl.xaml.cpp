@@ -7,6 +7,7 @@
 
 import std;
 import winrt.Windows.UI.ViewManagement;
+import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
@@ -39,6 +40,11 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             FrameOffset().Y(0);
             m_frame = -1;
             m_started = std::chrono::steady_clock::now();
+            m_deadline = DispatcherQueue().CreateTimer();
+            m_deadline.Interval(PlaybackDuration);
+            m_deadline.IsRepeating(false);
+            m_deadlineTick = m_deadline.Tick(::winrt::auto_revoke, {get_weak(), &LaunchSplashControl::OnDeadline});
+            m_deadline.Start();
             Visibility(::winrt::Microsoft::UI::Xaml::Visibility::Visible);
             m_rendering = CompositionTarget::Rendering(::winrt::auto_revoke, {get_weak(), &LaunchSplashControl::OnRendering});
             AdvanceFrame();
@@ -75,7 +81,33 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             }
             return;
         }
+        FadeOut();
+    }
+
+    void LaunchSplashControl::OnDeadline(::winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer const&,
+        ::winrt::Windows::Foundation::IInspectable const&)
+    {
+        try { FadeOut(); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            Dismiss();
+        }
+    }
+
+    void LaunchSplashControl::StopPlayback() noexcept
+    {
         m_rendering.revoke();
+        m_deadlineTick.revoke();
+        try { if (m_deadline) m_deadline.Stop(); }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        m_deadline = nullptr;
+    }
+
+    void LaunchSplashControl::FadeOut()
+    {
+        if (m_fade) return;
+        StopPlayback();
         FrameOffset().X(-static_cast<double>((FrameCount - 1) % Columns) * FrameSize);
         FrameOffset().Y(-static_cast<double>((FrameCount - 1) / Columns) * FrameSize);
         m_fade = Resources().Lookup(box_value(L"LaunchSplashFade")).as<Storyboard>();
@@ -91,7 +123,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 
     void LaunchSplashControl::Dismiss() noexcept
     {
-        m_rendering.revoke();
+        StopPlayback();
         m_fadeCompleted.revoke();
         try
         {
