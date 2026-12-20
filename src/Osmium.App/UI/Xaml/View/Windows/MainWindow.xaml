@@ -19,6 +19,13 @@
         RowDefinitions="Auto,*">
         <Grid.Resources>
             <ResourceDictionary>
+                <Storyboard x:Key="LaunchSplashFade">
+                    <DoubleAnimation To="0" Duration="0:0:0.260" Storyboard.TargetProperty="Opacity">
+                        <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseInOut" />
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                </Storyboard>
                 <essential:ModernStandardWindowContextMenu x:Name="Menu" Window="{x:Bind Window}" />
                 <essential:ModernWindowCaptionButtonToolTip x:Name="CaptionButtonToolTip" Window="{x:Bind Window}" />
                 <ContentDialog x:Key="bossKeyDialog" x:Uid="Xaml_BossKeyDialog" loc:LiveLocalization.Key="Xaml_BossKeyDialog" DefaultButton="Primary">

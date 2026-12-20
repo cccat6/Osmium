@@ -335,6 +335,7 @@ namespace winrt::Osmium::implementation
                                              if (app->m_settingsModel.CloseToTray && app->m_trayIcon)
                                              {
                                                  args.Cancel(true);
+                                                 app->m_window.DismissLaunchAnimation();
                                                  app->m_window.AppWindow().Hide();
                                                  return;
                                              }
@@ -350,7 +351,10 @@ namespace winrt::Osmium::implementation
                                              {
                                                  if (auto presenter = sender.Presenter().template try_as<winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
                                                      presenter && presenter.State() == winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Minimized)
+                                                 {
+                                                     app->m_window.DismissLaunchAnimation();
                                                      sender.Hide();
+                                                 }
                                              }
                                          }
                                      });

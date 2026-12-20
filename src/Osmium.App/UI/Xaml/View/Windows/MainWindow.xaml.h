@@ -58,6 +58,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void ExitHostRemoteLock() noexcept;
         void InitializeChrome();
         void StartLaunchAnimation();
+        void DismissLaunchAnimation() noexcept;
         void Root_PointerPressed(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::Input::PointerRoutedEventArgs const&);
         event_token UserInteraction(winrt::Windows::Foundation::EventHandler<winrt::Windows::Foundation::IInspectable> const& handler);
         void UserInteraction(event_token const& token) noexcept;
@@ -90,7 +91,6 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void UpdateChrome();
         void UpdateBackgroundOpacity();
         void AdvanceLaunchAnimation();
-        void DismissLaunchAnimation() noexcept;
         void ApplySelection(hstring const& tag);
         int SidebarItemIndex(hstring const& tag);
         void AnimateSidebarSelection(hstring const& previous, hstring const& current);
@@ -110,6 +110,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         bool m_initialized{};
         winrt::Microsoft::UI::Xaml::Controls::ContentDialog m_touchLayoutsDialog{nullptr};
         hstring m_touchLayoutsPendingAction;
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_launchSplashFade{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_launchSplashFadeCompleted;
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_launchSplashTimer{ nullptr };
         std::chrono::steady_clock::time_point m_launchSplashStarted{};
         int m_launchSplashFrame{ -1 };
