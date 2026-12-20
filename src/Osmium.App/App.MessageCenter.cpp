@@ -111,7 +111,12 @@ namespace winrt::Osmium::implementation
         }
         catch (winrt::hresult_error const&) { page.reset(); }
         catch (std::exception const&) { page.reset(); }
-        co_await uiThread;
+        try { co_await uiThread; }
+        catch (const winrt::hresult_error& error)
+        {
+            OutputDebugStringW((L"Could not resume message refresh on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+            co_return;
+        }
         if (m_exiting || request != m_messageCenterRequest || !m_messageCenter->IsCurrent(scope)) co_return;
         try
         {
@@ -149,9 +154,17 @@ namespace winrt::Osmium::implementation
         const auto lifetime = get_strong();
         if (m_exiting || !m_messageCenter || m_messageCenterSyncing) co_return;
         const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
-        if (scope.userId.empty()) co_return;
+        if (scope != m_messageCenterReadScope)
+        {
+            m_messageCenterReadScope = scope;
+            m_messageCenterReadRetryAt = {};
+            m_messageCenterReadRetrySeconds = 3;
+        }
+        if (scope.userId.empty()) { m_messageCenterReadRetryAt = {}; co_return; }
+        if (m_messageCenterReadRetryAt != std::chrono::steady_clock::time_point{} &&
+            std::chrono::steady_clock::now() < m_messageCenterReadRetryAt) co_return;
+        m_messageCenterReadRetryAt = {};
         m_messageCenterSyncing = true;
-        int retrySeconds = 3;
         while (!m_exiting && m_messageCenter->IsCurrent(scope))
         {
             const ::Osmium::Core::CenterReadBatch batch = m_messageCenter->PendingReads();
@@ -166,20 +179,24 @@ namespace winrt::Osmium::implementation
             }
             catch (winrt::hresult_error const&) { progress.reset(); }
             catch (std::exception const&) { progress.reset(); }
-            co_await uiThread;
+            try { co_await uiThread; }
+            catch (const winrt::hresult_error& error)
+            {
+                OutputDebugStringW((L"Could not resume message read sync on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+                co_return;
+            }
             if (m_exiting || !m_messageCenter->IsCurrent(scope)) break;
             if (!progress)
             {
-                co_await winrt::resume_after(std::chrono::seconds(retrySeconds));
-                co_await uiThread;
-                retrySeconds = std::min(60, retrySeconds * 2);
-                continue;
+                m_messageCenterReadRetryAt = std::chrono::steady_clock::now() + std::chrono::seconds(m_messageCenterReadRetrySeconds);
+                m_messageCenterReadRetrySeconds = std::min(60, m_messageCenterReadRetrySeconds * 2);
+                break;
             }
             try
             {
                 m_messageCenter->ApplyReadProgress(scope, batch, *progress);
                 RenderMessageCenter();
-                retrySeconds = 3;
+                m_messageCenterReadRetrySeconds = 3;
             }
             catch (std::exception const& error)
             {
@@ -213,7 +230,12 @@ namespace winrt::Osmium::implementation
             }
             catch (winrt::hresult_error const&) { bytes.clear(); }
             catch (std::exception const&) { bytes.clear(); }
-            co_await uiThread;
+            try { co_await uiThread; }
+            catch (const winrt::hresult_error& error)
+            {
+                OutputDebugStringW((L"Could not resume message images on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+                co_return;
+            }
             if (m_exiting || cancellation.stop_requested()) co_return;
             if (bytes.empty())
             {
@@ -353,7 +375,12 @@ namespace winrt::Osmium::implementation
             {
                 if (m_logging) m_logging->Warn(error.what());
             }
-            co_await uiThread;
+            try { co_await uiThread; }
+            catch (const ::winrt::hresult_error& error)
+            {
+                OutputDebugStringW((L"Could not resume message preview on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+                co_return;
+            }
             if (m_exiting || cancellation.stop_requested() || !m_messageCenter->IsCurrent(scope)) co_return;
             if (!document) { window.ShowFailure(); co_return; }
             m_messageCenter->MarkRead(id);
@@ -416,7 +443,12 @@ namespace winrt::Osmium::implementation
             }
             catch (winrt::hresult_error const&) { deleted = false; }
             catch (std::exception const&) { deleted = false; }
-            co_await uiThread;
+            try { co_await uiThread; }
+            catch (const winrt::hresult_error& error)
+            {
+                OutputDebugStringW((L"Could not resume message deletion on the UI thread: " + std::wstring(error.message()) + L"\r\n").c_str());
+                co_return;
+            }
             if (m_exiting || !m_messageCenter->IsCurrent(scope)) co_return;
             if (deleted) { CloseMessagePreview(id); RefreshMessageCenter(false); }
             else ShowErrorDialog(LocalizationService::GetString(L"MessageCenter_DeleteFailed"));

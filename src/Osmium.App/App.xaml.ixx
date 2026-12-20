@@ -403,6 +403,9 @@ export namespace winrt::Osmium::implementation
         winrt::Microsoft::UI::Xaml::ResourceDictionary m_accentResources{nullptr};
         ::Osmium::Core::MessageCenterScope m_messageCenterScope;
         bool m_messageCenterSyncing{};
+        ::Osmium::Core::MessageCenterScope m_messageCenterReadScope;
+        std::chrono::steady_clock::time_point m_messageCenterReadRetryAt{};
+        int m_messageCenterReadRetrySeconds{3};
         std::chrono::steady_clock::time_point m_nextMessageCenterRefresh{};
         winrt::Osmium::ViewModels::SettingsViewModel m_settingsViewModel{ nullptr };
         winrt::Osmium::ViewModels::FileTransferViewModel m_fileTransferViewModel{ nullptr };

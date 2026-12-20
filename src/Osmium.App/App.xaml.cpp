@@ -224,6 +224,9 @@ namespace winrt::Osmium::implementation
                                         const bool open = self->m_window.SelectedSection() == L"MessageCenter";
                                         if (changed || (!open && std::chrono::steady_clock::now() >= self->m_nextMessageCenterRefresh))
                                             self->RefreshMessageCenter(false, open);
+                                        if (self->m_messageCenterReadRetryAt != std::chrono::steady_clock::time_point{} &&
+                                            std::chrono::steady_clock::now() >= self->m_messageCenterReadRetryAt)
+                                            self->SyncMessageCenterReads();
                                     }
                                     if (self->m_pendingQuickLaunch && std::chrono::steady_clock::now() >= self->m_pendingQuickLaunch->Deadline)
                                         self->CancelQuickLaunch(L"Quick-launch request timed out.");

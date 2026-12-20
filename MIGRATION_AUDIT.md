@@ -10,6 +10,8 @@ Message previews now open in individual windows, reuse an existing window for th
 
 Share messages display sender name, email and a bounded inline avatar when available. Missing or invalid avatars retain the person-picture fallback. Avatar decoding and cancellation remain unverified on Windows.
 
+Message read-sync retries use the existing UI timer and reset on scope changes. Message operations stop before touching UI state if the UI apartment cannot be resumed. Shutdown and account-switch behavior remain unverified on Windows.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.
