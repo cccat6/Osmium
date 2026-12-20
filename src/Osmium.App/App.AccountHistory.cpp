@@ -10,6 +10,8 @@ import winrt.Windows.Data.Json;
 import winrt.Osmium.ViewModels;
 import Osmium.Core.AccountModels;
 import Osmium.Core.AccountService;
+import Osmium.Core.DateTimeFormatting;
+import Osmium.Core.DeviceIdentity;
 import Osmium.Core.LocalizationService;
 import Osmium.Core.LoggingService;
 
@@ -17,9 +19,16 @@ namespace winrt::Osmium::implementation
 {
     namespace
     {
+        struct HistoryRecord final
+        {
+            std::wstring id, name, peerId, peerName, peerUser, time, os, ip, event;
+            bool host{}, sameAccount{}, viewOnly{}, active{}, ended{};
+            std::int64_t duration{};
+        };
+
         struct HistoryPage final
         {
-            std::vector<std::wstring> rows;
+            std::vector<HistoryRecord> rows;
             std::optional<std::wstring> next;
             int code{::Osmium::Core::OsmiumErrorCode::InvalidResponse};
             bool ok{};
@@ -31,6 +40,85 @@ namespace winrt::Osmium::implementation
             if (!object.HasKey(key)) return {};
             const IJsonValue value = object.GetNamedValue(key);
             return value.ValueType() == JsonValueType::String ? std::wstring(value.GetString()) : std::wstring{};
+        }
+
+        bool HistoryFlag(::winrt::Windows::Data::Json::JsonObject const& object, wchar_t const* key)
+        {
+            using namespace ::winrt::Windows::Data::Json;
+            if (!object.HasKey(key)) return false;
+            const IJsonValue value = object.GetNamedValue(key);
+            return value.ValueType() == JsonValueType::Boolean && value.GetBoolean();
+        }
+
+        std::int64_t HistoryDuration(::winrt::Windows::Data::Json::JsonObject const& object)
+        {
+            using namespace ::winrt::Windows::Data::Json;
+            if (!object.HasKey(L"duration_sec")) return 0;
+            const IJsonValue value = object.GetNamedValue(L"duration_sec");
+            if (value.ValueType() != JsonValueType::Number) return 0;
+            const double number = value.GetNumber();
+            return std::isfinite(number) && number > 0 && number <= 9007199254740991.0
+                ? static_cast<std::int64_t>(number) : 0;
+        }
+
+        std::wstring HistoryTime(std::wstring const& text, const std::chrono::time_zone* zone)
+        {
+            const auto parsed = ::Osmium::Core::ParseIsoTimestamp(text);
+            if (!parsed || !zone) return text;
+            return std::format(L"{:%Y-%m-%d %H:%M:%S}",
+                std::chrono::floor<std::chrono::seconds>(zone->to_local(::winrt::clock::to_sys(*parsed))));
+        }
+
+        std::wstring HistoryName(::Osmium::Core::AccountService& account, std::wstring const& id, std::wstring const& fallback)
+        {
+            if (const auto device = account.FindDevice(id); device && !device->deviceName.empty()) return device->deviceName;
+            return fallback.empty() ? ::Osmium::Core::DeviceIdentity::FormatDeviceId(id) : fallback;
+        }
+
+        std::wstring HistoryDurationText(std::int64_t seconds)
+        {
+            using ::Osmium::Core::LocalizationService;
+            const std::int64_t hours = seconds / 3600, minutes = seconds / 60 % 60, remainder = seconds % 60;
+            if (hours > 0)
+                return minutes > 0 ? LocalizationService::Format(L"Acc_WaitHoursMinsFmt", std::array{std::to_wstring(hours), std::to_wstring(minutes)})
+                                   : LocalizationService::Format(L"Acc_WaitHoursFmt", std::array{std::to_wstring(hours)});
+            if (minutes > 0)
+                return remainder > 0 ? LocalizationService::Format(L"Acc_DurationMinsSecsFmt", std::array{std::to_wstring(minutes), std::to_wstring(remainder)})
+                                     : LocalizationService::Format(L"Acc_WaitMinsFmt", std::array{std::to_wstring(minutes)});
+            return LocalizationService::Format(L"Acc_WaitSecsFmt", std::array{std::to_wstring(remainder)});
+        }
+
+        ::winrt::Osmium::ViewModels::AccountHistoryEntry FormatHistoryRecord(
+            const HistoryRecord& record, bool remote, ::Osmium::Core::AccountService& account, const std::chrono::time_zone* zone)
+        {
+            using ::Osmium::Core::LocalizationService;
+            using ::Osmium::Core::DeviceIdentity;
+            const std::wstring time = HistoryTime(record.time, zone);
+            if (!remote)
+            {
+                const std::wstring title = HistoryName(account, record.id, record.name) + L" - " + DeviceIdentity::FormatDeviceId(record.id);
+                std::wstring detail = time + L" - " + record.ip + L" - " + record.os;
+                if (record.event == L"qr_login") detail += L" - " + LocalizationService::GetString(L"Acc_HistoryQrTag");
+                else if (record.event == L"qr_login_external") detail += L" - " + LocalizationService::GetString(L"Acc_HistoryQrExtTag");
+                else if (record.event == L"oauth_google") detail += L" - Google";
+                else if (record.event == L"oauth_qq") detail += L" - QQ";
+                else if (record.event == L"oauth_wechat") detail += L" - " + LocalizationService::GetString(L"Acc_OAuthWechatBtn");
+                return {hstring{title}, hstring{}, hstring{detail}, false};
+            }
+            const std::wstring local = HistoryName(account, record.id, record.name);
+            std::wstring peer = record.sameAccount ? HistoryName(account, record.peerId, record.peerName) : record.peerName;
+            if (!record.sameAccount && !record.peerUser.empty()) peer = record.peerUser + L" - " + peer;
+            const std::wstring title = record.host ? peer + L" → " + local : local + L" → " + peer;
+            const std::wstring ids = record.host ? DeviceIdentity::FormatDeviceId(record.peerId) + L" → " + DeviceIdentity::FormatDeviceId(record.id)
+                : DeviceIdentity::FormatDeviceId(record.id) + L" → " + DeviceIdentity::FormatDeviceId(record.peerId);
+            std::wstring detail = LocalizationService::GetString(record.sameAccount ? L"Acc_RemoteRoleSameAccount" :
+                record.host ? L"Acc_RemoteRoleHost" : L"Acc_RemoteRoleController");
+            if (record.viewOnly) detail += L" - " + LocalizationService::GetString(L"Acc_RemoteViewOnlyTag");
+            detail += L" - " + ids;
+            std::wstring trailing = time;
+            if (record.active) trailing += L" - " + LocalizationService::GetString(L"Acc_RemoteInProgress");
+            else if (record.ended) trailing += L" - " + HistoryDurationText(record.duration);
+            return {hstring{title}, hstring{detail}, hstring{trailing}, record.active};
         }
 
         HistoryPage ReadHistoryPage(::Osmium::Core::AccountService& account, bool remote,
@@ -49,9 +137,29 @@ namespace winrt::Osmium::implementation
             {
                 if (value.ValueType() != JsonValueType::Object) continue;
                 const JsonObject record = value.GetObject();
-                page.rows.push_back(remote
-                    ? HistoryText(record, L"started_at") + L" · " + HistoryText(record, L"local_device_name") + L" ↔ " + HistoryText(record, L"peer_device_name")
-                    : HistoryText(record, L"created_at") + L" · " + HistoryText(record, L"device_name") + L" · " + HistoryText(record, L"ip"));
+                HistoryRecord row;
+                row.id = HistoryText(record, remote ? L"local_device_id" : L"device_id");
+                row.name = HistoryText(record, remote ? L"local_device_name" : L"device_name");
+                row.time = HistoryText(record, remote ? L"started_at" : L"created_at");
+                if (remote)
+                {
+                    row.peerId = HistoryText(record, L"peer_device_id");
+                    row.peerName = HistoryText(record, L"peer_device_name");
+                    row.peerUser = HistoryText(record, L"peer_user_name");
+                    row.host = HistoryText(record, L"role") == L"host";
+                    row.sameAccount = HistoryFlag(record, L"same_account");
+                    row.viewOnly = HistoryFlag(record, L"view_only");
+                    row.active = HistoryFlag(record, L"in_progress");
+                    row.ended = !HistoryText(record, L"ended_at").empty();
+                    row.duration = HistoryDuration(record);
+                }
+                else
+                {
+                    row.os = HistoryText(record, L"os_version");
+                    row.ip = HistoryText(record, L"ip");
+                    row.event = HistoryText(record, L"event_type");
+                }
+                page.rows.push_back(std::move(row));
             }
             std::wstring next = HistoryText(data, L"next_cursor");
             if (!next.empty() && next.size() <= 256) page.next = std::move(next);
@@ -161,7 +269,10 @@ namespace winrt::Osmium::implementation
         current.next = std::move(page.next);
         const auto rows = remote ? m_accountViewModel.RemoteHistory() : m_accountViewModel.LoginHistory();
         rows.Clear();
-        for (const std::wstring& row : page.rows) rows.Append(hstring{row});
+        const std::chrono::time_zone* zone = nullptr;
+        try { zone = std::chrono::current_zone(); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+        for (const HistoryRecord& row : page.rows) rows.Append(FormatHistoryRecord(row, remote, *m_account, zone));
         const std::wstring status = page.rows.empty()
             ? ::Osmium::Core::LocalizationService::GetString(remote ? L"Acc_RemoteHistoryEmpty" : L"Acc_HistoryEmpty") : std::wstring{};
         m_accountViewModel.UpdateHistoryPaging(remote, false, !current.previous.empty(), current.next.has_value(), hstring{status});

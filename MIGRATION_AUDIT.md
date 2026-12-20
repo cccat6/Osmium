@@ -20,6 +20,8 @@ Inbox notifications now merge valid read progress for the current account or app
 
 Account login and remote history have separate cursor pagers, loading states and navigation controls. Responses are checked against the active account and request revision before presentation. Windows and service pagination remain unverified.
 
+History records use typed XAML cards with device names, local timestamps, event or role labels and duration. ISO timestamp parsing is shared with settings persistence. Windows rendering and date conversion remain unverified.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.

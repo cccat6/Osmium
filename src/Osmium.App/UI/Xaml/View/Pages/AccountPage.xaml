@@ -6,6 +6,25 @@
     xmlns:vm="using:Osmium.ViewModels">
 
     <Page.Resources>
+        <DataTemplate x:Key="HistoryEntryTemplate" x:DataType="vm:AccountHistoryEntry">
+            <controls:SettingsRowCard Title="{x:Bind Title}" Description="{x:Bind Detail}" ShowIcon="False">
+                <controls:SettingsRowCard.ActionContent>
+                    <Grid MaxWidth="420">
+                        <TextBlock Text="{x:Bind Trailing}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" VerticalAlignment="Center"
+                                   Visibility="{x:Bind InactiveVisibility}" />
+                        <TextBlock Text="{x:Bind Trailing}" FontSize="12" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"
+                                   Visibility="{x:Bind ActiveVisibility}" />
+                    </Grid>
+                </controls:SettingsRowCard.ActionContent>
+            </controls:SettingsRowCard>
+        </DataTemplate>
+        <Style x:Key="HistoryListItemStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
         <DataTemplate x:Key="ListEntryTemplate" x:DataType="vm:ListEntry">
             <TextBlock Text="{x:Bind DisplayText}" />
         </DataTemplate>
@@ -279,7 +298,8 @@
                                 </Grid>
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsLoginHistoryLoading, Mode=OneWay}"
                                               Visibility="{x:Bind AccountVisibility(ViewModel.IsLoginHistoryLoading), Mode=OneWay}" Width="24" Height="24" HorizontalAlignment="Left" />
-                                <ListView ItemsSource="{x:Bind ViewModel.LoginHistory}" SelectionMode="None" />
+                                <ListView ItemsSource="{x:Bind ViewModel.LoginHistory}" SelectionMode="None"
+                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
                                 <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.LoginHistoryStatus, Mode=OneWay}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                                     <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" Tag="PreviousLoginHistory"
@@ -300,7 +320,8 @@
                                 </Grid>
                                 <ProgressRing IsActive="{x:Bind ViewModel.IsRemoteHistoryLoading, Mode=OneWay}"
                                               Visibility="{x:Bind AccountVisibility(ViewModel.IsRemoteHistoryLoading), Mode=OneWay}" Width="24" Height="24" HorizontalAlignment="Left" />
-                                <ListView ItemsSource="{x:Bind ViewModel.RemoteHistory}" SelectionMode="None" />
+                                <ListView ItemsSource="{x:Bind ViewModel.RemoteHistory}" SelectionMode="None"
+                                          ItemTemplate="{StaticResource HistoryEntryTemplate}" ItemContainerStyle="{StaticResource HistoryListItemStyle}" />
                                 <TextBlock TextWrapping="Wrap" Text="{x:Bind ViewModel.RemoteHistoryStatus, Mode=OneWay}" />
                                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
                                     <Button x:Uid="Xaml_Acc_PreviousPage_Content" loc:LiveLocalization.Key="Xaml_Acc_PreviousPage_Content" Tag="PreviousRemoteHistory"

@@ -1,5 +1,6 @@
 import "ViewModels/ListEntry.idl";
 import "ViewModels/PageActionViewModel.idl";
+import "ViewModels/AccountHistoryEntry.idl";
 import "ViewModels/RemoteDeviceEntry.idl";
 
 namespace Osmium.ViewModels
@@ -53,8 +54,8 @@ namespace Osmium.ViewModels
         ListEntry SelectedLoginKeys;
         Windows.Foundation.Collections.IObservableVector<ListEntry> Blacklist { get; };
         ListEntry SelectedBlacklist;
-        Windows.Foundation.Collections.IObservableVector<String> LoginHistory { get; };
-        Windows.Foundation.Collections.IObservableVector<String> RemoteHistory { get; };
+        Windows.Foundation.Collections.IObservableVector<AccountHistoryEntry> LoginHistory { get; };
+        Windows.Foundation.Collections.IObservableVector<AccountHistoryEntry> RemoteHistory { get; };
         String LoginHistoryStatus { get; };
         String RemoteHistoryStatus { get; };
         Boolean IsLoginHistoryLoading { get; };

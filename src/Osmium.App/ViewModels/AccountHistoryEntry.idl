@@ -1,0 +1,13 @@
+namespace Osmium.ViewModels
+{
+    [default_interface]
+    runtimeclass AccountHistoryEntry
+    {
+        AccountHistoryEntry(String title, String detail, String trailing, Boolean active);
+        String Title { get; };
+        String Detail { get; };
+        String Trailing { get; };
+        Microsoft.UI.Xaml.Visibility ActiveVisibility { get; };
+        Microsoft.UI.Xaml.Visibility InactiveVisibility { get; };
+    }
+}

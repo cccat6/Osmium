@@ -14,7 +14,7 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         using Entry = winrt::Osmium::ViewModels::ListEntry;
         using Entries = Windows::Foundation::Collections::IObservableVector<Entry>;
-        using Strings = Windows::Foundation::Collections::IObservableVector<hstring>;
+        using HistoryEntries = Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::AccountHistoryEntry>;
         using DeviceEntry = winrt::Osmium::ViewModels::RemoteDeviceEntry;
         using DeviceEntries = Windows::Foundation::Collections::IObservableVector<DeviceEntry>;
 
@@ -107,8 +107,8 @@ namespace winrt::Osmium::ViewModels::implementation
         Entries Blacklist() const { return m_blacklist; }
         Entry SelectedBlacklist() const { return m_selectedBlacklist; }
         void SelectedBlacklist(Entry const& value);
-        Strings LoginHistory() const { return m_loginHistory; }
-        Strings RemoteHistory() const { return m_remoteHistory; }
+        HistoryEntries LoginHistory() const { return m_loginHistory; }
+        HistoryEntries RemoteHistory() const { return m_remoteHistory; }
         hstring LoginHistoryStatus() const { return m_loginHistoryStatus; }
         hstring RemoteHistoryStatus() const { return m_remoteHistoryStatus; }
         bool IsLoginHistoryLoading() const noexcept { return m_loginPaging.loading; }
@@ -201,8 +201,8 @@ namespace winrt::Osmium::ViewModels::implementation
         Entry m_selectedLoginKeys{nullptr};
         Entries m_blacklist{single_threaded_observable_vector<Entry>()};
         Entry m_selectedBlacklist{nullptr};
-        Strings m_loginHistory{single_threaded_observable_vector<hstring>()};
-        Strings m_remoteHistory{single_threaded_observable_vector<hstring>()};
+        HistoryEntries m_loginHistory{single_threaded_observable_vector<winrt::Osmium::ViewModels::AccountHistoryEntry>()};
+        HistoryEntries m_remoteHistory{single_threaded_observable_vector<winrt::Osmium::ViewModels::AccountHistoryEntry>()};
         struct HistoryPaging { bool loading{}, previous{}, next{}; };
         HistoryPaging m_loginPaging, m_remotePaging;
         hstring m_loginHistoryStatus, m_remoteHistoryStatus;
