@@ -457,39 +457,18 @@
                 <StackPanel x:Name="VideoPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
                     <controls:SettingsRowCard x:Uid="Xaml_Video_Resolution_Title" loc:LiveLocalization.Key="Xaml_Video_Resolution_Title" Glyph="&#xE7F4;">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.VideoResolutionIndex, Mode=TwoWay}">
-                            <ComboBoxItem x:Uid="Xaml_Video_FollowResolution_Content" loc:LiveLocalization.Key="Xaml_Video_FollowResolution_Content" />
-                            <ComboBoxItem Content="1280 × 720" />
-                            <ComboBoxItem Content="1920 × 1080" />
-                            <ComboBoxItem Content="2560 × 1440" />
-                            <ComboBoxItem Content="3440 × 1440" />
-                            <ComboBoxItem Content="3840 × 2160" />
-                            <ComboBoxItem Content="5120 × 2880" />
-                            <ComboBoxItem Content="7680 × 4320" />
-                            <ComboBoxItem Content="{x:Bind ViewModel.CustomResolutionLabel, Mode=OneWay}"
-                                          Visibility="{x:Bind ViewModel.CustomResolutionVisibility, Mode=OneWay}" />
-                            </ComboBox>
+                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="200"
+                                      ItemsSource="{x:Bind ViewModel.VideoResolutionOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                      SelectedIndex="{x:Bind ViewModel.VideoResolutionIndex, Mode=TwoWay}" />
                             <Button x:Uid="Xaml_Video_Custom_Content" loc:LiveLocalization.Key="Xaml_Video_Custom_Content"
                                     Tag="Resolution" Click="CustomVideoFormat_Click" />
                         </StackPanel>
                     </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Video_FrameRate_Title" loc:LiveLocalization.Key="Xaml_Video_FrameRate_Title" Glyph="&#xF0E2;">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.VideoFrameRateIndex, Mode=TwoWay}">
-                            <ComboBoxItem x:Uid="Xaml_Video_FollowFps_Content" loc:LiveLocalization.Key="Xaml_Video_FollowFps_Content" />
-                            <ComboBoxItem x:Uid="Xaml_Video_LocalFps_Content" loc:LiveLocalization.Key="Xaml_Video_LocalFps_Content" />
-                            <ComboBoxItem Content="30 FPS" />
-                            <ComboBoxItem Content="60 FPS" />
-                            <ComboBoxItem Content="90 FPS" />
-                            <ComboBoxItem Content="120 FPS" />
-                            <ComboBoxItem Content="144 FPS" />
-                            <ComboBoxItem Content="165 FPS" />
-                            <ComboBoxItem Content="240 FPS" />
-                            <ComboBoxItem Content="360 FPS" />
-                            <ComboBoxItem Content="460 FPS" />
-                            <ComboBoxItem Content="{x:Bind ViewModel.CustomFrameRateLabel, Mode=OneWay}"
-                                          Visibility="{x:Bind ViewModel.CustomFrameRateVisibility, Mode=OneWay}" />
-                            </ComboBox>
+                            <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="200"
+                                      ItemsSource="{x:Bind ViewModel.VideoFrameRateOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                      SelectedIndex="{x:Bind ViewModel.VideoFrameRateIndex, Mode=TwoWay}" />
                             <Button x:Uid="Xaml_Video_Custom_Content" loc:LiveLocalization.Key="Xaml_Video_Custom_Content"
                                     Tag="FrameRate" Click="CustomVideoFormat_Click" />
                         </StackPanel>

@@ -83,10 +83,8 @@ namespace Osmium.ViewModels
         Int32 VideoWidth { get; };
         Int32 VideoHeight { get; };
         Int32 VideoFrameRate { get; };
-        String CustomResolutionLabel { get; };
-        String CustomFrameRateLabel { get; };
-        Microsoft.UI.Xaml.Visibility CustomResolutionVisibility { get; };
-        Microsoft.UI.Xaml.Visibility CustomFrameRateVisibility { get; };
+        Windows.Foundation.Collections.IObservableVector<ListEntry> VideoResolutionOptions { get; };
+        Windows.Foundation.Collections.IObservableVector<ListEntry> VideoFrameRateOptions { get; };
         void SetVideoResolution(Int32 width, Int32 height);
         void SetVideoFrameRate(Int32 value);
         void RefreshVideoLocalization();

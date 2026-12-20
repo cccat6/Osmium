@@ -1,5 +1,6 @@
 #pragma once
 
+import std;
 import winrt_base;
 import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
@@ -147,10 +148,12 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t VideoWidth() const noexcept { return m_videoWidth; }
         int32_t VideoHeight() const noexcept { return m_videoHeight; }
         int32_t VideoFrameRate() const noexcept { return m_videoFrameRate; }
-        hstring CustomResolutionLabel() const;
-        hstring CustomFrameRateLabel() const;
-        ::winrt::Microsoft::UI::Xaml::Visibility CustomResolutionVisibility() const noexcept;
-        ::winrt::Microsoft::UI::Xaml::Visibility CustomFrameRateVisibility() const noexcept;
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            VideoResolutionOptions() const { return m_videoResolutionOptions; }
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            VideoFrameRateOptions() const { return m_videoFrameRateOptions; }
+        struct NativeDisplayMode { int index, width, height, refreshRate; };
+        void SetNativeDisplayModes(std::span<const NativeDisplayMode> modes);
         void SetVideoResolution(int32_t width, int32_t height);
         void SetVideoFrameRate(int32_t value);
         void RefreshVideoLocalization();
@@ -389,6 +392,17 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_videoCodecIndex{};
         int32_t m_videoDecoderIndex{};
         int32_t m_audioChannelsIndex{};
+        void RebuildVideoOptions();
+        void UpdateCustomVideoOptions(bool rebuild = false);
+        std::vector<NativeDisplayMode> m_nativeDisplayModes;
+        std::vector<std::pair<int32_t, int32_t>> m_resolutionModes;
+        std::vector<int32_t> m_frameRateModes;
+        std::size_t m_baseResolutionCount{}, m_baseFrameRateCount{};
+        bool m_updatingVideoOptions{};
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            m_videoResolutionOptions{single_threaded_observable_vector<::winrt::Osmium::ViewModels::ListEntry>()};
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            m_videoFrameRateOptions{single_threaded_observable_vector<::winrt::Osmium::ViewModels::ListEntry>()};
         int32_t RecommendedVideoBitrate() const noexcept;
         void UpdateVideoBitrate(int32_t value);
         void RefreshVideoBitrate();

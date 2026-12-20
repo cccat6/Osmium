@@ -1,4 +1,5 @@
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 #include "ViewModels/SettingsViewModel.h"
 #if __has_include("ViewModels/SettingsViewModel.g.cpp")
 #include "ViewModels/SettingsViewModel.g.cpp"
@@ -38,6 +39,9 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         constexpr std::array<std::pair<int32_t, int32_t>, 8> VideoResolutions{{
             {0, 0}, {1280, 720}, {1920, 1080}, {2560, 1440}, {3440, 1440}, {3840, 2160}, {5120, 2880}, {7680, 4320}}};
+        constexpr std::array<std::wstring_view, 7> VideoResolutionLabels{
+            L"720p - 1280×720", L"1080p - 1920×1080", L"1440p - 2560×1440", L"UWQHD - 3440×1440",
+            L"4K - 3840×2160", L"5K - 5120×2880", L"8K - 7680×4320"};
         constexpr std::array<int32_t, 11> VideoFrameRates{-1, -2, 30, 60, 90, 120, 144, 165, 240, 360, 460};
 
         double ClampAdvancedNumber(double value, double fallback, double minimum, double maximum) noexcept
@@ -515,18 +519,108 @@ namespace winrt::Osmium::ViewModels::implementation
             ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
     }
 
+    void SettingsViewModel::SetNativeDisplayModes(std::span<const NativeDisplayMode> modes)
+    {
+        m_nativeDisplayModes.assign(modes.begin(), modes.end());
+        RebuildVideoOptions();
+        Notify(L"VideoResolutionIndex");
+        Notify(L"VideoFrameRateIndex");
+    }
+
+    void SettingsViewModel::RebuildVideoOptions()
+    {
+        m_resolutionModes.assign(VideoResolutions.begin(), VideoResolutions.end());
+        m_frameRateModes.assign(VideoFrameRates.begin(), VideoFrameRates.end());
+        for (const NativeDisplayMode& mode : m_nativeDisplayModes)
+        {
+            const std::pair<int32_t, int32_t> size{mode.width, mode.height};
+            if (mode.width >= 256 && mode.height >= 144 && mode.width <= 8192 && mode.height <= 4320 &&
+                std::ranges::find(m_resolutionModes, size) == m_resolutionModes.end()) m_resolutionModes.push_back(size);
+            if (mode.refreshRate >= 24 && mode.refreshRate <= 460 &&
+                std::ranges::find(m_frameRateModes, mode.refreshRate) == m_frameRateModes.end()) m_frameRateModes.push_back(mode.refreshRate);
+        }
+        std::sort(m_resolutionModes.begin(), m_resolutionModes.end(), [](const auto& left, const auto& right)
+        {
+            return static_cast<int64_t>(left.first) * left.second < static_cast<int64_t>(right.first) * right.second;
+        });
+        std::sort(m_frameRateModes.begin() + 2, m_frameRateModes.end());
+        m_baseResolutionCount = m_resolutionModes.size();
+        m_baseFrameRateCount = m_frameRateModes.size();
+        UpdateCustomVideoOptions(true);
+    }
+
+    void SettingsViewModel::UpdateCustomVideoOptions(bool rebuild)
+    {
+        const std::pair<int32_t, int32_t> currentSize{m_videoWidth, m_videoHeight};
+        const std::span<const std::pair<int32_t, int32_t>> baseSizes{m_resolutionModes.data(), m_baseResolutionCount};
+        const std::span<const int32_t> baseRates{m_frameRateModes.data(), m_baseFrameRateCount};
+        const bool customSize = std::ranges::find(baseSizes, currentSize) == baseSizes.end();
+        const bool customRate = std::ranges::find(baseRates, m_videoFrameRate) == baseRates.end();
+        const bool sizeChanged = m_resolutionModes.size() != m_baseResolutionCount + (customSize ? 1 : 0) ||
+            (customSize && m_resolutionModes.back() != currentSize);
+        const bool rateChanged = m_frameRateModes.size() != m_baseFrameRateCount + (customRate ? 1 : 0) ||
+            (customRate && m_frameRateModes.back() != m_videoFrameRate);
+        if (!rebuild && !sizeChanged && !rateChanged) return;
+        m_updatingVideoOptions = true;
+        const auto reset = wil::scope_exit([this] { m_updatingVideoOptions = false; });
+        while (m_resolutionModes.size() > m_baseResolutionCount) m_resolutionModes.pop_back();
+        while (m_frameRateModes.size() > m_baseFrameRateCount) m_frameRateModes.pop_back();
+        if (customSize) m_resolutionModes.push_back(currentSize);
+        if (customRate) m_frameRateModes.push_back(m_videoFrameRate);
+
+        m_videoResolutionOptions.Clear();
+        for (std::size_t i = 0; i < m_resolutionModes.size(); ++i)
+        {
+            const auto [width, height] = m_resolutionModes[i];
+            std::wstring label;
+            if (width == 0 && height == 0) label = ::Osmium::Core::LocalizationService::GetString(L"Set_ResAutoHost");
+            else
+            {
+                const std::array args{std::to_wstring(width), std::to_wstring(height)};
+                if (i >= m_baseResolutionCount) label = ::Osmium::Core::LocalizationService::Format(L"Set_ResCustomLabel", args);
+                else
+                {
+                    const NativeDisplayMode* native = nullptr;
+                    for (const NativeDisplayMode& mode : m_nativeDisplayModes)
+                        if (mode.width == width && mode.height == height) { native = &mode; break; }
+                    const auto preset = std::ranges::find(VideoResolutions, m_resolutionModes[i]);
+                    if (preset != VideoResolutions.end() && preset != VideoResolutions.begin())
+                        label = VideoResolutionLabels[static_cast<std::size_t>(preset - VideoResolutions.begin() - 1)];
+                    else if (native)
+                        label = ::Osmium::Core::LocalizationService::Format(L"Set_ResNativeLabel",
+                            std::array{std::to_wstring(native->index + 1), args[0], args[1]});
+                    else label = std::format(L"{} × {}", width, height);
+                }
+            }
+            m_videoResolutionOptions.Append(::winrt::Osmium::ViewModels::ListEntry{L"", hstring(label)});
+        }
+        m_videoFrameRateOptions.Clear();
+        for (const int32_t rate : m_frameRateModes)
+        {
+            std::wstring label;
+            if (rate == -1) label = ::Osmium::Core::LocalizationService::GetString(L"Set_FpsFollowHost");
+            else if (rate == -2) label = ::Osmium::Core::LocalizationService::GetString(L"Set_FpsLocalDisplay");
+            else
+            {
+                const bool native = std::ranges::any_of(m_nativeDisplayModes, [rate](const NativeDisplayMode& mode)
+                    { return mode.refreshRate == rate; });
+                label = ::Osmium::Core::LocalizationService::Format(native ? L"Set_FpsNativeLabel" : L"Settings_FrameRateFmt",
+                    std::array{std::to_wstring(rate)});
+            }
+            m_videoFrameRateOptions.Append(::winrt::Osmium::ViewModels::ListEntry{L"", hstring(label)});
+        }
+    }
+
     int32_t SettingsViewModel::VideoResolutionIndex() const noexcept
     {
-        for (std::size_t i = 0; i < VideoResolutions.size(); ++i)
-            if (VideoResolutions[i].first == m_videoWidth && VideoResolutions[i].second == m_videoHeight)
-                return static_cast<int32_t>(i);
-        return static_cast<int32_t>(VideoResolutions.size());
+        const auto found = std::ranges::find(m_resolutionModes, std::pair{m_videoWidth, m_videoHeight});
+        return found == m_resolutionModes.end() ? -1 : static_cast<int32_t>(found - m_resolutionModes.begin());
     }
 
     void SettingsViewModel::VideoResolutionIndex(int32_t value)
     {
-        if (value < 0 || static_cast<std::size_t>(value) >= VideoResolutions.size()) return;
-        const auto [width, height] = VideoResolutions[value];
+        if (m_updatingVideoOptions || value < 0 || static_cast<std::size_t>(value) >= m_resolutionModes.size()) return;
+        const auto [width, height] = m_resolutionModes[value];
         SetVideoResolution(width, height);
     }
 
@@ -535,31 +629,29 @@ namespace winrt::Osmium::ViewModels::implementation
         if (width <= 0 || height <= 0) width = height = 0;
         else
         {
-            width = std::clamp(width, 256, 8192) & ~1;
-            height = std::clamp(height, 144, 4320) & ~1;
+            width = std::clamp(width, 256, 8192);
+            height = std::clamp(height, 144, 4320);
         }
         if (m_videoWidth == width && m_videoHeight == height) return;
         m_videoWidth = width;
         m_videoHeight = height;
+        if (m_baseResolutionCount) UpdateCustomVideoOptions();
         RefreshVideoBitrate();
         Notify(L"VideoWidth");
         Notify(L"VideoHeight");
         Notify(L"VideoResolutionIndex");
-        Notify(L"CustomResolutionVisibility");
-        Notify(L"CustomResolutionLabel");
     }
 
     int32_t SettingsViewModel::VideoFrameRateIndex() const noexcept
     {
-        for (std::size_t i = 0; i < VideoFrameRates.size(); ++i)
-            if (VideoFrameRates[i] == m_videoFrameRate) return static_cast<int32_t>(i);
-        return static_cast<int32_t>(VideoFrameRates.size());
+        const auto found = std::ranges::find(m_frameRateModes, m_videoFrameRate);
+        return found == m_frameRateModes.end() ? -1 : static_cast<int32_t>(found - m_frameRateModes.begin());
     }
 
     void SettingsViewModel::VideoFrameRateIndex(int32_t value)
     {
-        if (value < 0 || static_cast<std::size_t>(value) >= VideoFrameRates.size()) return;
-        SetVideoFrameRate(VideoFrameRates[value]);
+        if (m_updatingVideoOptions || value < 0 || static_cast<std::size_t>(value) >= m_frameRateModes.size()) return;
+        SetVideoFrameRate(m_frameRateModes[value]);
     }
 
     void SettingsViewModel::SetVideoFrameRate(int32_t value)
@@ -567,41 +659,17 @@ namespace winrt::Osmium::ViewModels::implementation
         if (value != -1 && value != -2) value = std::clamp(value, 10, 460);
         if (m_videoFrameRate == value) return;
         m_videoFrameRate = value;
+        if (m_baseFrameRateCount) UpdateCustomVideoOptions();
         RefreshVideoBitrate();
         Notify(L"VideoFrameRate");
         Notify(L"VideoFrameRateIndex");
-        Notify(L"CustomFrameRateVisibility");
-        Notify(L"CustomFrameRateLabel");
-    }
-
-    hstring SettingsViewModel::CustomResolutionLabel() const
-    {
-        const std::array args{std::to_wstring(m_videoWidth), std::to_wstring(m_videoHeight)};
-        return hstring(::Osmium::Core::LocalizationService::Format(L"Set_ResCustomLabel", args));
-    }
-
-    hstring SettingsViewModel::CustomFrameRateLabel() const
-    {
-        const std::array args{std::to_wstring(m_videoFrameRate)};
-        return hstring(::Osmium::Core::LocalizationService::Format(L"Settings_FrameRateFmt", args));
-    }
-
-    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomResolutionVisibility() const noexcept
-    {
-        return VideoResolutionIndex() == static_cast<int32_t>(VideoResolutions.size())
-            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
-    }
-
-    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomFrameRateVisibility() const noexcept
-    {
-        return VideoFrameRateIndex() == static_cast<int32_t>(VideoFrameRates.size())
-            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
     }
 
     void SettingsViewModel::RefreshVideoLocalization()
     {
-        Notify(L"CustomResolutionLabel");
-        Notify(L"CustomFrameRateLabel");
+        if (m_baseResolutionCount) RebuildVideoOptions();
+        Notify(L"VideoResolutionIndex");
+        Notify(L"VideoFrameRateIndex");
         Notify(L"VideoBitrateLabel");
         Notify(L"RecommendedBitrateLabel");
     }

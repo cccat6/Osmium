@@ -4,6 +4,7 @@ module;
 #include <shellapi.h>
 #include "XamlWorkaround.h"
 #include <wil/resource.h>
+#include "ViewModels/SettingsViewModel.h"
 
 module Osmium.App;
 
@@ -80,6 +81,28 @@ namespace winrt::Osmium::implementation
             HandleAdvancedSettingsUnlockedChanged();
         else if (std::wstring_view(name).starts_with(L"Adv") && !std::wstring_view(name).starts_with(L"Advanced"))
             SaveAdvancedSettings();
+    }
+
+    void App::RefreshVideoDisplayOptions()
+    {
+        if (!m_settingsViewModel) return;
+        using SettingsImplementation = ::winrt::Osmium::ViewModels::implementation::SettingsViewModel;
+        std::vector<SettingsImplementation::NativeDisplayMode> modes;
+        try
+        {
+            if (m_engine)
+            {
+                const std::vector<::Osmium::Core::OsmiumDisplayInfo> displays = m_engine->ReadDisplays();
+                modes.reserve(displays.size());
+                for (const ::Osmium::Core::OsmiumDisplayInfo& display : displays)
+                    modes.push_back({display.index, display.width, display.height, display.refreshRate});
+            }
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        ::winrt::get_self<SettingsImplementation>(m_settingsViewModel)->SetNativeDisplayModes(modes);
     }
 
     void App::RefreshGpuOptions()
@@ -160,6 +183,7 @@ namespace winrt::Osmium::implementation
     void App::OnSettingsOpened()
     {
         RefreshShellCredentialList();
+        RefreshVideoDisplayOptions();
         RefreshGpuOptions();
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
         if (m_logging)

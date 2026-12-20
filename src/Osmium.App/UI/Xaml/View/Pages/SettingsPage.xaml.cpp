@@ -114,8 +114,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             if (resolution)
             {
                 if (std::isfinite(width.Value()) && std::isfinite(height.Value()))
-                    m_viewModel.SetVideoResolution(static_cast<int32_t>(std::clamp(width.Value(), 256.0, 8192.0)),
-                        static_cast<int32_t>(std::clamp(height.Value(), 144.0, 4320.0)));
+                    m_viewModel.SetVideoResolution(static_cast<int32_t>(std::clamp(width.Value(), 256.0, 8192.0)) & ~1,
+                        static_cast<int32_t>(std::clamp(height.Value(), 144.0, 4320.0)) & ~1);
             }
             else if (std::isfinite(rate.Value())) m_viewModel.SetVideoFrameRate(static_cast<int32_t>(std::clamp(rate.Value(), 10.0, 460.0)));
         }

@@ -6811,13 +6811,10 @@
   <data name="Xaml_Video_Resolution_Title.Title" xml:space="preserve"><value>分辨率</value></data>
   <data name="Xaml_Video_Resolution_Title.Description" xml:space="preserve"><value>串流编码尺寸上限，超出时等比缩小，不会修改远端显示器分辨率</value></data>
   <data name="Xaml_Video_FrameRate_Title.Title" xml:space="preserve"><value>帧率上限</value></data>
-  <data name="Xaml_Video_FollowResolution_Content.Content" xml:space="preserve"><value>跟随被控端原生分辨率</value></data>
-  <data name="Xaml_Video_FollowFps_Content.Content" xml:space="preserve"><value>跟随被控端刷新率</value></data>
-  <data name="Xaml_Video_LocalFps_Content.Content" xml:space="preserve"><value>本机显示器刷新率上限</value></data>
   <data name="Xaml_Video_CustomWidth_Header.Header" xml:space="preserve"><value>宽度 - 256 - 8192</value></data>
   <data name="Xaml_Video_CustomHeight_Header.Header" xml:space="preserve"><value>高度 - 144 - 4320</value></data>
   <data name="Xaml_Video_CustomFps_Header.Header" xml:space="preserve"><value>帧率上限</value></data>
-  <data name="Xaml_Video_Custom_Content.Content" xml:space="preserve"><value>自定义分辨率</value></data>
+  <data name="Xaml_Video_Custom_Content.Content" xml:space="preserve"><value>自定义</value></data>
   <data name="Xaml_Video_Bitrate_Title.Title" xml:space="preserve"><value>视频码率</value></data>
   <data name="Xaml_Video_AutoBitrate_Title.Title" xml:space="preserve"><value>自动匹配推荐码率</value></data>
   <data name="Xaml_Video_UnlockBitrate_Title.Title" xml:space="preserve"><value>解锁超高码率上限</value></data>

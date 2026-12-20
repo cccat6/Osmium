@@ -368,6 +368,7 @@ export namespace winrt::Osmium::implementation
         void WakeDevice();
         void OnSettingsOpened();
         void RefreshGpuOptions();
+        void RefreshVideoDisplayOptions();
         void ApplyRemoteClosePreference();
         void SavePreferences();
         bool ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings);
