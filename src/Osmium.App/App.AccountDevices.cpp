@@ -121,8 +121,9 @@ namespace winrt::Osmium::implementation
         if (m_exiting || m_quickLaunchSigningOut || !account || !account->IsLoggedIn() || account->IsLocked())
         {
             ResetManagedDevicePage();
-            m_accountViewModel.ManagedDeviceStatus(Core::LocalizationService::GetString(
-                account && account->IsLocked() ? L"Acc_ErrLocked" : L"Acc_ErrAuthRequired"));
+            m_accountViewModel.SetLocalizedManagedDeviceStatus(
+                account && account->IsLocked() ? L"Acc_ErrLocked" : L"Acc_ErrAuthRequired",
+                Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
             m_accountViewModel.IsManagedDevicePageLoading(false);
             co_return;
         }
@@ -362,8 +363,9 @@ namespace winrt::Osmium::implementation
         else
         {
             viewModel.ErrorText(L"");
-            m_accountViewModel.ManagedDeviceStatus(Core::LocalizationService::GetString(
-                name.empty() ? L"Set_DeviceRenameCleared" : L"Set_DeviceRenameSuccess"));
+            m_accountViewModel.SetLocalizedManagedDeviceStatus(
+                name.empty() ? L"Set_DeviceRenameCleared" : L"Set_DeviceRenameSuccess",
+                Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success);
         }
         deferral.Complete();
     }
@@ -450,8 +452,10 @@ namespace winrt::Osmium::implementation
 
         if (wasHiddenFromSidebar && sidebarPreferenceSaved) m_settingsModel.HiddenSidebarDeviceIds.erase(id);
         RefreshManagedAccountDeviceRoster();
-        m_accountViewModel.ManagedDeviceStatus(Core::LocalizationService::GetString(L"Set_DeviceSignOutSuccess"));
-        RefreshManagedDevicePage(m_account->IsLoggedIn() ? pageOffset : 0);
+        if (m_account->IsLoggedIn()) RefreshManagedDevicePage(pageOffset);
+        else ResetManagedDevicePage();
+        m_accountViewModel.SetLocalizedManagedDeviceStatus(L"Set_DeviceSignOutSuccess",
+            Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success);
     }
 
     winrt::fire_and_forget App::SendManagedAccountDevicePower(

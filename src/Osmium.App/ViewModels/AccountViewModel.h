@@ -266,6 +266,10 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring ManagedDeviceCountText() const { return m_managedDeviceCountText; }
         hstring ManagedDeviceStatus() const { return m_managedDeviceStatus; }
         void ManagedDeviceStatus(hstring const& value);
+        bool ManagedDeviceStatusOpen() const noexcept { return !m_managedDeviceStatus.empty(); }
+        void ManagedDeviceStatusOpen(bool value);
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity ManagedDeviceStatusSeverity() const noexcept { return m_managedDeviceStatusSeverity; }
+        void SetLocalizedManagedDeviceStatus(hstring const& key, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity);
         int32_t ManagedDevicePageOffset() const noexcept { return m_managedDevicePageOffset; }
         bool IsManagedDevicePageLoading() const noexcept { return m_isManagedDevicePageLoading; }
         bool CanRefreshManagedDevices() const noexcept { return !m_isManagedDevicePageLoading; }
@@ -298,6 +302,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void ClearSecurityInputs();
 
     private:
+        void SetManagedDeviceStatus(hstring const& value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity);
         enum class AuthMode { Select, Password, Register, LoginKey, Qr, Recovery };
         enum class AuthStep { Identity, Verification, Password };
         void SetAuthStep(AuthStep step);
@@ -386,7 +391,9 @@ namespace winrt::Osmium::ViewModels::implementation
         hstring m_loginHistoryStatus, m_remoteHistoryStatus;
         DeviceEntries m_managedDevices{single_threaded_observable_vector<DeviceEntry>()};
         DeviceEntry m_selectedManagedDevice{nullptr};
-        hstring m_managedDeviceCountText{}, m_managedDeviceStatus{};
+        hstring m_managedDeviceCountText{}, m_managedDeviceStatus{}, m_managedDeviceStatusKey{};
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity m_managedDeviceStatusSeverity{
+            ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error};
         int32_t m_managedDevicePageOffset{}, m_managedDeviceNextOffset{-1};
         bool m_isManagedDevicePageLoading{};
         event<Windows::Foundation::EventHandler<int32_t>> m_managedDevicePageRequested;

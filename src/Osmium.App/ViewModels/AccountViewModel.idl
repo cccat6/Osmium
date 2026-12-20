@@ -177,6 +177,9 @@ namespace Osmium.ViewModels
         RemoteDeviceEntry SelectedManagedDevice;
         String ManagedDeviceCountText { get; };
         String ManagedDeviceStatus;
+        Boolean ManagedDeviceStatusOpen;
+        Microsoft.UI.Xaml.Controls.InfoBarSeverity ManagedDeviceStatusSeverity { get; };
+        void SetLocalizedManagedDeviceStatus(String key, Microsoft.UI.Xaml.Controls.InfoBarSeverity severity);
         Int32 ManagedDevicePageOffset { get; };
         Boolean IsManagedDevicePageLoading;
         Boolean CanRefreshManagedDevices { get; };

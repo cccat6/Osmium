@@ -573,9 +573,10 @@
                                         Tag="Next" Click="ManagedDevicePageAction_Click"
                                         IsEnabled="{x:Bind ViewModel.HasNextManagedDevicePage, Mode=OneWay}" />
                             </StackPanel>
-                            <TextBlock Text="{x:Bind ViewModel.ManagedDeviceStatus, Mode=OneWay}"
-                                       TextWrapping="Wrap"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <InfoBar IsClosable="True"
+                                     IsOpen="{x:Bind ViewModel.ManagedDeviceStatusOpen, Mode=TwoWay}"
+                                     Severity="{x:Bind ViewModel.ManagedDeviceStatusSeverity, Mode=OneWay}"
+                                     Message="{x:Bind ViewModel.ManagedDeviceStatus, Mode=OneWay}" />
                         </StackPanel>
                     </Border>
 

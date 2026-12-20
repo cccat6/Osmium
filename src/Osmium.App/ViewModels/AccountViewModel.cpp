@@ -483,6 +483,12 @@ namespace winrt::Osmium::ViewModels::implementation
             if (m_accountStatusArgument) SetLocalizedAccountStatusFormat(key, *m_accountStatusArgument, severity);
             else SetLocalizedAccountStatus(key, severity);
         }
+        if (!m_managedDeviceStatusKey.empty())
+        {
+            const hstring key = m_managedDeviceStatusKey;
+            const ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity = m_managedDeviceStatusSeverity;
+            SetLocalizedManagedDeviceStatus(key, severity);
+        }
         m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ProfileIncompleteMessage"});
         if (m_registrationCooldown)
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"RegistrationCooldownText"});
@@ -976,9 +982,37 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void AccountViewModel::ManagedDeviceStatus(hstring const& value)
     {
-        if (m_managedDeviceStatus == value) return;
+        SetManagedDeviceStatus(value, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
+    }
+
+    void AccountViewModel::ManagedDeviceStatusOpen(bool value)
+    {
+        if (!value) ManagedDeviceStatus(L"");
+    }
+
+    void AccountViewModel::SetLocalizedManagedDeviceStatus(hstring const& key,
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
+    {
+        const hstring resourceKey = key;
+        SetManagedDeviceStatus(hstring{::Osmium::Core::LocalizationService::GetString(std::wstring_view(resourceKey))}, severity);
+        m_managedDeviceStatusKey = resourceKey;
+    }
+
+    void AccountViewModel::SetManagedDeviceStatus(hstring const& value,
+        ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity severity)
+    {
+        m_managedDeviceStatusKey = {};
+        const bool severityChanged = m_managedDeviceStatusSeverity != severity;
+        const bool textChanged = m_managedDeviceStatus != value;
+        m_managedDeviceStatusSeverity = severity;
         m_managedDeviceStatus = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ManagedDeviceStatus"});
+        if (severityChanged)
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ManagedDeviceStatusSeverity"});
+        if (textChanged)
+        {
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ManagedDeviceStatus"});
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"ManagedDeviceStatusOpen"});
+        }
     }
 
     void AccountViewModel::IsManagedDevicePageLoading(bool value)

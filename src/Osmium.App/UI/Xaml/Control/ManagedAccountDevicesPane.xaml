@@ -49,8 +49,10 @@
         </DataTemplate>
     </UserControl.Resources>
     <StackPanel Spacing="10">
-                    <TextBlock Text="{x:Bind ViewModel.ManagedDeviceStatus, Mode=OneWay}" TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <InfoBar IsClosable="True"
+                             IsOpen="{x:Bind ViewModel.ManagedDeviceStatusOpen, Mode=TwoWay}"
+                             Severity="{x:Bind ViewModel.ManagedDeviceStatusSeverity, Mode=OneWay}"
+                             Message="{x:Bind ViewModel.ManagedDeviceStatus, Mode=OneWay}" />
                     <controls:SettingsRowCard x:Uid="Xaml_SettingsDevicesHeader" loc:LiveLocalization.Key="Xaml_SettingsDevicesHeader"
                                               Glyph="&#xF35A;" Visibility="{x:Bind AccountVisibility(ViewModel.IsSignedIn), Mode=OneWay}">
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

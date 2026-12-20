@@ -18,7 +18,7 @@ Log statistics and clearing run off the UI thread. The settings page shows progr
 
 ## Account navigation
 
-Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab in Settings, matching the C# sidebar settings entry. Settings navigation also selects the requested tab and reveals the security section when available. Windows navigation and rendering remain unverified.
+Device management now presents dismissible success and error InfoBars. Localized device-action messages refresh when the language changes. Windows interaction remains unverified. Account tabs now animate the incoming panel in the selected direction and respect the system animation setting. The device-management entry selects the Devices tab in Settings, matching the C# sidebar settings entry. Settings navigation also selects the requested tab and reveals the security section when available. Windows navigation and rendering remain unverified.
 
 ## Message image presentation
 
