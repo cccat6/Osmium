@@ -282,3 +282,11 @@ The C# Settings page opens a color flyout with 16 presets, a spectrum and hex in
 ### Message Center unread indicator — source comparison
 
 The C# page updates the unread dot with a 150 ms opacity transition. The C++ entry now publishes changes to unread state and the accessible title without replacing unchanged message rows. The XAML binds these properties and defines the transition. Static project and resource checks passed. Runtime animation and accessibility remain unverified.
+
+### Settings video, audio and input presentation
+
+The C# Settings video page now maps to the C++ resolution and frame-rate presets, custom dialogs, bitrate controls, window and display modes, codec and decoder selection, graphics adapter selection, synchronization, HDR, chroma and warning preferences. Existing settings fields are read and written through the settings service. Recommended bitrate uses the existing core calculation. Graphics selections retain unavailable adapters and show hardware support information. The C++ resolution and frame-rate lists currently include fixed presets and custom values; detected native display resolutions and refresh rates are not yet included in those lists.
+
+Host display options moved back to the capture/security page. Audio channel, host mute, mouse and gamepad preference rows map to existing settings fields on the audio/input page. The current C++ page retains its explicit Save button, whereas many C# changes saved immediately. Static XAML, IDL, resource and diff checks passed. Compilation, interaction and device behavior remain unverified.
+
+The About update check and local log rows, background source dropdown, accent picker and message unread transition were also compared with the C# views. The native WinUI color picker uses its own visual appearance alongside the original preset colors. Local log metadata failures are handled per file during statistics and pruning.
