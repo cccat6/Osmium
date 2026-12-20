@@ -21,7 +21,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         hstring InputLocalizationKey(bool enabled) const;
         hstring AudioLocalizationKey(bool enabled) const;
         hstring RemoteAccessLocalizationKey(bool enabled) const;
-        Microsoft::UI::Xaml::Visibility BadgeVisibility(int32_t state, bool connected, bool hosting) const noexcept;
         Microsoft::UI::Xaml::Visibility HostingVisibility(bool hosting) const noexcept;
         bool CanChangeHost(bool hosting) const noexcept { return !hosting; }
         void HostAction_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);

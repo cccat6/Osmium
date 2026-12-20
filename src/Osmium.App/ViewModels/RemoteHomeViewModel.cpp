@@ -149,14 +149,22 @@ namespace winrt::Osmium::ViewModels::implementation
 
     void RemoteHomeViewModel::UpdateHostState(bool connected, bool hosting)
     {
-        if (std::exchange(m_isConnected, connected) != connected) Notify(L"IsConnected");
-        if (std::exchange(m_isHosting, hosting) != hosting)
+        const bool connectionChanged = std::exchange(m_isConnected, connected) != connected;
+        const bool hostingChanged = std::exchange(m_isHosting, hosting) != hosting;
+        if (connectionChanged) Notify(L"IsConnected");
+        if (hostingChanged)
         {
             if (hosting) m_accessCodeVisible = false;
             Notify(L"IsHosting");
             Notify(L"CanInstallService");
             Notify(L"CanShareCredentials");
             Notify(L"DisplayedAccessCode");
+        }
+        if (connectionChanged || hostingChanged)
+        {
+            Notify(L"OfflineBadgeVisibility");
+            Notify(L"OnlineBadgeVisibility");
+            Notify(L"HostingBadgeVisibility");
         }
     }
 

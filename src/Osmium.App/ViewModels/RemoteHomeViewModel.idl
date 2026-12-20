@@ -20,6 +20,9 @@ namespace Osmium.ViewModels
         Boolean HostAudioEnabled { get; };
         Boolean IsConnected { get; };
         Boolean IsHosting { get; };
+        Microsoft.UI.Xaml.Visibility OfflineBadgeVisibility { get; };
+        Microsoft.UI.Xaml.Visibility OnlineBadgeVisibility { get; };
+        Microsoft.UI.Xaml.Visibility HostingBadgeVisibility { get; };
         String HostHeadline { get; };
         String HostOverlayHeadline { get; };
         String HostDetail { get; };

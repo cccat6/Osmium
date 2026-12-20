@@ -23,15 +23,15 @@
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                 <Grid VerticalAlignment="Center">
                     <Border CornerRadius="11" Padding="10,3" Background="{ThemeResource OsmiumBadgeNeutralBg}"
-                            Visibility="{x:Bind BadgeVisibility(0, ViewModel.IsConnected, ViewModel.IsHosting), Mode=OneWay}">
+                            Visibility="{x:Bind ViewModel.OfflineBadgeVisibility, Mode=OneWay}">
                         <TextBlock x:Uid="Xaml_Status_Offline_Text" loc:LiveLocalization.Key="Xaml_Status_Offline_Text" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OsmiumBadgeNeutralFg}" />
                     </Border>
                     <Border CornerRadius="11" Padding="10,3" Background="{ThemeResource OsmiumBadgeSuccessBg}"
-                            Visibility="{x:Bind BadgeVisibility(1, ViewModel.IsConnected, ViewModel.IsHosting), Mode=OneWay}">
+                            Visibility="{x:Bind ViewModel.OnlineBadgeVisibility, Mode=OneWay}">
                         <TextBlock x:Uid="Xaml_Status_Online_Text" loc:LiveLocalization.Key="Xaml_Status_Online_Text" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OsmiumBadgeSuccessFg}" />
                     </Border>
                     <Border CornerRadius="11" Padding="10,3" Background="{ThemeResource OsmiumBadgeDangerBg}"
-                            Visibility="{x:Bind BadgeVisibility(2, ViewModel.IsConnected, ViewModel.IsHosting), Mode=OneWay}">
+                            Visibility="{x:Bind ViewModel.HostingBadgeVisibility, Mode=OneWay}">
                         <TextBlock x:Uid="Xaml_Status_Streaming_Text" loc:LiveLocalization.Key="Xaml_Status_Streaming_Text" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource OsmiumBadgeDangerFg}" />
                     </Border>
                 </Grid>

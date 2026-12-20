@@ -61,11 +61,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         return enabled ? L"Xaml_Home_DisableRemote_Text" : L"Xaml_Home_EnableRemote_Text";
     }
 
-    Visibility RemoteHomePage::BadgeVisibility(int32_t state, bool connected, bool hosting) const noexcept
-    {
-        return state == (hosting ? 2 : connected ? 1 : 0) ? Visibility::Visible : Visibility::Collapsed;
-    }
-
     Visibility RemoteHomePage::HostingVisibility(bool hosting) const noexcept
     {
         return hosting ? Visibility::Visible : Visibility::Collapsed;

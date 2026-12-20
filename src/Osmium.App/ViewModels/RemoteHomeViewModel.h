@@ -32,6 +32,18 @@ namespace winrt::Osmium::ViewModels::implementation
         bool HostAudioEnabled() const noexcept { return m_hostAudio; }
         bool IsConnected() const noexcept { return m_isConnected; }
         bool IsHosting() const noexcept { return m_isHosting; }
+        Microsoft::UI::Xaml::Visibility OfflineBadgeVisibility() const noexcept
+        {
+            return !m_isConnected && !m_isHosting ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        Microsoft::UI::Xaml::Visibility OnlineBadgeVisibility() const noexcept
+        {
+            return m_isConnected && !m_isHosting ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        Microsoft::UI::Xaml::Visibility HostingBadgeVisibility() const noexcept
+        {
+            return m_isHosting ? Microsoft::UI::Xaml::Visibility::Visible : Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
         hstring HostHeadline() const { return m_hostHeadline; }
         hstring HostOverlayHeadline() const { return m_hostOverlayHeadline; }
         hstring HostDetail() const { return m_hostDetail; }
