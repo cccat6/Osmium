@@ -890,6 +890,7 @@ Allow connection?</value>
   <data name="Layouts_NameRequired" xml:space="preserve"><value>Enter a layout name.</value></data>
   <data name="Xaml_TouchLayout_SelectButton_Header.Header" xml:space="preserve"><value>Select button</value></data>
   <data name="Xaml_TouchLayout_ButtonName_Header.Header" xml:space="preserve"><value>Button name</value></data>
+  <data name="Xaml_TouchLayouts_Preview_Content.Content" xml:space="preserve"><value>Preview</value></data>
   <data name="Layouts_Title" xml:space="preserve">
     <value>Key layouts</value>
   </data>

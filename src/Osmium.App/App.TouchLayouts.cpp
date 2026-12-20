@@ -81,6 +81,42 @@ namespace winrt::Osmium::implementation
         }
     }
 
+    void App::PrepareTouchLayoutPreview(JsonObject const& layout)
+    {
+        const auto entries = m_touchLayoutsViewModel.PreviewEntries();
+        entries.Clear();
+        const auto value = layout.GetNamedValue(L"buttons", nullptr);
+        if (!value || value.ValueType() != JsonValueType::Array) return;
+        const JsonArray buttons = value.GetArray();
+        constexpr double width = 360, height = 202.5;
+        const auto number = [](JsonObject const& object, wchar_t const* key, double fallback)
+        {
+            const auto field = object.GetNamedValue(key, nullptr);
+            if (!field || field.ValueType() != JsonValueType::Number) return fallback;
+            const double result = field.GetNumber();
+            return std::isfinite(result) ? result : fallback;
+        };
+        const auto text = [](JsonObject const& object, wchar_t const* key)
+        {
+            const auto field = object.GetNamedValue(key, nullptr);
+            return field && field.ValueType() == JsonValueType::String ? std::wstring(field.GetString()) : std::wstring{};
+        };
+        for (std::uint32_t i = 0; i < std::min(buttons.Size(), std::uint32_t{100}); ++i)
+        {
+            const auto buttonValue = buttons.GetAt(i);
+            if (buttonValue.ValueType() != JsonValueType::Object) continue;
+            const JsonObject button = buttonValue.GetObject();
+            const double diameter = std::clamp(number(button, L"size", 0.12), 0.04, 0.4) * height;
+            const double radius = diameter / 2;
+            const double left = std::clamp(number(button, L"x", 0.5) * width - radius, 0.0, width - diameter);
+            const double top = std::clamp(number(button, L"y", 0.5) * height - radius, 0.0, height - diameter);
+            const double opacity = std::clamp(number(button, L"opacity", 0.8), 0.2, 1.0);
+            std::wstring label = text(button, L"label");
+            if (TrimLayoutText(label).empty()) label = text(button, L"keyLabel");
+            entries.Append(winrt::Osmium::ViewModels::TouchLayoutPreviewEntry{left, top, diameter, opacity, hstring{label}});
+        }
+    }
+
     void App::PrepareTouchLayoutButtonLabels(JsonObject const& layout)
     {
         m_touchLayoutsViewModel.SelectedButtonLabel(nullptr);
@@ -263,7 +299,8 @@ namespace winrt::Osmium::implementation
             {
                 const winrt::hstring action = co_await m_window.ShowTouchLayoutsDialog();
                 if (m_exiting || action.empty()) co_return;
-                if (action == L"EditSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
+                if (action == L"PreviewSelectedTouchLayout") co_await PreviewSelectedTouchLayout();
+                else if (action == L"EditSelectedTouchLayout") co_await ChangeSelectedTouchLayout(false);
                 else if (action == L"DeleteSelectedTouchLayout") co_await ChangeSelectedTouchLayout(true);
                 else if (action == L"DeletePublishedTouchLayout") co_await DeleteSelectedPublishedTouchLayout();
                 else co_return;
@@ -393,13 +430,13 @@ namespace winrt::Osmium::implementation
                         if (mode == 0)
                         {
                             const auto buttons = item.GetNamedValue(L"buttons", nullptr);
-                            if (buttons && !item.GetNamedBoolean(L"builtIn", false))
+                            if (buttons && buttons.ValueType() == JsonValueType::Array)
                             {
                                 JsonObject editable;
                                 editable.Insert(L"id", JsonValue::CreateStringValue(id));
                                 editable.Insert(L"name", JsonValue::CreateStringValue(name));
                                 editable.Insert(L"buttons", buttons);
-                                editable.Insert(L"builtIn", JsonValue::CreateBooleanValue(false));
+                                editable.Insert(L"builtIn", JsonValue::CreateBooleanValue(item.GetNamedBoolean(L"builtIn", false)));
                                 payloads.emplace(id, std::wstring(editable.Stringify()));
                             }
                         }
@@ -487,6 +524,87 @@ namespace winrt::Osmium::implementation
         }
     }
 
+    winrt::fire_and_forget App::RunTouchLayoutPreview()
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        try { co_await PreviewSelectedTouchLayout(); }
+        catch (const winrt::hresult_error& error) { if (m_logging) m_logging->Warn(winrt::to_string(error.message())); }
+        catch (const std::exception& error) { if (m_logging) m_logging->Warn(error.what()); }
+    }
+
+    winrt::Windows::Foundation::IAsyncAction App::PreviewSelectedTouchLayout()
+    {
+        [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_touchLayoutPreviewBusy || !m_account || !m_account->IsLoggedIn() || m_account->IsLocked() ||
+            m_quickLaunchSigningOut || m_touchLayoutListOwner != m_account->UserId()) co_return;
+        const winrt::Osmium::ViewModels::ListEntry item = m_touchLayoutsViewModel.SelectedLayouts();
+        if (!item) co_return;
+        const int mode = m_touchLayoutsViewModel.TouchLayoutModeIndex();
+        const std::wstring owner = m_touchLayoutListOwner, id(item.Id()), title(item.DisplayText());
+        std::wstring payload, description;
+        m_touchLayoutPreviewBusy = true;
+        struct ClearBusy { bool& Busy; ~ClearBusy() { Busy = false; } } clearBusy{m_touchLayoutPreviewBusy};
+        if (mode == 0)
+        {
+            const auto found = m_ownedTouchLayoutPayloads.find(id);
+            if (found == m_ownedTouchLayoutPayloads.end()) co_return;
+            payload = found->second;
+        }
+        else if (mode >= 1 && mode <= 3)
+        {
+            const winrt::apartment_context ui;
+            co_await winrt::resume_background();
+            int error = OsmiumErrorCode::InvalidResponse;
+            try
+            {
+                const AccountApiResult result = m_account->GetSharedTouchLayout(mode == 1 ? L"inbox" : mode == 2 ? L"market" : L"mine", id);
+                if (!result.ok) error = result.code;
+                else if (result.data && result.data.ValueType() == JsonValueType::Object)
+                {
+                    const JsonObject data = result.data.GetObject();
+                    const auto layout = data.GetNamedValue(L"layout", nullptr);
+                    if (layout && layout.ValueType() == JsonValueType::Object)
+                    {
+                        payload = std::wstring(layout.GetObject().Stringify());
+                        const auto text = [&data](wchar_t const* key)
+                        {
+                            const auto field = data.GetNamedValue(key, nullptr);
+                            return field && field.ValueType() == JsonValueType::String ? std::wstring(field.GetString()) : std::wstring{};
+                        };
+                        description = text(L"game");
+                        const std::wstring details = text(L"description");
+                        if (!details.empty()) { if (!description.empty()) description += L"\n"; description += details; }
+                        error = OsmiumErrorCode::Ok;
+                    }
+                }
+            }
+            catch (...) { error = OsmiumErrorCode::NetworkError; }
+            co_await ui;
+            if (m_exiting || !m_account || owner != m_account->UserId() || m_quickLaunchSigningOut ||
+                mode != m_touchLayoutsViewModel.TouchLayoutModeIndex()) co_return;
+            if (error != OsmiumErrorCode::Ok)
+            {
+                SetTouchLayoutStatusText(AccountError(error, L""));
+                co_return;
+            }
+        }
+        else co_return;
+
+        const auto root = m_window.XamlRoot();
+        if (!root) co_return;
+        PrepareTouchLayoutPreview(JsonObject::Parse(payload));
+        m_touchLayoutsViewModel.TouchLayoutPreviewDescription(hstring{description});
+        ContentDialog dialog;
+        dialog.XamlRoot(root);
+        dialog.RequestedTheme(m_window.Content().as<FrameworkElement>().ActualTheme());
+        dialog.Title(box_value(hstring{title}));
+        dialog.CloseButtonText(hstring{LocalizationService::GetString(L"Dialog_Close")});
+        dialog.DefaultButton(ContentDialogButton::Close);
+        dialog.Content(m_touchLayoutsViewModel);
+        dialog.ContentTemplate(Application::Current().Resources().Lookup(box_value(L"TouchLayoutPreviewDialogTemplate")).as<DataTemplate>());
+        co_await dialog.ShowAsync();
+    }
+
     winrt::fire_and_forget App::RunDeletePublishedTouchLayout()
     {
         [[maybe_unused]] const winrt::com_ptr<App> lifetime = get_strong();
@@ -554,6 +672,11 @@ namespace winrt::Osmium::implementation
             co_return;
         }
         auto payload = found->second;
+        if (JsonObject::Parse(payload).GetNamedBoolean(L"builtIn", false))
+        {
+            SetTouchLayoutStatusKey(L"Layouts_ReadOnly");
+            co_return;
+        }
         const winrt::apartment_context ui;
         m_touchLayoutMutationBusy = true;
         struct ClearBusy
@@ -583,7 +706,9 @@ namespace winrt::Osmium::implementation
                 m_touchLayoutEditErrorKey.clear();
                 m_touchLayoutsViewModel.TouchLayoutEditError(hstring{});
                 m_touchLayoutsViewModel.TouchLayoutName(item.DisplayText());
-                PrepareTouchLayoutButtonLabels(JsonObject::Parse(payload));
+                const JsonObject layout = JsonObject::Parse(payload);
+                PrepareTouchLayoutPreview(layout);
+                PrepareTouchLayoutButtonLabels(layout);
                 dialog.Content(m_touchLayoutsViewModel);
                 dialog.ContentTemplate(Application::Current().Resources().Lookup(
                     box_value(L"TouchLayoutEditDialogTemplate")).as<DataTemplate>());

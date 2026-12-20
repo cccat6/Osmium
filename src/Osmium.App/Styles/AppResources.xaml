@@ -59,6 +59,8 @@
                 <Button x:Uid="Xaml_Add_selected_layout_Content" loc:LiveLocalization.Key="Xaml_Add_selected_layout_Content" Tag="ImportSelectedTouchLayout"
                         Visibility="{x:Bind SharedActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
+                <Button x:Uid="Xaml_TouchLayouts_Preview_Content" loc:LiveLocalization.Key="Xaml_TouchLayouts_Preview_Content"
+                        Tag="PreviewSelectedTouchLayout" Click="{x:Bind RequestAction}" />
                 <Button x:Uid="Xaml_TouchLayouts_Edit" loc:LiveLocalization.Key="Xaml_TouchLayouts_Edit" Tag="EditSelectedTouchLayout"
                         Visibility="{x:Bind OwnedActionsVisibility, Mode=OneWay}"
                         Click="{x:Bind RequestAction}" />
@@ -134,8 +136,34 @@
             <TextBlock Text="{x:Bind ErrorText, Mode=OneWay}" TextWrapping="Wrap" Visibility="{x:Bind ErrorVisibility, Mode=OneWay}" />
         </StackPanel>
     </DataTemplate>
+    <DataTemplate x:Key="TouchLayoutPreviewItemTemplate" x:DataType="vm:TouchLayoutPreviewEntry">
+        <Border Width="{x:Bind Diameter}" Height="{x:Bind Diameter}" CornerRadius="{x:Bind Radius}"
+                Background="SteelBlue" Opacity="{x:Bind Opacity}" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <Border.RenderTransform><TranslateTransform X="{x:Bind Left}" Y="{x:Bind Top}" /></Border.RenderTransform>
+            <TextBlock Text="{x:Bind Label}" FontSize="{x:Bind FontSize}" Foreground="White"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </Border>
+    </DataTemplate>
+    <DataTemplate x:Key="TouchLayoutPreviewTemplate" x:DataType="vm:TouchLayoutsViewModel">
+        <Viewbox MaxWidth="360" MaxHeight="202.5" Stretch="Uniform" HorizontalAlignment="Left">
+            <Grid Width="360" Height="202.5" Background="Black" IsHitTestVisible="False">
+                <ItemsControl ItemsSource="{x:Bind PreviewEntries}" ItemTemplate="{StaticResource TouchLayoutPreviewItemTemplate}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><Grid /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </Grid>
+        </Viewbox>
+    </DataTemplate>
+    <DataTemplate x:Key="TouchLayoutPreviewDialogTemplate" x:DataType="vm:TouchLayoutsViewModel">
+        <StackPanel Spacing="10" MinWidth="320">
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TouchLayoutPreviewTemplate}" />
+            <TextBlock Text="{x:Bind TouchLayoutPreviewDescription, Mode=OneWay}" TextWrapping="Wrap"
+                       Visibility="{x:Bind TouchLayoutPreviewDescriptionVisibility, Mode=OneWay}" />
+        </StackPanel>
+    </DataTemplate>
     <DataTemplate x:Key="TouchLayoutEditDialogTemplate" x:DataType="vm:TouchLayoutsViewModel">
+        <ScrollViewer MaxHeight="460" VerticalScrollBarVisibility="Auto">
         <StackPanel MinWidth="320" Spacing="10">
+            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource TouchLayoutPreviewTemplate}" />
             <TextBox x:Uid="Xaml_TouchLayout_Name_Header" loc:LiveLocalization.Key="Xaml_TouchLayout_Name_Header"
                      MaxLength="48" Text="{x:Bind TouchLayoutName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
             <StackPanel Spacing="8" Visibility="{x:Bind ButtonLabelsVisibility, Mode=OneWay}">
@@ -149,6 +177,7 @@
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                        Visibility="{x:Bind TouchLayoutEditErrorVisibility, Mode=OneWay}" />
         </StackPanel>
+        </ScrollViewer>
     </DataTemplate>
     <DataTemplate x:Key="OsmiumExtendedDisplayProgressTemplate">
         <StackPanel Spacing="12">

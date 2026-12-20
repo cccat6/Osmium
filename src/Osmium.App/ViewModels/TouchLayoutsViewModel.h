@@ -68,6 +68,13 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         bool HasButtonLabels() const noexcept { return m_hasButtonLabels; }
         void HasButtonLabels(bool value);
+        Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::TouchLayoutPreviewEntry> PreviewEntries() const { return m_previewEntries; }
+        hstring TouchLayoutPreviewDescription() const { return m_previewDescription; }
+        void TouchLayoutPreviewDescription(hstring const& value);
+        Microsoft::UI::Xaml::Visibility TouchLayoutPreviewDescriptionVisibility() const noexcept
+        {
+            return m_previewDescription.empty() ? Microsoft::UI::Xaml::Visibility::Collapsed : Microsoft::UI::Xaml::Visibility::Visible;
+        }
         Entries ButtonLabels() const { return m_buttonLabels; }
         Entry SelectedButtonLabel() const { return m_selectedButtonLabel; }
         void SelectedButtonLabel(Entry const& value);
@@ -95,8 +102,10 @@ namespace winrt::Osmium::ViewModels::implementation
         winrt::Osmium::ViewModels::PageActionViewModel m_actions;
         hstring m_gameSearch, m_gameLabel, m_gameStatus;
         bool m_gameFilterExpanded{}, m_canPreviousGames{}, m_canNextGames{};
-        hstring m_editError;
+        hstring m_editError, m_previewDescription;
         bool m_hasButtonLabels{};
+        Windows::Foundation::Collections::IObservableVector<winrt::Osmium::ViewModels::TouchLayoutPreviewEntry> m_previewEntries{
+            single_threaded_observable_vector<winrt::Osmium::ViewModels::TouchLayoutPreviewEntry>()};
         Entries m_buttonLabels{single_threaded_observable_vector<Entry>()};
         Entry m_selectedButtonLabel{nullptr};
         Entries m_games{single_threaded_observable_vector<Entry>()};

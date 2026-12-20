@@ -295,6 +295,9 @@ export namespace winrt::Osmium::implementation
         };
         void RefreshTouchLayoutLabels();
         void PrepareTouchLayoutButtonLabels(winrt::Windows::Data::Json::JsonObject const& layout);
+        void PrepareTouchLayoutPreview(winrt::Windows::Data::Json::JsonObject const& layout);
+        winrt::Windows::Foundation::IAsyncAction PreviewSelectedTouchLayout();
+        winrt::fire_and_forget RunTouchLayoutPreview();
         bool ValidateTouchLayoutEdit();
         winrt::fire_and_forget LoadTouchLayoutGames(int direction);
         void ApplyTouchLayoutGame(bool clear);
@@ -493,7 +496,7 @@ export namespace winrt::Osmium::implementation
         std::wstring m_touchLayoutGameQuery, m_touchLayoutGamesOwner, m_touchLayoutGamesAccount, m_touchLayoutGameStatusKey;
         std::uint64_t m_touchLayoutGamesRequest{};
         std::uint64_t m_touchLayoutRequest{};
-        bool m_touchLayoutMutationBusy{};
+        bool m_touchLayoutMutationBusy{}, m_touchLayoutPreviewBusy{};
         std::unique_ptr<::Osmium::Core::QuickLaunchHostService> m_quickLaunchHost;
         bool m_quickLaunchSigningOut{};
         bool m_serviceInstallerBusy{};

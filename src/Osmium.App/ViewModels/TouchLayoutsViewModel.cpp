@@ -87,6 +87,14 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutName"});
     }
 
+    void TouchLayoutsViewModel::TouchLayoutPreviewDescription(hstring const& value)
+    {
+        if (m_previewDescription == value) return;
+        m_previewDescription = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutPreviewDescription"});
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"TouchLayoutPreviewDescriptionVisibility"});
+    }
+
     void TouchLayoutsViewModel::TouchLayoutEditError(hstring const& value)
     {
         if (m_editError == value) return;

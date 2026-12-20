@@ -1,4 +1,5 @@
 import "ViewModels/ListEntry.idl";
+import "ViewModels/TouchLayoutPreviewEntry.idl";
 import "ViewModels/PageActionViewModel.idl";
 
 namespace Osmium.ViewModels
@@ -30,6 +31,9 @@ namespace Osmium.ViewModels
         Windows.Foundation.Collections.IObservableVector<ListEntry> ButtonLabels { get; };
         ListEntry SelectedButtonLabel;
         String TouchLayoutButtonName;
+        Windows.Foundation.Collections.IObservableVector<TouchLayoutPreviewEntry> PreviewEntries { get; };
+        String TouchLayoutPreviewDescription;
+        Microsoft.UI.Xaml.Visibility TouchLayoutPreviewDescriptionVisibility { get; };
         Windows.Foundation.Collections.IObservableVector<ListEntry> Layouts { get; };
         ListEntry SelectedLayouts;
         void RequestAction(Object sender, Microsoft.UI.Xaml.RoutedEventArgs args);
