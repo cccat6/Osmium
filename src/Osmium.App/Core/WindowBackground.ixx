@@ -24,5 +24,6 @@ export namespace Osmium::Core
     private:
         WindowBackground Save(std::span<std::uint8_t const> bytes, std::stop_token cancellation) const;
         std::filesystem::path m_path;
+        std::filesystem::path m_legacyPath;
     };
 }

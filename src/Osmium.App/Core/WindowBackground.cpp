@@ -169,20 +169,29 @@ namespace Osmium::Core
     }
 
     WindowBackgroundStore::WindowBackgroundStore(std::filesystem::path dataDirectory)
-        : m_path(std::move(dataDirectory) / L"window-background.png")
+        : m_path(dataDirectory / L"window-background.png"), m_legacyPath(std::move(dataDirectory) / L"window-background.img")
     {
     }
 
     bool WindowBackgroundStore::Exists() const noexcept
     {
         std::error_code error;
-        return std::filesystem::is_regular_file(m_path, error);
+        if (std::filesystem::is_regular_file(m_path, error)) return true;
+        error.clear();
+        return std::filesystem::is_regular_file(m_legacyPath, error);
     }
 
     WindowBackground WindowBackgroundStore::Load() const
     {
         WindowBackground result;
-        result.png = ReadImage(m_path);
+        std::error_code error;
+        if (std::filesystem::is_regular_file(m_path, error)) result.png = ReadImage(m_path);
+        else
+        {
+            // The C# client stores the original image as .img, which may not be a PNG.
+            const std::vector<std::uint8_t> source = ReadImage(m_legacyPath);
+            if (!source.empty()) result.png = WindowsWallpaper::DecodeWindowBackgroundPng(source);
+        }
         if (!result.png.empty()) AnalyzeImage(result.png, result);
         return result;
     }
@@ -214,5 +223,6 @@ namespace Osmium::Core
     void WindowBackgroundStore::Remove() const
     {
         std::filesystem::remove(m_path);
+        std::filesystem::remove(m_legacyPath);
     }
 }
