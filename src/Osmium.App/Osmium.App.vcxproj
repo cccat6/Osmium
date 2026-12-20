@@ -450,6 +450,16 @@
     <ClCompile Include="UI\Xaml\Control\MessageDocumentContent.xaml.cpp">
       <DependentUpon>UI\Xaml\Control\MessageDocumentContent.xaml</DependentUpon>
     </ClCompile>
+    <Page Include="UI\Xaml\Control\MessageImagePreview.xaml" />
+    <Midl Include="UI\Xaml\Control\MessageImagePreview.idl">
+      <DependentUpon>UI\Xaml\Control\MessageImagePreview.xaml</DependentUpon>
+    </Midl>
+    <ClInclude Include="UI\Xaml\Control\MessageImagePreview.xaml.h">
+      <DependentUpon>UI\Xaml\Control\MessageImagePreview.xaml</DependentUpon>
+    </ClInclude>
+    <ClCompile Include="UI\Xaml\Control\MessageImagePreview.xaml.cpp">
+      <DependentUpon>UI\Xaml\Control\MessageImagePreview.xaml</DependentUpon>
+    </ClCompile>
     <Midl Include="UI\Xaml\Control\DevicePresenceLabel.idl">
       <DependentUpon>UI\Xaml\Control\DevicePresenceLabel.xaml</DependentUpon>
     </Midl>

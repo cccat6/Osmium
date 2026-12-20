@@ -1,0 +1,11 @@
+namespace Osmium.UI.Xaml.Control
+{
+    [default_interface]
+    runtimeclass MessageImagePreview : Microsoft.UI.Xaml.Controls.UserControl
+    {
+        MessageImagePreview();
+        void SetDescription(String description);
+        void SetImage(Microsoft.UI.Xaml.Media.Imaging.BitmapImage image);
+        void ShowFailure();
+    }
+}

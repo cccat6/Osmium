@@ -1,5 +1,6 @@
 #include "XamlWorkaround.h"
 #include "UI/Xaml/Control/MessageDocumentContent.xaml.h"
+#include "UI/Xaml/Control/MessageImagePreview.xaml.h"
 #include "UI/Xaml/Control/MessageDocumentContent.xaml.g.hpp"
 #if __has_include("UI/Xaml/Control/MessageDocumentContent.g.cpp")
 #include "UI/Xaml/Control/MessageDocumentContent.g.cpp"
@@ -14,7 +15,6 @@ import winrt.Windows.Storage.Streams;
 import winrt.Microsoft.UI.Xaml.Documents;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
-import winrt.Microsoft.UI.Xaml.Automation;
 import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
@@ -97,23 +97,11 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                 if (const std::optional<::winrt::Windows::Foundation::Uri> uri = MessageHttpsUri(part.image))
                 {
                     if (paragraph.Inlines().Size()) DocumentBlocks().Children().Append(paragraph);
-                    Image image;
-                    image.MaxHeight(520);
-                    image.MaxWidth(640);
-                    image.HorizontalAlignment(HorizontalAlignment::Left);
-                    image.Visibility(Visibility::Collapsed);
-                    if (!part.text.empty())
-                        Microsoft::UI::Xaml::Automation::AutomationProperties::SetName(image, hstring{part.text});
-                    Border loading;
-                    loading.Style(Resources().Lookup(box_value(L"MessageImageLoadingStyle")).as<::winrt::Microsoft::UI::Xaml::Style>());
-                    TextBlock fallback;
-                    fallback.TextWrapping(TextWrapping::Wrap);
-                    fallback.Text(hstring{part.text.empty() ? LocalizationService::GetString(L"MessageCenter_ImageFailed") : part.text});
-                    fallback.Visibility(Visibility::Collapsed);
-                    DocumentBlocks().Children().Append(image);
-                    DocumentBlocks().Children().Append(loading);
-                    DocumentBlocks().Children().Append(fallback);
-                    images.push_back({image, loading, fallback, std::wstring(uri->AbsoluteUri())});
+                    const ::winrt::Osmium::UI::Xaml::Control::MessageImagePreview preview =
+                        ::winrt::make<::winrt::Osmium::UI::Xaml::Control::implementation::MessageImagePreview>();
+                    preview.SetDescription(hstring{part.text});
+                    DocumentBlocks().Children().Append(preview);
+                    images.push_back({preview, std::wstring(uri->AbsoluteUri())});
                     paragraph = makeParagraph();
                     continue;
                 }

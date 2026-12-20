@@ -291,8 +291,7 @@ namespace winrt::Osmium::implementation
             if (m_exiting || cancellation.stop_requested()) co_return;
             if (bytes.empty())
             {
-                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                item.preview.ShowFailure();
                 continue;
             }
             try
@@ -305,18 +304,15 @@ namespace winrt::Osmium::implementation
                 co_await stream.FlushAsync();
                 stream.Seek(0);
                 winrt::Microsoft::UI::Xaml::Media::Imaging::BitmapImage bitmap;
+                bitmap.DecodePixelWidth(1280);
                 co_await bitmap.SetSourceAsync(stream);
                 if (cancellation.stop_requested()) co_return;
-                item.image.Source(bitmap);
-                item.image.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
-                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
+                item.preview.SetImage(bitmap);
             }
             catch (winrt::hresult_error const& error)
             {
                 if (m_logging) m_logging->Warn("Message image could not be decoded: " + winrt::to_string(error.message()));
-                item.loading.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
-                item.fallback.Visibility(winrt::Microsoft::UI::Xaml::Visibility::Visible);
+                item.preview.ShowFailure();
             }
         }
     }
