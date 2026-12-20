@@ -217,11 +217,18 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorIndex"});
     }
 
-    void SettingsViewModel::HostSettingsEnabled(bool value)
+    void SettingsViewModel::HostVideoSettingsEnabled(bool value)
     {
-        if (m_hostSettingsEnabled == value) return;
-        m_hostSettingsEnabled = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostSettingsEnabled"});
+        if (m_hostVideoSettingsEnabled == value) return;
+        m_hostVideoSettingsEnabled = value;
+        Notify(L"HostVideoSettingsEnabled");
+    }
+
+    void SettingsViewModel::HostDisplayBehaviorEnabled(bool value)
+    {
+        if (m_hostDisplayBehaviorEnabled == value) return;
+        m_hostDisplayBehaviorEnabled = value;
+        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorEnabled"});
     }
 
     void SettingsViewModel::AdvancedSettingsUnlocked(bool value)
@@ -688,6 +695,9 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"VideoFrameRateIndex");
         Notify(L"VideoBitrateLabel");
         Notify(L"RecommendedBitrateLabel");
+        Notify(L"CustomHostResolutionLabel");
+        Notify(L"CustomHostFrameRateLabel");
+        Notify(L"HostBitrateLabel");
     }
 
     void SettingsViewModel::VideoCodecIndex(int32_t value)
@@ -1038,25 +1048,82 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostAllowPrivacyScreen"});
     }
 
-    void SettingsViewModel::HostMaxWidth(hstring const& value)
+    int32_t SettingsViewModel::HostResolutionIndex() const noexcept
     {
-        if (m_hostMaxWidth == value) return;
-        m_hostMaxWidth = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostMaxWidth"});
+        if (!m_hostMaxWidth && !m_hostMaxHeight) return 0;
+        for (std::size_t i = 1; i < VideoResolutions.size(); ++i)
+            if (VideoResolutions[VideoResolutions.size() - i] == std::pair{m_hostMaxWidth, m_hostMaxHeight}) return static_cast<int32_t>(i);
+        return static_cast<int32_t>(VideoResolutions.size());
     }
 
-    void SettingsViewModel::HostMaxHeight(hstring const& value)
+    void SettingsViewModel::HostResolutionIndex(int32_t value)
     {
-        if (m_hostMaxHeight == value) return;
-        m_hostMaxHeight = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostMaxHeight"});
+        if (value == 0) SetHostResolution(0, 0);
+        else if (value > 0 && static_cast<std::size_t>(value) < VideoResolutions.size())
+        {
+            const auto [width, height] = VideoResolutions[VideoResolutions.size() - value];
+            SetHostResolution(width, height);
+        }
     }
 
-    void SettingsViewModel::HostMaxFps(hstring const& value)
+    void SettingsViewModel::SetHostResolution(int32_t width, int32_t height)
     {
+        if (width <= 0 || height <= 0) width = height = 0;
+        else { width = std::clamp(width, 256, 8192); height = std::clamp(height, 144, 4320); }
+        if (m_hostMaxWidth == width && m_hostMaxHeight == height) return;
+        m_hostMaxWidth = width;
+        m_hostMaxHeight = height;
+        Notify(L"HostMaxWidth");
+        Notify(L"HostMaxHeight");
+        Notify(L"HostResolutionIndex");
+        Notify(L"CustomHostResolutionLabel");
+        Notify(L"CustomHostResolutionVisibility");
+    }
+
+    hstring SettingsViewModel::CustomHostResolutionLabel() const
+    {
+        return hstring(::Osmium::Core::LocalizationService::Format(L"Set_ResCustomLabel",
+            std::array{std::to_wstring(m_hostMaxWidth), std::to_wstring(m_hostMaxHeight)}));
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomHostResolutionVisibility() const noexcept
+    {
+        return HostResolutionIndex() == static_cast<int32_t>(VideoResolutions.size())
+            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+    }
+
+    int32_t SettingsViewModel::HostFrameRateIndex() const noexcept
+    {
+        for (std::size_t i = 2; i < VideoFrameRates.size(); ++i)
+            if (VideoFrameRates[i] == m_hostMaxFps) return static_cast<int32_t>(i - 2);
+        return static_cast<int32_t>(VideoFrameRates.size() - 2);
+    }
+
+    void SettingsViewModel::HostFrameRateIndex(int32_t value)
+    {
+        if (value >= 0 && static_cast<std::size_t>(value + 2) < VideoFrameRates.size()) HostMaxFps(VideoFrameRates[value + 2]);
+    }
+
+    void SettingsViewModel::HostMaxFps(int32_t value)
+    {
+        value = std::clamp(value, 10, 460);
         if (m_hostMaxFps == value) return;
         m_hostMaxFps = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostMaxFps"});
+        Notify(L"HostMaxFps");
+        Notify(L"HostFrameRateIndex");
+        Notify(L"CustomHostFrameRateLabel");
+        Notify(L"CustomHostFrameRateVisibility");
+    }
+
+    hstring SettingsViewModel::CustomHostFrameRateLabel() const
+    {
+        return hstring(::Osmium::Core::LocalizationService::Format(L"Settings_FrameRateFmt", std::array{std::to_wstring(m_hostMaxFps)}));
+    }
+
+    ::winrt::Microsoft::UI::Xaml::Visibility SettingsViewModel::CustomHostFrameRateVisibility() const noexcept
+    {
+        return HostFrameRateIndex() == static_cast<int32_t>(VideoFrameRates.size() - 2)
+            ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
     }
 
     void SettingsViewModel::HostLimitVideoRates(bool value)
@@ -1074,11 +1141,22 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostFixedFrameRate"});
     }
 
-    void SettingsViewModel::HostMaxBitrate(hstring const& value)
+    void SettingsViewModel::HostMaxBitrate(double value)
     {
-        if (m_hostMaxBitrate == value) return;
-        m_hostMaxBitrate = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostMaxBitrate"});
+        if (!std::isfinite(value)) return;
+        const int32_t bitrate = static_cast<int32_t>(std::round(std::clamp(value, 2000.0, 500000.0) / 1000.0) * 1000.0);
+        if (m_hostMaxBitrate == bitrate) return;
+        m_hostMaxBitrate = bitrate;
+        Notify(L"HostMaxBitrate");
+        Notify(L"HostBitrateLabel");
+    }
+
+    hstring SettingsViewModel::HostBitrateLabel() const
+    {
+        std::wstring label = ::Osmium::Core::LocalizationService::GetString(L"Settings_HostBitrateFmt");
+        const std::size_t marker = label.find(L"{0:F0}");
+        if (marker != std::wstring::npos) label.replace(marker, 6, std::format(L"{:.0f}", m_hostMaxBitrate / 1000.0));
+        return hstring(label);
     }
 
     void SettingsViewModel::FixedAccessCode(hstring const& value)

@@ -472,7 +472,7 @@ export namespace winrt::Osmium::implementation
         bool m_homeServiceReady{};
         bool m_uiDisplayModeInitialized{};
         bool m_appearancePreferencesInitialized{};
-        bool m_mediaSettingsInitialized{}, m_refreshingGpuOptions{};
+        bool m_mediaSettingsInitialized{}, m_refreshingGpuOptions{}, m_restoringHostVideoPreferences{};
         bool m_advancedSettingsInitialized{};
         bool m_advancedSettingsToggleBusy{};
         std::chrono::steady_clock::time_point m_homeNextServiceCheck{};

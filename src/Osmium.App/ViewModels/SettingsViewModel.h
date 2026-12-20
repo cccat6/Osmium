@@ -65,8 +65,10 @@ namespace winrt::Osmium::ViewModels::implementation
         void HostEncoderIndex(int32_t value);
         int32_t HostDisplayBehaviorIndex() const { return m_hostDisplayBehaviorIndex; }
         void HostDisplayBehaviorIndex(int32_t value);
-        bool HostSettingsEnabled() const noexcept { return m_hostSettingsEnabled; }
-        void HostSettingsEnabled(bool value);
+        bool HostVideoSettingsEnabled() const noexcept { return m_hostVideoSettingsEnabled; }
+        void HostVideoSettingsEnabled(bool value);
+        bool HostDisplayBehaviorEnabled() const noexcept { return m_hostDisplayBehaviorEnabled; }
+        void HostDisplayBehaviorEnabled(bool value);
         bool AdvancedSettingsUnlocked() const noexcept { return m_advancedSettingsUnlocked; }
         void AdvancedSettingsUnlocked(bool value);
         double AdvancedSettingsControlOpacity() const noexcept { return m_advancedSettingsUnlocked ? 1.0 : 0.52; }
@@ -270,12 +272,19 @@ namespace winrt::Osmium::ViewModels::implementation
         void SharedClipboardImages(bool value);
         bool HostAllowPrivacyScreen() const { return m_hostAllowPrivacyScreen; }
         void HostAllowPrivacyScreen(bool value);
-        hstring HostMaxWidth() const { return m_hostMaxWidth; }
-        void HostMaxWidth(hstring const& value);
-        hstring HostMaxHeight() const { return m_hostMaxHeight; }
-        void HostMaxHeight(hstring const& value);
-        hstring HostMaxFps() const { return m_hostMaxFps; }
-        void HostMaxFps(hstring const& value);
+        int32_t HostMaxWidth() const noexcept { return m_hostMaxWidth; }
+        int32_t HostMaxHeight() const noexcept { return m_hostMaxHeight; }
+        int32_t HostResolutionIndex() const noexcept;
+        void HostResolutionIndex(int32_t value);
+        hstring CustomHostResolutionLabel() const;
+        ::winrt::Microsoft::UI::Xaml::Visibility CustomHostResolutionVisibility() const noexcept;
+        int32_t HostMaxFps() const noexcept { return m_hostMaxFps; }
+        void HostMaxFps(int32_t value);
+        int32_t HostFrameRateIndex() const noexcept;
+        void HostFrameRateIndex(int32_t value);
+        hstring CustomHostFrameRateLabel() const;
+        ::winrt::Microsoft::UI::Xaml::Visibility CustomHostFrameRateVisibility() const noexcept;
+        void SetHostResolution(int32_t width, int32_t height);
         bool HostLimitVideoRates() const { return m_hostLimitVideoRates; }
         void HostLimitVideoRates(bool value);
         Microsoft::UI::Xaml::Visibility HostVideoRateLimitsVisibility() const noexcept
@@ -284,8 +293,9 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         bool HostFixedFrameRate() const { return m_hostFixedFrameRate; }
         void HostFixedFrameRate(bool value);
-        hstring HostMaxBitrate() const { return m_hostMaxBitrate; }
-        void HostMaxBitrate(hstring const& value);
+        double HostMaxBitrate() const noexcept { return m_hostMaxBitrate; }
+        void HostMaxBitrate(double value);
+        hstring HostBitrateLabel() const;
         hstring FixedAccessCode() const { return m_fixedAccessCode; }
         void FixedAccessCode(hstring const& value);
         bool UseFixedAccessCode() const { return m_useFixedAccessCode; }
@@ -369,7 +379,8 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_uiDisplayModeIndex{};
         int32_t m_hostCodecIndex{}, m_hostEncoderIndex{};
         int32_t m_hostDisplayBehaviorIndex{};
-        bool m_hostSettingsEnabled{};
+        bool m_hostDisplayBehaviorEnabled{};
+        bool m_hostVideoSettingsEnabled{};
         bool m_advancedSettingsUnlocked{};
         double m_advStunProbeTimeoutMs{3500.0};
         double m_advP2pPunchTimeoutMs{1800.0};
@@ -473,12 +484,12 @@ namespace winrt::Osmium::ViewModels::implementation
         bool m_enableSharedClipboard{};
         bool m_sharedClipboardImages{};
         bool m_hostAllowPrivacyScreen{};
-        hstring m_hostMaxWidth{};
-        hstring m_hostMaxHeight{};
-        hstring m_hostMaxFps{};
+        int32_t m_hostMaxWidth{0};
+        int32_t m_hostMaxHeight{0};
+        int32_t m_hostMaxFps{120};
         bool m_hostLimitVideoRates{};
         bool m_hostFixedFrameRate{};
-        hstring m_hostMaxBitrate{};
+        int32_t m_hostMaxBitrate{60000};
         hstring m_fixedAccessCode{};
         bool m_useFixedAccessCode{};
         int32_t m_refreshPolicyIndex{1};

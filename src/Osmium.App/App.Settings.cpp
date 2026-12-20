@@ -67,7 +67,9 @@ namespace winrt::Osmium::implementation
             SaveMediaPreferences(name == L"ShowPerformanceOverlay");
             return;
         }
-        if (m_mediaSettingsInitialized && (name == L"HostCodecIndex" || name == L"HostEncoderIndex"))
+        if (m_mediaSettingsInitialized && !m_restoringHostVideoPreferences && (name == L"HostCodecIndex" || name == L"HostEncoderIndex" ||
+            name == L"HostResolutionIndex" || name == L"HostMaxFps" || name == L"HostMaxBitrate" ||
+            name == L"HostLimitVideoRates" || name == L"HostFixedFrameRate"))
             SaveHostVideoPreferences();
         else if (name == L"ShowSameAccountDevicesInSidebar" || name == L"ShowLocalDeviceInSidebar")
             SaveSidebarPreference(name);
@@ -360,15 +362,14 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.EnableSharedClipboard(m_settingsModel.EnableSharedClipboard);
         m_settingsViewModel.SharedClipboardImages(m_settingsModel.SharedClipboardSyncImages);
         m_settingsViewModel.HostAllowPrivacyScreen(m_settingsModel.HostAllowPrivacyScreen);
-        m_settingsViewModel.HostMaxWidth(std::to_wstring(m_settingsModel.HostMaxWidth));
-        m_settingsViewModel.HostMaxHeight(std::to_wstring(m_settingsModel.HostMaxHeight));
-        m_settingsViewModel.HostMaxFps(std::to_wstring(m_settingsModel.HostMaxFps));
+        m_settingsViewModel.SetHostResolution(m_settingsModel.HostMaxWidth, m_settingsModel.HostMaxHeight);
+        m_settingsViewModel.HostMaxFps(m_settingsModel.HostMaxFps);
         m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
         m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
         m_settingsViewModel.HostDisplayBehaviorIndex(static_cast<std::int32_t>(m_settingsModel.HostDisplayBehaviorMode));
         m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(m_settingsModel.HostCodec));
         m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(m_settingsModel.HostEncoderMode));
-        m_settingsViewModel.HostMaxBitrate(std::to_wstring(m_settingsModel.HostMaxBitrateKbps));
+        m_settingsViewModel.HostMaxBitrate(m_settingsModel.HostMaxBitrateKbps);
         m_settingsViewModel.FixedAccessCode(profile.fixedAccessCode);
         m_settingsViewModel.UseFixedAccessCode(profile.AccessMode() == ::Osmium::Core::HostAccessMode::Fixed);
         m_settingsViewModel.RefreshPolicyIndex(profile.refreshPolicy == L"ManualOnly" ? 0 :
@@ -503,19 +504,8 @@ namespace winrt::Osmium::implementation
             m_settingsModel.EnableSharedClipboard = m_settingsViewModel.EnableSharedClipboard();
             m_settingsModel.SharedClipboardSyncImages = m_settingsViewModel.SharedClipboardImages();
             m_settingsModel.HostAllowPrivacyScreen = m_settingsViewModel.HostAllowPrivacyScreen();
-            auto readNumber = [](winrt::hstring const& text, int fallback)
-                {
-                    try
-                    {
-                        return std::stoi(std::wstring(text));
-                    }
-                    catch (...)
-                    {
-                        return fallback;
-                    }
-                };
-            m_settingsModel.HostMaxWidth = std::clamp(readNumber(m_settingsViewModel.HostMaxWidth(), m_settingsModel.HostMaxWidth), 0, 8192);
-            m_settingsModel.HostMaxHeight = std::clamp(readNumber(m_settingsViewModel.HostMaxHeight(), m_settingsModel.HostMaxHeight), 0, 4320);
+            m_settingsModel.HostMaxWidth = m_settingsViewModel.HostMaxWidth();
+            m_settingsModel.HostMaxHeight = m_settingsViewModel.HostMaxHeight();
             m_settingsModel.HostDisplayBehaviorMode = static_cast<::Osmium::Core::HostDisplayBehavior>(
                 std::clamp(m_settingsViewModel.HostDisplayBehaviorIndex(), 0, 3));
             m_settingsModel.AutomaticRelayFallback = m_settingsViewModel.AutomaticRelayFallback();
@@ -525,8 +515,8 @@ namespace winrt::Osmium::implementation
             ApplyMediaPreferences(m_settingsModel);
             m_settingsModel.HostFixedFrameRate = m_settingsViewModel.HostFixedFrameRate();
             m_settingsModel.HostLimitVideoRates = m_settingsViewModel.HostLimitVideoRates();
-            m_settingsModel.HostMaxFps = std::clamp(readNumber(m_settingsViewModel.HostMaxFps(), m_settingsModel.HostMaxFps), 10, 460);
-            m_settingsModel.HostMaxBitrateKbps = std::clamp(readNumber(m_settingsViewModel.HostMaxBitrate(), m_settingsModel.HostMaxBitrateKbps), 1000, 500000);
+            m_settingsModel.HostMaxFps = m_settingsViewModel.HostMaxFps();
+            m_settingsModel.HostMaxBitrateKbps = static_cast<int32_t>(m_settingsViewModel.HostMaxBitrate());
             settings.SaveSettings(m_settingsModel);
             ApplyRemoteClosePreference();
             if (m_settingsModel.Language != m_appliedLanguagePreference || m_localizationRefreshIncomplete)
@@ -571,13 +561,24 @@ namespace winrt::Osmium::implementation
         if (m_exiting) return;
         const ::Osmium::Core::VideoCodecPreference codec = static_cast<::Osmium::Core::VideoCodecPreference>(m_settingsViewModel.HostCodecIndex());
         const ::Osmium::Core::HardwarePreference encoder = static_cast<::Osmium::Core::HardwarePreference>(m_settingsViewModel.HostEncoderIndex());
-        const auto previousCodec = m_settingsModel.HostCodec;
-        const auto previousEncoder = m_settingsModel.HostEncoderMode;
-        if (codec == previousCodec && encoder == previousEncoder) return;
-        const auto restore = [this, previousCodec, previousEncoder]
+        const int width = m_settingsViewModel.HostMaxWidth(), height = m_settingsViewModel.HostMaxHeight();
+        const int fps = m_settingsViewModel.HostMaxFps(), bitrate = static_cast<int>(m_settingsViewModel.HostMaxBitrate());
+        const bool limits = m_settingsViewModel.HostLimitVideoRates(), fixed = m_settingsViewModel.HostFixedFrameRate();
+        if (codec == m_settingsModel.HostCodec && encoder == m_settingsModel.HostEncoderMode &&
+            width == m_settingsModel.HostMaxWidth && height == m_settingsModel.HostMaxHeight &&
+            fps == m_settingsModel.HostMaxFps && bitrate == m_settingsModel.HostMaxBitrateKbps &&
+            limits == m_settingsModel.HostLimitVideoRates && fixed == m_settingsModel.HostFixedFrameRate) return;
+        const auto restore = [this]
         {
-            m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(previousCodec));
-            m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(previousEncoder));
+            m_restoringHostVideoPreferences = true;
+            const auto reset = wil::scope_exit([this] { m_restoringHostVideoPreferences = false; });
+            m_settingsViewModel.HostCodecIndex(static_cast<int32_t>(m_settingsModel.HostCodec));
+            m_settingsViewModel.HostEncoderIndex(static_cast<int32_t>(m_settingsModel.HostEncoderMode));
+            m_settingsViewModel.SetHostResolution(m_settingsModel.HostMaxWidth, m_settingsModel.HostMaxHeight);
+            m_settingsViewModel.HostMaxFps(m_settingsModel.HostMaxFps);
+            m_settingsViewModel.HostMaxBitrate(m_settingsModel.HostMaxBitrateKbps);
+            m_settingsViewModel.HostLimitVideoRates(m_settingsModel.HostLimitVideoRates);
+            m_settingsViewModel.HostFixedFrameRate(m_settingsModel.HostFixedFrameRate);
         };
         if ((m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
         {
@@ -590,9 +591,21 @@ namespace winrt::Osmium::implementation
             ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
             settings.HostCodec = codec;
             settings.HostEncoderMode = encoder;
+            settings.HostMaxWidth = width;
+            settings.HostMaxHeight = height;
+            settings.HostMaxFps = fps;
+            settings.HostMaxBitrateKbps = bitrate;
+            settings.HostLimitVideoRates = limits;
+            settings.HostFixedFrameRate = fixed;
             service.SaveSettings(settings);
             m_settingsModel.HostCodec = codec;
             m_settingsModel.HostEncoderMode = encoder;
+            m_settingsModel.HostMaxWidth = width;
+            m_settingsModel.HostMaxHeight = height;
+            m_settingsModel.HostMaxFps = fps;
+            m_settingsModel.HostMaxBitrateKbps = bitrate;
+            m_settingsModel.HostLimitVideoRates = limits;
+            m_settingsModel.HostFixedFrameRate = fixed;
             if (m_remoteSessions)
             {
                 try { m_remoteSessions->UpdateSettings(settings); }
