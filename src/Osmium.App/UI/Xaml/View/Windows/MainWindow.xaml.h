@@ -90,7 +90,11 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     private:
         winrt::Windows::Foundation::IAsyncOperation<Microsoft::UI::Xaml::Controls::ContentDialog> PrepareDialogAsync(hstring key, hstring message);
         void UpdateChrome();
+        double BackgroundOpacity();
+        void StopBackgroundTransition() noexcept;
         void UpdateBackgroundOpacity();
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_backgroundFade{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_backgroundFadeCompleted;
         void ApplySelection(hstring const& tag);
         int SidebarItemIndex(hstring const& tag);
         void AnimateSidebarSelection(hstring const& previous, hstring const& current);

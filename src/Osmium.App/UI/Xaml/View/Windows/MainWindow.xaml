@@ -19,6 +19,14 @@
         RowDefinitions="Auto,*">
         <Grid.Resources>
             <ResourceDictionary>
+                <Storyboard x:Key="ShellBackgroundTransition">
+                    <DoubleAnimation To="0" Duration="0:0:0.4" Storyboard.TargetProperty="Opacity" FillBehavior="Stop">
+                        <DoubleAnimation.EasingFunction><CircleEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation From="0" Duration="0:0:0.4" Storyboard.TargetProperty="Opacity" FillBehavior="Stop">
+                        <DoubleAnimation.EasingFunction><CircleEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                </Storyboard>
                 <essential:ModernStandardWindowContextMenu x:Name="Menu" Window="{x:Bind Window}" />
                 <essential:ModernWindowCaptionButtonToolTip x:Name="CaptionButtonToolTip" Window="{x:Bind Window}" />
                 <ContentDialog x:Key="bossKeyDialog" x:Uid="Xaml_BossKeyDialog" loc:LiveLocalization.Key="Xaml_BossKeyDialog" DefaultButton="Primary">
@@ -47,8 +55,10 @@
                 </ContentDialog>
             </ResourceDictionary>
         </Grid.Resources>
-        <Image x:Name="ShellBackgroundImage" Grid.RowSpan="2" Stretch="UniformToFill"
-               IsHitTestVisible="False" Visibility="Collapsed" />
+        <Grid Grid.RowSpan="2" IsHitTestVisible="False">
+            <Image x:Name="ShellBackgroundPrevious" Stretch="UniformToFill" Opacity="0" Visibility="Collapsed" />
+            <Image x:Name="ShellBackgroundImage" Stretch="UniformToFill" Opacity="0" Visibility="Collapsed" />
+        </Grid>
         <controls:LaunchSplashControl x:Name="LaunchSplash" Grid.RowSpan="2" Canvas.ZIndex="100" />
         <Grid
             x:Name="AppTitleBar"
