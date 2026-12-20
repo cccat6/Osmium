@@ -12,6 +12,7 @@ import winrt.Microsoft.UI.Dispatching;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Windows.Foundation;
+import winrt.Windows.System;
 import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.View.Windows;
 import Osmium.Core.AccountModels;
@@ -21,6 +22,76 @@ import Osmium.Core.LocalizationService;
 namespace winrt::Osmium::implementation
 {
     using ::Osmium::Core::LocalizationService;
+    winrt::fire_and_forget App::LoadAccountAgreements()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        using ::winrt::Osmium::ViewModels::AgreementLoadState;
+        if (m_exiting || !m_account || m_accountViewModel.IsSignedIn() ||
+            m_accountViewModel.AgreementLoadingVisibility() == ::winrt::Microsoft::UI::Xaml::Visibility::Visible) co_return;
+        const std::uint64_t revision = ++m_accountAgreementLoadRevision;
+        m_accountAgreementManifest.reset();
+        m_account->SetAgreementConsent(std::nullopt);
+        m_accountViewModel.SetAgreementState(AgreementLoadState::Loading);
+        const ::winrt::apartment_context uiThread;
+        std::optional<::Osmium::Core::AgreementManifest> manifest;
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            manifest = m_account->GetAgreements();
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        if (m_exiting || revision != m_accountAgreementLoadRevision) co_return;
+        if (m_accountViewModel.IsSignedIn()) manifest.reset();
+        m_accountAgreementManifest = std::move(manifest);
+        m_accountViewModel.SetAgreementState(m_accountAgreementManifest ? AgreementLoadState::Ready : AgreementLoadState::Unavailable);
+    }
+
+    void App::UpdateAccountAgreementConsent()
+    {
+        if (!m_account) return;
+        if (m_accountAgreementManifest && m_accountViewModel.AgreementsReady() &&
+            m_accountViewModel.AgreementTermsChecked() && m_accountViewModel.AgreementPrivacyChecked())
+            m_account->SetAgreementConsent(m_accountAgreementManifest);
+        else
+            m_account->SetAgreementConsent(std::nullopt);
+    }
+
+    winrt::fire_and_forget App::OpenAccountAgreement(::winrt::hstring id)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (!m_account || m_exiting) co_return;
+        constexpr std::array<std::wstring_view, 4> ids{L"terms", L"privacy", L"cross-border", L"recipients"};
+        const std::wstring_view requested{id};
+        const std::size_t index = static_cast<std::size_t>(std::ranges::find(ids, requested) - ids.begin());
+        if (index == ids.size()) co_return;
+        std::wstring path = L"/api/legal/" + std::wstring(requested);
+        if (m_accountAgreementManifest) path += L"?v=" + m_accountAgreementManifest->documents[index].hash;
+        try
+        {
+            const ::winrt::Windows::Foundation::Uri uri{m_account->ResolveServiceUrl(path)};
+            if (!co_await ::winrt::Windows::System::Launcher::LaunchUriAsync(uri) && m_logging)
+                m_logging->Warn("Could not open account agreement.");
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
+        }
+    }
+
     winrt::fire_and_forget App::ConfirmAccountAgreements(winrt::hstring action)
     {
         const auto lifetime = get_strong();
@@ -93,7 +164,15 @@ namespace winrt::Osmium::implementation
                         const auto privacyUnchecked = privacy.Unchecked(winrt::auto_revoke, update);
                         dialog.Content(panel);
                         accepted = co_await dialog.ShowAsync() == ContentDialogResult::Primary;
-                        if (accepted && !m_exiting) m_account->SetAgreementConsent(std::move(manifest));
+                        if (accepted && !m_exiting)
+                        {
+                            ++m_accountAgreementLoadRevision;
+                            m_accountAgreementManifest = std::move(manifest);
+                            m_accountViewModel.SetAgreementState(::winrt::Osmium::ViewModels::AgreementLoadState::Ready);
+                            m_accountViewModel.AgreementTermsChecked(true);
+                            m_accountViewModel.AgreementPrivacyChecked(true);
+                            m_account->SetAgreementConsent(m_accountAgreementManifest);
+                        }
                     }
                 }
             }
@@ -113,6 +192,13 @@ namespace winrt::Osmium::implementation
     void App::HandleAccountAction(winrt::hstring const& action)
     {
         const std::wstring_view name{action};
+        if (name == L"LoadAccountAgreements") { LoadAccountAgreements(); return; }
+        if (name == L"AgreementConsentChanged") { UpdateAccountAgreementConsent(); return; }
+        if (name.starts_with(L"AgreementLink:"))
+        {
+            OpenAccountAgreement(::winrt::hstring{name.substr(14)});
+            return;
+        }
         const bool requiresAgreements = name == L"SignIn" || name == L"SendRegistrationCode" ||
             name == L"PrepareRegistrationStep" || name == L"PrepareRegistrationWithCode" ||
             name == L"CompleteRegistration" || name == L"SignInWithKey" || name == L"VerifyTwoFa" ||

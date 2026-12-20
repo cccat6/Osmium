@@ -19,6 +19,21 @@ namespace winrt::Osmium::ViewModels::implementation
         using DeviceEntries = Windows::Foundation::Collections::IObservableVector<DeviceEntry>;
 
         AccountViewModel() = default;
+        bool AgreementTermsChecked() const noexcept { return m_agreementTermsChecked; }
+        void AgreementTermsChecked(bool value);
+        bool AgreementPrivacyChecked() const noexcept { return m_agreementPrivacyChecked; }
+        void AgreementPrivacyChecked(bool value);
+        bool AgreementsReady() const noexcept { return m_agreementState == AgreementLoadState::Ready; }
+        bool CanStartAuthentication() const noexcept { return AgreementsReady() && m_agreementTermsChecked && m_agreementPrivacyChecked; }
+        ::winrt::Microsoft::UI::Xaml::Visibility AgreementLoadingVisibility() const noexcept
+        {
+            return m_agreementState == AgreementLoadState::Loading ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        ::winrt::Microsoft::UI::Xaml::Visibility AgreementRetryVisibility() const noexcept
+        {
+            return m_agreementState == AgreementLoadState::Unavailable ? ::winrt::Microsoft::UI::Xaml::Visibility::Visible : ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
+        }
+        void SetAgreementState(AgreementLoadState state);
         hstring AccountSecurityStatus() const { return m_accountSecurityStatus; }
         void AccountSecurityStatus(hstring const& value);
         hstring NewAccountEmail() const { return m_newAccountEmail; }
@@ -268,6 +283,8 @@ namespace winrt::Osmium::ViewModels::implementation
         ::winrt::fire_and_forget LoadAvatarAsync(hstring data);
         void SetAvatarSource(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         AuthMode m_authMode{AuthMode::Select};
+        AgreementLoadState m_agreementState{AgreementLoadState::Unavailable};
+        bool m_agreementTermsChecked{}, m_agreementPrivacyChecked{};
         hstring m_accountSecurityStatus{};
         hstring m_newAccountEmail{};
         hstring m_currentAccountPassword{};

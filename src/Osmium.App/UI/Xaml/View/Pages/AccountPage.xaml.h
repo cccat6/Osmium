@@ -13,6 +13,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct AccountPage : AccountPageT<AccountPage>
     {
         AccountPage();
+        void AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void OpenSecurityDialog_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::AccountViewModel ViewModel() const { return m_viewModel; }

@@ -28,6 +28,13 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             {get_weak(), &AccountPage::AuthViewModel_PropertyChanged});
     }
 
+    void AccountPage::AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+        ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&)
+    {
+        const HyperlinkButton link = sender.as<HyperlinkButton>();
+        m_viewModel.RequestNamedAction(::winrt::unbox_value<::winrt::hstring>(link.Tag()));
+    }
+
     void AccountPage::AuthViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const&,
         ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
     {

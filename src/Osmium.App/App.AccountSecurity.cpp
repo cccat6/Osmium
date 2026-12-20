@@ -257,6 +257,8 @@ namespace winrt::Osmium::implementation
                                                                           app->m_quickLaunchSigningOut = false;
                                                                           if (!app->m_account->IsLoggedIn()) app->ResetManagedDevicePage();
                                                                           app->m_accountViewModel.IsSignedIn(app->m_account->IsLoggedIn());
+                                                                          if (!app->m_account->IsLoggedIn() && app->m_window.SelectedSection() == L"Account")
+                                                                              app->LoadAccountAgreements();
                                                                       }
                                                                       app->UpdateQuickLaunchPolicy();
                                                                       app->m_accountViewModel.AccountSecurityStatus(ok ? success :

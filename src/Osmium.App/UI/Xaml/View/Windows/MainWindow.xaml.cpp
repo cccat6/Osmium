@@ -755,6 +755,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_selectedSection = section;
         m_propertyChanged(*this, PropertyChangedEventArgs{ L"SelectedSection" });
         AnimateSidebarSelection(previousTag, tag);
+        if (section == L"Account") AccountPage().ViewModel().RequestNamedAction(L"LoadAccountAgreements");
         if (section == L"MessageCenter") MessageCenterPage().ViewModel().RequestRefresh();
         if (section == L"Lan") static_cast<void>(LanDevicesPage().ViewModel().RefreshAsync());
         else

@@ -156,6 +156,9 @@ export namespace winrt::Osmium::implementation
         void HandleQuickLaunchStartResponse(winrt::Windows::Data::Json::JsonObject const& message);
         void HandleAccountAction(winrt::hstring const& action);
         winrt::fire_and_forget ConfirmAccountAgreements(winrt::hstring action);
+        winrt::fire_and_forget LoadAccountAgreements();
+        winrt::fire_and_forget OpenAccountAgreement(winrt::hstring id);
+        void UpdateAccountAgreementConsent();
         void HandleMessageCenterAction(winrt::hstring const& action);
         void RenderMessageCenter();
         void HandleMessageCenterChanged(::winrt::Windows::Data::Json::JsonObject const& message);
@@ -585,6 +588,8 @@ export namespace winrt::Osmium::implementation
         std::uint64_t m_lastWsAuthRotateTickMs{};
         bool m_oauthLookupStarted{};
         bool m_accountAgreementPrompt{};
+        std::optional<::Osmium::Core::AgreementManifest> m_accountAgreementManifest;
+        std::uint64_t m_accountAgreementLoadRevision{};
         bool m_registrationPreparing{};
         bool m_registrationSending{};
         bool m_registrationSubmitting{};

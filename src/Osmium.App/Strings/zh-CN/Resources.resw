@@ -6918,4 +6918,11 @@
   <data name="Xaml_Gamepad_LabelY_Text.Text" xml:space="preserve"><value>Y</value></data>
   <data name="Xaml_AccentHex_Header.Header" xml:space="preserve"><value>十六进制色值</value></data>
   <data name="Xaml_AccentPicker_Header.Header" xml:space="preserve"><value>主题色</value></data>
+  <data name="Xaml_Acc_AgreementRead_Content.Content" xml:space="preserve"><value>我已阅读并同意</value></data>
+  <data name="Xaml_Acc_PrivacyRead_Content.Content" xml:space="preserve"><value>我已阅读并同意</value></data>
+  <data name="Xaml_Acc_Terms_Content.Content" xml:space="preserve"><value>用户服务协议</value></data>
+  <data name="Xaml_Acc_Privacy_Content.Content" xml:space="preserve"><value>隐私政策</value></data>
+  <data name="Xaml_Acc_CrossBorder_Content.Content" xml:space="preserve"><value>跨境传输告知书</value></data>
+  <data name="Xaml_Acc_Recipients_Content.Content" xml:space="preserve"><value>第三方及接收方清单</value></data>
+  <data name="Xaml_Acc_AgreementsRetry_Content.Content" xml:space="preserve"><value>重新加载协议</value></data>
 </root>

@@ -5,10 +5,24 @@ import "ViewModels/RemoteDeviceEntry.idl";
 
 namespace Osmium.ViewModels
 {
+    enum AgreementLoadState
+    {
+        Unavailable,
+        Loading,
+        Ready
+    };
+
     [default_interface]
     runtimeclass AccountViewModel : Microsoft.UI.Xaml.Data.INotifyPropertyChanged
     {
         AccountViewModel();
+        Boolean AgreementTermsChecked;
+        Boolean AgreementPrivacyChecked;
+        Boolean AgreementsReady { get; };
+        Boolean CanStartAuthentication { get; };
+        Microsoft.UI.Xaml.Visibility AgreementLoadingVisibility { get; };
+        Microsoft.UI.Xaml.Visibility AgreementRetryVisibility { get; };
+        void SetAgreementState(AgreementLoadState state);
         String AccountSecurityStatus;
         String NewAccountEmail;
         String CurrentAccountPassword;

@@ -11,6 +11,34 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::ViewModels::implementation
 {
+    void AccountViewModel::SetAgreementState(AgreementLoadState state)
+    {
+        if (m_agreementState == state) return;
+        m_agreementState = state;
+        m_agreementTermsChecked = m_agreementPrivacyChecked = false;
+        for (wchar_t const* name : {L"AgreementTermsChecked", L"AgreementPrivacyChecked", L"AgreementsReady",
+            L"AgreementLoadingVisibility", L"AgreementRetryVisibility", L"CanStartAuthentication"})
+            m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{name});
+    }
+
+    void AccountViewModel::AgreementTermsChecked(bool value)
+    {
+        if (m_agreementTermsChecked == value) return;
+        m_agreementTermsChecked = value;
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AgreementTermsChecked"});
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanStartAuthentication"});
+        m_actions.RequestNamedAction(L"AgreementConsentChanged");
+    }
+
+    void AccountViewModel::AgreementPrivacyChecked(bool value)
+    {
+        if (m_agreementPrivacyChecked == value) return;
+        m_agreementPrivacyChecked = value;
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AgreementPrivacyChecked"});
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanStartAuthentication"});
+        m_actions.RequestNamedAction(L"AgreementConsentChanged");
+    }
+
     void AccountViewModel::AccountSecurityStatus(hstring const& value)
     {
         if (m_accountSecurityStatus == value) return;

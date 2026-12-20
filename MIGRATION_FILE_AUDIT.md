@@ -335,7 +335,7 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/Services/MessageCenterService.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
 | `src/Osmium.App/Services/StartupWindowsUpdate.Handoff.cs` | Candidate: `src/Osmium.App/Core/UpdateHandoff.cpp`, `src/Osmium.App/Core/UpdateTransaction.cpp`; method and runtime review pending |
 | `src/Osmium.App/Services/WindowBackgroundStore.cs` | `src/Osmium.App/Core/WindowBackground.cpp`<br>`src/Osmium.App/App.WindowBackground.cpp` | Static comparison: C++ loads its PNG first and decodes the C# `.img` file when no PNG exists. Removing a background removes both formats. Windows startup and import remain unverified |
-| `src/Osmium.App/Views/AccountPage.Agreements.cs` | Candidate: `src/Osmium.App/App.AccountAuthentication.cpp`; method and runtime review pending |
+| `src/Osmium.App/Views/AccountPage.Agreements.cs` | `AccountPage.xaml`, `AccountViewModel.*`, `App.AccountAuthentication.cpp`, `AccountService.*` | Inline agreement links, explicit checks, loading and retry use the versioned manifest. Static review only; runtime verification pending. |
 | `src/Osmium.App/Views/AccountPage.AvatarReview.cs` | Candidate: `src/Osmium.App/App.AccountSecurity.cpp`, `src/Osmium.App/UI/Xaml/Control/Dialog/AvatarCropContent.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/LanDevicesPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/LanDevicesPage.xaml.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/MessageCenterPage.xaml.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Pages/MessageCenterPage.xaml.cpp`; method and runtime review pending |
