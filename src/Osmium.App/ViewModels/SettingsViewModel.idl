@@ -69,6 +69,9 @@ namespace Osmium.ViewModels
         Boolean ShowLaunchAnimation;
         Boolean ShowPerformanceOverlay;
         Int32 StreamWindowModeIndex;
+        Int32 VideoCodecIndex;
+        Int32 VideoDecoderIndex;
+        Int32 AudioChannelsIndex;
         Int32 RemoteDisplayModeIndex;
         Boolean EnableVsync;
         Boolean EnableFramePacing;

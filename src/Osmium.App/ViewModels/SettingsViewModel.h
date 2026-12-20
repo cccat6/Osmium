@@ -112,6 +112,12 @@ namespace winrt::Osmium::ViewModels::implementation
         void AutomaticRelayFallback(bool value);
         bool ShowLaunchAnimation() const noexcept { return m_showLaunchAnimation; }
         void ShowLaunchAnimation(bool value);
+        int32_t VideoCodecIndex() const noexcept { return m_videoCodecIndex; }
+        void VideoCodecIndex(int32_t value);
+        int32_t VideoDecoderIndex() const noexcept { return m_videoDecoderIndex; }
+        void VideoDecoderIndex(int32_t value);
+        int32_t AudioChannelsIndex() const noexcept { return m_audioChannelsIndex; }
+        void AudioChannelsIndex(int32_t value);
         int32_t StreamWindowModeIndex() const noexcept { return m_streamWindowModeIndex; }
         void StreamWindowModeIndex(int32_t value);
         int32_t RemoteDisplayModeIndex() const noexcept { return m_remoteDisplayModeIndex; }
@@ -326,6 +332,9 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t m_advHostCaptureModeIndex{};
         bool m_automaticRelayFallback{true};
         bool m_showLaunchAnimation{true};
+        int32_t m_videoCodecIndex{};
+        int32_t m_videoDecoderIndex{};
+        int32_t m_audioChannelsIndex{};
         int32_t m_streamWindowModeIndex{};
         int32_t m_remoteDisplayModeIndex{};
         bool m_enableVsync{};

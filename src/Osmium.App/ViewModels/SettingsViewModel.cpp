@@ -336,6 +336,27 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
     }
 
+    void SettingsViewModel::VideoCodecIndex(int32_t value)
+    {
+        if (m_videoCodecIndex == value) return;
+        m_videoCodecIndex = value;
+        Notify(L"VideoCodecIndex");
+    }
+
+    void SettingsViewModel::VideoDecoderIndex(int32_t value)
+    {
+        if (m_videoDecoderIndex == value) return;
+        m_videoDecoderIndex = value;
+        Notify(L"VideoDecoderIndex");
+    }
+
+    void SettingsViewModel::AudioChannelsIndex(int32_t value)
+    {
+        if (m_audioChannelsIndex == value) return;
+        m_audioChannelsIndex = value;
+        Notify(L"AudioChannelsIndex");
+    }
+
     void SettingsViewModel::StreamWindowModeIndex(int32_t value)
     {
         if (m_streamWindowModeIndex == value) return;

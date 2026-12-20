@@ -6795,4 +6795,17 @@ is controlling {1}</value></data>
   <data name="Xaml_Video_Fit_Content.Content" xml:space="preserve"><value>Fit (keep host aspect)</value></data>
   <data name="Xaml_Video_Stretch_Content.Content" xml:space="preserve"><value>Stretch to fill</value></data>
   <data name="Xaml_Video_Original_Content.Content" xml:space="preserve"><value>Original resolution (1:1)</value></data>
+  <data name="Xaml_Media_Codec_Title.Title" xml:space="preserve"><value>Video Codec</value></data>
+  <data name="Xaml_Media_Decoder_Title.Title" xml:space="preserve"><value>Video Decoder</value></data>
+  <data name="Xaml_Media_AudioChannels_Title.Title" xml:space="preserve"><value>Audio Channels</value></data>
+  <data name="Xaml_Media_CodecAuto_Content.Content" xml:space="preserve"><value>Auto</value></data>
+  <data name="Xaml_Media_H264_Content.Content" xml:space="preserve"><value>H.264</value></data>
+  <data name="Xaml_Media_Hevc_Content.Content" xml:space="preserve"><value>HEVC</value></data>
+  <data name="Xaml_Media_Av1_Content.Content" xml:space="preserve"><value>AV1</value></data>
+  <data name="Xaml_Media_DecoderAuto_Content.Content" xml:space="preserve"><value>Auto</value></data>
+  <data name="Xaml_Media_Hardware_Content.Content" xml:space="preserve"><value>Force Hardware</value></data>
+  <data name="Xaml_Media_Software_Content.Content" xml:space="preserve"><value>Force Software</value></data>
+  <data name="Xaml_Media_Stereo_Content.Content" xml:space="preserve"><value>Stereo 2.0</value></data>
+  <data name="Xaml_Media_Surround51_Content.Content" xml:space="preserve"><value>5.1 Surround</value></data>
+  <data name="Xaml_Media_Surround71_Content.Content" xml:space="preserve"><value>7.1 Surround</value></data>
 </root>

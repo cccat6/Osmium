@@ -6795,4 +6795,17 @@
   <data name="Xaml_Video_Fit_Content.Content" xml:space="preserve"><value>自适应（保持被控端比例）</value></data>
   <data name="Xaml_Video_Stretch_Content.Content" xml:space="preserve"><value>拉伸填充</value></data>
   <data name="Xaml_Video_Original_Content.Content" xml:space="preserve"><value>原始分辨率（1:1）</value></data>
+  <data name="Xaml_Media_Codec_Title.Title" xml:space="preserve"><value>视频编码格式</value></data>
+  <data name="Xaml_Media_Decoder_Title.Title" xml:space="preserve"><value>视频解码模式</value></data>
+  <data name="Xaml_Media_AudioChannels_Title.Title" xml:space="preserve"><value>声道配置</value></data>
+  <data name="Xaml_Media_CodecAuto_Content.Content" xml:space="preserve"><value>自动选择</value></data>
+  <data name="Xaml_Media_H264_Content.Content" xml:space="preserve"><value>H.264</value></data>
+  <data name="Xaml_Media_Hevc_Content.Content" xml:space="preserve"><value>HEVC</value></data>
+  <data name="Xaml_Media_Av1_Content.Content" xml:space="preserve"><value>AV1</value></data>
+  <data name="Xaml_Media_DecoderAuto_Content.Content" xml:space="preserve"><value>自动</value></data>
+  <data name="Xaml_Media_Hardware_Content.Content" xml:space="preserve"><value>强制硬件解码</value></data>
+  <data name="Xaml_Media_Software_Content.Content" xml:space="preserve"><value>强制软件解码</value></data>
+  <data name="Xaml_Media_Stereo_Content.Content" xml:space="preserve"><value>立体声2.0</value></data>
+  <data name="Xaml_Media_Surround51_Content.Content" xml:space="preserve"><value>5.1环绕声</value></data>
+  <data name="Xaml_Media_Surround71_Content.Content" xml:space="preserve"><value>7.1环绕声</value></data>
 </root>

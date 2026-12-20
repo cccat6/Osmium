@@ -186,6 +186,9 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
         m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
         m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        m_settingsViewModel.VideoCodecIndex(static_cast<int>(m_settingsModel.VideoCodec));
+        m_settingsViewModel.VideoDecoderIndex(static_cast<int>(m_settingsModel.VideoDecoderMode));
+        m_settingsViewModel.AudioChannelsIndex(static_cast<int>(m_settingsModel.AudioChannels));
         m_settingsViewModel.StreamWindowModeIndex(static_cast<int>(m_settingsModel.WindowMode));
         const int displayMode = static_cast<int>(m_settingsModel.DisplayMode);
         m_settingsViewModel.RemoteDisplayModeIndex(displayMode <= 2 ? displayMode : -1);
@@ -301,6 +304,12 @@ namespace winrt::Osmium::implementation
             m_settingsModel.MuteOnFocusLoss = m_settingsViewModel.MuteOnFocusLoss();
             if (performanceOverlayChanged) m_settingsModel.ShowPerformanceOverlay = m_settingsViewModel.ShowPerformanceOverlay();
             else m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+            m_settingsModel.VideoCodec = static_cast<::Osmium::Core::VideoCodecPreference>(
+                std::clamp(m_settingsViewModel.VideoCodecIndex(), 0, 3));
+            m_settingsModel.VideoDecoderMode = static_cast<::Osmium::Core::HardwarePreference>(
+                std::clamp(m_settingsViewModel.VideoDecoderIndex(), 0, 2));
+            m_settingsModel.AudioChannels = static_cast<::Osmium::Core::AudioChannelConfig>(
+                std::clamp(m_settingsViewModel.AudioChannelsIndex(), 0, 2));
             const int windowMode = m_settingsViewModel.StreamWindowModeIndex();
             if (windowMode >= 0 && windowMode <= 2)
                 m_settingsModel.WindowMode = static_cast<::Osmium::Core::StreamWindowMode>(windowMode);

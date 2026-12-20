@@ -472,6 +472,21 @@
                     </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
+                    <controls:SettingsRowCard x:Uid="Xaml_Media_Codec_Title" loc:LiveLocalization.Key="Xaml_Media_Codec_Title" Glyph="&#xE9F5;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.VideoCodecIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Media_CodecAuto_Content" loc:LiveLocalization.Key="Xaml_Media_CodecAuto_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_H264_Content" loc:LiveLocalization.Key="Xaml_Media_H264_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Hevc_Content" loc:LiveLocalization.Key="Xaml_Media_Hevc_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Av1_Content" loc:LiveLocalization.Key="Xaml_Media_Av1_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Media_Decoder_Title" loc:LiveLocalization.Key="Xaml_Media_Decoder_Title" Glyph="&#xE950;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.VideoDecoderIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Media_DecoderAuto_Content" loc:LiveLocalization.Key="Xaml_Media_DecoderAuto_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Hardware_Content" loc:LiveLocalization.Key="Xaml_Media_Hardware_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Software_Content" loc:LiveLocalization.Key="Xaml_Media_Software_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                     <controls:SettingsRowCard x:Uid="Xaml_Video_Hdr_Title" loc:LiveLocalization.Key="Xaml_Video_Hdr_Title" IsGrouped="True" ShowIcon="False">
@@ -504,6 +519,13 @@
                     </Border>
                 </StackPanel>
                 <StackPanel x:Name="AudioInputPanel" Spacing="10" Padding="0,4,4,12" Visibility="Collapsed">
+                    <controls:SettingsRowCard x:Uid="Xaml_Media_AudioChannels_Title" loc:LiveLocalization.Key="Xaml_Media_AudioChannels_Title" Glyph="&#xE995;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.AudioChannelsIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="Xaml_Media_Stereo_Content" loc:LiveLocalization.Key="Xaml_Media_Stereo_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Surround51_Content" loc:LiveLocalization.Key="Xaml_Media_Surround51_Content" />
+                            <ComboBoxItem x:Uid="Xaml_Media_Surround71_Content" loc:LiveLocalization.Key="Xaml_Media_Surround71_Content" />
+                        </ComboBox>
+                    </controls:SettingsRowCard>
                     <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                         <StackPanel>
                             <controls:SettingsRowCard x:Uid="Xaml_Set_MuteFocus_Title" loc:LiveLocalization.Key="Xaml_Set_MuteFocus_Title"
