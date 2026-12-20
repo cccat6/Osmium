@@ -12,6 +12,8 @@ export namespace Osmium::Core
 
         explicit DeviceWallpaperStore(std::filesystem::path const& dataDirectory, LoggingService* logging = nullptr);
         std::filesystem::path DirectoryPath() const;
+        // The UI can observe changes without waiting for the file I/O lock.
+        std::uint64_t Revision() const noexcept { return revision_.load(); }
         std::filesystem::path GetWallpaperPath(std::wstring_view deviceId);
         std::filesystem::path SaveWallpaper(std::wstring_view deviceId, std::span<std::uint8_t const> imageBytes);
         void RemoveWallpaper(std::wstring_view deviceId);
@@ -28,5 +30,6 @@ export namespace Osmium::Core
         std::mutex mutex_;
         std::map<std::wstring, std::filesystem::path, std::less<>> paths_;
         bool loaded_{};
+        std::atomic<std::uint64_t> revision_{};
     };
 }

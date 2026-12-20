@@ -215,6 +215,15 @@ namespace winrt::Osmium::implementation
                                     self->RefreshExtendedDisplays();
                                     self->RefreshQuickLaunchPageState();
                                     self->RefreshPeerActions();
+                                    if (self->m_wallpapers)
+                                    {
+                                        const std::uint64_t revision = self->m_wallpapers->Revision();
+                                        if (revision != self->m_lastWallpaperRevision)
+                                        {
+                                            self->m_lastWallpaperRevision = revision;
+                                            self->RefreshPeerDetails();
+                                        }
+                                    }
                                     self->PollLanPairingPrompt();
                                     self->ShowNextAnnouncement();
                                     if (self->m_appearancePreferencesInitialized && self->m_settingsModel.Language == L"auto" &&

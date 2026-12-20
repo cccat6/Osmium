@@ -412,6 +412,7 @@ export namespace winrt::Osmium::implementation
         bool m_energySaverRestoreDone{};
         std::unique_ptr<::Osmium::Core::SignalingClient> m_signaling;
         std::unique_ptr<::Osmium::Core::DeviceWallpaperStore> m_wallpapers;
+        std::uint64_t m_lastWallpaperRevision{};
         std::unique_ptr<::Osmium::Core::RemoteSessionCoordinator> m_remoteSessions;
         std::shared_ptr<::Osmium::Core::LanRemoteService> m_lanRemote; // shared with the LAN view model and its async operations
         bool m_lanPairingPromptVisible{};

@@ -161,6 +161,7 @@ namespace Osmium::Core
             }
             DeleteOtherDeviceFilesLocked(id, target);
             paths_[id] = target;
+            ++revision_;
         }
         return target;
     }
@@ -171,7 +172,8 @@ namespace Osmium::Core
         if (id.empty()) return;
         EnsureLoaded();
         std::lock_guard lock(mutex_);
-        paths_.erase(id);
-        DeleteOtherDeviceFilesLocked(id, {});
+        const bool removed = paths_.erase(id) != 0;
+        const bool deleted = DeleteOtherDeviceFilesLocked(id, {});
+        if (removed || deleted) ++revision_;
     }
 }
