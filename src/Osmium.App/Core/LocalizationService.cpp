@@ -8,7 +8,6 @@ import winrt.Windows.Data.Xml.Dom;
 import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.Windows.ApplicationModel.Resources;
 import winrt.Microsoft.Windows.Globalization;
-import winrt.Windows.System.UserProfile;
 
 namespace Osmium::Core
 {
@@ -93,28 +92,16 @@ namespace Osmium::Core
 
         std::wstring SystemResourceLanguage()
         {
-            const auto languages = winrt::Windows::System::UserProfile::GlobalizationPreferences::Languages();
-            // The embedded shell shares the app's two locales; this reports its best supported system choice without
-            // setting a process override or changing MRT's own qualifier fallback.
-            // 内嵌终端只带中英文；这里只给它选匹配语言，不改 MRT 的自动资源选择。
-            for (auto const& language : languages)
-            {
-                if (language.size() < 2) continue;
-                const auto first = language[0] | 0x20;
-                const auto second = language[1] | 0x20;
-                if (first == L'z' && second == L'h') return L"zh-CN";
-                if (first == L'e' && second == L'n') return L"en-US";
-            }
-            return L"en-US";
+            // Match CultureInfo.CurrentUICulture in the C# client, which uses the user default UI language.
+            return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_CHINESE ? L"zh-CN" : L"en-US";
         }
     }
 
     void LocalizationService::InitializeUiLanguage(std::wstring_view preferredLanguage)
     {
         const std::wstring resolved = ResolveUiLanguage(preferredLanguage);
-        // The SDK rejects an empty override. In a fresh process, `auto` leaves it unset for MRT.
-        if (preferredLanguage == L"en-US" || preferredLanguage == L"zh-CN")
-            winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(preferredLanguage));
+        // Resolve `auto` before setting the override so MRT and the embedded table select the same language.
+        winrt::Microsoft::Windows::Globalization::ApplicationLanguages::PrimaryLanguageOverride(winrt::hstring(resolved));
         InvalidateLocalizedStrings(resolved);
     }
 
