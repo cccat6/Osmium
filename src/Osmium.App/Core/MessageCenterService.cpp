@@ -261,6 +261,38 @@ namespace Osmium::Core
         });
     }
 
+    CenterInboxChange MessageCenterService::ApplyInboxChange(MessageCenterScope const& scope, JsonObject const& message)
+    {
+        if (!message || !IsCurrent(scope)) return CenterInboxChange::Ignored;
+        std::optional<std::wstring> recipient;
+        if (message.HasKey(L"recipient"))
+        {
+            const IJsonValue value = message.GetNamedValue(L"recipient");
+            if (value.ValueType() == JsonValueType::String) recipient = std::wstring(value.GetString());
+        }
+        if (recipient && (scope.userId.empty() || *recipient != scope.userId)) return CenterInboxChange::Ignored;
+        if (recipient && m_hasSnapshot)
+        {
+            const std::optional<CenterReadProgress> progress = ReadProgress(Object(message, L"readState"));
+            if (progress)
+            {
+                ApplyReadProgress(scope, {}, *progress);
+                return CenterInboxChange::ReadProgress;
+            }
+        }
+        if (message.HasKey(L"deletedId"))
+        {
+            const IJsonValue value = message.GetNamedValue(L"deletedId");
+            if (value.ValueType() == JsonValueType::Number)
+            {
+                const std::int64_t id = Number(message, L"deletedId");
+                if (!recipient || !Forget(scope, id)) return CenterInboxChange::Ignored;
+                return CenterInboxChange::Deleted;
+            }
+        }
+        return CenterInboxChange::Refresh;
+    }
+
     void MessageCenterService::ApplyPage(MessageCenterScope const& scope, CenterPage page, bool append, bool acknowledge)
     {
         if (!IsCurrent(scope)) return;
@@ -422,7 +454,8 @@ namespace Osmium::Core
         privateState.through = std::max(privateState.through, progress.privateThrough);
         m_latestUnread = progress.latestUnread;
         m_latestUnreadShare = progress.latestUnreadShare;
-        for (const std::int64_t id : progress.ids) State(id).ids.insert(id < 0 ? -id : id);
+        for (const std::int64_t id : progress.ids)
+            if (!m_deleted.contains(id)) State(id).ids.insert(id < 0 ? -id : id);
         if (batch.publicThrough >= publicState.pendingThrough) publicState.pendingThrough = 0;
         if (batch.privateThrough >= privateState.pendingThrough) privateState.pendingThrough = 0;
         for (const std::int64_t id : batch.ids) State(id).pendingIds.erase(id < 0 ? -id : id);

@@ -3665,9 +3665,7 @@ namespace winrt::Osmium::implementation
                                                       else if (type == L"account_devices_sync") app->HandleAccountDeviceSync(message);
                                                       else if (type == L"message_center_changed" && app->m_messageCenter && app->m_account)
                                                       {
-                                                          const winrt::hstring recipient = message.GetNamedString(L"recipient", L"");
-                                                          if (recipient.empty() || recipient == app->m_account->UserId())
-                                                              app->RefreshMessageCenter(false, app->m_window.SelectedSection() == L"MessageCenter");
+                                                          app->HandleMessageCenterChanged(message);
                                                       }
                                                       else if (type == L"quick_launch_browse_res") app->HandleQuickLaunchBrowseResponse(message);
                                                       else if (type == L"quick_launch_validate_res") app->HandleQuickLaunchValidateResponse(message);

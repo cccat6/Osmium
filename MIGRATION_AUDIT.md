@@ -16,6 +16,8 @@ Deleted messages are tracked for the current scope, filtered from later pages an
 
 Share and rejection documents can now be displayed without body blocks. The parser checks the document kind against the message ID and accepts rule blocks without inline runs. Service payload and Windows rendering checks remain pending.
 
+Inbox notifications now merge valid read progress for the current account or apply a deletion before refreshing. Other changes request a refresh. Notification delivery and cross-device behavior remain unverified.
+
 ## Recent connection labels
 
 Recent labels are edited from the item's context menu in a separate dialog with the C# length limit. Saving targets the selected item's ID and trims the text. Recent-session persistence and dialog interaction remain unverified on Windows.

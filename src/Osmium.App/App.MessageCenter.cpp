@@ -88,6 +88,31 @@ namespace winrt::Osmium::implementation
         m_messageCenterViewModel.HasNew(m_messageCenter->HasNew());
     }
 
+    void App::HandleMessageCenterChanged(::winrt::Windows::Data::Json::JsonObject const& message)
+    {
+        if (m_exiting || !m_messageCenter || !m_account) return;
+        const ::Osmium::Core::MessageCenterScope scope = m_messageCenter->BeginScope();
+        ::Osmium::Core::CenterInboxChange change = ::Osmium::Core::CenterInboxChange::Refresh;
+        try { change = m_messageCenter->ApplyInboxChange(scope, message); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not apply message notification: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        if (change == ::Osmium::Core::CenterInboxChange::Ignored) return;
+        if (change == ::Osmium::Core::CenterInboxChange::ReadProgress)
+        {
+            RenderMessageCenter();
+            SyncMessageCenterReads();
+            return;
+        }
+        if (change == ::Osmium::Core::CenterInboxChange::Deleted) RenderMessageCenter();
+        RefreshMessageCenter(false, m_window && m_window.SelectedSection() == L"MessageCenter");
+    }
+
     winrt::fire_and_forget App::RefreshMessageCenter(bool append, bool acknowledge)
     {
         const auto lifetime = get_strong();

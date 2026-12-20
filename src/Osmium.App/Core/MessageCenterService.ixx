@@ -1,6 +1,7 @@
 export module Osmium.Core.MessageCenterService;
 
 import std;
+import winrt.Windows.Data.Json;
 import Osmium.Core.AccountService;
 
 export namespace Osmium::Core
@@ -17,6 +18,8 @@ export namespace Osmium::Core
         std::int64_t publicThrough{}, privateThrough{}, latestUnread{}, latestUnreadShare{};
         std::vector<std::int64_t> ids;
     };
+
+    enum class CenterInboxChange { Ignored, ReadProgress, Deleted, Refresh };
 
     struct CenterReadBatch final
     {
@@ -66,6 +69,8 @@ export namespace Osmium::Core
         bool Delete(MessageCenterScope const& scope, std::int64_t id);
         bool Forget(MessageCenterScope const& scope, std::int64_t id);
         bool Removed(std::int64_t id) const;
+        CenterInboxChange ApplyInboxChange(MessageCenterScope const& scope,
+            ::winrt::Windows::Data::Json::JsonObject const& message);
         void ApplyPage(MessageCenterScope const& scope, CenterPage page, bool append, bool acknowledge);
         std::span<CenterMessage const> Messages() const noexcept { return m_messages; }
         std::wstring const& Cursor() const noexcept { return m_cursor; }

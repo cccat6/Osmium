@@ -150,6 +150,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget ConfirmAccountAgreements(winrt::hstring action);
         void HandleMessageCenterAction(winrt::hstring const& action);
         void RenderMessageCenter();
+        void HandleMessageCenterChanged(::winrt::Windows::Data::Json::JsonObject const& message);
         void CloseMessagePreview(std::int64_t id);
         void CloseMessagePreviews();
         void RefreshMessagePreviews();
