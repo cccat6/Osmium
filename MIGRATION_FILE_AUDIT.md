@@ -292,3 +292,7 @@ Host display options moved back to the capture/security page. Audio channel, hos
 The About update check and local log rows, background source dropdown, accent picker and message unread transition were also compared with the C# views. The native WinUI color picker uses its own visual appearance alongside the original preset colors. Local log metadata failures are handled per file during statistics and pruning.
 
 Host video preferences now use grouped resolution, rate-limit, frame-rate and bitrate controls alongside codec and encoder selection. Changes are checked against host streaming state before persistence. Virtual-display availability remains a separate condition for the display-behavior selector. Static checks passed; runtime behavior remains unverified.
+
+### Window and home presentation
+
+The main window now uses the C# initial size (1084×760) and minimum size (860×600), with DPI conversion and work-area centering. The home wallpaper has first-load and crossfade transitions, honors Windows animation settings, and uses rounded composition clipping. Header styling and trimmed peer-title tooltips were aligned with the C# views. The settings page also exposes the local device name and preserves the host-edit lock separately from virtual-display support. Static checks passed. Window sizing, animation and interaction remain unverified at runtime.
