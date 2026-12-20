@@ -6822,4 +6822,6 @@ is controlling {1}</value></data>
   <data name="Xaml_Video_AutoBitrate_Title.Title" xml:space="preserve"><value>Auto-Adjust Bitrate</value></data>
   <data name="Xaml_Video_UnlockBitrate_Title.Title" xml:space="preserve"><value>Unlock Ultra Bitrate</value></data>
   <data name="Xaml_Video_UnlockBitrate_Title.Description" xml:space="preserve"><value>Recommended for Gigabit or 10GbE LAN environments</value></data>
+  <data name="Xaml_Gpu_Encoder_Title.Title" xml:space="preserve"><value>Encoding GPU</value></data>
+  <data name="Xaml_Gpu_Decoder_Title.Title" xml:space="preserve"><value>Decoding GPU</value></data>
 </root>

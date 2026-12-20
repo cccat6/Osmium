@@ -549,6 +549,16 @@
                             </controls:SettingsRowCard>
                         </StackPanel>
                     </Border>
+                    <controls:SettingsRowCard x:Uid="Xaml_Gpu_Encoder_Title" loc:LiveLocalization.Key="Xaml_Gpu_Encoder_Title" Glyph="&#xE950;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
+                                  ItemsSource="{x:Bind ViewModel.EncoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                  SelectedIndex="{x:Bind ViewModel.EncoderGpuIndex, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
+                    <controls:SettingsRowCard x:Uid="Xaml_Gpu_Decoder_Title" loc:LiveLocalization.Key="Xaml_Gpu_Decoder_Title" Glyph="&#xE950;">
+                        <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
+                                  ItemsSource="{x:Bind ViewModel.DecoderGpuOptions, Mode=OneWay}" DisplayMemberPath="DisplayText"
+                                  SelectedIndex="{x:Bind ViewModel.DecoderGpuIndex, Mode=TwoWay}" />
+                    </controls:SettingsRowCard>
                     <controls:SettingsRowCard x:Uid="Xaml_Media_Codec_Title" loc:LiveLocalization.Key="Xaml_Media_Codec_Title" Glyph="&#xE9F5;">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" SelectedIndex="{x:Bind ViewModel.VideoCodecIndex, Mode=TwoWay}">
                             <ComboBoxItem x:Uid="Xaml_Media_CodecAuto_Content" loc:LiveLocalization.Key="Xaml_Media_CodecAuto_Content" />

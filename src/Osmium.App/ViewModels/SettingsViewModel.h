@@ -2,6 +2,8 @@
 
 import winrt_base;
 import winrt.Windows.Foundation;
+import winrt.Windows.Foundation.Collections;
+import winrt.Osmium.ViewModels;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Data;
 #include "ViewModels/SettingsViewModel.g.h"
@@ -112,6 +114,14 @@ namespace winrt::Osmium::ViewModels::implementation
         void AutomaticRelayFallback(bool value);
         bool ShowLaunchAnimation() const noexcept { return m_showLaunchAnimation; }
         void ShowLaunchAnimation(bool value);
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            EncoderGpuOptions() const { return m_encoderGpuOptions; }
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            DecoderGpuOptions() const { return m_decoderGpuOptions; }
+        int32_t EncoderGpuIndex() const noexcept { return m_encoderGpuIndex; }
+        void EncoderGpuIndex(int32_t value);
+        int32_t DecoderGpuIndex() const noexcept { return m_decoderGpuIndex; }
+        void DecoderGpuIndex(int32_t value);
         int32_t VideoCodecIndex() const noexcept { return m_videoCodecIndex; }
         void VideoCodecIndex(int32_t value);
         int32_t VideoDecoderIndex() const noexcept { return m_videoDecoderIndex; }
@@ -364,6 +374,11 @@ namespace winrt::Osmium::ViewModels::implementation
         int32_t RecommendedVideoBitrate() const noexcept;
         void UpdateVideoBitrate(int32_t value);
         void RefreshVideoBitrate();
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            m_encoderGpuOptions{single_threaded_observable_vector<::winrt::Osmium::ViewModels::ListEntry>()};
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry>
+            m_decoderGpuOptions{single_threaded_observable_vector<::winrt::Osmium::ViewModels::ListEntry>()};
+        int32_t m_encoderGpuIndex{}, m_decoderGpuIndex{};
         int32_t m_videoBitrate{20000};
         bool m_autoAdjustBitrate{}, m_unlockBitrate{};
         int32_t m_videoWidth{}, m_videoHeight{}, m_videoFrameRate{60};

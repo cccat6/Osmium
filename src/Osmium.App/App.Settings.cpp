@@ -11,6 +11,9 @@ import winrt_base;
 import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.View.Windows;
 import Osmium.Core.SettingsService;
+import Osmium.Core.Engine;
+import Osmium.Core.NativeEngineApi;
+import Osmium.Core.TextEncoding;
 import Osmium.Core.OsmiumSettings;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.ByteSizeFormatter;
@@ -64,9 +67,83 @@ namespace winrt::Osmium::implementation
             SaveAdvancedSettings();
     }
 
+    void App::RefreshGpuOptions()
+    {
+        if (!m_engine) return;
+        try
+        {
+            const std::vector<::Osmium::Core::OsmiumGpuInfo> graphics = m_engine->ReadGraphics();
+            std::vector<std::wstring> names;
+            names.reserve(graphics.size());
+            for (const ::Osmium::Core::OsmiumGpuInfo& gpu : graphics) names.push_back(::Osmium::Core::DecodeUtf8(gpu.name));
+            for (const bool encoder : {true, false})
+            {
+                const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> options =
+                    encoder ? m_settingsViewModel.EncoderGpuOptions() : m_settingsViewModel.DecoderGpuOptions();
+                std::wstring selectedId = encoder ? m_settingsModel.PreferredEncoderGpuId : m_settingsModel.PreferredDecoderGpuId;
+                std::wstring selectedName = encoder ? m_settingsModel.PreferredEncoderGpuName : m_settingsModel.PreferredDecoderGpuName;
+                const int selectedIndex = encoder ? m_settingsViewModel.EncoderGpuIndex() : m_settingsViewModel.DecoderGpuIndex();
+                if (selectedIndex >= 0 && static_cast<std::uint32_t>(selectedIndex) < options.Size())
+                {
+                    const ::winrt::Osmium::ViewModels::ListEntry selected = options.GetAt(selectedIndex);
+                    selectedId = selected.Id();
+                    selectedName = selected.Subtitle();
+                }
+                if (_wcsicmp(selectedId.c_str(), L"auto") == 0) { selectedId.clear(); selectedName.clear(); }
+                options.Clear();
+                options.Append(::winrt::Osmium::ViewModels::ListEntry{L"", ::Osmium::Core::LocalizationService::GetString(L"Set_GpuAuto")});
+                int match = selectedId.empty() ? 0 : -1;
+                for (std::size_t index = 0; index < graphics.size(); ++index)
+                {
+                    const ::Osmium::Core::OsmiumGpuInfo& gpu = graphics[index];
+                    const std::wstring id = ::Osmium::Core::DecodeUtf8(gpu.id);
+                    const std::wstring& name = names[index];
+                    std::wstring display = name.empty() ? id : name;
+                    if (!name.empty())
+                    {
+                        const auto sameName = [&name](const std::wstring& other) { return _wcsicmp(name.c_str(), other.c_str()) == 0; };
+                        if (std::ranges::count_if(names, sameName) > 1)
+                        {
+                            const auto ordinal = std::ranges::count_if(std::span(names).first(index + 1), sameName);
+                            display += L" #" + std::to_wstring(ordinal);
+                        }
+                    }
+                    if (encoder ? !gpu.supportsHardwareEncode : !gpu.supportsHardwareDecode)
+                        display += ::Osmium::Core::LocalizationService::GetString(
+                            encoder ? L"Set_GpuNoHwEncodeSuffix" : L"Set_GpuNoHwDecodeSuffix");
+                    const ::winrt::Osmium::ViewModels::ListEntry entry{hstring(id), hstring(display)};
+                    entry.Subtitle(name);
+                    options.Append(entry);
+                    if (_wcsicmp(id.c_str(), selectedId.c_str()) == 0) match = static_cast<int>(options.Size()) - 1;
+                }
+                if (match < 0)
+                {
+                    const std::wstring label = selectedName.empty()
+                        ? ::Osmium::Core::LocalizationService::GetString(L"Set_GpuUnavailableGeneric")
+                        : ::Osmium::Core::LocalizationService::Format(L"Set_GpuUnavailableNamedFmt", std::array{selectedName});
+                    const ::winrt::Osmium::ViewModels::ListEntry entry{hstring(selectedId), hstring(label)};
+                    entry.Subtitle(selectedName);
+                    options.Append(entry);
+                    match = static_cast<int>(options.Size()) - 1;
+                }
+                if (encoder) m_settingsViewModel.EncoderGpuIndex(match);
+                else m_settingsViewModel.DecoderGpuIndex(match);
+            }
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Could not refresh graphics adapters: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+    }
+
     void App::OnSettingsOpened()
     {
         RefreshShellCredentialList();
+        RefreshGpuOptions();
         m_settingsViewModel.WallpaperDeviceId(m_deviceId);
         if (m_logging)
         {
@@ -315,6 +392,23 @@ namespace winrt::Osmium::implementation
             m_settingsModel.BitrateKbps = static_cast<int32_t>(m_settingsViewModel.VideoBitrate());
             m_settingsModel.AutoAdjustBitrate = m_settingsViewModel.AutoAdjustBitrate();
             m_settingsModel.UnlockBitrate = m_settingsViewModel.UnlockBitrate();
+            const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> encoders =
+                m_settingsViewModel.EncoderGpuOptions();
+            const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> decoders =
+                m_settingsViewModel.DecoderGpuOptions();
+            const int encoderIndex = m_settingsViewModel.EncoderGpuIndex(), decoderIndex = m_settingsViewModel.DecoderGpuIndex();
+            if (encoderIndex >= 0 && static_cast<std::uint32_t>(encoderIndex) < encoders.Size())
+            {
+                const ::winrt::Osmium::ViewModels::ListEntry selected = encoders.GetAt(encoderIndex);
+                m_settingsModel.PreferredEncoderGpuId = std::wstring(selected.Id());
+                m_settingsModel.PreferredEncoderGpuName = std::wstring(selected.Subtitle());
+            }
+            if (decoderIndex >= 0 && static_cast<std::uint32_t>(decoderIndex) < decoders.Size())
+            {
+                const ::winrt::Osmium::ViewModels::ListEntry selected = decoders.GetAt(decoderIndex);
+                m_settingsModel.PreferredDecoderGpuId = std::wstring(selected.Id());
+                m_settingsModel.PreferredDecoderGpuName = std::wstring(selected.Subtitle());
+            }
             m_settingsModel.VideoCodec = static_cast<::Osmium::Core::VideoCodecPreference>(
                 std::clamp(m_settingsViewModel.VideoCodecIndex(), 0, 3));
             m_settingsModel.VideoDecoderMode = static_cast<::Osmium::Core::HardwarePreference>(

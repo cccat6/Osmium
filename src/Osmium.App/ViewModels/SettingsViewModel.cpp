@@ -341,6 +341,20 @@ namespace winrt::Osmium::ViewModels::implementation
         m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"MuteOnFocusLoss"});
     }
 
+    void SettingsViewModel::EncoderGpuIndex(int32_t value)
+    {
+        if (m_encoderGpuIndex == value) return;
+        m_encoderGpuIndex = value;
+        Notify(L"EncoderGpuIndex");
+    }
+
+    void SettingsViewModel::DecoderGpuIndex(int32_t value)
+    {
+        if (m_decoderGpuIndex == value) return;
+        m_decoderGpuIndex = value;
+        Notify(L"DecoderGpuIndex");
+    }
+
     int32_t SettingsViewModel::RecommendedVideoBitrate() const noexcept
     {
         return ::Osmium::Core::OsmiumSettings::GetDefaultBitrateKbps(m_videoWidth, m_videoHeight,

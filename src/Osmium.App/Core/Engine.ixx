@@ -257,6 +257,14 @@ export namespace Osmium::Core
                 host, data.data(), static_cast<int>(data.size())) != 0;
         }
 
+        std::vector<OsmiumGpuInfo> ReadGraphics() const
+        {
+            std::vector<OsmiumGpuInfo> graphics(16);
+            const int count = std::clamp(gpus_(graphics.data(), static_cast<int>(graphics.size())), 0, static_cast<int>(graphics.size()));
+            graphics.resize(static_cast<std::size_t>(count));
+            return graphics;
+        }
+
         DeviceInventory ReadDeviceInventory() const
         {
             DeviceInventory inventory;
@@ -265,10 +273,7 @@ export namespace Osmium::Core
                 0, static_cast<int>(inventory.displays.size()));
             inventory.displays.resize(static_cast<std::size_t>(displayCount));
 
-            inventory.graphics.resize(16);
-            const int graphicsCount = std::clamp(gpus_(inventory.graphics.data(), static_cast<int>(inventory.graphics.size())),
-                0, static_cast<int>(inventory.graphics.size()));
-            inventory.graphics.resize(static_cast<std::size_t>(graphicsCount));
+            inventory.graphics = ReadGraphics();
             inventory.microphones = EnumerateMicrophones();
 
             const std::vector<OsmiumGamepadInfo> gamepads = EnumerateGamepads();

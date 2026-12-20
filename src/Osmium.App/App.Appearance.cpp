@@ -11,6 +11,7 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.Windows.AppLifecycle;
 import winrt.WinUI3Package;
 import winrt.Osmium.UI.Xaml.View.Windows;
+import winrt.Osmium.ViewModels;
 import winrt.Osmium.UI.Xaml.Control;
 import winrt.Osmium.UI.Shell;
 import Osmium.Core.AccountModels;
@@ -89,6 +90,7 @@ namespace winrt::Osmium::implementation
             m_activeUiLanguage = resolved;
             m_localizationRefreshIncomplete = !winrt::Osmium::UI::Xaml::Control::LiveLocalization::Refresh(winrt::hstring(resolved));
             RefreshDeviceSummary();
+            if (m_settingsViewModel && m_settingsViewModel.EncoderGpuOptions().Size()) RefreshGpuOptions();
             if (m_account && m_account->IsLoggedIn()) ApplyAccountDeviceList(m_account->Devices());
             RefreshManagedDeviceLabels();
             RefreshAccountHistoryLanguage();
