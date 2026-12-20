@@ -32,6 +32,8 @@ namespace Osmium.ViewModels
         Boolean CanRemoveWindowBackground { get; };
         Boolean UseBackgroundAccent;
         Boolean CanUseBackgroundAccent { get; };
+        UInt32 WindowAccentArgb;
+        Boolean CanChooseAccent { get; };
         Boolean CanResetAccent { get; };
         Int32 ConnectionModeIndex;
         Int32 UiDisplayModeIndex;

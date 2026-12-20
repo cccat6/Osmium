@@ -274,3 +274,7 @@ The C# Settings About card maps to `SettingsPage.xaml`, `SettingsViewModel.*` an
 ## Sidebar presence label
 
 `DevicePresenceLabel.xaml` and its C++ implementation map the C# status dot, badge, theme colors and accessibility text. `MainWindow` updates the label from `RemoteDeviceEntry`; account parsing retains `tag_color`. Local presence follows the existing UI timer. Visual and language-switch checks remain pending.
+
+### Settings accent picker — source comparison
+
+The C# Settings page opens a color flyout with 16 presets, a spectrum and hex input, and commits when the flyout closes. The C++ Settings page now follows that interaction using the WinUI ColorPicker and the same presets. Choosing a color remains available with the default system accent. The picker uses WinUI's native appearance and input behavior, so its visuals differ from the custom C# control. Color persistence remains in the application settings service. Static XAML, resource and diff checks passed. Build and runtime verification remain pending.

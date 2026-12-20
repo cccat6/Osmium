@@ -1269,7 +1269,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"ChooseBackgroundFile") ChooseWindowBackground(false);
         else if (action == L"ChooseBackgroundUrl") ChooseWindowBackground(true);
         else if (action == L"RemoveBackground") RemoveWindowBackground();
-        else if (action == L"ChooseAccent") ChooseWindowAccent();
+        else if (action == L"SaveAccent") SaveManualWindowAccent();
         else if (action == L"ResetAccent") ResetWindowAccent();
         else if (action == L"SavePreferences") SavePreferences();
         else if (action == L"SaveLanguagePreference") SaveLanguagePreference();

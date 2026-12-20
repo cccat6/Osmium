@@ -10,6 +10,7 @@ import std;
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Windows.UI.ViewManagement;
 import Osmium.Core.QrCodeBitmap;
+import Osmium.UI.Xaml.Services.AccentResources;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
@@ -68,6 +69,30 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         if (action == L"Refresh") account.RequestRefreshManagedDevices();
         else if (action == L"Previous") account.RequestPreviousManagedDevicePage();
         else if (action == L"Next") account.RequestNextManagedDevicePage();
+    }
+
+    void SettingsPage::AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)
+    {
+        const Button button = sender.try_as<Button>();
+        const ::winrt::Microsoft::UI::Xaml::Media::SolidColorBrush brush =
+            button ? button.Background().try_as<::winrt::Microsoft::UI::Xaml::Media::SolidColorBrush>() : nullptr;
+        if (brush) WindowAccentPicker().Color(brush.Color());
+    }
+
+    void SettingsPage::WindowAccent_Opened(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Windows::Foundation::IInspectable const&)
+    {
+        m_openingAccent = m_viewModel.WindowAccentArgb();
+        WindowAccentPicker().Color(::Osmium::UI::Xaml::Services::AccentColor(m_openingAccent));
+    }
+
+    void SettingsPage::WindowAccent_Closed(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Windows::Foundation::IInspectable const&)
+    {
+        const uint32_t color = ::Osmium::UI::Xaml::Services::AccentArgb(WindowAccentPicker().Color());
+        if (color == m_openingAccent) return;
+        m_viewModel.WindowAccentArgb(color);
+        m_viewModel.RequestNamedAction(L"SaveAccent");
     }
 
     void SettingsPage::DeviceSidebar_Toggled(::winrt::Windows::Foundation::IInspectable const& sender, RoutedEventArgs const&)

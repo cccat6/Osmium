@@ -47,6 +47,9 @@ namespace winrt::Osmium::ViewModels::implementation
         bool UseBackgroundAccent() const noexcept { return m_useBackgroundAccent; }
         void UseBackgroundAccent(bool value);
         bool CanUseBackgroundAccent() const noexcept { return m_backgroundState == WindowBackgroundState::Ready && !m_windowBackgroundBusy; }
+        uint32_t WindowAccentArgb() const noexcept { return m_windowAccentArgb; }
+        void WindowAccentArgb(uint32_t value) noexcept { m_windowAccentArgb = value; }
+        bool CanChooseAccent() const noexcept { return !m_windowBackgroundBusy; }
         bool CanResetAccent() const noexcept { return !m_windowBackgroundBusy && (m_hasManualAccent ||
             (m_backgroundState == WindowBackgroundState::Ready && m_useBackgroundAccent)); }
         void ThemeIndex(int32_t value);
@@ -266,6 +269,7 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         hstring m_systemServiceStatus{};
         WindowBackgroundState m_backgroundState{WindowBackgroundState::Missing};
+        uint32_t m_windowAccentArgb{};
         bool m_backgroundHasAccent{}, m_hasManualAccent{}, m_windowBackgroundBusy{};
         hstring m_backgroundErrorKey{};
         bool m_useBackgroundAccent{true};

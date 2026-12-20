@@ -33,6 +33,9 @@ namespace winrt::Osmium::implementation
     {
         const std::optional<std::uint32_t> selected = m_settingsModel.UseBackgroundAccent && m_windowBackgroundAccent
             ? m_windowBackgroundAccent : m_settingsModel.ThemeAccentArgb;
+        const std::uint32_t pickerColor = selected ? *selected : ::Osmium::UI::Xaml::Services::AccentArgb(
+            winrt::Windows::UI::ViewManagement::UISettings().GetColorValue(winrt::Windows::UI::ViewManagement::UIColorType::Accent));
+        m_settingsViewModel.WindowAccentArgb(pickerColor);
         if (selected == m_appliedAccent) return;
         const winrt::Microsoft::UI::Xaml::ResourceDictionary replacement = selected
             ? ::Osmium::UI::Xaml::Services::CreateAccentResources(*selected) : nullptr;
@@ -79,35 +82,13 @@ namespace winrt::Osmium::implementation
         SaveWindowAccent(m_settingsViewModel.UseBackgroundAccent(), m_settingsModel.ThemeAccentArgb);
     }
 
-    winrt::fire_and_forget App::ChooseWindowAccent()
+    void App::SaveManualWindowAccent()
     {
-        const auto lifetime = get_strong();
-        if (m_exiting || !m_window) co_return;
-        try
+        if (!m_exiting)
         {
-            using namespace Microsoft::UI::Xaml;
-            using namespace Microsoft::UI::Xaml::Controls;
-            const FrameworkElement root = m_window.Window().Content().as<FrameworkElement>();
-            if (!root.XamlRoot()) co_return;
-            ColorPicker picker;
-            picker.IsAlphaEnabled(false);
-            const std::optional<std::uint32_t> current = m_settingsModel.UseBackgroundAccent && m_windowBackgroundAccent
-                ? m_windowBackgroundAccent : m_settingsModel.ThemeAccentArgb;
-            const winrt::Windows::UI::Color system = winrt::Windows::UI::ViewManagement::UISettings().GetColorValue(
-                winrt::Windows::UI::ViewManagement::UIColorType::Accent);
-            picker.Color(current ? ::Osmium::UI::Xaml::Services::AccentColor(*current) : system);
-            ContentDialog dialog;
-            dialog.XamlRoot(root.XamlRoot());
-            dialog.RequestedTheme(root.ActualTheme());
-            dialog.Title(box_value(hstring(LocalizationService::GetString(L"WindowBackground_AccentTitle"))));
-            dialog.Content(picker);
-            dialog.PrimaryButtonText(LocalizationService::GetString(L"Dialog_Ok"));
-            dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
-            if (co_await dialog.ShowAsync() == ContentDialogResult::Primary && !m_exiting)
-                SaveWindowAccent(false, ::Osmium::UI::Xaml::Services::AccentArgb(picker.Color()));
+            SaveWindowAccent(false, m_settingsViewModel.WindowAccentArgb());
+            ApplyWindowAccent();
         }
-        catch (winrt::hresult_error const& error) { if (!m_exiting) ShowErrorDialog(error.message()); }
-        catch (std::exception const& error) { if (!m_exiting) ShowErrorDialog(winrt::to_hstring(error.what())); }
     }
 
     void App::ResetWindowAccent()

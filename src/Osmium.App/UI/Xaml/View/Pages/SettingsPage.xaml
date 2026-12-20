@@ -2,10 +2,19 @@
     x:Class="Osmium.UI.Xaml.View.Pages.SettingsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:automation="using:Microsoft.UI.Xaml.Automation"
     xmlns:controls="using:Osmium.UI.Xaml.Control"
     xmlns:vm="using:Osmium.ViewModels">
 
     <Page.Resources>
+        <Style x:Key="AccentSwatchStyle" TargetType="Button">
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="7" />
+        </Style>
         <DataTemplate x:Key="SettingsManagedDeviceTemplate" x:DataType="vm:RemoteDeviceEntry">
             <controls:SettingsRowCard Title="{x:Bind DisplayText, Mode=OneWay}"
                                       Description="{x:Bind DetailText, Mode=OneWay}"
@@ -148,7 +157,65 @@
                     <controls:SettingsRowCard x:Uid="Xaml_AccentColor_Title" loc:LiveLocalization.Key="Xaml_AccentColor_Title">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button x:Uid="Xaml_AccentChoose_Content" loc:LiveLocalization.Key="Xaml_AccentChoose_Content"
-                                    Tag="ChooseAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanResetAccent, Mode=OneWay}" />
+                                    IsEnabled="{x:Bind ViewModel.CanChooseAccent, Mode=OneWay}">
+                                <Button.Flyout>
+                                    <Flyout Opened="WindowAccent_Opened" Closed="WindowAccent_Closed">
+                                        <StackPanel Padding="16" Spacing="12">
+                                            <TextBlock x:Uid="Xaml_AccentPresets_Text" loc:LiveLocalization.Key="Xaml_AccentPresets_Text"
+                                                       FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            <Grid ColumnSpacing="6" RowSpacing="6">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" />
+                                                    <RowDefinition Height="Auto" />
+                                                </Grid.RowDefinitions>
+                                                <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#0078D7" automation:AutomationProperties.Name="#0078D7" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#00B7C3" automation:AutomationProperties.Name="#00B7C3" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#00CC6A" automation:AutomationProperties.Name="#00CC6A" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="3" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#107C10" automation:AutomationProperties.Name="#107C10" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="4" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#FFB900" automation:AutomationProperties.Name="#FFB900" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="5" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#FF8C00" automation:AutomationProperties.Name="#FF8C00" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="6" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#E81123" automation:AutomationProperties.Name="#E81123" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="0" Grid.Column="7" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#E3008C" automation:AutomationProperties.Name="#E3008C" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#8764B8" automation:AutomationProperties.Name="#8764B8" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#5C2D91" automation:AutomationProperties.Name="#5C2D91" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#6B69D6" automation:AutomationProperties.Name="#6B69D6" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="3" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#8E8E93" automation:AutomationProperties.Name="#8E8E93" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="4" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#B4B4B4" automation:AutomationProperties.Name="#B4B4B4" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="5" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#FFFFFF" automation:AutomationProperties.Name="#FFFFFF" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="6" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#1F1F1F" automation:AutomationProperties.Name="#1F1F1F" Click="AccentSwatch_Click" />
+                                                <Button Grid.Row="1" Grid.Column="7" Style="{StaticResource AccentSwatchStyle}"
+                                                        Background="#000000" automation:AutomationProperties.Name="#000000" Click="AccentSwatch_Click" />
+                                            </Grid>
+                                            <ColorPicker x:Name="WindowAccentPicker" IsAlphaEnabled="False" />
+                                        </StackPanel>
+                                    </Flyout>
+                                </Button.Flyout>
+                            </Button>
                             <Button x:Uid="Xaml_AccentReset_Content" loc:LiveLocalization.Key="Xaml_AccentReset_Content"
                                     Tag="ResetAccent" Click="{x:Bind ViewModel.RequestAction}" IsEnabled="{x:Bind ViewModel.CanResetAccent, Mode=OneWay}" />
                         </StackPanel>
@@ -796,7 +863,7 @@
                                     <TextBlock Grid.Column="1" x:Uid="Xaml_About_Mac_Text" loc:LiveLocalization.Key="Xaml_About_Mac_Text" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 </Grid>
                                 <Grid Grid.Row="2" Grid.Column="0">
-                                    <Viewbox Height="15" HorizontalAlignment="Left" AutomationProperties.Name="iOS" ToolTipService.ToolTip="iOS" VerticalAlignment="Center">
+                                    <Viewbox Height="15" HorizontalAlignment="Left" automation:AutomationProperties.Name="iOS" ToolTipService.ToolTip="iOS" VerticalAlignment="Center">
                                         <Canvas Width="257" Height="128">
                                             <Path Fill="{ThemeResource TextFillColorPrimaryBrush}" Data="F0 M 1.862 124.978 h 21.17 v -90.12 H 1.862 z M 12.405 23.04 c 6.631 0 11.817 -5.101 11.817 -11.477 C 24.222 5.1 19.036 0 12.405 0 C 5.858 0 0.672 5.101 0.672 11.563 c 0 6.376 5.186 11.477 11.733 11.477 z M 93.515 0.254 c -35.792 0 -58.238 24.401 -58.238 63.426 c 0 39.024 22.444 63.34 58.239 63.34 c 35.707 0 58.153 -24.316 58.153 -63.34 C 151.669 24.656 129.225 0.254 93.516 0.254 z M 93.516 18.959 c 21.85 0 35.793 17.344 35.793 44.72 c 0 27.291 -13.943 44.636 -35.792 44.636 c -21.935 0 -35.793 -17.344 -35.793 -44.636 c 0 -27.376 13.859 -44.72 35.793 -44.72 z M 160.6 90.46 c 0.935 22.616 19.469 36.558 47.695 36.558 c 29.672 0 48.377 -14.623 48.377 -37.919 c 0 -18.279 -10.542 -28.566 -35.453 -34.262 l -14.113 -3.23 c -15.049 -3.571 -21.255 -8.332 -21.255 -16.494 c 0 -10.203 9.352 -17.004 23.21 -17.004 c 14.028 0 23.635 6.887 24.656 18.364 h 20.914 c -0.51 -21.595 -18.364 -36.219 -45.4 -36.219 c -26.696 0 -45.655 14.708 -45.655 36.474 c 0 17.514 10.712 28.396 33.326 33.583 l 15.899 3.74 c 15.473 3.657 21.765 8.758 21.765 17.6 c 0 10.202 -10.288 17.514 -25.08 17.514 c -14.963 0 -26.27 -7.397 -27.63 -18.705 z"/>
                                         </Canvas>

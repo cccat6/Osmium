@@ -350,7 +350,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget RestoreWindowBackground();
         winrt::fire_and_forget ChooseWindowBackground(bool fromUrl);
         void RemoveWindowBackground();
-        winrt::fire_and_forget ChooseWindowAccent();
+        void SaveManualWindowAccent();
         void ResetWindowAccent();
         void SaveBackgroundAccentPreference();
         void UpdateWindowBackgroundPresentation(::winrt::Osmium::ViewModels::WindowBackgroundState state);

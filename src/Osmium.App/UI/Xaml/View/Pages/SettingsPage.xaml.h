@@ -19,6 +19,12 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void ManagedDevicePageAction_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void AccentSwatch_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void WindowAccent_Opened(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Windows::Foundation::IInspectable const& args);
+        void WindowAccent_Closed(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Windows::Foundation::IInspectable const& args);
         void DeviceSidebar_Toggled(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void SettingsTabViewport_SizeChanged(::winrt::Windows::Foundation::IInspectable const& sender,
@@ -34,6 +40,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     private:
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_tabAnimation{nullptr};
         int m_currentTabIndex{-1};
+        uint32_t m_openingAccent{};
         ::Osmium::UI::Shell::TrimmedToolTipController m_updateStatusToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_logStatusToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_wakeResultToolTip;

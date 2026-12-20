@@ -6771,4 +6771,5 @@
   <data name="Xaml_Acc_TabHistory_Text.Text" xml:space="preserve"><value>近1年登录记录</value></data>
   <data name="Xaml_Acc_TabRemoteHistory_Text.Text" xml:space="preserve"><value>近1年远控记录</value></data>
   <data name="Xaml_Acc_TabRemoteHistory_Content.Content" xml:space="preserve"><value>近1年远控记录</value></data>
+  <data name="Xaml_AccentPresets_Text.Text" xml:space="preserve"><value>预设颜色</value></data>
 </root>
