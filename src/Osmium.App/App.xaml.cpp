@@ -2608,44 +2608,6 @@ namespace winrt::Osmium::implementation
                     }).detach();
     }
 
-    void App::UpdateAccountProfile()
-    {
-        const std::wstring username(m_accountViewModel.AccountUsername());
-        const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountStatus(::Osmium::Core::LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
-        std::thread([weak = get_weak(), dispatcher, username]
-                    {
-                        bool ok = false;
-                        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
-                        if (auto app = weak.get())
-                        {
-                            try
-                            {
-                                const auto result = app->m_account->UpdateProfile(std::wstring_view(username), std::nullopt);
-                                ok = result.ok;
-                                code = result.code;
-                            }
-                            catch (...)
-                            {
-                            }
-                        }
-                        if (dispatcher) dispatcher.TryEnqueue([weak, ok, code]
-                                                              {
-                                                                  if (auto app = weak.get())
-                                                                  {
-                                                                      app->m_accountViewModel.AccountStatus(ok ? ::Osmium::Core::LocalizationService::GetString(L"Ui_StateProfileUpdated") :
-                                                                                                            L"Profile update failed (" + std::to_wstring(code) + L")");
-                                                                      if (ok)
-                                                                      {
-                                                                          app->m_accountViewModel.AccountUsername(app->m_account->Username());
-                                                                          app->m_accountViewModel.SetAvatarData(app->m_account->AvatarData());
-                                                                          app->UpdateAvatarReview();
-                                                                      }
-                                                                  }
-                                                              });
-                    }).detach();
-    }
-
     void App::SendRemotePower(std::wstring const& action)
     {
         if (m_selectedAccountDevice.empty())

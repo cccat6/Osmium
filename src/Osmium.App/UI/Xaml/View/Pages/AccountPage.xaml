@@ -336,7 +336,12 @@
                             </StackPanel.RenderTransform>
                                 <controls:VerticallyAlignedTextBox x:Uid="Xaml_Acc_StepAccount_Header" x:Name="AuthEmailInput" loc:LiveLocalization.Key="Xaml_Acc_StepAccount_Header" Text="{x:Bind ViewModel.AccountEmail, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.RegistrationVisibility, Mode=OneWay}">
-                                    <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <controls:VerticallyAlignedTextBox x:Uid="Xaml_New_account_username_Header" loc:LiveLocalization.Key="Xaml_New_account_username_Header"
+                                            Width="182" MaxLength="32" Text="{x:Bind ViewModel.RegistrationUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button x:Uid="Xaml_RandomRegistrationUsername_Content" loc:LiveLocalization.Key="Xaml_RandomRegistrationUsername_Content"
+                                                VerticalAlignment="Bottom" Tag="RandomRegistrationUsername" Click="{x:Bind ViewModel.RequestAction}" />
+                                    </StackPanel>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button x:Uid="Xaml_AccountWizardNext" loc:LiveLocalization.Key="Xaml_AccountWizardNext" Click="{x:Bind ViewModel.AdvanceAuthStep}" />
@@ -421,42 +426,54 @@
                                  IsOpen="True" IsClosable="False" Severity="Warning"
                                  Visibility="{x:Bind ViewModel.ProfileIncompleteVisibility, Mode=OneWay}"
                                  Message="{x:Bind ViewModel.ProfileIncompleteMessage, Mode=OneWay}" />
-                        <Border Style="{StaticResource OsmiumCardContainerStyle}" Padding="18,14">
-                            <StackPanel Spacing="10">
-                                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                                    <Border Width="{x:Bind ViewModel.AvatarSize, Mode=OneWay}" Height="{x:Bind ViewModel.AvatarSize, Mode=OneWay}"
-                                            Background="{ThemeResource OsmiumSubtlePillBrush}" BorderBrush="{ThemeResource OsmiumCardBorderBrush}"
-                                            BorderThickness="1" CornerRadius="32" HorizontalAlignment="Left">
-                                        <Grid>
-                                            <FontIcon Glyph="&#xF5BE;" FontFamily="{StaticResource FluentIconsFont}" FontSize="18"
-                                                      Visibility="{x:Bind ViewModel.AvatarFallbackVisibility, Mode=OneWay}" />
-                                            <Ellipse Visibility="{x:Bind ViewModel.AvatarVisibility, Mode=OneWay}">
-                                                <Ellipse.Fill>
-                                                    <ImageBrush ImageSource="{x:Bind ViewModel.AvatarSource, Mode=OneWay}" Stretch="UniformToFill" />
-                                                </Ellipse.Fill>
-                                            </Ellipse>
-                                            <Border CornerRadius="32" Background="#A8000000" Visibility="{x:Bind ViewModel.AvatarReviewVisibility, Mode=OneWay}">
-                                                <Viewbox Stretch="Uniform" Margin="6">
-                                                    <StackPanel>
-                                                        <TextBlock x:Uid="Xaml_AvatarReviewPending" loc:LiveLocalization.Key="Xaml_AvatarReviewPending"
-                                                                   FontSize="11" Foreground="White" TextAlignment="Center" />
-                                                        <TextBlock Text="{x:Bind ViewModel.AvatarReviewElapsed, Mode=OneWay}"
-                                                                   FontSize="14" FontWeight="SemiBold" Foreground="White" TextAlignment="Center" />
-                                                    </StackPanel>
-                                                </Viewbox>
+                        <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
+                            <StackPanel>
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowAvatar" loc:LiveLocalization.Key="Xaml_AccountRowAvatar" IsGrouped="True" Glyph="&#xF5BE;">
+                                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                                            <Border Width="{x:Bind ViewModel.AvatarSize, Mode=OneWay}" Height="{x:Bind ViewModel.AvatarSize, Mode=OneWay}"
+                                                    Background="{ThemeResource OsmiumSubtlePillBrush}" BorderBrush="{ThemeResource OsmiumCardBorderBrush}"
+                                                    BorderThickness="1" CornerRadius="32" HorizontalAlignment="Left">
+                                                <Grid>
+                                                    <FontIcon Glyph="&#xF5BE;" FontFamily="{StaticResource FluentIconsFont}" FontSize="18"
+                                                              Visibility="{x:Bind ViewModel.AvatarFallbackVisibility, Mode=OneWay}" />
+                                                    <Ellipse Visibility="{x:Bind ViewModel.AvatarVisibility, Mode=OneWay}">
+                                                        <Ellipse.Fill>
+                                                            <ImageBrush ImageSource="{x:Bind ViewModel.AvatarSource, Mode=OneWay}" Stretch="UniformToFill" />
+                                                        </Ellipse.Fill>
+                                                    </Ellipse>
+                                                    <Border CornerRadius="32" Background="#A8000000" Visibility="{x:Bind ViewModel.AvatarReviewVisibility, Mode=OneWay}">
+                                                        <Viewbox Stretch="Uniform" Margin="6">
+                                                            <StackPanel>
+                                                                <TextBlock x:Uid="Xaml_AvatarReviewPending" loc:LiveLocalization.Key="Xaml_AvatarReviewPending"
+                                                                           FontSize="11" Foreground="White" TextAlignment="Center" />
+                                                                <TextBlock Text="{x:Bind ViewModel.AvatarReviewElapsed, Mode=OneWay}"
+                                                                           FontSize="14" FontWeight="SemiBold" Foreground="White" TextAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Viewbox>
+                                                    </Border>
+                                                </Grid>
                                             </Border>
-                                        </Grid>
-                                    </Border>
-                                    <Button x:Uid="Xaml_AccountChangeAvatar" loc:LiveLocalization.Key="Xaml_AccountChangeAvatar"
-                                            Tag="ChangeAccountAvatar" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
-                                <controls:VerticallyAlignedTextBox x:Uid="Xaml_Account_username_Header" loc:LiveLocalization.Key="Xaml_Account_username_Header" Text="{x:Bind ViewModel.AccountUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button x:Uid="Xaml_Save_account_profile_Content" loc:LiveLocalization.Key="Xaml_Save_account_profile_Content" x:Name="saveAccountProfileButton" Tag="UpdateAccountProfile" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
-                                    <Button x:Uid="Xaml_Acc_LogoutBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LogoutBtn_Content" x:Name="logoutButton" Tag="SignOut" Click="{x:Bind ViewModel.RequestAction}" />
-                                </StackPanel>
+                                        <Button x:Uid="Xaml_AccountChangeAvatar" loc:LiveLocalization.Key="Xaml_AccountChangeAvatar"
+                                                Tag="ChangeAccountAvatar" IsEnabled="{x:Bind ViewModel.CanChangeAccountAvatar, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+                                    </StackPanel>
+                                </controls:SettingsRowCard>
+                                <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
+                                <controls:SettingsRowCard x:Uid="Xaml_AccountRowUsername" loc:LiveLocalization.Key="Xaml_AccountRowUsername" IsGrouped="True" ShowIcon="False">
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <TextBox Style="{StaticResource OsmiumRowTextBoxStyle}" Width="170" MaxLength="32"
+                                                 IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}"
+                                                 Text="{x:Bind ViewModel.AccountUsername, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button x:Uid="Xaml_RandomProfileUsername_Content" loc:LiveLocalization.Key="Xaml_RandomProfileUsername_Content"
+                                                Tag="RandomProfileUsername" IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+                                        <Button x:Uid="Xaml_SaveUsername_Content" loc:LiveLocalization.Key="Xaml_SaveUsername_Content"
+                                                Style="{StaticResource AccentButtonStyle}" Tag="UpdateAccountProfile"
+                                                IsEnabled="{x:Bind ViewModel.CanEditAccountProfile, Mode=OneWay}" Click="{x:Bind ViewModel.RequestAction}" />
+                                    </StackPanel>
+                                </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
+                        <Button x:Uid="Xaml_Acc_LogoutBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LogoutBtn_Content"
+                                HorizontalAlignment="Right" Tag="SignOut" Click="{x:Bind ViewModel.RequestAction}" />
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_AccountRowEmail" loc:LiveLocalization.Key="Xaml_AccountRowEmail" IsGrouped="True" ShowIcon="False">

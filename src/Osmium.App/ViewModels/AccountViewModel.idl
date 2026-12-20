@@ -55,6 +55,8 @@ namespace Osmium.ViewModels
         Microsoft.UI.Xaml.Visibility AccountUnlockVisibility { get; };
         Microsoft.UI.Xaml.Visibility UnlockChannelVisibility { get; };
         Boolean CanEditAccountProfile { get; };
+        Boolean CanChangeAccountAvatar { get; };
+        void SetProfileUpdating(Boolean updating);
         Microsoft.UI.Xaml.Visibility ProfileIncompleteVisibility { get; };
         String ProfileIncompleteMessage { get; };
         Boolean CanChangeAccountEmail { get; };

@@ -233,6 +233,14 @@ namespace winrt::Osmium::ViewModels::implementation
         return m_accountHasRecoveryEmail ? Visibility::Visible : Visibility::Collapsed;
     }
 
+    void AccountViewModel::SetProfileUpdating(bool updating)
+    {
+        if (m_profileUpdating == updating) return;
+        m_profileUpdating = updating;
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanEditAccountProfile"});
+        m_propertyChanged(*this, ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanChangeAccountAvatar"});
+    }
+
     hstring AccountViewModel::ProfileIncompleteMessage() const
     {
         return hstring{::Osmium::Core::LocalizationService::GetString(
@@ -269,7 +277,7 @@ namespace winrt::Osmium::ViewModels::implementation
         }
         else if (!hasRecoveryEmail) UnlockChannelIndex(0);
         for (wchar_t const* name : {L"AccountLockVisibility", L"AccountUnlockVisibility", L"UnlockChannelVisibility",
-            L"ProfileIncompleteVisibility", L"ProfileIncompleteMessage", L"CanEditAccountProfile", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
+            L"ProfileIncompleteVisibility", L"ProfileIncompleteMessage", L"CanEditAccountProfile", L"CanChangeAccountAvatar", L"CanChangeAccountEmail", L"CanSetAccountPassword", L"CanManageAccountSecurity",
             L"CanManageAccountTwoFa", L"CanChangeAccountLock", L"CanManageAccountBlacklist", L"CanBindOAuthProvider", L"CanUnbindOAuthProvider", L"AccountEmailActionKey",
             L"AccountRecoveryActionKey", L"AccountTwoFaActionKey", L"AccountSetPasswordVisibility",
             L"AccountTwoFaSetupVisibility", L"AccountTwoFaRemoveVisibility", L"AccountRecoveryRemoveVisibility", L"AccountEmailPasswordVisibility", L"CanConfirmAccountPassword"})
@@ -746,6 +754,7 @@ namespace winrt::Osmium::ViewModels::implementation
             m_avatarReviewPending = pending;
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarSize"});
             m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"AvatarReviewVisibility"});
+            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"CanChangeAccountAvatar"});
         }
         if (m_avatarReviewElapsed != elapsed)
         {

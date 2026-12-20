@@ -6934,4 +6934,10 @@ is controlling {1}</value></data>
   <data name="Xaml_Acc_AuthRetry_Content.Content" xml:space="preserve"><value>Retry</value></data>
   <data name="Xaml_Acc_AuthDownloads_Content.Content" xml:space="preserve"><value>Open downloads</value></data>
   <data name="Xaml_ProfileIncomplete.Title" xml:space="preserve"><value>Complete your account security setup</value></data>
+  <data name="Xaml_AccountRowAvatar.Title" xml:space="preserve"><value>Avatar</value></data>
+  <data name="Xaml_AccountRowUsername.Title" xml:space="preserve"><value>Username</value></data>
+  <data name="Xaml_RandomRegistrationUsername_Content.Content" xml:space="preserve"><value>Generate</value></data>
+  <data name="Xaml_RandomProfileUsername_Content.Content" xml:space="preserve"><value>Generate</value></data>
+  <data name="Xaml_SaveUsername_Content.Content" xml:space="preserve"><value>Save</value></data>
+  <data name="Acc_UsernameGenerationFailed" xml:space="preserve"><value>Could not generate a username.</value></data>
 </root>

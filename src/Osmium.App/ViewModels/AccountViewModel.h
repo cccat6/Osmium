@@ -93,7 +93,9 @@ namespace winrt::Osmium::ViewModels::implementation
                 ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed;
         }
         hstring ProfileIncompleteMessage() const;
-        bool CanEditAccountProfile() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountProfileComplete; }
+        bool CanEditAccountProfile() const noexcept { return !m_profileUpdating && !m_accountLocked && !m_accountHostControlled && m_accountProfileComplete; }
+        bool CanChangeAccountAvatar() const noexcept { return CanEditAccountProfile() && !m_avatarReviewPending; }
+        void SetProfileUpdating(bool updating);
         bool CanChangeAccountEmail() const noexcept { return !m_accountLocked && !m_accountHostControlled && (!m_accountHasEmail || m_accountProfileComplete); }
         bool CanSetAccountPassword() const noexcept { return !m_accountLocked && !m_accountHostControlled && m_accountHasEmail && !m_accountHasPassword; }
         bool CanManageAccountSecurity() const noexcept { return !m_accountLocked && !m_accountHostControlled; }
@@ -325,6 +327,7 @@ namespace winrt::Osmium::ViewModels::implementation
         std::int32_t m_unlockChannelIndex{};
         bool m_accountLocked{}, m_accountHasEmail{}, m_accountHasRecoveryEmail{};
         bool m_accountHasPassword{}, m_accountProfileComplete{}, m_accountHostControlled{};
+        bool m_profileUpdating{};
         bool m_accountTwoFaEnabled{};
         hstring m_accountEmail{};
         int32_t m_recoveryChannelIndex{};

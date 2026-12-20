@@ -24,6 +24,61 @@ import Osmium.Core.QuickLaunchHostService;
 namespace winrt::Osmium::implementation
 {
     using ::Osmium::Core::LocalizationService;
+    ::winrt::fire_and_forget App::UpdateAccountProfile()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || !m_account || !m_account->IsLoggedIn() || !m_accountViewModel.CanEditAccountProfile()) co_return;
+        const std::wstring userId = m_account->UserId();
+        const std::wstring username{m_accountViewModel.AccountUsername()};
+        m_accountViewModel.SetProfileUpdating(true);
+        m_accountViewModel.AccountStatus(LocalizationService::GetString(L"Ui_StateUpdatingProfile"));
+
+        const ::winrt::apartment_context uiThread;
+        bool ok{};
+        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+        unsigned status{};
+        std::optional<unsigned long long> retryAfter;
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            if (m_account->IsLoggedIn() && m_account->UserId() == userId)
+            {
+                const ::Osmium::Core::AccountApiResult result = m_account->UpdateProfile(std::wstring_view(username), std::nullopt);
+                ok = result.ok;
+                code = result.code;
+                status = result.httpStatusCode;
+                retryAfter = result.retryAfterSeconds;
+            }
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn(::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        if (m_exiting) co_return;
+        m_accountViewModel.SetProfileUpdating(false);
+        if (!m_account->IsLoggedIn() || m_account->UserId() != userId) co_return;
+        using ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity;
+        m_accountViewModel.SetAccountStatus(ok ? LocalizationService::GetString(L"Ui_StateProfileUpdated") :
+            m_account->FormatFriendlyError(code, status, retryAfter), ok ? InfoBarSeverity::Success : InfoBarSeverity::Error);
+        if (ok)
+        {
+            m_accountViewModel.AccountUsername(m_account->Username());
+            m_accountViewModel.SetAvatarData(m_account->AvatarData());
+            UpdateAvatarReview();
+        }
+    }
+
     void App::UpdateAvatarReview()
     {
         const std::optional<::Osmium::Core::AvatarReview> review =
@@ -101,7 +156,7 @@ namespace winrt::Osmium::implementation
     {
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
         if (m_exiting || m_accountAvatarEditing || !m_account || !m_account->IsLoggedIn() ||
-            m_account->IsLocked() || !m_window || m_overviewViewModel.IsHosting()) co_return;
+            !m_accountViewModel.CanChangeAccountAvatar() || !m_window || m_overviewViewModel.IsHosting()) co_return;
 
         using namespace ::winrt::Microsoft::UI::Xaml;
         using namespace ::winrt::Microsoft::UI::Xaml::Controls;

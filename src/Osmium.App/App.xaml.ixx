@@ -276,7 +276,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget SubmitManagedDeviceRename(hstring deviceId, hstring name, std::wstring userId,
             Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
             winrt::Osmium::ViewModels::DeviceRenameDialogViewModel viewModel);
-        void UpdateAccountProfile();
+        ::winrt::fire_and_forget UpdateAccountProfile();
         winrt::fire_and_forget ChangeAccountAvatar();
         void UpdateAvatarReview();
         void TickAvatarReview();

@@ -294,6 +294,24 @@ namespace winrt::Osmium::implementation
         else if (action == L"ConfirmPasswordReset") ConfirmPasswordReset();
         else if (action == L"ConfirmRecoveryLogin") ConfirmRecoveryLogin();
         else if (action == L"SignOut") SignOut();
+        else if (action == L"RandomRegistrationUsername" || action == L"RandomProfileUsername")
+        {
+            const bool registration = action == L"RandomRegistrationUsername";
+            if (registration ? m_accountViewModel.RegistrationVisibility() != ::winrt::Microsoft::UI::Xaml::Visibility::Visible :
+                !m_accountViewModel.CanEditAccountProfile()) return;
+            try
+            {
+                const ::winrt::hstring username{::Osmium::Core::AccountService::GenerateUsername()};
+                if (registration) m_accountViewModel.RegistrationUsername(username);
+                else m_accountViewModel.AccountUsername(username);
+            }
+            catch (const std::exception& error)
+            {
+                if (m_logging) m_logging->Warn(error.what());
+                m_accountViewModel.SetAccountStatus(LocalizationService::GetString(L"Acc_UsernameGenerationFailed"),
+                    ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Error);
+            }
+        }
         else if (action == L"UpdateAccountProfile") UpdateAccountProfile();
         else if (action == L"ChangeAccountAvatar") ChangeAccountAvatar();
         else if (action == L"RefreshBlacklist") RefreshBlacklist();
