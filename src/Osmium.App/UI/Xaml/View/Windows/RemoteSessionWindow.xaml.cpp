@@ -161,11 +161,18 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         ConnectionProgressRing().IsActive(true);
         ConnectionCancelButton().Content(box_value(hstring(Core::LocalizationService::GetString(L"Assist_CancelBtn"))));
         ConnectionCancelButton().Visibility(Visibility::Visible);
-        Title(L"Osmium · " + m_viewModel.HostTitle());
+        UpdateWindowTitle();
+    }
+
+    void RemoteSessionWindow::UpdateWindowTitle()
+    {
+        const std::array arguments{std::wstring(m_viewModel.HostTitle())};
+        Title(hstring{Core::LocalizationService::Format(L"Session_WindowTitleFmt", arguments)});
     }
 
     void RemoteSessionWindow::RefreshLocalizedLabels()
     {
+        if (!m_viewModel.HostTitle().empty()) UpdateWindowTitle();
         RefreshPerformanceHudResources();
         using Core::LocalizationService;
         m_mouseStatusStrings = {hstring{LocalizationService::GetString(L"Session_MouseCaptured")},
@@ -281,7 +288,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         UpdateNetworkOsdMenu();
         UpdatePerformanceHudMenu();
         m_viewModel.HostTitle(hstring(m_session->HostName()));
-        Title(L"Osmium · " + m_viewModel.HostTitle());
+        UpdateWindowTitle();
         m_viewModel.InputEnabled(!m_session->ViewOnly());
         m_viewModel.ShowStats(m_profile.showPerformanceOverlay);
         m_viewModel.SharedClipboard(preferences.EnableSharedClipboard);

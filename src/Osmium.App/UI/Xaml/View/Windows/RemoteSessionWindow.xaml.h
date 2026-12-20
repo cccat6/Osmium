@@ -142,6 +142,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         void UpdateNetworkOsdMenu();
         void UpdatePerformanceHudMenu();
         void SetPerformanceHudVisible(bool visible);
+        void UpdateWindowTitle();
         void RefreshPerformanceHudResources();
         void UpdateMouseStatus();
         void RefreshSecureDesktopText();
