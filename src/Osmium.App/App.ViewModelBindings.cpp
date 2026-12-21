@@ -14,6 +14,13 @@ namespace winrt::Osmium::implementation
     void App::BindViewModels()
     {
         m_uiDispatcher = m_window.DispatcherQueue();
+        m_window.Activated([weak = get_weak()](const ::winrt::Windows::Foundation::IInspectable&,
+            const ::winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args)
+        {
+            if (args.WindowActivationState() == ::winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) return;
+            if (const ::winrt::com_ptr<App> app = weak.get(); app && !app->m_errorDialogMessages.empty())
+                app->ShowPendingErrorDialogs();
+        });
         BindHostSessionUi();
 
 

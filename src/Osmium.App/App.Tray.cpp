@@ -85,6 +85,7 @@ namespace winrt::Osmium::implementation
             presenter.Restore();
         appWindow.Show();
         m_window.Activate();
+        if (!m_errorDialogMessages.empty()) ShowPendingErrorDialogs();
         if (m_pendingUpdateAnnouncement) TryShowUpdateAnnouncement();
     }
 

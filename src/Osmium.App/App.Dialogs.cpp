@@ -8,6 +8,7 @@ module Osmium.App;
 
 import std;
 import winrt_base;
+import winrt.Microsoft.UI.Windowing;
 import Osmium.Core.LoggingService;
 
 namespace winrt::Osmium::implementation
@@ -34,13 +35,26 @@ namespace winrt::Osmium::implementation
             [message](const std::wstring& queued) { return std::wstring_view(queued) == message; });
         if (alreadyQueued) return;
         m_errorDialogMessages.emplace_back(message);
-        if (m_errorDialogActive) return;
-        m_errorDialogActive = true;
-        ShowPendingErrorDialogs();
+        if (!m_errorDialogActive) ShowPendingErrorDialogs();
     }
 
     winrt::fire_and_forget App::ShowPendingErrorDialogs()
     {
+        if (m_exiting || m_errorDialogActive || m_errorDialogMessages.empty() || !m_window) co_return;
+        try
+        {
+            const ::winrt::Microsoft::UI::Windowing::AppWindow appWindow = m_window.AppWindow();
+            if (!appWindow.IsVisible()) co_return;
+            const ::winrt::Microsoft::UI::Windowing::OverlappedPresenter presenter =
+                appWindow.Presenter().try_as<::winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
+            if (presenter && presenter.State() == ::winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Minimized) co_return;
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        m_errorDialogActive = true;
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
         const auto reset = wil::scope_exit([this]
         {
