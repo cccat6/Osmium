@@ -547,7 +547,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
     void MainWindow::NavigateToSettings(hstring const& initialTab)
     {
         NavigateTo(L"Settings");
-        if (!initialTab.empty()) SettingsPage().SelectTab(initialTab);
+        if (initialTab.empty()) return;
+
+        // The requested host settings may become unavailable before navigation completes.
+        if ((initialTab == L"CaptureSecurity" || initialTab == L"AccessSecurity") &&
+            !SettingsPage().ViewModel().HostSettingsEnabled())
+            SettingsPage().SelectTab(L"General");
+        else
+            SettingsPage().SelectTab(initialTab);
     }
 
     void MainWindow::NavigateToAccount(hstring const& initialTab)
@@ -571,7 +578,8 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
                 {
                     if (item.Visibility() == Visibility::Visible)
                     {
-                        NavigationRoot().SelectedItem(item);
+                        if (NavigationRoot().SelectedItem() == item) ApplySelection(section);
+                        else NavigationRoot().SelectedItem(item);
                     }
                     else
                     {
