@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Accent color preview
+
+The color picker updates its hex and RGB preview while dragging the spectrum or hue control. The trigger and palette selection retain the committed color until release. Windows interaction remains unverified.
+
 ## Connection notification preferences
 
 Notification, taskbar flash and popup preferences are saved immediately. Popup and account-filter changes are normalized before notification, and failed saves restore the applied values. The controls follow the host-settings lock. Windows interaction remains unverified.

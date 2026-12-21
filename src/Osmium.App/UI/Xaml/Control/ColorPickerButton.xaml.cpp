@@ -173,16 +173,16 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         m_hueBrush.Color(AccentColor(FromHsv(m_hue, 1, 1)));
         m_previewBrush.Color(AccentColor(color));
+        const hstring hex{Hex(color)};
+        PreviewHexText().Text(hex);
+        const std::array<std::wstring, 3> rgb{
+            std::to_wstring((color >> 16) & 255u), std::to_wstring((color >> 8) & 255u), std::to_wstring(color & 255u)};
+        PreviewRgbText().Text(hstring{::Osmium::Core::LocalizationService::Format(L"Set_AccentRgbFmt", rgb)});
+        if (HexBox().FocusState() == FocusState::Unfocused) SetHexText(hex);
         if (!preview)
         {
             m_buttonBrush.Color(AccentColor(color));
-            const hstring hex{Hex(color)};
-            PreviewHexText().Text(hex);
             ButtonHexText().Text(hex);
-            const std::array<std::wstring, 3> rgb{
-                std::to_wstring((color >> 16) & 255u), std::to_wstring((color >> 8) & 255u), std::to_wstring(color & 255u)};
-            PreviewRgbText().Text(hstring{::Osmium::Core::LocalizationService::Format(L"Set_AccentRgbFmt", rgb)});
-            if (HexBox().FocusState() == FocusState::Unfocused) SetHexText(hex);
             int selected = -1;
             for (std::size_t i = 0; i < Palette.size(); ++i) if (Palette[i] == color) { selected = static_cast<int>(i); break; }
             if (selected != m_selectedSwatch)
