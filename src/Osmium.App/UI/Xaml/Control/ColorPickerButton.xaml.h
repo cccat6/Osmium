@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 import std;
 import winrt_base;
@@ -9,6 +9,7 @@ import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Microsoft.UI.Xaml.Media;
+import winrt.Microsoft.UI.Xaml.Shapes;
 #include "UI/Xaml/Control/ColorPickerButton.g.h"
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation

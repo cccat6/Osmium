@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #ifndef _countof
 #define _countof(array) (sizeof(array) / sizeof((array)[0]))
@@ -44,6 +44,7 @@ import winrt.Microsoft.UI.Windowing;
 import winrt.Microsoft.UI.Xaml.Markup;
 import winrt.Microsoft.UI.Xaml.Interop;
 import winrt.Windows.UI.Xaml.Interop;
+import winrt.Windows.UI;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.XamlTypeInfo;
 import winrt.Osmium.Updater.UI;

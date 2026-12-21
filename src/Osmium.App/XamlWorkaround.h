@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -34,6 +34,7 @@ import winrt.Windows.Foundation;
 import winrt.Windows.Foundation.Collections;
 import winrt.Windows.Foundation.Numerics;
 import winrt.Windows.UI;
+import winrt.Windows.UI.Xaml;
 import winrt.Windows.UI.Xaml.Interop;
 import winrt.Microsoft.UI;
 import winrt.Microsoft.UI.Dispatching;
