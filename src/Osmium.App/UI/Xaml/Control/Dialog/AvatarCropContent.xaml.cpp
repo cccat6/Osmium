@@ -25,6 +25,13 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
             ::winrt::Microsoft::UI::Input::InputSystemCursorShape::SizeAll));
     }
 
+    void AvatarCropContent::SetEncodingError(::winrt::hstring const& message)
+    {
+        EncodingError().Text(message);
+        EncodingError().Visibility(message.empty() ? ::winrt::Microsoft::UI::Xaml::Visibility::Collapsed :
+            ::winrt::Microsoft::UI::Xaml::Visibility::Visible);
+    }
+
     ::winrt::Windows::Foundation::IAsyncAction AvatarCropContent::SetImageAsync(
         ::winrt::Windows::Graphics::Imaging::SoftwareBitmap bitmap)
     {

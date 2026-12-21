@@ -2,6 +2,7 @@ module;
 
 #include "XamlWorkaround.h"
 #include <wil/resource.h>
+#include "UI/Xaml/Control/Dialog/AvatarCropContent.xaml.h"
 
 module Osmium.App;
 
@@ -152,6 +153,56 @@ namespace winrt::Osmium::implementation
         }
     }
 
+    ::winrt::fire_and_forget App::PrepareAvatarCrop(
+        ::winrt::Osmium::UI::Xaml::Control::Dialog::AvatarCropContent editor,
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog,
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickDeferral deferral)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        using Editor = ::winrt::Osmium::UI::Xaml::Control::Dialog::implementation::AvatarCropContent;
+        const auto complete = wil::scope_exit([dialog, deferral]() noexcept
+        {
+            try { dialog.IsPrimaryButtonEnabled(true); }
+            catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            try { deferral.Complete(); }
+            catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        });
+        bool failed = false;
+        try
+        {
+            dialog.IsPrimaryButtonEnabled(false);
+            ::winrt::get_self<Editor>(editor)->SetEncodingError(L"");
+            const ::winrt::hstring data = co_await editor.CreateAvatarAsync();
+            dialog.Tag(::winrt::box_value(data));
+            args.Cancel(false);
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            failed = true;
+            if (m_logging) m_logging->Warn("Avatar encoding failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            failed = true;
+            if (m_logging) m_logging->Warn(error.what());
+        }
+        catch (...)
+        {
+            failed = true;
+            OutputDebugStringW(L"Avatar encoding failed.\r\n");
+        }
+        if (failed)
+        {
+            try
+            {
+                ::winrt::get_self<Editor>(editor)->SetEncodingError(
+                    ::winrt::hstring{LocalizationService::GetString(L"Acc_ErrInvalidAvatar")});
+            }
+            catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        }
+    }
+
     winrt::fire_and_forget App::ChangeAccountAvatar()
     {
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
@@ -188,9 +239,16 @@ namespace winrt::Osmium::implementation
             dialog.CloseButtonText(hstring{LocalizationService::GetString(L"Dialog_Cancel")});
             dialog.DefaultButton(ContentDialogButton::Primary);
             dialog.Content(editor);
+            dialog.PrimaryButtonClick([weak = get_weak(), editor](ContentDialog const& sender,
+                ContentDialogButtonClickEventArgs const& args)
+            {
+                args.Cancel(true);
+                if (const ::winrt::com_ptr<App> app = weak.get())
+                    app->PrepareAvatarCrop(editor, sender, args, args.GetDeferral());
+            });
             if (co_await dialog.ShowAsync() != ContentDialogResult::Primary) co_return;
 
-            const hstring data = co_await editor.CreateAvatarAsync();
+            const hstring data = ::winrt::unbox_value<hstring>(dialog.Tag());
             if (m_exiting || !m_account->IsLoggedIn() || m_account->IsLocked() || m_account->UserId() != userId ||
                 m_overviewViewModel.IsHosting()) co_return;
             const std::wstring avatar(data);

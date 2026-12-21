@@ -36,6 +36,8 @@
         </controls:CursorLockGrid>
         <TextBlock x:Uid="Xaml_AvatarCropHint" loc:LiveLocalization.Key="Xaml_AvatarCropHint"
                    TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+        <TextBlock x:Name="EncodingError" Visibility="Collapsed" TextWrapping="Wrap"
+                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
         <Slider x:Name="ZoomSlider" Minimum="1" Maximum="5" StepFrequency="0.02" Value="1" IsThumbToolTipEnabled="False"
                 ValueChanged="ZoomSlider_ValueChanged" />
         <StackPanel Orientation="Horizontal" Spacing="8">

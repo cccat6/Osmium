@@ -40,6 +40,7 @@ import Osmium.Core.RemotePowerService;
 import Osmium.Core.TaskbarFlashController;
 import Osmium.Update.Models;
 import winrt.Osmium.ViewModels;
+import winrt.Osmium.UI.Xaml.Control.Dialog;
 import winrt.Osmium.UI.Shell;
 
 export namespace winrt::Osmium::implementation
@@ -283,6 +284,11 @@ export namespace winrt::Osmium::implementation
             winrt::Osmium::ViewModels::DeviceRenameDialogViewModel viewModel);
         ::winrt::fire_and_forget UpdateAccountProfile();
         winrt::fire_and_forget ChangeAccountAvatar();
+        winrt::fire_and_forget PrepareAvatarCrop(
+            ::winrt::Osmium::UI::Xaml::Control::Dialog::AvatarCropContent editor,
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog,
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickDeferral deferral);
         void UpdateAvatarReview();
         void TickAvatarReview();
         winrt::fire_and_forget PollAvatarReview(std::wstring userId, std::wstring reviewId);
