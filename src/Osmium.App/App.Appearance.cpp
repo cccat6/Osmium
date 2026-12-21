@@ -271,7 +271,6 @@ namespace winrt::Osmium::implementation
         m_settingsModel.UiTheme = preference;
         try
         {
-            ::Osmium::Helpers::WinUIWindowHelper::WindowHelper::RefreshWindowThemes();
             // Theme is safe to apply in place; WindowThemeService updates the main window and each window
             // already owned by App, while System mode returns caption colors to Windows.
             ApplyThemeToManagedWindows();
@@ -297,25 +296,45 @@ namespace winrt::Osmium::implementation
     void App::ApplyThemeToManagedWindows()
     {
         const auto theme = ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme);
-        if (m_window)
+        const auto refresh = [this](std::string_view section, auto&& action)
         {
-            m_window.ApplyTheme(theme);
-            ::Osmium::UI::Xaml::Services::WindowThemeService::Apply(m_window.Window(), theme);
-        }
-        if (m_captchaPresenter) m_captchaPresenter->UpdateTheme(theme);
+            try { std::invoke(std::forward<decltype(action)>(action)); }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (m_logging) m_logging->Warn(std::format("Could not refresh {} theme: {}", section, ::winrt::to_string(error.message())));
+                else OutputDebugStringW(error.message().c_str());
+            }
+            catch (const std::exception& error)
+            {
+                if (m_logging) m_logging->Warn(std::format("Could not refresh {} theme: {}", section, error.what()));
+                else OutputDebugStringA(error.what());
+            }
+        };
+        // A window can close while another window's theme is being applied.
+        refresh("tracked windows", [] { ::Osmium::Helpers::WinUIWindowHelper::WindowHelper::RefreshWindowThemes(); });
+        refresh("main window", [&]
+        {
+            if (m_window)
+            {
+                m_window.ApplyTheme(theme);
+                ::Osmium::UI::Xaml::Services::WindowThemeService::Apply(m_window.Window(), theme);
+            }
+        });
+        refresh("account dialog", [&] { if (m_captchaPresenter) m_captchaPresenter->UpdateTheme(theme); });
 
-        // App already owns these window projections; reusing those collections keeps theme refresh in sync with
-        // window lifetime without introducing another registry of strong XAML references.
-        // App 已持有这些窗口的生命周期；直接遍历现有集合，避免额外维护一份强引用窗口注册表。
-        ApplyThemeToWindow(m_remoteSessionWindow);
-        ApplyThemeToWindow(m_pendingRemoteConnectionWindow);
-        for (auto const& [sessionId, window] : m_clientSessionWindows) ApplyThemeToWindow(window);
-        ApplyThemeToWindow(m_announcementWindow);
-        ApplyThemeToWindow(m_updateAnnouncementWindow);
-        for (const auto& [id, preview] : m_messagePreviews) ApplyThemeToWindow(preview.window);
-        ApplyThemeToWindow(m_trayIcon);
-        for (auto const& [ruleId, window] : m_shellWindows) ApplyThemeToWindow(window);
-        for (auto const& [sessionId, window] : m_remoteTerminalWindows) ApplyThemeToWindow(window);
+        const auto applyWindow = [&refresh, this](const auto& window)
+        {
+            if (window) refresh("window", [&] { ApplyThemeToWindow(window); });
+        };
+        applyWindow(m_remoteSessionWindow);
+        applyWindow(m_pendingRemoteConnectionWindow);
+        for (const auto& [sessionId, window] : m_clientSessionWindows) applyWindow(window);
+        applyWindow(m_announcementWindow);
+        applyWindow(m_updateAnnouncementWindow);
+        for (const auto& [id, preview] : m_messagePreviews) applyWindow(preview.window);
+        applyWindow(m_trayIcon);
+        for (const auto& [ruleId, window] : m_shellWindows) applyWindow(window);
+        for (const auto& [sessionId, window] : m_remoteTerminalWindows) applyWindow(window);
     }
 
     void App::RestartForLanguage()
