@@ -2,7 +2,7 @@
 
 ## Legacy display preference
 
-The settings reader accepts the C# string enum and the earlier numeric encoding. The mirrored value is preserved and shown as unavailable in the C++ settings UI, with a localized explanation when it is selected. Changing the selection clears the explanation. The current engine leaves the display unchanged for this value. Mirrored behavior remains unimplemented and requires separate validation.
+The settings reader accepts the C# string enum and the earlier numeric encoding. The mirrored value is preserved and shown as unavailable in the C++ settings UI, with a localized explanation when it is selected. Changing the selection clears the explanation. The native engine contains a local mirror implementation, but the C++ application does not enable it for this setting. The application integration and Windows validation remain outstanding.
 
 ## Upstream de1b3ca6
 

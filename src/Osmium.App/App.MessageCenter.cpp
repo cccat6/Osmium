@@ -2,7 +2,6 @@ module;
 
 #include "XamlWorkaround.h"
 #include <wil/resource.h>
-#include "UI/Xaml/Control/MessageDocumentContent.xaml.h"
 #include "UI/Xaml/View/Windows/MessagePreviewWindow.xaml.h"
 #include "UI/Shell/NotifyIconXamlHostWindow.xaml.h"
 
