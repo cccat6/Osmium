@@ -223,6 +223,7 @@ jobs:
 
           $requiredFiles = @(
               "Osmium.exe",
+              "osmium.ico",
               "Osmium-cli.exe",
               "OsmiumEngine.dll",
               "SDL3.dll",

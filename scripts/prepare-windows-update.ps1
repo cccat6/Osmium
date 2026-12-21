@@ -18,6 +18,10 @@ $osmiumUpdateExe = Get-Item -LiteralPath (Join-Path $osmiumUpdateApp 'Osmium.exe
 if (!(Test-Path -LiteralPath (Join-Path $osmiumUpdateApp 'Osmium-cli.exe') -PathType Leaf)) {
     throw 'The Windows update requires Osmium-cli.exe.'
 }
+# WinUIEssentials loads the tray icon from this file beside Osmium.exe.
+if (!(Test-Path -LiteralPath (Join-Path $osmiumUpdateApp 'osmium.ico') -PathType Leaf)) {
+    throw 'The Windows update requires osmium.ico for the tray icon.'
+}
 if ($osmiumUpdateExe.VersionInfo.FileVersion -ne $Version) {
     throw 'The Windows update version must match the built executable.'
 }
