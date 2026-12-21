@@ -2,7 +2,7 @@
 
 ## Peer status presentation
 
-Peer details now distinguish the banner title from the controlling overlay title, resolve the same-account device name when available, and fall back to the device name when no controller ID is present. Changing the UI language refreshes the selected peer presentation. Windows rendering remains unverified.
+Peer details now distinguish the banner title from the controlling overlay title, resolve the same-account device name when available, and fall back to the device name when no controller ID is present. Changing the UI language refreshes the selected peer presentation. The overlay fades in and out using the system animation preference and stops its storyboard when the page unloads. Windows rendering remains unverified.
 
 ## Settings About platform artwork
 

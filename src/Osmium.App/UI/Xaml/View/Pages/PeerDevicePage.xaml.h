@@ -6,6 +6,7 @@ import winrt.Windows.Foundation;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Input;
+import winrt.Microsoft.UI.Xaml.Media.Animation;
 import winrt.Microsoft.UI.Composition;
 import Osmium.UI.Shell.HeroCardShadowController;
 import Osmium.UI.Shell.TrimmedToolTipController;
@@ -16,6 +17,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     struct PeerDevicePage : PeerDevicePageT<PeerDevicePage>
     {
         PeerDevicePage();
+        void Page_Loaded(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void Page_Unloaded(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note);
         void SetControlOverlayTitle(hstring const& title);
         void SetActions(bool computer, bool connect, bool disconnect, bool blacklist, int32_t cooldownSeconds, hstring const& duration);
@@ -48,6 +51,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 
     private:
         void UpdatePill();
+        void UpdateControlOverlay(bool animate);
         void Request(hstring const& action);
         void RefreshWallpaper(bool reset = false);
         winrt::fire_and_forget LoadWallpaper(hstring path, bool dark, bool offline, bool blur, uint64_t revision);
@@ -57,6 +61,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         bool m_isExtendedDisplay{};
         bool m_online{}, m_streaming{}, m_wallpaperDark{}, m_wallpaperOffline{}, m_wallpaperBlur{}, m_wallpaperPending{};
         Microsoft::UI::Composition::CompositionRoundedRectangleGeometry m_heroClip{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_overlayFade{nullptr};
+        ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline::Completed_revoker m_overlayFadeCompleted;
         ::Osmium::UI::Shell::HeroCardShadowController m_shadow;
         ::Osmium::UI::Shell::TrimmedToolTipController m_titleToolTip;
         ::Osmium::UI::Shell::TrimmedToolTipController m_bannerToolTip;

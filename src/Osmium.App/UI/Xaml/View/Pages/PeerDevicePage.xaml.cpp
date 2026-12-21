@@ -9,6 +9,7 @@
 import winrt.Microsoft.UI.Xaml.Media;
 import winrt_base;
 import winrt.Microsoft.UI.Xaml.Media.Imaging;
+import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.UI.Composition;
 import winrt.Microsoft.UI.Xaml.Hosting;
 import winrt.Windows.Foundation.Numerics;
@@ -46,6 +47,75 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         SetManagementActions(false, false, false, false, false, false, false);
     }
 
+    void PeerDevicePage::Page_Loaded(IInspectable const&, RoutedEventArgs const&)
+    {
+        UpdateControlOverlay(false);
+    }
+
+    void PeerDevicePage::Page_Unloaded(IInspectable const&, RoutedEventArgs const&)
+    {
+        m_overlayFadeCompleted.revoke();
+        if (m_overlayFade) m_overlayFade.Stop();
+        m_overlayFade = nullptr;
+        PeerControllingOverlay().Opacity(0);
+        PeerControllingOverlay().Visibility(Visibility::Collapsed);
+    }
+
+    void PeerDevicePage::UpdateControlOverlay(bool animate)
+    {
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::DoubleAnimation;
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard;
+        using ::winrt::Microsoft::UI::Xaml::Media::Animation::Timeline;
+        const Border overlay = PeerControllingOverlay();
+        const double opacity = overlay.Visibility() == Visibility::Visible ? overlay.Opacity() : 0;
+        m_overlayFadeCompleted.revoke();
+        if (m_overlayFade) m_overlayFade.Stop();
+        m_overlayFade = nullptr;
+
+        const auto finish = [&]
+        {
+            overlay.Opacity(m_streaming ? 1 : 0);
+            overlay.Visibility(m_streaming ? Visibility::Visible : Visibility::Collapsed);
+        };
+        if (!animate || !IsLoaded() || (m_streaming && opacity >= 1) || (!m_streaming && opacity <= 0))
+        {
+            finish();
+            return;
+        }
+        try
+        {
+            if (!::winrt::Windows::UI::ViewManagement::UISettings{}.AnimationsEnabled())
+            {
+                finish();
+                return;
+            }
+            overlay.Visibility(Visibility::Visible);
+            overlay.Opacity(opacity);
+            m_overlayFade = Resources().Lookup(box_value(hstring{m_streaming ? L"ControlOverlayFadeIn" : L"ControlOverlayFadeOut"})).as<Storyboard>();
+            const Timeline animation = m_overlayFade.Children().GetAt(0);
+            animation.as<DoubleAnimation>().From(box_value(opacity).as<::winrt::Windows::Foundation::IReference<double>>());
+            Storyboard::SetTarget(animation, overlay);
+            m_overlayFadeCompleted = m_overlayFade.as<Timeline>().Completed(::winrt::auto_revoke,
+                [weak = get_weak(), streaming = m_streaming](IInspectable const& sender, IInspectable const&)
+                {
+                    const ::winrt::com_ptr<PeerDevicePage> page = weak.get();
+                    if (!page || !page->m_overlayFade || page->m_overlayFade != sender.try_as<Storyboard>()) return;
+                    page->m_overlayFadeCompleted.revoke();
+                    page->PeerControllingOverlay().Opacity(streaming ? 1 : 0);
+                    if (!streaming) page->PeerControllingOverlay().Visibility(Visibility::Collapsed);
+                    page->m_overlayFade = nullptr;
+                });
+            m_overlayFade.Begin();
+        }
+        catch (::winrt::hresult_error const& error)
+        {
+            m_overlayFadeCompleted.revoke();
+            m_overlayFade = nullptr;
+            finish();
+            OutputDebugStringW(error.message().c_str());
+        }
+    }
+
     void PeerDevicePage::UpdatePill()
     {
         const auto prefix = m_streaming ? L"OsmiumBadgeDanger" : m_online ? L"OsmiumBadgeSuccess" : L"OsmiumBadgeNeutral";
@@ -64,6 +134,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void PeerDevicePage::SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note)
     {
         const bool changed = m_deviceId != deviceId;
+        const bool streamingChanged = m_streaming != streaming;
         if (changed) SetStatus(L"");
         m_deviceId = deviceId;
         m_online = online;
@@ -80,8 +151,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ActivePeerBannerMessage().Text(sessionDetail);
         if (changed || !streaming) ActivePeerBanner().IsExpanded(false);
         ActivePeerBanner().Visibility(streaming ? Visibility::Visible : Visibility::Collapsed);
-        PeerControllingOverlay().Visibility(streaming ? Visibility::Visible : Visibility::Collapsed);
-        PeerControllingOverlay().Opacity(streaming ? 1.0 : 0.0);
+        if (streamingChanged) UpdateControlOverlay(true);
         m_wallpaperPath = wallpaperPath;
         RefreshWallpaper(changed);
     }
