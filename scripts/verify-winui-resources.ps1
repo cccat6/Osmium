@@ -78,6 +78,7 @@ foreach ($file in $updaterSources) {
 if ($UpstreamRef) {
     $prefix = (& git -C $project rev-parse --show-prefix)
     if ($LASTEXITCODE -ne 0) { throw 'Could not resolve the project path in Git.' }
+    $numericFormat = [regex]::new('(?<!\{)\{(\d+):(?:[A-Za-z]\d*|0(?:\.0+)?)\}')
     foreach ($language in @('en-US', 'zh-CN')) {
         $reference = '{0}:{1}Strings/{2}/Resources.resw' -f $UpstreamRef, $prefix, $language
         $source = & git -C $project show $reference
@@ -89,12 +90,17 @@ if ($UpstreamRef) {
                 $errorsFound.Add("$language missing upstream resource: $key")
             }
             elseif ($ReportUpstreamValueDifferences -and $values[$language][$key] -cne [string] $entry.value) {
-                # Report adaptations for review without treating them as missing resources.
+                # Compare templates only. A format-only difference still needs a matching C++ argument formatter.
+                $upstreamValue = [string] $entry.value
+                $localValue = $values[$language][$key]
+                $normalized = $numericFormat.Replace($upstreamValue, '{$1}')
+                $kind = if ($normalized -ceq $localValue) { 'FormatSpecifier' } else { 'Text' }
                 [pscustomobject]@{
                     Language = $language
                     Key = $key
-                    Upstream = [string] $entry.value
-                    Local = $values[$language][$key]
+                    DifferenceKind = $kind
+                    Upstream = $upstreamValue
+                    Local = $localValue
                 } | ConvertTo-Json -Compress | Write-Output
             }
         }
