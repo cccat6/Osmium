@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Settings About platform artwork
+
+The About panel follows the C# platform grouping and uses its vector artwork, including the HarmonyOS wordmark and Linux penguin. Platform labels retain live localization. Windows rendering remains unverified.
+
 ## Message preview presentation
 
 - `MessagePreviewWindow.cs` maps to `MessagePreviewWindow.xaml(.cpp)` and `MessageDocumentContent.xaml(.cpp)`. The renderer preserves headings, inline formatting, links, rules and rejected-message previews. HTTPS scheme matching is case-insensitive.
