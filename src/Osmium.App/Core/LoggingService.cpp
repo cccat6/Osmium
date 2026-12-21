@@ -27,11 +27,12 @@ namespace Osmium::Core
         if (writer_.is_open()) writer_.close();
     }
 
-    void LoggingService::OpenWriterLocked()
+    void LoggingService::OpenWriterLocked(bool append)
     {
         std::error_code error;
         std::filesystem::create_directories(directory_, error);
-        writer_.open(filePath_, std::ios::out | std::ios::trunc);
+        writer_.clear();
+        writer_.open(filePath_, std::ios::out | (append ? std::ios::app : std::ios::trunc));
     }
 
     void LoggingService::Info(std::string const& message) { Write("INFO", message); }
@@ -82,28 +83,63 @@ namespace Osmium::Core
         if (writer_.is_open()) writer_.close();
         int deleted = 0;
         std::uintmax_t freed = 0;
-        std::error_code error;
-        if (std::filesystem::exists(directory_, error))
+        std::error_code failure;
+        const auto rememberFailure = [&failure](std::error_code const& error)
         {
-            for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
-                !error && item != end; item.increment(error))
+            if (error && !failure) failure = error;
+        };
+        try
+        {
+            std::error_code error;
+            const bool exists = std::filesystem::exists(directory_, error);
+            rememberFailure(error);
+            if (exists)
             {
-                if (!item->is_regular_file(error)) continue;
-                const auto bytes = item->file_size(error);
-                if (error) { error.clear(); continue; }
-                if (std::filesystem::remove(item->path(), error)) { ++deleted; freed += bytes; }
+                for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
+                    !error && item != end; item.increment(error))
+                {
+                    std::error_code fileError;
+                    const bool regular = item->is_regular_file(fileError);
+                    if (fileError) { rememberFailure(fileError); continue; }
+                    if (!regular) continue;
+                    const std::uintmax_t bytes = item->file_size(fileError);
+                    if (fileError) { rememberFailure(fileError); continue; }
+                    if (std::filesystem::remove(item->path(), fileError)) { ++deleted; freed += bytes; }
+                    rememberFailure(fileError);
+                }
+                rememberFailure(error);
                 error.clear();
+                std::vector<std::filesystem::path> directories;
+                for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
+                    !error && item != end; item.increment(error))
+                {
+                    std::error_code entryError;
+                    if (item->is_directory(entryError)) directories.push_back(item->path());
+                    rememberFailure(entryError);
+                }
+                rememberFailure(error);
+                std::sort(directories.begin(), directories.end(), [](auto const& left, auto const& right)
+                    { return left.native().size() > right.native().size(); });
+                for (const std::filesystem::path& path : directories)
+                {
+                    std::error_code directoryError;
+                    std::filesystem::remove(path, directoryError);
+                    rememberFailure(directoryError);
+                }
             }
-            std::vector<std::filesystem::path> directories;
-            for (std::filesystem::recursive_directory_iterator item(directory_, error), end;
-                !error && item != end; item.increment(error))
-                if (item->is_directory(error)) directories.push_back(item->path());
-            std::sort(directories.begin(), directories.end(), [](auto const& left, auto const& right)
-                { return left.native().size() > right.native().size(); });
-            for (auto const& path : directories) std::filesystem::remove(path, error);
+        }
+        catch (...)
+        {
+            OpenWriterLocked(true);
+            throw;
         }
         recentLines_.clear();
-        OpenWriterLocked();
+        // A failed deletion must not truncate the current log when it is reopened.
+        OpenWriterLocked(true);
+        if (failure) throw std::filesystem::filesystem_error("Could not clear all local logs", directory_, failure);
+        if (!writer_.is_open())
+            throw std::filesystem::filesystem_error("Could not reopen the current log", filePath_,
+                std::make_error_code(std::errc::io_error));
         return {deleted, freed};
     }
 

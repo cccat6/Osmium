@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Local log cleanup failures
+
+Log cleanup reports filesystem failures and reopens the current log in append mode, preserving any file that could not be deleted. Windows filesystem behavior remains unverified.
+
 ## Launch splash timing
 
 Playback timing now starts on the first rendering callback after the splash is loaded. Startup work before the first frame no longer consumes the animation duration. Windows rendering remains unverified.

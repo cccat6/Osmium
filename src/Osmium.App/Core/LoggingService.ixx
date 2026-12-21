@@ -23,7 +23,7 @@ export namespace Osmium::Core
 
     private:
         void Write(char const* level, std::string const& message);
-        void OpenWriterLocked();
+        void OpenWriterLocked(bool append = false);
         void PruneOldLogs();
 
         std::filesystem::path directory_;
