@@ -2,6 +2,7 @@
 #include <shellapi.h>
 #include <shlobj.h>
 #include <objbase.h>
+#include <wil/resource.h>
 
 import std;
 import winrt_base;
@@ -18,6 +19,7 @@ import Osmium.Core.DeploymentCli;
 import Osmium.Core.ServiceBootHostSupervisor;
 import Osmium.Core.ServiceHostRuntime;
 import Osmium.Core.StartupService;
+import Osmium.Core.StartupDiagnostics;
 import Osmium.Update.Models;
 import Osmium.Update.PathPolicy;
 import Osmium.Update.WindowsLocation;
@@ -213,9 +215,24 @@ namespace
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
     HANDLE desktopUiMutex = nullptr;
+    bool apartmentInitialized = false;
+    bool interactive = false;
+    const auto releaseDesktop = [&]() noexcept
+    {
+        if (!desktopUiMutex) return;
+        ReleaseMutex(desktopUiMutex);
+        Osmium::Core::CloseNativeHandle(desktopUiMutex);
+        desktopUiMutex = nullptr;
+    };
+    const auto cleanup = wil::scope_exit([&]() noexcept
+    {
+        releaseDesktop();
+        if (apartmentInitialized) winrt::uninit_apartment();
+    });
     try
     {
         winrt::init_apartment(winrt::apartment_type::single_threaded);
+        apartmentInitialized = true;
         bool launchAtStartup = false;
         bool updateCurrent = false;
         int argumentCount = 0;
@@ -274,6 +291,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                     return Osmium::Core::RunServiceHost(dataDirectory);
                 }
             }
+            interactive = true;
             if (HandOffPendingRecovery(launchAtStartup))
             {
                 return 0;
@@ -304,6 +322,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         }
         else
         {
+            interactive = true;
             if (IsSecondaryInstance()) return 0;
             if (CheckAndHandOffSignedUpdate(false, updateCurrent)) return 0;
             desktopUiMutex = static_cast<HANDLE>(Osmium::Core::AcquireDesktopUiActiveMutex());
@@ -320,19 +339,27 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                                                        {
                                                            winrt::make<winrt::Osmium::implementation::App>(launchAtStartup, updateCurrent);
                                                        });
-        ReleaseMutex(desktopUiMutex);
-        Osmium::Core::CloseNativeHandle(desktopUiMutex);
         return 0;
     }
-    catch (winrt::hresult_error const& error)
+    catch (const winrt::hresult_error& error)
     {
-        if (desktopUiMutex)
-        {
-            ReleaseMutex(desktopUiMutex);
-            Osmium::Core::CloseNativeHandle(desktopUiMutex);
-        }
-        OutputDebugStringW(error.message().c_str());
-        OutputDebugStringW(L"\r\n");
-        return 1;
+        releaseDesktop();
+        Osmium::Core::ReportStartupFailure(error.message(), interactive);
     }
+    catch (const std::exception& error)
+    {
+        releaseDesktop();
+        try
+        {
+            const winrt::hstring detail = winrt::to_hstring(error.what());
+            Osmium::Core::ReportStartupFailure(detail, interactive);
+        }
+        catch (...) { Osmium::Core::ReportStartupFailure(L"Standard exception", interactive); }
+    }
+    catch (...)
+    {
+        releaseDesktop();
+        Osmium::Core::ReportStartupFailure(L"Unknown exception", interactive);
+    }
+    return 1;
 }

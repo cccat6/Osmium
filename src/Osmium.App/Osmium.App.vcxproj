@@ -255,6 +255,8 @@
     <ClCompile Include="Core\RemotePowerService.cpp" />
     <ClCompile Include="Core\AnnouncementService.ixx" />
     <ClCompile Include="Core\AnnouncementService.cpp" />
+    <ClCompile Include="Core\StartupDiagnostics.ixx" />
+    <ClCompile Include="Core\StartupDiagnostics.cpp" />
     <ClCompile Include="Core\StartupService.ixx" />
     <ClCompile Include="Core\StartupService.cpp" />
     <ClCompile Include="Core\ServiceBootHostSupervisor.ixx" />
