@@ -244,7 +244,7 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget InstallExtendedDisplayDriver();
         winrt::fire_and_forget ArrangeExtendedDisplays();
         void ShowErrorDialog(std::wstring_view message);
-        winrt::fire_and_forget ShowErrorDialogAsync(std::wstring message);
+        winrt::fire_and_forget ShowPendingErrorDialogs();
         winrt::fire_and_forget FetchStartupAnnouncements();
         winrt::fire_and_forget RefreshOAuthProviders();
         void ApplyAccountDeviceList(std::vector<::Osmium::Core::AccountDevice> const& devices);
@@ -504,6 +504,9 @@ export namespace winrt::Osmium::implementation
         winrt::Microsoft::UI::Xaml::ResourceDictionary m_accentResources{nullptr};
         ::Osmium::Core::MessageCenterScope m_messageCenterScope;
         bool m_messageCenterSyncing{};
+        // Error dialogs share one XAML resource and are displayed on the UI thread.
+        std::deque<std::wstring> m_errorDialogMessages;
+        bool m_errorDialogActive{};
         bool m_messageCenterDeleteDialogOpen{};
         MessageCenterStatus m_messageCenterStatus{MessageCenterStatus::None};
         ::Osmium::Core::MessageCenterScope m_messageCenterReadScope;

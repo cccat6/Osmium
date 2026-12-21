@@ -2,6 +2,7 @@ module;
 
 #include <windows.h>
 #include "XamlWorkaround.h"
+#include <wil/resource.h>
 
 module Osmium.App;
 
@@ -13,32 +14,44 @@ namespace winrt::Osmium::implementation
 {
     void App::ShowErrorDialog(std::wstring_view message)
     {
-        // The asynchronous operation owns the message after this call returns.
-        ShowErrorDialogAsync(std::wstring(message));
+        if (m_exiting) return;
+        const bool alreadyQueued = std::ranges::any_of(m_errorDialogMessages,
+            [message](const std::wstring& queued) { return std::wstring_view(queued) == message; });
+        if (alreadyQueued) return;
+        m_errorDialogMessages.emplace_back(message);
+        if (m_errorDialogActive) return;
+        m_errorDialogActive = true;
+        ShowPendingErrorDialogs();
     }
 
-    winrt::fire_and_forget App::ShowErrorDialogAsync(std::wstring message)
+    winrt::fire_and_forget App::ShowPendingErrorDialogs()
     {
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
-        if (m_exiting) co_return;
-        if (!m_window)
+        const auto reset = wil::scope_exit([this]
         {
-            OutputDebugStringW(L"Could not show the error dialog because the main window is unavailable.\r\n");
-            co_return;
-        }
-        try
+            m_errorDialogMessages.clear();
+            m_errorDialogActive = false;
+        });
+
+        while (!m_exiting && m_window && !m_errorDialogMessages.empty())
         {
-            co_await m_window.ShowErrorAsync(hstring{message});
-        }
-        catch (const ::winrt::hresult_error& error)
-        {
-            if (m_logging) m_logging->Warn("Could not show the error dialog: " + ::winrt::to_string(error.message()));
-            else OutputDebugStringW(error.message().c_str());
-        }
-        catch (const std::exception& error)
-        {
-            if (m_logging) m_logging->Warn(std::string("Could not show the error dialog: ") + error.what());
-            else OutputDebugStringA(error.what());
+            try
+            {
+                // Keep the current message in the queue until the dialog closes so
+                // repeated reports of the same error do not open another dialog.
+                co_await m_window.ShowErrorAsync(hstring{m_errorDialogMessages.front()});
+            }
+            catch (const ::winrt::hresult_error& error)
+            {
+                if (m_logging) m_logging->Warn("Could not show the error dialog: " + ::winrt::to_string(error.message()));
+                else OutputDebugStringW(error.message().c_str());
+            }
+            catch (const std::exception& error)
+            {
+                if (m_logging) m_logging->Warn(std::string("Could not show the error dialog: ") + error.what());
+                else OutputDebugStringA(error.what());
+            }
+            m_errorDialogMessages.pop_front();
         }
     }
 }
