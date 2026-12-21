@@ -41,29 +41,25 @@ namespace winrt::Osmium::implementation
     winrt::fire_and_forget App::ShowPendingErrorDialogs()
     {
         if (m_exiting || m_errorDialogActive || m_errorDialogMessages.empty() || !m_window) co_return;
-        try
-        {
-            const ::winrt::Microsoft::UI::Windowing::AppWindow appWindow = m_window.AppWindow();
-            if (!appWindow.IsVisible()) co_return;
-            const ::winrt::Microsoft::UI::Windowing::OverlappedPresenter presenter =
-                appWindow.Presenter().try_as<::winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
-            if (presenter && presenter.State() == ::winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Minimized) co_return;
-        }
-        catch (const ::winrt::hresult_error& error)
-        {
-            OutputDebugStringW(error.message().c_str());
-            co_return;
-        }
         m_errorDialogActive = true;
         [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
-        const auto reset = wil::scope_exit([this]
-        {
-            m_errorDialogMessages.clear();
-            m_errorDialogActive = false;
-        });
+        const auto reset = wil::scope_exit([this] { m_errorDialogActive = false; });
 
         while (!m_exiting && m_window && !m_errorDialogMessages.empty())
         {
+            try
+            {
+                const ::winrt::Microsoft::UI::Windowing::AppWindow appWindow = m_window.AppWindow();
+                if (!appWindow.IsVisible()) co_return;
+                const ::winrt::Microsoft::UI::Windowing::OverlappedPresenter presenter =
+                    appWindow.Presenter().try_as<::winrt::Microsoft::UI::Windowing::OverlappedPresenter>();
+                if (presenter && presenter.State() == ::winrt::Microsoft::UI::Windowing::OverlappedPresenterState::Minimized) co_return;
+            }
+            catch (const ::winrt::hresult_error& error)
+            {
+                OutputDebugStringW(error.message().c_str());
+                co_return;
+            }
             try
             {
                 // Keep the current message in the queue until the dialog closes so
@@ -82,5 +78,6 @@ namespace winrt::Osmium::implementation
             }
             m_errorDialogMessages.pop_front();
         }
+        if (m_exiting) m_errorDialogMessages.clear();
     }
 }
