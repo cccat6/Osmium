@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Launch splash timing
+
+Playback timing now starts on the first rendering callback after the splash is loaded. Startup work before the first frame no longer consumes the animation duration. Windows rendering remains unverified.
+
 ## Settings row accessibility
 
 Direct input controls in settings rows use the localized row title as their automation label unless an explicit label already exists. Replaced controls release the old label. Windows screen-reader behavior remains unverified.

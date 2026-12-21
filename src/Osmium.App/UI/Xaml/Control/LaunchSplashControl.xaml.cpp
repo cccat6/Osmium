@@ -39,15 +39,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             FrameOffset().X(0);
             FrameOffset().Y(0);
             m_frame = -1;
-            m_started = std::chrono::steady_clock::now();
-            m_deadline = DispatcherQueue().CreateTimer();
-            m_deadline.Interval(PlaybackDuration);
-            m_deadline.IsRepeating(false);
-            m_deadlineTick = m_deadline.Tick(::winrt::auto_revoke, {get_weak(), &LaunchSplashControl::OnDeadline});
-            m_deadline.Start();
             Visibility(::winrt::Microsoft::UI::Xaml::Visibility::Visible);
             m_rendering = CompositionTarget::Rendering(::winrt::auto_revoke, {get_weak(), &LaunchSplashControl::OnRendering});
-            AdvanceFrame();
         }
         catch (const ::winrt::hresult_error& error)
         {
@@ -59,7 +52,21 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     void LaunchSplashControl::OnRendering(::winrt::Windows::Foundation::IInspectable const&,
         ::winrt::Windows::Foundation::IInspectable const&)
     {
-        try { AdvanceFrame(); }
+        if (!IsLoaded()) return;
+        try
+        {
+            // Startup can take time before the first frame is presented.
+            if (!m_deadline)
+            {
+                m_started = std::chrono::steady_clock::now();
+                m_deadline = DispatcherQueue().CreateTimer();
+                m_deadline.Interval(PlaybackDuration);
+                m_deadline.IsRepeating(false);
+                m_deadlineTick = m_deadline.Tick(::winrt::auto_revoke, {get_weak(), &LaunchSplashControl::OnDeadline});
+                m_deadline.Start();
+            }
+            AdvanceFrame();
+        }
         catch (const ::winrt::hresult_error& error)
         {
             OutputDebugStringW(error.message().c_str());
