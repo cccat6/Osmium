@@ -183,7 +183,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.Core/Helpers/DpapiStorageHelper.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.Core/Helpers/QrCodeEncoder.cs` | `src/Osmium.App/Core/QrCodeEncoder.cpp`<br>`src/Osmium.App/Core/QrCodeEncoder.ixx` | Candidate only; method audit pending |
 | `src/Osmium.Core/Interop/NativeMethods.cs` | — | Unreviewed; manual mapping required |
-| `src/Osmium.Core/Interop/WindowsCompatibility.cs` | `src/Osmium.App/Core/WindowsCompatibility.cpp`<br>`src/Osmium.App/Core/WindowsCompatibility.ixx` | Candidate only; method audit pending |
+| `src/Osmium.Core/Interop/WindowsCompatibility.cs` | `src/Osmium.App/Core/WindowsCompatibility.cpp`<br>`src/Osmium.App/Core/WindowsCompatibility.ixx` | Static comparison: both Windows version thresholds match C#. Windows API behavior remains unverified. |
 | `src/Osmium.Core/Interop/WindowsPowerStatus.cs` | `src/Osmium.App/Core/WindowsPowerManagement.cpp` | Static mapping: power status is read through GetSystemPowerStatus for sleep and energy-saver handling. Battery and resume behavior remain unverified. |
 | `src/Osmium.Core/Models/AccountModels.cs` | `src/Osmium.App/Core/AccountModels.cpp`<br>`src/Osmium.App/Core/AccountModels.ixx` | Candidate only; method audit pending |
 | `src/Osmium.Core/Models/AppVersionInfo.cs` | `src/Osmium.App/Core/AppVersionInfo.cpp/.ixx; Osmium.App.vcxproj; scripts/generate-git-build-info.ps1` | Static mapping: version and build identifier are provided by the native module. Git metadata is generated per build, with explicit overrides and CI fallbacks. Script output, unchanged timestamps and fallback behavior were tested independently; native build unverified. |

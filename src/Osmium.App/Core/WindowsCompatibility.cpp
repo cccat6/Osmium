@@ -19,10 +19,12 @@ namespace Osmium::Core
             RTL_OSVERSIONINFOW version{};
             version.dwOSVersionInfoSize = sizeof(version);
             return queryVersion && queryVersion(&version) >= 0 &&
-                (version.dwMajorVersion > 10 || (version.dwMajorVersion == 10 && version.dwBuildNumber >= build));
+                (version.dwMajorVersion > 10 ||
+                 (version.dwMajorVersion == 10 &&
+                  (version.dwMinorVersion > 0 || version.dwBuildNumber >= build)));
         }
     }
 
-    bool SupportsPrivacyScreen() noexcept { return IsWindowsBuildAtLeast(18362); }
-    bool SupportsVirtualDisplay() noexcept { return IsWindowsBuildAtLeast(17763); }
+    bool SupportsPrivacyScreen() noexcept { return IsWindowsBuildAtLeast(19041); }
+    bool SupportsVirtualDisplay() noexcept { return IsWindowsBuildAtLeast(18362); }
 }
