@@ -154,7 +154,8 @@ namespace winrt::Osmium::implementation
         const std::wstring language = index == 1 ? L"zh-CN" : index == 2 ? L"en-US" : L"auto";
         if (language == m_settingsModel.Language)
         {
-            RefreshLocalizedState();
+            if (m_localizationRefreshIncomplete) ApplyLanguagePreference(language);
+            else RefreshLocalizedState();
             return;
         }
 

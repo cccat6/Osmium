@@ -62,16 +62,17 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
                                                 RefreshQueued() = false;
                                                 try
                                                 {
-                                                    if (!ApplyEntries(ActiveLanguage(), true)) TrackingFailed() = true;
+                                                    // A template may still be initializing. The next full refresh
+                                                    // checks live entries again before reporting failure.
+                                                    ApplyEntries(ActiveLanguage(), true);
                                                 }
                                                 catch (hresult_error const& error)
                                                 {
-                                                    TrackingFailed() = true;
                                                     OutputDebugStringW((L"Could not localize new XAML: " + std::wstring(error.message()) + L"\r\n").c_str());
                                                 }
                                             }))
             {
-                TrackingFailed() = true;
+                OutputDebugStringW(L"Could not queue XAML localization.\r\n");
                 return;
             }
             RefreshQueued() = true;
