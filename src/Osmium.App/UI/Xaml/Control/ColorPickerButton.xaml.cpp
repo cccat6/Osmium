@@ -8,6 +8,7 @@
 
 import winrt.Microsoft.UI.Input;
 import winrt.Microsoft.UI.Xaml.Automation;
+import winrt.Microsoft.UI.Xaml.Media;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.AccentResources;
 
@@ -16,7 +17,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     using namespace ::winrt::Microsoft::UI::Xaml;
     using namespace ::winrt::Microsoft::UI::Xaml::Controls;
     using namespace ::winrt::Microsoft::UI::Xaml::Input;
-    using namespace ::winrt::Microsoft::UI::Xaml::Media;
+    using ::winrt::Microsoft::UI::Xaml::Media::SolidColorBrush;
     using ::winrt::Windows::Foundation::IInspectable;
     using ::winrt::Windows::Foundation::Point;
     using ::Osmium::UI::Xaml::Services::AccentArgb;
@@ -106,8 +107,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         HueBaseRect().Fill(m_hueBrush);
         PreviewSwatch().Background(m_previewBrush);
         ButtonSwatch().Background(m_buttonBrush);
-        m_swatchStyle = Resources().Lookup(box_value(L"PaletteSwatchStyle")).as<Style>();
-        m_selectedStyle = Resources().Lookup(box_value(L"PaletteSwatchSelectedStyle")).as<Style>();
+        m_swatchStyle = Resources().Lookup(box_value(L"PaletteSwatchStyle")).as<::winrt::Microsoft::UI::Xaml::Style>();
+        m_selectedStyle = Resources().Lookup(box_value(L"PaletteSwatchSelectedStyle")).as<::winrt::Microsoft::UI::Xaml::Style>();
         BuildPalette();
         ApplyColor(Argb());
     }
@@ -225,7 +226,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
             row.Height(GridLength{0, GridUnitType::Auto});
             PaletteGrid().RowDefinitions().Append(row);
         }
-        const Style buttonStyle = Resources().Lookup(box_value(L"PaletteButtonStyle")).as<Style>();
+        const ::winrt::Microsoft::UI::Xaml::Style buttonStyle = Resources().Lookup(box_value(L"PaletteButtonStyle")).as<::winrt::Microsoft::UI::Xaml::Style>();
         m_swatches.reserve(Palette.size());
         for (std::size_t i = 0; i < Palette.size(); ++i)
         {

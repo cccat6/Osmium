@@ -447,7 +447,7 @@ namespace winrt::Osmium::implementation
         for (auto& [id, preview] : m_messagePreviews)
         {
             if (!m_messageCenter->IsCurrent(preview.scope)) { stale.push_back(id); continue; }
-            const ::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow* const window =
+            ::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow* const window =
                 ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(preview.window);
             const std::span<const ::Osmium::Core::CenterMessage> messages = m_messageCenter->Messages();
             const auto message = std::ranges::find(messages, id, &::Osmium::Core::CenterMessage::id);
@@ -526,7 +526,7 @@ namespace winrt::Osmium::implementation
             const auto current = m_messagePreviews.find(id);
             if (current == m_messagePreviews.end() || cancellation.stop_requested() ||
                 current->second.cancellation.get_token() != cancellation) co_return;
-            const ::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow* const implementation =
+            ::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow* const implementation =
                 ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Windows::implementation::MessagePreviewWindow>(window);
             if (!document)
             {

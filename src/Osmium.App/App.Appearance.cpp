@@ -2,7 +2,6 @@ module;
 
 #include "XamlWorkaround.h"
 #include "ViewModels/SettingsViewModel.h"
-#include "UI/Xaml/View/Windows/MainWindow.xaml.h"
 
 module Osmium.App;
 
