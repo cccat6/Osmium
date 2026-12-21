@@ -35,6 +35,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         Microsoft::UI::Xaml::Thickness RevealPadding(bool allowReveal);
         Microsoft::UI::Xaml::Controls::PasswordRevealMode RevealMode(bool allowReveal, bool revealed);
         winrt::hstring RevealGlyph(bool allowReveal, bool revealed);
+        winrt::hstring RevealActionKey(bool revealed);
         bool FocusPassword(Microsoft::UI::Xaml::FocusState value);
         winrt::event_token PasswordChanged(Microsoft::UI::Xaml::RoutedEventHandler const& handler);
         void PasswordChanged(winrt::event_token const& token) noexcept;

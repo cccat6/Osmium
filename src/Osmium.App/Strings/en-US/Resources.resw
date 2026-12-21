@@ -6951,4 +6951,6 @@ is controlling {1}</value></data>
   <data name="Xaml_AccountDelete.Content" xml:space="preserve"><value>Delete Account</value></data>
   <data name="Acc_StateAccountDeleted" xml:space="preserve"><value>Account deleted.</value></data>
   <data name="FastUpdate_Completed" xml:space="preserve"><value>Update completed.</value></data>
+  <data name="Xaml_PasswordRevealAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show password</value></data>
+  <data name="Xaml_PasswordHideAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Hide password</value></data>
 </root>

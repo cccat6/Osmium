@@ -167,6 +167,11 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         return allowReveal && revealed ? L"\uE5F3" : L"\uE5F6";
     }
 
+    winrt::hstring TogglePasswordBox::RevealActionKey(bool revealed)
+    {
+        return revealed ? L"Xaml_PasswordHideAction" : L"Xaml_PasswordRevealAction";
+    }
+
     void TogglePasswordBox::RevealToggleBtn_Click(IInspectable const&, RoutedEventArgs const&)
     {
         if (!AllowReveal() || !IsEnabled()) return;
