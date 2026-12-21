@@ -362,6 +362,13 @@ export namespace winrt::Osmium::implementation
         winrt::fire_and_forget RefreshOAuthBindings();
         void UnbindOAuthProvider();
         void SignOut();
+        void PrepareAccountSignOut();
+        ::winrt::fire_and_forget DeleteAccount();
+        ::winrt::fire_and_forget ConfirmDeleteAccount(
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog,
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
+            ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickDeferral deferral,
+            ::winrt::Microsoft::UI::Xaml::Controls::TextBlock errorText, std::wstring password, std::wstring userId);
         template<typename Operation>
         void RunAccountAction(std::wstring_view progressKey, std::wstring_view successKey, Operation&& operation, bool signingOut = false);
         void StartTwoFaSetup();
@@ -609,6 +616,7 @@ export namespace winrt::Osmium::implementation
         bool m_registrationSubmitting{};
         std::map<std::wstring, std::chrono::steady_clock::time_point, std::less<>> m_registrationCooldowns;
         bool m_accountAvatarEditing{};
+        bool m_accountDeletionOpen{};
         bool m_avatarReviewPolling{};
         std::wstring m_avatarReviewId;
         std::chrono::steady_clock::time_point m_avatarReviewNextCheck{};

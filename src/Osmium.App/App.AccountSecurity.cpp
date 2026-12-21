@@ -307,7 +307,142 @@ namespace winrt::Osmium::implementation
         }
     }
 
-    void App::SignOut()
+    ::winrt::fire_and_forget App::DeleteAccount()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        if (m_exiting || m_accountDeletionOpen || !m_account || !m_account->IsLoggedIn() ||
+            m_overviewViewModel.IsHosting() || !m_window) co_return;
+
+        using namespace ::winrt::Microsoft::UI::Xaml;
+        using namespace ::winrt::Microsoft::UI::Xaml::Controls;
+        const FrameworkElement content = m_window.Content().try_as<FrameworkElement>();
+        if (!content || !content.XamlRoot()) co_return;
+        const std::wstring userId = m_account->UserId();
+        m_accountDeletionOpen = true;
+        const auto reset = wil::scope_exit([this] { m_accountDeletionOpen = false; });
+        try
+        {
+            ::winrt::Osmium::UI::Xaml::Control::TogglePasswordBox password{};
+            password.Header(::winrt::hstring{LocalizationService::GetString(L"Acc_RowPassword")});
+            password.PlaceholderText(::winrt::hstring{LocalizationService::GetString(L"Acc_PasswordPlaceholder")});
+            TextBlock errorText;
+            errorText.FontSize(12);
+            errorText.TextWrapping(TextWrapping::Wrap);
+            errorText.MaxWidth(380);
+            errorText.Foreground(Application::Current().Resources().Lookup(::winrt::box_value(L"SystemFillColorCriticalBrush"))
+                .as<::winrt::Microsoft::UI::Xaml::Media::Brush>());
+            StackPanel panel;
+            panel.Spacing(10);
+            panel.MinWidth(340);
+            panel.MaxWidth(400);
+            panel.Children().Append(password);
+            panel.Children().Append(errorText);
+
+            ContentDialog dialog;
+            dialog.XamlRoot(content.XamlRoot());
+            dialog.RequestedTheme(content.ActualTheme());
+            dialog.Title(::winrt::box_value(::winrt::hstring{LocalizationService::GetString(L"Acc_DeleteAccountBtn")}));
+            dialog.PrimaryButtonText(::winrt::hstring{LocalizationService::GetString(L"Dialog_Ok")});
+            dialog.CloseButtonText(::winrt::hstring{LocalizationService::GetString(L"Dialog_Cancel")});
+            dialog.DefaultButton(ContentDialogButton::Close);
+            dialog.Content(panel);
+            dialog.PrimaryButtonClick([weak = get_weak(), password, errorText, userId](ContentDialog const& sender,
+                ContentDialogButtonClickEventArgs const& args)
+            {
+                args.Cancel(true);
+                if (const ::winrt::com_ptr<App> app = weak.get())
+                {
+                    const ::winrt::hstring value = password.Password();
+                    if (!value.empty()) app->ConfirmDeleteAccount(sender, args, args.GetDeferral(), errorText, std::wstring(value), userId);
+                    else errorText.Text(::winrt::hstring{LocalizationService::GetString(L"Acc_PasswordPlaceholder")});
+                }
+            });
+            co_await dialog.ShowAsync();
+            password.Password(L"");
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            if (m_logging) m_logging->Warn("Account deletion dialog failed: " + ::winrt::to_string(error.message()));
+        }
+        catch (const std::exception& error)
+        {
+            if (m_logging) m_logging->Warn(error.what());
+        }
+    }
+
+    ::winrt::fire_and_forget App::ConfirmDeleteAccount(
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialog dialog,
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickEventArgs args,
+        ::winrt::Microsoft::UI::Xaml::Controls::ContentDialogButtonClickDeferral deferral,
+        ::winrt::Microsoft::UI::Xaml::Controls::TextBlock errorText, std::wstring password, std::wstring userId)
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<App> lifetime = get_strong();
+        const ::winrt::apartment_context uiThread;
+        bool ok{};
+        int code = ::Osmium::Core::OsmiumErrorCode::NetworkError;
+        unsigned status{};
+        std::optional<unsigned long long> retryAfter;
+        dialog.IsPrimaryButtonEnabled(false);
+        errorText.Text(L"");
+        const bool allowed = !m_exiting && m_account && m_account->IsLoggedIn() &&
+            m_account->UserId() == userId && !m_overviewViewModel.IsHosting();
+        co_await ::winrt::resume_background();
+        try
+        {
+            const WorkerApartment apartment;
+            if (allowed && m_account->IsLoggedIn() && m_account->UserId() == userId)
+            {
+                const ::Osmium::Core::AccountApiResult result = m_account->DeleteAccount(password);
+                ok = result.ok;
+                code = result.code;
+                status = result.httpStatusCode;
+                retryAfter = result.retryAfterSeconds;
+            }
+        }
+        catch (const ::winrt::hresult_error&) { OutputDebugStringW(L"Account deletion failed.\r\n"); }
+        catch (const std::exception&) { OutputDebugStringW(L"Account deletion failed.\r\n"); }
+        try { co_await uiThread; }
+        catch (const ::winrt::hresult_error& error)
+        {
+            OutputDebugStringW(error.message().c_str());
+            co_return;
+        }
+        const auto finish = wil::scope_exit([dialog, deferral]() noexcept
+        {
+            try { dialog.IsPrimaryButtonEnabled(true); }
+            catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            try { deferral.Complete(); }
+            catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        });
+        try
+        {
+            if (m_exiting) co_return;
+            if (!ok)
+            {
+                errorText.Text(::winrt::hstring{m_account->FormatFriendlyError(code, status, retryAfter)});
+                co_return;
+            }
+            args.Cancel(false);
+            if (!m_account->IsLoggedIn())
+            {
+                PrepareAccountSignOut();
+                m_quickLaunchSigningOut = false;
+                ResetManagedDevicePage();
+                m_accountViewModel.IsSignedIn(false);
+                UpdateAccountSecurityState();
+                m_accountViewModel.SetAvatarData(::winrt::hstring{});
+                UpdateAvatarReview();
+                UpdateQuickLaunchPolicy();
+                if (m_window && m_window.SelectedSection() == L"Account") LoadAccountAgreements();
+                m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateAccountDeleted",
+                    ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Success);
+            }
+        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception&) { OutputDebugStringW(L"Account deletion state refresh failed.\r\n"); }
+    }
+
+    void App::PrepareAccountSignOut()
     {
         CloseMessagePreviews();
         ResetAccountHistory();
@@ -321,6 +456,11 @@ namespace winrt::Osmium::implementation
         ++m_deviceListRevision;
         ApplyAccountDeviceList({});
         if (m_quickLaunchHost) m_quickLaunchHost->UpdatePolicy({}, std::wstring(m_deviceId), false, false);
+    }
+
+    void App::SignOut()
+    {
+        PrepareAccountSignOut();
         RunAccountAction(L"Acc_StateSigningOut", L"Acc_StateSignedOut",
                          [](::Osmium::Core::AccountService& account)
                          {

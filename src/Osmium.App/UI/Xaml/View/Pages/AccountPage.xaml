@@ -472,8 +472,7 @@
                                 </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
-                        <Button x:Uid="Xaml_Acc_LogoutBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LogoutBtn_Content"
-                                HorizontalAlignment="Right" Tag="SignOut" Click="{x:Bind ViewModel.RequestAction}" />
+
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_AccountRowEmail" loc:LiveLocalization.Key="Xaml_AccountRowEmail" IsGrouped="True" ShowIcon="False">
@@ -540,6 +539,16 @@
                                 </controls:SettingsRowCard>
                             </StackPanel>
                         </Border>
+                        <controls:SettingsRowCard x:Uid="Xaml_AccountSessionTitle" loc:LiveLocalization.Key="Xaml_AccountSessionTitle" ShowIcon="False">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button x:Uid="Xaml_Acc_LogoutBtn_Content" loc:LiveLocalization.Key="Xaml_Acc_LogoutBtn_Content"
+                                        Tag="SignOut" Click="{x:Bind ViewModel.RequestAction}" />
+                                <Button x:Uid="Xaml_AccountDelete" loc:LiveLocalization.Key="Xaml_AccountDelete"
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" Tag="DeleteAccount"
+                                        IsEnabled="{x:Bind ViewModel.CanManageAccountSecurity, Mode=OneWay}"
+                                        Click="{x:Bind ViewModel.RequestAction}" />
+                            </StackPanel>
+                        </controls:SettingsRowCard>
                         <Button x:Uid="Xaml_Nav_Settings_Content" loc:LiveLocalization.Key="Xaml_Nav_Settings_Content" x:Name="settingsButton" Tag="NavigateSettings" Click="{x:Bind ViewModel.RequestAction}" />
                     </StackPanel>
 

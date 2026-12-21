@@ -294,6 +294,7 @@ namespace winrt::Osmium::implementation
         else if (action == L"ConfirmPasswordReset") ConfirmPasswordReset();
         else if (action == L"ConfirmRecoveryLogin") ConfirmRecoveryLogin();
         else if (action == L"SignOut") SignOut();
+        else if (action == L"DeleteAccount") DeleteAccount();
         else if (action == L"RandomRegistrationUsername" || action == L"RandomProfileUsername")
         {
             const bool registration = action == L"RandomRegistrationUsername";
