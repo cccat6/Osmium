@@ -86,8 +86,12 @@ namespace Osmium::Core
     {
         const int effectiveWidth = width > 0 ? width : 1920;
         const int effectiveHeight = height > 0 ? height : 1080;
-        const double fpsFactor = (fps <= 60 ? fps : std::sqrt(static_cast<double>(fps) / 60.0) * 60.0) / 30.0;
         const std::int64_t pixels = static_cast<std::int64_t>(std::max(1, effectiveWidth)) * std::max(1, effectiveHeight);
+        const double highResolutionWeight = std::clamp((static_cast<double>(pixels) - 1920.0 * 1080) /
+            (2560.0 * 1440 - 1920.0 * 1080), 0.0, 1.0);
+        const double linearFpsLimit = 60.0 + 120.0 * highResolutionWeight;
+        const double fpsFactor = fps <= linearFpsLimit ? fps / 30.0 :
+            linearFpsLimit / 30.0 * std::pow(fps / linearFpsLimit, 0.75);
         constexpr std::array<std::pair<std::int64_t, double>, 8> table{{
             {640LL * 360, 1.0}, {854LL * 480, 2.0}, {1280LL * 720, 5.0}, {1920LL * 1080, 10.0},
             {2560LL * 1440, 20.0}, {3840LL * 2160, 40.0}, {5120LL * 2880, 65.0}, {7680LL * 4320, 120.0}
@@ -109,7 +113,9 @@ namespace Osmium::Core
             }
         }
         if (yuv444) resolutionFactor *= 2.0;
-        return std::clamp(static_cast<int>(std::nearbyint(resolutionFactor * fpsFactor)) * 1000, 1000, 500000);
+        // Clamp before conversion so extreme inputs cannot overflow the integer multiplication.
+        const double factor = std::clamp(std::nearbyint(resolutionFactor * fpsFactor), 1.0, 500.0);
+        return static_cast<int>(factor) * 1000;
     }
 
     int OsmiumSettings::EffectiveRelayMaxBitrateKbps() const noexcept
