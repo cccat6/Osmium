@@ -416,7 +416,7 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_chromeInitialized = true;
         UpdateChrome();
         const ::winrt::Microsoft::UI::Xaml::Window window =
-            static_cast<::winrt::Osmium::UI::Xaml::View::Windows::MainWindow>(*this).as<::winrt::Microsoft::UI::Xaml::Window>();
+            static_cast<::winrt::Osmium::UI::Xaml::View::Windows::MainWindow>(*this).as<::winrt::WinUI3Package::WindowEx>().Window();
         ::Osmium::UI::Shell::AttachPopupCornerBehavior(window);
         window.Activated([weak = get_weak()](const ::winrt::Windows::Foundation::IInspectable&,
             const ::winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args)
