@@ -266,6 +266,7 @@
                                     <ComboBoxItem Content="120 FPS" />
                                     <ComboBoxItem Content="144 FPS" />
                                     <ComboBoxItem Content="165 FPS" />
+                                    <ComboBoxItem Content="180 FPS" />
                                     <ComboBoxItem Content="240 FPS" />
                                     <ComboBoxItem Content="360 FPS" />
                                     <ComboBoxItem Content="460 FPS" />

@@ -11,6 +11,7 @@ import winrt.Microsoft.UI.Xaml.Media;
 import winrt.Windows.UI.ViewManagement;
 import winrt.Microsoft.UI.Dispatching;
 import Osmium.Core.QrCodeBitmap;
+import Osmium.Core.OsmiumSettings;
 import Osmium.Core.LocalizationService;
 import Osmium.UI.Xaml.Services.AccentResources;
 import Osmium.UI.Shell.PopupCornerHelper;
@@ -86,14 +87,18 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     {
         [[maybe_unused]] const ::winrt::com_ptr<SettingsPage> lifetime = get_strong();
         if (!XamlRoot()) co_return;
+        using ::Osmium::Core::OsmiumSettings;
+        const int32_t initialWidth = m_viewModel.VideoWidth() > 0 ? m_viewModel.VideoWidth() : 1920;
+        const int32_t initialHeight = m_viewModel.VideoHeight() > 0 ? m_viewModel.VideoHeight() : 1080;
+        const int32_t initialFrameRate = OsmiumSettings::ResolveStreamFps(m_viewModel.VideoFrameRate());
         try
         {
             if (resolution)
             {
-                m_viewModel.CustomVideoWidth(m_viewModel.VideoWidth() > 0 ? m_viewModel.VideoWidth() : 1920);
-                m_viewModel.CustomVideoHeight(m_viewModel.VideoHeight() > 0 ? m_viewModel.VideoHeight() : 1080);
+                m_viewModel.CustomVideoWidth(initialWidth);
+                m_viewModel.CustomVideoHeight(initialHeight);
             }
-            else m_viewModel.CustomVideoFrameRate(m_viewModel.VideoFrameRate() > 0 ? m_viewModel.VideoFrameRate() : 60);
+            else m_viewModel.CustomVideoFrameRate(initialFrameRate);
 
             ContentDialog dialog;
             dialog.XamlRoot(XamlRoot());
@@ -112,14 +117,18 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             {
                 const double width = m_viewModel.CustomVideoWidth();
                 const double height = m_viewModel.CustomVideoHeight();
-                if (std::isfinite(width) && std::isfinite(height))
-                    m_viewModel.SetVideoResolution(static_cast<int32_t>(std::clamp(width, 256.0, 8192.0)) & ~1,
-                        static_cast<int32_t>(std::clamp(height, 144.0, 4320.0)) & ~1);
+                const int32_t selectedWidth = std::isfinite(width)
+                    ? static_cast<int32_t>(std::clamp(width, 256.0, static_cast<double>(OsmiumSettings::MaxStreamWidth))) : initialWidth;
+                const int32_t selectedHeight = std::isfinite(height)
+                    ? static_cast<int32_t>(std::clamp(height, 144.0, static_cast<double>(OsmiumSettings::MaxStreamHeight))) : initialHeight;
+                m_viewModel.SetVideoResolution(selectedWidth & ~1, selectedHeight & ~1);
             }
             else
             {
                 const double rate = m_viewModel.CustomVideoFrameRate();
-                if (std::isfinite(rate)) m_viewModel.SetVideoFrameRate(static_cast<int32_t>(std::clamp(rate, 10.0, 460.0)));
+                m_viewModel.SetVideoFrameRate(std::isfinite(rate)
+                    ? static_cast<int32_t>(std::clamp(rate, static_cast<double>(OsmiumSettings::MinStreamFps),
+                        static_cast<double>(OsmiumSettings::MaxStreamFps))) : initialFrameRate);
             }
         }
         catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }

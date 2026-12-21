@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Settings video input
+
+The video frame-rate presets include the upstream 180 FPS entry and use the shared settings table. Custom resolution fields fall back independently when empty, and the frame-rate dialog uses the resolved initial value for an empty input. Windows interaction remains unverified.
+
 ## Peer status presentation
 
 Peer details now distinguish the banner title from the controlling overlay title, resolve the same-account device name when available, and fall back to the device name when no controller ID is present. Changing the UI language refreshes the selected peer presentation. The overlay fades in and out using the system animation preference and stops its storyboard when the page unloads. Windows rendering remains unverified.

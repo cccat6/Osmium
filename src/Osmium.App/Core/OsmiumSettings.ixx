@@ -98,7 +98,7 @@ export namespace Osmium::Core
         static constexpr int MaxStreamFps = 460;
         static constexpr int FollowHostFps = -1;
         static constexpr int LocalDisplayFps = -2;
-        static constexpr std::array<int, 9> StreamFpsPresets{ 30, 60, 90, 120, 144, 165, 240, 360, MaxStreamFps };
+        static constexpr std::array<int, 10> StreamFpsPresets{ 30, 60, 90, 120, 144, 165, 180, 240, 360, MaxStreamFps };
 
         std::vector<PortMappingRule> PortMappingRules;
         int ParallelFileTransfers{ 3 };

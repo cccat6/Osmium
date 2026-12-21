@@ -48,7 +48,14 @@ namespace winrt::Osmium::ViewModels::implementation
         constexpr std::array<std::wstring_view, 7> VideoResolutionLabels{
             L"720p - 1280×720", L"1080p - 1920×1080", L"1440p - 2560×1440", L"UWQHD - 3440×1440",
             L"4K - 3840×2160", L"5K - 5120×2880", L"8K - 7680×4320"};
-        constexpr std::array<int32_t, 11> VideoFrameRates{-1, -2, 30, 60, 90, 120, 144, 165, 240, 360, 460};
+        constexpr auto VideoFrameRates = []
+        {
+            using ::Osmium::Core::OsmiumSettings;
+            std::array<int32_t, OsmiumSettings::StreamFpsPresets.size() + 2> rates{
+                OsmiumSettings::FollowHostFps, OsmiumSettings::LocalDisplayFps};
+            std::ranges::copy(OsmiumSettings::StreamFpsPresets, rates.begin() + 2);
+            return rates;
+        }();
 
         double ClampAdvancedNumber(double value, double fallback, double minimum, double maximum) noexcept
         {
