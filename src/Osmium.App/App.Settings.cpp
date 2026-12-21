@@ -881,11 +881,14 @@ namespace winrt::Osmium::implementation
             if (!hostSettingsLocked && m_settingsViewModel.ServiceAutoStart() != ::Osmium::Core::IsServiceAutoStartEnabled())
                 RequestServiceAutoStart(m_settingsViewModel.ServiceAutoStart(), settings);
             ApplyThemeToManagedWindows();
-            if (!m_settingsViewModel.LanguageRestartRequired()) m_window.NavigateTo(L"Overview");
         }
-        catch (winrt::hresult_error const& error)
+        catch (const ::winrt::hresult_error& error)
         {
             ShowErrorDialog(error.message());
+        }
+        catch (const std::exception& error)
+        {
+            ShowErrorDialog(::winrt::to_hstring(error.what()));
         }
     }
 
