@@ -123,7 +123,11 @@ namespace Osmium::Core
     void LoggingService::PruneOldLogs()
     {
         std::error_code error;
-        using LogFile = std::pair<std::filesystem::file_time_type, std::filesystem::path>;
+        struct LogFile final
+        {
+            FILETIME created;
+            std::filesystem::path path;
+        };
         std::vector<LogFile> files;
         for (std::filesystem::directory_iterator item(directory_, error), end;
             !error && item != end; item.increment(error))
@@ -131,11 +135,12 @@ namespace Osmium::Core
             std::error_code fileError;
             if (!item->is_regular_file(fileError) || fileError ||
                 !item->path().filename().native().starts_with(L"Osmium-") || item->path().extension() != L".log") continue;
-            const std::filesystem::file_time_type time = item->last_write_time(fileError);
-            if (!fileError) files.emplace_back(time, item->path());
+            WIN32_FILE_ATTRIBUTE_DATA attributes{};
+            if (GetFileAttributesExW(item->path().c_str(), GetFileExInfoStandard, &attributes))
+                files.push_back({attributes.ftCreationTime, item->path()});
         }
         std::sort(files.begin(), files.end(), [](LogFile const& left, LogFile const& right)
-            { return left.first > right.first; });
-        for (std::size_t i = 9; i < files.size(); ++i) std::filesystem::remove(files[i].second, error);
+            { return CompareFileTime(&left.created, &right.created) > 0; });
+        for (std::size_t i = 9; i < files.size(); ++i) std::filesystem::remove(files[i].path, error);
     }
 }
