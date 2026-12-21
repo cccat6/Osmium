@@ -331,7 +331,7 @@ namespace winrt::Osmium::implementation
                                      {
                                          if (auto app = weak.get())
                                          {
-                                             if (app->m_exiting) return;
+                                             if (app->m_exiting || args.Cancel()) return;
                                              if (app->m_settingsModel.CloseToTray && app->m_trayIcon)
                                              {
                                                  args.Cancel(true);
@@ -345,7 +345,7 @@ namespace winrt::Osmium::implementation
                                      });
         m_window.AppWindow().Changed([weak = get_weak()](auto const& sender, auto const&)
                                      {
-                                         if (auto app = weak.get(); app && app->m_settingsModel.HideToTrayOnMinimize && app->m_trayIcon)
+                                         if (auto app = weak.get(); app && !app->m_exiting && app->m_settingsModel.HideToTrayOnMinimize && app->m_trayIcon)
                                          {
                                              if (sender.IsVisible())
                                              {
