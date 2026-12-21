@@ -52,7 +52,7 @@ namespace Osmium::Core
             {
                 const int capacity = DataCodewords(version) * 8;
                 const int countBits = version <= 9 ? 8 : 16;
-                if (4 + countBits + static_cast<int>(byteCount) * 8 <= capacity) return version;
+                if (byteCount <= static_cast<std::size_t>((capacity - 4 - countBits) / 8)) return version;
             }
             throw std::length_error("QR payload exceeds Version 20-M capacity");
         }

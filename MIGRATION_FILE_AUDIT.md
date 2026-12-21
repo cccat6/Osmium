@@ -181,7 +181,7 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.App/Views/TouchLayoutManager.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.App/Views/UpdateAnnouncementWindow.cs` | `src/Osmium.App/UI/Xaml/View/Windows/UpdateAnnouncementWindow.xaml(.cpp/.h)` | Partial static comparison: title, version, close action, sizing, theme and download link are present. The current signed WindowsRelease model supplies build information without release notes or separate installer/portable links, so the C# announcement content is not fully matched. Runtime unverified. |
 | `src/Osmium.Core/Helpers/DpapiStorageHelper.cs` | — | Unreviewed; manual mapping required |
-| `src/Osmium.Core/Helpers/QrCodeEncoder.cs` | `src/Osmium.App/Core/QrCodeEncoder.cpp`<br>`src/Osmium.App/Core/QrCodeEncoder.ixx` | Candidate only; method audit pending |
+| `src/Osmium.Core/Helpers/QrCodeEncoder.cs` | `src/Osmium.App/Core/QrCodeEncoder.cpp`<br>`src/Osmium.App/Core/QrCodeEncoder.ixx` | Partial static comparison: version selection now checks capacity without narrowing the input length. QR decoding and full matrix equivalence remain unverified. |
 | `src/Osmium.Core/Interop/NativeMethods.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.Core/Interop/WindowsCompatibility.cs` | `src/Osmium.App/Core/WindowsCompatibility.cpp`<br>`src/Osmium.App/Core/WindowsCompatibility.ixx` | Static comparison: both Windows version thresholds match C#. Windows API behavior remains unverified. |
 | `src/Osmium.Core/Interop/WindowsPowerStatus.cs` | `src/Osmium.App/Core/WindowsPowerManagement.cpp` | Static mapping: power status is read through GetSystemPowerStatus for sleep and energy-saver handling. Battery and resume behavior remain unverified. |
