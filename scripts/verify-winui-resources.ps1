@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string] $ProjectDirectory = (Join-Path $PSScriptRoot '../src/Osmium.App'),
-    [string] $UpstreamRef = ''
+    [string] $UpstreamRef = '',
+    [string] $UpdaterDirectory = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -35,6 +36,38 @@ foreach ($language in @('en-US', 'zh-CN')) {
     }
     $resources[$language] = $keys
     $values[$language] = $strings
+}
+
+# The standalone updater needs its own embedded fallback strings as well as PRI.
+if (-not $UpdaterDirectory) { $UpdaterDirectory = Join-Path (Split-Path $project -Parent) 'Osmium.Updater' }
+$updater = (Resolve-Path -LiteralPath $UpdaterDirectory).Path
+[xml] $updaterProject = Get-Content -LiteralPath (Join-Path $updater 'Osmium.Updater.vcxproj') -Raw -Encoding UTF8
+$updaterRc = [IO.File]::ReadAllText((Join-Path $updater 'UpdaterStrings.rc'))
+$embeddedItem = $updaterProject.SelectSingleNode("//*[local-name()='ResourceCompile' and @Include='UpdaterStrings.rc']")
+if (-not $embeddedItem) { $errorsFound.Add('UpdaterStrings.rc must be compiled into the updater.') }
+foreach ($language in @('en-US', 'zh-CN')) {
+    $resourceName = if ($language -eq 'en-US') { 'OSMIUM_STRINGS_EN_US' } else { 'OSMIUM_STRINGS_ZH_CN' }
+    $resourcePath = "..\\Osmium.App\\Strings\\$language\\Resources.resw"
+    $resourceDeclaration = '{0} RCDATA "{1}"' -f $resourceName, $resourcePath
+    if (-not $updaterRc.Contains($resourceDeclaration)) {
+        $errorsFound.Add("Updater is missing embedded localization resource: $language")
+    }
+    $priPath = "..\Osmium.App\Strings\$language\Resources.resw"
+    $priItem = $updaterProject.SelectSingleNode("//*[local-name()='PRIResource' and @Include='$priPath']")
+    if (-not $priItem) { $errorsFound.Add("Updater is missing PRI resource: $language") }
+}
+$updaterSources = @(Get-Item -LiteralPath (Join-Path $updater 'main.cpp'))
+$updaterSources += Get-ChildItem -LiteralPath (Join-Path $updater 'UI') -Filter '*.cpp' -File -Recurse
+$updaterKey = [regex]::new('L"((?:FastUpdate_[A-Za-z0-9_]+)|Dialog_Close)"')
+foreach ($file in $updaterSources) {
+    foreach ($match in $updaterKey.Matches([IO.File]::ReadAllText($file.FullName))) {
+        $key = $match.Groups[1].Value
+        foreach ($language in @('en-US', 'zh-CN')) {
+            if (-not $resources[$language].Contains($key)) {
+                $errorsFound.Add("$($file.FullName): $language missing updater resource $key")
+            }
+        }
+    }
 }
 
 # Values may be adapted to the C++ formatter. Check upstream key coverage when requested.
