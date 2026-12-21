@@ -93,6 +93,13 @@ namespace winrt::Osmium::implementation
             SaveSharedClipboardLimit();
             return;
         }
+        if (m_settingsViewModelInitialized && !m_exiting &&
+            (name == L"HostNotifyOnConnect" || name == L"HostFlashTaskbarOnConnect" ||
+             name == L"HostPopupWindowOnConnect" || name == L"HostPopupWindowOnlyNonSameAccount"))
+        {
+            SaveHostNotificationPreferences();
+            return;
+        }
         if (m_settingsViewModelInitialized && !m_exiting && name == L"OsdPositionLocked")
         {
             SaveOsdPositionPreference();
@@ -674,6 +681,56 @@ namespace winrt::Osmium::implementation
             m_settingsViewModel.UiDisplayModeIndex(static_cast<int32_t>(m_settingsModel.UiDisplayMode));
         }
         ShowErrorDialog(failure);
+    }
+
+    void App::SaveHostNotificationPreferences()
+    {
+        const bool notify = m_settingsViewModel.HostNotifyOnConnect();
+        const bool flash = m_settingsViewModel.HostFlashTaskbarOnConnect();
+        const bool popup = m_settingsViewModel.HostPopupWindowOnConnect();
+        const bool onlyOther = popup && m_settingsViewModel.HostPopupWindowOnlyNonSameAccount();
+        if (notify == m_settingsModel.HostNotifyOnConnect && flash == m_settingsModel.HostFlashTaskbarOnConnect &&
+            popup == m_settingsModel.HostPopupWindowOnConnect && onlyOther == m_settingsModel.HostPopupWindowOnlyNonSameAccount) return;
+
+        const auto restore = [this]
+        {
+            const bool initialized = std::exchange(m_settingsViewModelInitialized, false);
+            const auto reset = wil::scope_exit([this, initialized] { m_settingsViewModelInitialized = initialized; });
+            m_settingsViewModel.HostNotifyOnConnect(m_settingsModel.HostNotifyOnConnect);
+            m_settingsViewModel.HostFlashTaskbarOnConnect(m_settingsModel.HostFlashTaskbarOnConnect);
+            m_settingsViewModel.HostPopupWindowOnConnect(m_settingsModel.HostPopupWindowOnConnect);
+            m_settingsViewModel.HostPopupWindowOnlyNonSameAccount(
+                m_settingsModel.HostPopupWindowOnConnect && m_settingsModel.HostPopupWindowOnlyNonSameAccount);
+        };
+        if ((m_remoteSessions && m_remoteSessions->IsHostStreaming()) || ::Osmium::Core::IsServiceHostStreaming())
+        {
+            restore();
+            return;
+        }
+        try
+        {
+            const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
+            ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
+            settings.HostNotifyOnConnect = notify;
+            settings.HostFlashTaskbarOnConnect = flash;
+            settings.HostPopupWindowOnConnect = popup;
+            settings.HostPopupWindowOnlyNonSameAccount = onlyOther;
+            service.SaveSettings(settings);
+            m_settingsModel.HostNotifyOnConnect = notify;
+            m_settingsModel.HostFlashTaskbarOnConnect = flash;
+            m_settingsModel.HostPopupWindowOnConnect = popup;
+            m_settingsModel.HostPopupWindowOnlyNonSameAccount = onlyOther;
+        }
+        catch (const ::winrt::hresult_error& error)
+        {
+            restore();
+            ShowErrorDialog(error.message());
+        }
+        catch (const std::exception& error)
+        {
+            restore();
+            ShowErrorDialog(::winrt::to_hstring(error.what()));
+        }
     }
 
     bool App::ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings)

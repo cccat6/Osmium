@@ -424,6 +424,7 @@ export namespace winrt::Osmium::implementation
         bool ApplyMediaPreferences(::Osmium::Core::OsmiumSettings& settings);
         void SaveMediaPreferences(bool performanceOverlay);
         void SaveGeneralPreferences();
+        void SaveHostNotificationPreferences();
         void SaveOsdPositionPreference();
         void SaveSharedClipboardLimit();
         void ApplyOsdPositionLock(bool locked);

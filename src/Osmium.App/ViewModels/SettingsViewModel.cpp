@@ -1072,24 +1072,20 @@ namespace winrt::Osmium::ViewModels::implementation
     {
         if (m_hostPopupWindowOnConnect == value) return;
         m_hostPopupWindowOnConnect = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostPopupWindowOnConnect"});
-        if (!value && m_hostPopupWindowOnlyNonSameAccount)
-        {
-            m_hostPopupWindowOnlyNonSameAccount = false;
-            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostPopupWindowOnlyNonSameAccount"});
-        }
+        const bool clearFilter = !value && m_hostPopupWindowOnlyNonSameAccount;
+        if (clearFilter) m_hostPopupWindowOnlyNonSameAccount = false;
+        Notify(L"HostPopupWindowOnConnect");
+        if (clearFilter) Notify(L"HostPopupWindowOnlyNonSameAccount");
     }
 
     void SettingsViewModel::HostPopupWindowOnlyNonSameAccount(bool value)
     {
         if (m_hostPopupWindowOnlyNonSameAccount == value) return;
         m_hostPopupWindowOnlyNonSameAccount = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostPopupWindowOnlyNonSameAccount"});
-        if (value && !m_hostPopupWindowOnConnect)
-        {
-            m_hostPopupWindowOnConnect = true;
-            m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostPopupWindowOnConnect"});
-        }
+        const bool enablePopup = value && !m_hostPopupWindowOnConnect;
+        if (enablePopup) m_hostPopupWindowOnConnect = true;
+        Notify(L"HostPopupWindowOnlyNonSameAccount");
+        if (enablePopup) Notify(L"HostPopupWindowOnConnect");
     }
 
     void SettingsViewModel::HostUsePrivacyWallpaper(bool value)

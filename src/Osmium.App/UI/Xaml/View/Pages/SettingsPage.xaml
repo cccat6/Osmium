@@ -390,20 +390,20 @@
                         <Border Style="{StaticResource OsmiumGroupedCardContainerStyle}">
                             <StackPanel>
                                 <controls:SettingsRowCard x:Uid="Xaml_Host_RowNotifyOnConnect_Title" loc:LiveLocalization.Key="Xaml_Host_RowNotifyOnConnect_Title" IsGrouped="True" Glyph="&#xF588;">
-                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostNotifyOnConnect, Mode=TwoWay}" />
+                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.HostNotifyOnConnect, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Host_RowFlashTaskbarOnConnect_Title" loc:LiveLocalization.Key="Xaml_Host_RowFlashTaskbarOnConnect_Title" IsGrouped="True" ShowIcon="False">
-                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostFlashTaskbarOnConnect, Mode=TwoWay}" />
+                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.HostFlashTaskbarOnConnect, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Host_RowPopupWindowOnConnect_Title" loc:LiveLocalization.Key="Xaml_Host_RowPopupWindowOnConnect_Title" IsGrouped="True" ShowIcon="False">
-                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsOn="{x:Bind ViewModel.HostPopupWindowOnConnect, Mode=TwoWay}" />
+                                    <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.HostPopupWindowOnConnect, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Host_RowPopupWindowOnlyNonSameAccount_Title" loc:LiveLocalization.Key="Xaml_Host_RowPopupWindowOnlyNonSameAccount_Title" IsGrouped="True" ShowIcon="False">
                                     <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}"
-                                                  IsOn="{x:Bind ViewModel.HostPopupWindowOnlyNonSameAccount, Mode=TwoWay}" />
+                                                  IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}" IsOn="{x:Bind ViewModel.HostPopupWindowOnlyNonSameAccount, Mode=TwoWay}" />
                                 </controls:SettingsRowCard>
                                 <Border Style="{StaticResource OsmiumHorizontalDividerStyle}" />
                                 <controls:SettingsRowCard x:Uid="Xaml_Set_HostLockWindow_Title" loc:LiveLocalization.Key="Xaml_Set_HostLockWindow_Title" IsGrouped="True" ShowIcon="False">

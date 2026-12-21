@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Connection notification preferences
+
+Notification, taskbar flash and popup preferences are saved immediately. Popup and account-filter changes are normalized before notification, and failed saves restore the applied values. The controls follow the host-settings lock. Windows interaction remains unverified.
+
 ## Settings video input
 
 The video frame-rate presets include the upstream 180 FPS entry and use the shared settings table. Custom resolution fields fall back independently when empty, and the frame-rate dialog uses the resolved initial value for an empty input. Native resolutions now carry the localized native label, and custom frame rates appear in numeric order. Windows interaction remains unverified.
