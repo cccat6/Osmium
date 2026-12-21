@@ -102,6 +102,7 @@ export namespace Osmium::Core
         void Load();
         void Save() const;
         std::wstring StateKey(bool privateMessages) const;
+        bool HasUnreadAfter(std::int64_t publicSeen, std::int64_t privateSeen) const;
         AccountService& m_account;
         std::filesystem::path m_path;
         std::wstring m_origin, m_cursor;
@@ -111,6 +112,6 @@ export namespace Osmium::Core
         std::map<std::wstring, ReadState> m_states;
         std::int64_t m_latest{}, m_latestShare{};
         std::int64_t m_latestUnread{}, m_latestUnreadShare{};
-        bool m_hasSnapshot{};
+        bool m_hasSnapshot{}, m_supportsReadSync{};
     };
 }

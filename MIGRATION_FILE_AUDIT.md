@@ -331,7 +331,7 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/Services/HostConnectionNotification.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Services/InputDriverSetup.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Services/InterruptedSession.cs` | Unreviewed; mapping and behavior still need comparison |
-| `src/Osmium.App/Services/MessageCenterService.Read.cs` | Candidate: `src/Osmium.App/Core/MessageCenterService.cpp`; method and runtime review pending |
+| `src/Osmium.App/Services/MessageCenterService.Read.cs` | `src/Osmium.App/Core/MessageCenterService.cpp`, `src/Osmium.App/Core/MessageCenterService.ixx` | Partial static comparison: badge and mark-all availability use unread state, including the older-server pagination fallback. Read synchronization waits for server support. Service and Windows behavior remain unverified. |
 | `src/Osmium.App/Services/MessageCenterService.cs` | `Core/MessageCenterService.*`, `App.MessageCenter.cpp` | Partial: same-scope refreshes coalesce and retain a queued acknowledgement request. Cross-account and runtime behavior remain unverified. |
 | `src/Osmium.App/Services/StartupWindowsUpdate.Handoff.cs` | Candidate: `src/Osmium.App/Core/UpdateHandoff.cpp`, `src/Osmium.App/Core/UpdateTransaction.cpp`; method and runtime review pending |
 | `src/Osmium.App/Services/WindowBackgroundStore.cs` | `src/Osmium.App/Core/WindowBackground.cpp`<br>`src/Osmium.App/App.WindowBackground.cpp` | Static comparison: C++ loads its PNG first and decodes the C# `.img` file when no PNG exists. Removing a background removes both formats. Windows startup and import remain unverified |

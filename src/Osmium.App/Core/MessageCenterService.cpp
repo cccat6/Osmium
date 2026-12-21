@@ -126,6 +126,7 @@ namespace Osmium::Core
             m_latest = m_latestShare = 0;
             m_latestUnread = m_latestUnreadShare = 0;
             m_hasSnapshot = false;
+            m_supportsReadSync = false;
         }
         return scope;
     }
@@ -368,16 +369,34 @@ namespace Osmium::Core
         return magnitude > state.through && !state.ids.contains(magnitude);
     }
 
+    bool MessageCenterService::HasUnreadAfter(std::int64_t publicSeen, std::int64_t privateSeen) const
+    {
+        if (m_supportsReadSync &&
+            ((m_latestUnread > publicSeen && IsUnread(m_latestUnread)) ||
+             (m_latestUnreadShare > privateSeen && IsUnread(-m_latestUnreadShare)))) return true;
+
+        // Older servers do not report the latest unread ID. A remaining page may
+        // contain unread messages beyond the locally acknowledged position.
+        if (!m_supportsReadSync && !m_cursor.empty() &&
+            (m_latest > std::max(publicSeen, State(1).through) ||
+             m_latestShare > std::max(privateSeen, State(-1).through))) return true;
+
+        return std::ranges::any_of(m_messages, [&](const CenterMessage& message)
+        {
+            if (!ValidId(message.id)) return false;
+            const std::int64_t magnitude = message.id < 0 ? -message.id : message.id;
+            return magnitude > (message.id < 0 ? privateSeen : publicSeen) && IsUnread(message.id);
+        });
+    }
+
     bool MessageCenterService::HasUnread() const
     {
-        if (m_latestUnread > 0 && IsUnread(m_latestUnread)) return true;
-        if (m_latestUnreadShare > 0 && IsUnread(-m_latestUnreadShare)) return true;
-        return std::ranges::any_of(m_messages, [&](const CenterMessage& message) { return IsUnread(message.id); });
+        return HasUnreadAfter(0, 0);
     }
 
     bool MessageCenterService::HasNew() const
     {
-        return m_latest > State(1).seen || m_latestShare > State(-1).seen;
+        return HasUnreadAfter(State(1).seen, State(-1).seen);
     }
 
     std::optional<CenterMessage> MessageCenterService::TakeNotification()
@@ -421,6 +440,7 @@ namespace Osmium::Core
         const auto mark = [](ReadState& state, std::int64_t latest)
         {
             state.through = std::max(state.through, latest);
+            state.seen = std::max(state.seen, latest);
             state.pendingThrough = std::max(state.pendingThrough, latest);
             state.ids.erase(state.ids.begin(), state.ids.upper_bound(state.through));
             state.pendingIds.erase(state.pendingIds.begin(), state.pendingIds.upper_bound(state.through));
@@ -434,7 +454,7 @@ namespace Osmium::Core
     CenterReadBatch MessageCenterService::PendingReads() const
     {
         CenterReadBatch batch;
-        if (m_scope.userId.empty()) return batch;
+        if (m_scope.userId.empty() || !m_supportsReadSync) return batch;
         const ReadState& publicState = State(1);
         const ReadState& privateState = State(-1);
         batch.publicThrough = publicState.pendingThrough;
@@ -470,6 +490,7 @@ namespace Osmium::Core
         CenterReadProgress const& progress)
     {
         if (!IsCurrent(scope) || scope.userId.empty()) return;
+        m_supportsReadSync = true;
         ReadState& publicState = State(1);
         ReadState& privateState = State(-1);
         publicState.through = std::max(publicState.through, progress.publicThrough);
