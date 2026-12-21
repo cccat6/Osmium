@@ -13,6 +13,7 @@ namespace winrt::Osmium::implementation
 {
     void App::BindViewModels()
     {
+        m_uiDispatcher = m_window.DispatcherQueue();
         BindHostSessionUi();
 
 

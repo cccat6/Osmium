@@ -14,6 +14,21 @@ namespace winrt::Osmium::implementation
 {
     void App::ShowErrorDialog(std::wstring_view message)
     {
+        const ::winrt::Microsoft::UI::Dispatching::DispatcherQueue dispatcher = m_uiDispatcher;
+        if (!dispatcher)
+        {
+            OutputDebugStringW(L"Cannot show an error before the UI dispatcher is available.\r\n");
+            return;
+        }
+        if (!dispatcher.HasThreadAccess())
+        {
+            if (!dispatcher.TryEnqueue([weak = get_weak(), message = std::wstring(message)]
+            {
+                if (const ::winrt::com_ptr<App> app = weak.get()) app->ShowErrorDialog(message);
+            }))
+                OutputDebugStringW(L"Could not dispatch the error dialog.\r\n");
+            return;
+        }
         if (m_exiting) return;
         const bool alreadyQueued = std::ranges::any_of(m_errorDialogMessages,
             [message](const std::wstring& queued) { return std::wstring_view(queued) == message; });

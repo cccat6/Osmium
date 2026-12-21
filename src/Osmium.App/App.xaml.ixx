@@ -563,6 +563,7 @@ export namespace winrt::Osmium::implementation
         std::vector<::Osmium::Core::QuickLaunchAppDto> m_quickLaunchAppData;
         winrt::hstring m_selectedAccountDevice;
         winrt::Osmium::ViewModels::QuickLaunchViewModel m_quickLaunchViewModel{ nullptr };
+        winrt::Microsoft::UI::Dispatching::DispatcherQueue m_uiDispatcher{ nullptr };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_uiStateTimer{ nullptr };
         winrt::Microsoft::UI::Dispatching::DispatcherQueueTimer m_ltokenRefreshTimer{ nullptr };
         std::optional<PendingQuickLaunch> m_pendingQuickLaunch;
