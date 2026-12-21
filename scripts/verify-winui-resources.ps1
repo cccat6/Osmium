@@ -2,10 +2,14 @@
 param(
     [string] $ProjectDirectory = (Join-Path $PSScriptRoot '../src/Osmium.App'),
     [string] $UpstreamRef = '',
-    [string] $UpdaterDirectory = ''
+    [string] $UpdaterDirectory = '',
+    [switch] $ReportUpstreamValueDifferences
 )
 
 $ErrorActionPreference = 'Stop'
+if ($ReportUpstreamValueDifferences -and -not $UpstreamRef) {
+    throw 'ReportUpstreamValueDifferences requires UpstreamRef.'
+}
 $project = (Resolve-Path -LiteralPath $ProjectDirectory).Path
 $resources = @{}
 $values = @{}
@@ -83,6 +87,15 @@ if ($UpstreamRef) {
             $key = [string] $entry.name
             if (-not $resources[$language].Contains($key)) {
                 $errorsFound.Add("$language missing upstream resource: $key")
+            }
+            elseif ($ReportUpstreamValueDifferences -and $values[$language][$key] -cne [string] $entry.value) {
+                # Report adaptations for review without treating them as missing resources.
+                [pscustomobject]@{
+                    Language = $language
+                    Key = $key
+                    Upstream = [string] $entry.value
+                    Local = $values[$language][$key]
+                } | ConvertTo-Json -Compress | Write-Output
             }
         }
     }
