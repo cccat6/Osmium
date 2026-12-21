@@ -18,9 +18,9 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
     using ::Osmium::Core::AvatarCropSize;
     using ::Osmium::Core::AvatarViewportSize;
 
-    AvatarCropContent::AvatarCropContent()
+    void AvatarCropContent::InitializeComponent()
     {
-        InitializeComponent();
+        AvatarCropContentT::InitializeComponent();
         Viewport().CustomCursor(::winrt::Microsoft::UI::Input::InputSystemCursor::Create(
             ::winrt::Microsoft::UI::Input::InputSystemCursorShape::SizeAll));
     }

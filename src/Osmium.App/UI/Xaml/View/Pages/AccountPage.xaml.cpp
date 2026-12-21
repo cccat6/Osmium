@@ -21,9 +21,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
-    AccountPage::AccountPage()
+    void AccountPage::InitializeComponent()
     {
-        InitializeComponent();
+        AccountPageT::InitializeComponent();
         AccountNavigation().SelectedItem(AccountNavigation().MenuItems().GetAt(0));
         m_authChanged = m_viewModel.PropertyChanged(::winrt::auto_revoke,
             {get_weak(), &AccountPage::AuthViewModel_PropertyChanged});

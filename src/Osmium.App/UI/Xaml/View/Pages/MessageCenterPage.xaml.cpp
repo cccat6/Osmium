@@ -11,7 +11,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using namespace winrt::Microsoft::UI::Xaml::Controls;
     using namespace winrt::Windows::Foundation;
 
-    MessageCenterPage::MessageCenterPage() { InitializeComponent(); }
+    MessageCenterPage::MessageCenterPage() = default;
     Visibility MessageCenterPage::MoreVisibility(bool value) const noexcept { return value ? Visibility::Visible : Visibility::Collapsed; }
     Visibility MessageCenterPage::StatusVisibility(::winrt::hstring const& value) const noexcept { return value.empty() ? Visibility::Collapsed : Visibility::Visible; }
 

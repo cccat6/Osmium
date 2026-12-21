@@ -42,10 +42,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         }
     }
 
-    MessageDocumentContent::MessageDocumentContent()
-    {
-        InitializeComponent();
-    }
+    MessageDocumentContent::MessageDocumentContent() = default;
 
     std::vector<MessageImage> MessageDocumentContent::SetDocument(
         ::Osmium::Core::CenterDocument const& document, hstring const& preview, std::stop_token cancellation)

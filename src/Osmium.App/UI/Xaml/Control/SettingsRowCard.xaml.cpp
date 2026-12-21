@@ -26,9 +26,9 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         }
     }
 
-    SettingsRowCard::SettingsRowCard()
+    void SettingsRowCard::InitializeComponent()
     {
-        InitializeComponent();
+        SettingsRowCardT::InitializeComponent();
         m_titleToolTip.Enable(RowTitleText());
     }
 

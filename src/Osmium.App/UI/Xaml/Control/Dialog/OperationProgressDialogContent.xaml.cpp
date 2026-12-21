@@ -12,10 +12,7 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
 {
-    OperationProgressDialogContent::OperationProgressDialogContent()
-    {
-        InitializeComponent();
-    }
+    OperationProgressDialogContent::OperationProgressDialogContent() = default;
 
     void OperationProgressDialogContent::SetDescription(hstring const& description)
     {

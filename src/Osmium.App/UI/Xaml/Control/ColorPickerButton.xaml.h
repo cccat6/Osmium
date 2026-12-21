@@ -16,7 +16,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
     struct ColorPickerButton : ColorPickerButtonT<ColorPickerButton>
     {
-        ColorPickerButton();
+        void InitializeComponent();
         uint32_t Argb();
         void Argb(uint32_t value);
         static ::winrt::Microsoft::UI::Xaml::DependencyProperty ArgbProperty();

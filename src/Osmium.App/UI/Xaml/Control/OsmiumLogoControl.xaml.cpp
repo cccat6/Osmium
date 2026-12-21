@@ -11,10 +11,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     using namespace Microsoft::UI::Xaml::Controls;
     using Windows::Foundation::IInspectable;
 
-    OsmiumLogoControl::OsmiumLogoControl()
-    {
-        InitializeComponent();
-    }
+    OsmiumLogoControl::OsmiumLogoControl() = default;
 
     DependencyProperty OsmiumLogoControl::AccentBrushProperty()
     {

@@ -21,9 +21,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using winrt::Windows::Foundation::IInspectable;
     using namespace Microsoft::UI::Xaml;
 
-    RemoteHomePage::RemoteHomePage()
+    void RemoteHomePage::InitializeComponent()
     {
-        InitializeComponent();
+        RemoteHomePageT::InitializeComponent();
         ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(
             DeviceHeaderButton().Flyout().try_as<::winrt::Microsoft::UI::Xaml::Controls::MenuFlyout>(), DeviceHeaderButton());
         ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(

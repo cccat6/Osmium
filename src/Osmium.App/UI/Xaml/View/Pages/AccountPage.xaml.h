@@ -12,7 +12,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     struct AccountPage : AccountPageT<AccountPage>
     {
-        AccountPage();
+        void InitializeComponent();
         void SelectTab(hstring const& tab);
         void AuthInput_KeyDown(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::Input::KeyRoutedEventArgs const& args);

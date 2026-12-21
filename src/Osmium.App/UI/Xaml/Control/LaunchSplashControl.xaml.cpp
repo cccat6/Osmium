@@ -25,7 +25,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         constexpr std::chrono::seconds PlaybackDuration{FrameCount / FramesPerSecond};
     }
 
-    LaunchSplashControl::LaunchSplashControl() { InitializeComponent(); }
+    LaunchSplashControl::LaunchSplashControl() = default;
 
     void LaunchSplashControl::Start()
     {

@@ -26,9 +26,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using winrt::Windows::Foundation::IInspectable;
     using ::Osmium::Core::LocalizationService;
 
-    PeerDevicePage::PeerDevicePage()
+    void PeerDevicePage::InitializeComponent()
     {
-        InitializeComponent();
+        PeerDevicePageT::InitializeComponent();
         ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(PeerHeaderFlyout(), PeerStatePill());
         ::Osmium::UI::Shell::AttachMenuFlyoutCornerBehavior(DockMoreFlyout(), HeroCardClipGrid());
         m_titleToolTip.Enable(PeerDeviceNameText());

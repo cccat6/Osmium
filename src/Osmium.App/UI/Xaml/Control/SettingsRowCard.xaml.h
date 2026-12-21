@@ -13,7 +13,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
     struct SettingsRowCard : SettingsRowCardT<SettingsRowCard>
     {
-        SettingsRowCard();
+        void InitializeComponent();
         winrt::hstring Glyph();
         void Glyph(winrt::hstring const& value);
         static Microsoft::UI::Xaml::DependencyProperty GlyphProperty();

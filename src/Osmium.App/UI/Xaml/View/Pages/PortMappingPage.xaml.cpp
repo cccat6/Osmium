@@ -7,8 +7,5 @@
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
-    PortMappingPage::PortMappingPage()
-    {
-        InitializeComponent();
-    }
+    PortMappingPage::PortMappingPage() = default;
 }

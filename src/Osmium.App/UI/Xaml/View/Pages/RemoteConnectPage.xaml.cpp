@@ -15,9 +15,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
-    RemoteConnectPage::RemoteConnectPage()
+    void RemoteConnectPage::InitializeComponent()
     {
-        InitializeComponent();
+        RemoteConnectPageT::InitializeComponent();
         m_viewModel.RecentSessions().VectorChanged([weak = get_weak()](auto const&, auto const&)
         {
             if (auto self = weak.get()) self->UpdateRecentEmptyState();

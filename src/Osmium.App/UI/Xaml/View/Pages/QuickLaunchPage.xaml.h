@@ -12,7 +12,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     struct QuickLaunchPage : QuickLaunchPageT<QuickLaunchPage>
     {
-        QuickLaunchPage();
         ~QuickLaunchPage();
         // Class will be constructed in the template, use void InitializeComponent(); if you need override the init
         void InitializeComponent();

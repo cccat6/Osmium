@@ -15,7 +15,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using winrt::Windows::Foundation::IInspectable;
     using ::Osmium::Core::LocalizationService;
 
-    GamepadMapperPage::GamepadMapperPage() { InitializeComponent(); }
+    GamepadMapperPage::GamepadMapperPage() = default;
     ::winrt::Microsoft::UI::Xaml::Style GamepadMapperPage::PartStyle(::winrt::hstring const& key, int32_t)
     {
         using ::winrt::Osmium::ViewModels::GamepadPartState;

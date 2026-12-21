@@ -18,10 +18,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     using ::Osmium::Core::LocalizationService;
 
-    LanDevicesPage::LanDevicesPage()
-    {
-        LanDevicesPageT::InitializeComponent();
-    }
+    LanDevicesPage::LanDevicesPage() = default;
 
     void LanDevicesPage::Refresh_Click(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&)
     {

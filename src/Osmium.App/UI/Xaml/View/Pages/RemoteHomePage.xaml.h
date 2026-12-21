@@ -16,7 +16,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     struct RemoteHomePage : RemoteHomePageT<RemoteHomePage>
     {
-        RemoteHomePage();
+        void InitializeComponent();
         winrt::Osmium::ViewModels::RemoteHomeViewModel ViewModel() const { return m_viewModel; }
         hstring InputLocalizationKey(bool enabled) const;
         hstring AudioLocalizationKey(bool enabled) const;

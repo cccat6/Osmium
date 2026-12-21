@@ -14,7 +14,7 @@ namespace winrt::Osmium::UI::Xaml::Control::Dialog::implementation
 {
     struct AvatarCropContent : AvatarCropContentT<AvatarCropContent>
     {
-        AvatarCropContent();
+        void InitializeComponent();
         void SetEncodingError(::winrt::hstring const& message);
         ::winrt::Windows::Foundation::IAsyncAction SetImageAsync(::winrt::Windows::Graphics::Imaging::SoftwareBitmap bitmap);
         ::winrt::Windows::Foundation::IAsyncOperation<::winrt::hstring> CreateAvatarAsync();

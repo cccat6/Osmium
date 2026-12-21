@@ -7,10 +7,7 @@
 
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
-    AccountDevicesPane::AccountDevicesPane()
-    {
-        InitializeComponent();
-    }
+    AccountDevicesPane::AccountDevicesPane() = default;
 
     Microsoft::UI::Xaml::DependencyProperty AccountDevicesPane::ViewModelProperty()
     {

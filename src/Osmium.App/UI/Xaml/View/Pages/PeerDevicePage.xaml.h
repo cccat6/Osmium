@@ -16,7 +16,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
     struct PeerDevicePage : PeerDevicePageT<PeerDevicePage>
     {
-        PeerDevicePage();
+        void InitializeComponent();
         void Page_Loaded(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void Page_Unloaded(::winrt::Windows::Foundation::IInspectable const&, ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SetDevice(hstring const& deviceId, hstring const& name, hstring const& os, hstring const& ip, hstring const& lastActive, bool online, bool streaming, hstring const& sessionTitle, hstring const& sessionDetail, hstring const& wallpaperPath, hstring const& note);

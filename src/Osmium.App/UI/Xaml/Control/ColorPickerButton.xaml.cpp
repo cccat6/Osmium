@@ -98,9 +98,9 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         }
     }
 
-    ColorPickerButton::ColorPickerButton()
+    void ColorPickerButton::InitializeComponent()
     {
-        InitializeComponent();
+        ColorPickerButtonT::InitializeComponent();
         m_hueBrush = SolidColorBrush{};
         m_previewBrush = SolidColorBrush{};
         m_buttonBrush = SolidColorBrush{};

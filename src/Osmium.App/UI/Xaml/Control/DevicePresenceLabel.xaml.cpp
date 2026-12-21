@@ -16,10 +16,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
-    DevicePresenceLabel::DevicePresenceLabel()
-    {
-        InitializeComponent();
-    }
+    DevicePresenceLabel::DevicePresenceLabel() = default;
 
     bool DevicePresenceLabel::Update(hstring const& name, bool online, bool local, bool controlled,
                                      hstring const& tagColor, bool refresh)

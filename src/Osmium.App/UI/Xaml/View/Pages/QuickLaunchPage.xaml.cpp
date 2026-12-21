@@ -28,11 +28,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void QuickLaunchPage::InitializeComponent()
     {
         QuickLaunchPageT::InitializeComponent();
-    }
-
-    QuickLaunchPage::QuickLaunchPage()
-    {
-        InitializeComponent();
         // App also owns this ViewModel, so revoke the page's weak listener during destruction.
         // App 也持有 ViewModel，因此页面销毁时要注销监听，避免留下无效订阅。
         m_viewModelPropertyChangedToken = m_viewModel.PropertyChanged([weak = get_weak()](auto const&, auto const& args)

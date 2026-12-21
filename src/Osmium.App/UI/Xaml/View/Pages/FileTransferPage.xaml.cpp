@@ -11,10 +11,7 @@ import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
-    FileTransferPage::FileTransferPage()
-    {
-        InitializeComponent();
-    }
+    FileTransferPage::FileTransferPage() = default;
 
     void FileTransferPage::LocalCommand_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&)
     {

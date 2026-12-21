@@ -14,10 +14,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     using namespace ::winrt::Microsoft::UI::Xaml;
     using namespace ::winrt::Microsoft::UI::Xaml::Media::Animation;
 
-    MessageImagePreview::MessageImagePreview()
-    {
-        InitializeComponent();
-    }
+    MessageImagePreview::MessageImagePreview() = default;
 
     void MessageImagePreview::SetDescription(hstring const& description)
     {

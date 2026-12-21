@@ -7,9 +7,6 @@
 
 namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
 {
-    TouchLayoutsPage::TouchLayoutsPage()
-    {
-        InitializeComponent();
-    }
+    TouchLayoutsPage::TouchLayoutsPage() = default;
 
 }

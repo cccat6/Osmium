@@ -11,7 +11,7 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     using namespace Microsoft::UI::Xaml::Controls;
     using ::winrt::Windows::Foundation::IInspectable;
 
-    ManagedAccountDevicesPane::ManagedAccountDevicesPane() { InitializeComponent(); }
+    ManagedAccountDevicesPane::ManagedAccountDevicesPane() = default;
 
     DependencyProperty ManagedAccountDevicesPane::ViewModelProperty()
     {

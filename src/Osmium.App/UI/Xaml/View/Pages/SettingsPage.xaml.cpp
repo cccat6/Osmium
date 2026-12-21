@@ -21,9 +21,9 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     using namespace Microsoft::UI::Xaml;
     using namespace Microsoft::UI::Xaml::Controls;
 
-    SettingsPage::SettingsPage()
+    void SettingsPage::InitializeComponent()
     {
-        InitializeComponent();
+        SettingsPageT::InitializeComponent();
         // The larger panels use runtime bindings to keep generated XAML code within MSVC's nesting limit.
         DataContext(m_viewModel);
         m_hostSettingsChanged = m_viewModel.as<::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged>().PropertyChanged(
