@@ -1327,15 +1327,22 @@ namespace Osmium::Core
     AccountApiResult AccountService::LogoutRemote(bool revokeAll)
     {
         AccountApiResult result{true, 200, std::nullopt, OsmiumErrorCode::Ok, nullptr};
-        if (!CurrentLtoken().empty())
+        try
         {
-            const auto profile = ProfileSnapshot();
-            winrt::Windows::Data::Json::JsonObject body;
-            body.Insert(L"revoke_stoken", winrt::Windows::Data::Json::JsonValue::CreateBooleanValue(revokeAll));
-            body.Insert(L"device_id", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceId));
-            const auto response = http_.SendAuthenticated(L"POST", L"/api/auth/logout", CurrentLtoken(),
-                body.Stringify().c_str(), true);
-            result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
+            if (!CurrentLtoken().empty())
+            {
+                const auto profile = ProfileSnapshot();
+                winrt::Windows::Data::Json::JsonObject body;
+                body.Insert(L"revoke_stoken", winrt::Windows::Data::Json::JsonValue::CreateBooleanValue(revokeAll));
+                body.Insert(L"device_id", winrt::Windows::Data::Json::JsonValue::CreateStringValue(profile.deviceId));
+                const auto response = http_.SendAuthenticated(L"POST", L"/api/auth/logout", CurrentLtoken(),
+                    body.Stringify().c_str(), true);
+                result = ParseAccountResponse(response.statusCode, response.body, response.retryAfterSeconds);
+            }
+        }
+        catch (std::system_error const&)
+        {
+            result = {false, 0, std::nullopt, OsmiumErrorCode::NetworkError};
         }
         Logout();
         return result;

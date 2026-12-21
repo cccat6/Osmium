@@ -361,7 +361,7 @@ export namespace winrt::Osmium::implementation
         void BindOAuthProvider();
         winrt::fire_and_forget RefreshOAuthBindings();
         void UnbindOAuthProvider();
-        void SignOut();
+        void SignOut(bool revokeAll);
         void PrepareAccountSignOut();
         ::winrt::fire_and_forget DeleteAccount();
         ::winrt::fire_and_forget ConfirmDeleteAccount(

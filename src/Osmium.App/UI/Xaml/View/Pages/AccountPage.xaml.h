@@ -22,6 +22,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
             ::winrt::Microsoft::UI::Xaml::Controls::InfoBarClosingEventArgs const& args);
         void AgreementLink_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
+        void SignOut_Click(::winrt::Windows::Foundation::IInspectable const& sender,
+            ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         void OpenSecurityDialog_Click(::winrt::Windows::Foundation::IInspectable const& sender,
             ::winrt::Microsoft::UI::Xaml::RoutedEventArgs const& args);
         winrt::Osmium::ViewModels::AccountViewModel ViewModel() const { return m_viewModel; }
@@ -41,6 +43,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void PresentAuthStep();
         void ApplyAccountTab(hstring const& tag);
         ::winrt::fire_and_forget ShowSecurityDialog(::winrt::hstring kind);
+        ::winrt::fire_and_forget ShowSignOutDialog();
         bool m_securityDialogOpen{};
         ::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged::PropertyChanged_revoker m_authChanged;
         ::winrt::Microsoft::UI::Xaml::Media::Animation::Storyboard m_authAnimation{nullptr};

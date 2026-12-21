@@ -129,6 +129,45 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         });
     }
 
+    void AccountPage::SignOut_Click(IInspectable const&, RoutedEventArgs const&)
+    {
+        ShowSignOutDialog();
+    }
+
+    ::winrt::fire_and_forget AccountPage::ShowSignOutDialog()
+    {
+        [[maybe_unused]] const ::winrt::com_ptr<AccountPage> lifetime = get_strong();
+        if (m_securityDialogOpen || !XamlRoot() || !m_viewModel.IsSignedIn()) co_return;
+        m_securityDialogOpen = true;
+        const auto reset = wil::scope_exit([this] { m_securityDialogOpen = false; });
+        try
+        {
+            const ::winrt::Microsoft::UI::Xaml::XamlRoot root = XamlRoot();
+            CheckBox revokeAll;
+            revokeAll.Content(::winrt::box_value(::winrt::hstring{
+                ::Osmium::Core::LocalizationService::GetString(L"Acc_LogoutRevokeAllCheck")}));
+            revokeAll.IsChecked(false);
+
+            ContentDialog dialog;
+            dialog.XamlRoot(root);
+            dialog.RequestedTheme(ActualTheme());
+            const ::winrt::hstring title{::Osmium::Core::LocalizationService::GetString(L"Acc_LogoutBtn")};
+            dialog.Title(::winrt::box_value(title));
+            dialog.PrimaryButtonText(title);
+            dialog.CloseButtonText(::winrt::hstring{::Osmium::Core::LocalizationService::GetString(L"Dialog_Cancel")});
+            dialog.DefaultButton(ContentDialogButton::Primary);
+            dialog.Content(revokeAll);
+            if (co_await dialog.ShowAsync() == ContentDialogResult::Primary &&
+                XamlRoot() == root && m_viewModel.IsSignedIn())
+            {
+                const ::winrt::Windows::Foundation::IReference<bool> checked = revokeAll.IsChecked();
+                m_viewModel.RequestNamedAction(checked && checked.Value() ? L"SignOutAll" : L"SignOut");
+            }
+        }
+        catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+        catch (const std::exception&) { OutputDebugStringW(L"Sign-out dialog failed.\r\n"); }
+    }
+
     void AccountPage::OpenSecurityDialog_Click(IInspectable const& sender, RoutedEventArgs const&)
     {
         const Button button = sender.try_as<Button>();

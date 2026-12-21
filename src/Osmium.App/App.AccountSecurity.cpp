@@ -458,15 +458,15 @@ namespace winrt::Osmium::implementation
         if (m_quickLaunchHost) m_quickLaunchHost->UpdatePolicy({}, std::wstring(m_deviceId), false, false);
     }
 
-    void App::SignOut()
+    void App::SignOut(bool revokeAll)
     {
+        if (!m_account || !m_account->IsLoggedIn() || m_overviewViewModel.IsHosting()) return;
         PrepareAccountSignOut();
         RunAccountAction(L"Acc_StateSigningOut", L"Acc_StateSignedOut",
-                         [](::Osmium::Core::AccountService& account)
+                         [revokeAll](::Osmium::Core::AccountService& account)
                          {
-                             return account.LogoutRemote();
+                             return account.LogoutRemote(revokeAll);
                          }, true);
-        m_accountViewModel.SetLocalizedAccountStatus(L"Acc_StateNotSignedIn", ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
     }
 
     template<typename Operation>
@@ -482,7 +482,10 @@ namespace winrt::Osmium::implementation
             return;
         }
         const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-        m_accountViewModel.AccountSecurityStatus(LocalizationService::GetString(progressKey));
+        if (signingOut)
+            m_accountViewModel.SetLocalizedAccountStatus(::winrt::hstring{progressKey}, ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity::Informational);
+        else
+            m_accountViewModel.AccountSecurityStatus(::winrt::hstring{LocalizationService::GetString(progressKey)});
         std::wstring resultKey(successKey);
         std::thread([weak = get_weak(), dispatcher, resultKey = std::move(resultKey), signingOut, operation = std::forward<Operation>(operation)]() mutable
                     {
@@ -506,7 +509,7 @@ namespace winrt::Osmium::implementation
                                                                   if (auto app = weak.get())
                                                                   {
                                                                       const std::wstring success = LocalizationService::GetString(resultKey);
-                                                                      app->m_accountViewModel.SetAvatarData(app->m_account->IsLoggedIn() ? app->m_account->AvatarData() : std::wstring{});
+                                                                      app->m_accountViewModel.SetAvatarData(::winrt::hstring{app->m_account->IsLoggedIn() ? app->m_account->AvatarData() : std::wstring{}});
                                                                       app->UpdateAvatarReview();
                                                                       app->UpdateAccountSecurityState();
                                                                       if (signingOut)
@@ -518,9 +521,16 @@ namespace winrt::Osmium::implementation
                                                                               app->LoadAccountAgreements();
                                                                       }
                                                                       app->UpdateQuickLaunchPolicy();
-                                                                      app->m_accountViewModel.AccountSecurityStatus(ok ? success :
-                                                                                                                    AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix")));
-                                                                      if (ok)
+                                                                      if (signingOut)
+                                                                      {
+                                                                          using ::winrt::Microsoft::UI::Xaml::Controls::InfoBarSeverity;
+                                                                          if (ok) app->m_accountViewModel.SetLocalizedAccountStatus(::winrt::hstring{resultKey}, InfoBarSeverity::Success);
+                                                                          else app->m_accountViewModel.SetAccountStatus(::winrt::hstring{
+                                                                              AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix"))}, InfoBarSeverity::Error);
+                                                                      }
+                                                                      else app->m_accountViewModel.AccountSecurityStatus(::winrt::hstring{ok ? success :
+                                                                          AccountError(code, LocalizationService::GetString(L"Acc_StateRequestFailedPrefix"))});
+                                                                      if (ok && !signingOut)
                                                                       {
                                                                           const std::array details{
                                                                               success,
@@ -528,7 +538,7 @@ namespace winrt::Osmium::implementation
                                                                               LocalizationService::GetString(app->m_account->HasPassword() ? L"Acc_StateSet" : L"Acc_StateMissing"),
                                                                               LocalizationService::GetString(app->m_account->TwoFaEnabled() ? L"Acc_StateEnabled" : L"Acc_StateDisabled"),
                                                                               LocalizationService::GetString(app->m_account->RecoveryEmail().empty() ? L"Acc_StateNotSet" : L"Acc_StateSet")};
-                                                                          app->m_accountViewModel.AccountSecurityStatus(LocalizationService::Format(L"Acc_StateSecuritySummaryFmt", details));
+                                                                          app->m_accountViewModel.AccountSecurityStatus(::winrt::hstring{LocalizationService::Format(L"Acc_StateSecuritySummaryFmt", details)});
                                                                       }
                                                                   }
                                                               });
