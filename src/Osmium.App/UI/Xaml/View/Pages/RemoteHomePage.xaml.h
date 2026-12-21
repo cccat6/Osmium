@@ -27,6 +27,7 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void ExtendedDisplayDisconnect_Click(winrt::Windows::Foundation::IInspectable const& sender, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void SystemServiceBar_CloseButtonClick(Microsoft::UI::Xaml::Controls::InfoBar const&, winrt::Windows::Foundation::IInspectable const&);
         void Page_Loaded(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
+        void RefreshHeroWallpaper();
         void Page_Unloaded(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::RoutedEventArgs const&);
         void HeroCard_SizeChanged(winrt::Windows::Foundation::IInspectable const&, Microsoft::UI::Xaml::SizeChangedEventArgs const&);
 
@@ -34,7 +35,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         void UpdateHeroCard();
         void UpdateHostOverlay();
         void RefreshExtendedDisplays();
-        void RefreshHeroWallpaper();
         void ApplyHeroWallpaper(::winrt::Microsoft::UI::Xaml::Media::ImageSource const& source);
         winrt::fire_and_forget LoadHeroWallpaper(bool dark, bool offline, bool hosting, uint64_t revision);
         ::winrt::Microsoft::UI::Composition::CompositionRoundedRectangleGeometry m_heroClip{nullptr};

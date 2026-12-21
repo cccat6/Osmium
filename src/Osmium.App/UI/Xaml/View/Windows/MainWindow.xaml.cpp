@@ -1,6 +1,7 @@
 ﻿#include "XamlWorkaround.h"
 #include "UI/Xaml/View/Windows/MainWindow.xaml.h"
 #include "UI/Xaml/Control/DevicePresenceLabel.xaml.h"
+#include "UI/Xaml/View/Pages/RemoteHomePage.xaml.h"
 #include "ViewModels/LanDevicesViewModel.h"
 #include "Generated Files/UI/Xaml/View/Windows/MainWindow.xaml.g.hpp"
 #if __has_include("UI/Xaml/View/Windows/MainWindow.g.cpp")
@@ -417,6 +418,14 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         const ::winrt::Microsoft::UI::Xaml::Window window =
             static_cast<::winrt::Osmium::UI::Xaml::View::Windows::MainWindow>(*this).as<::winrt::Microsoft::UI::Xaml::Window>();
         ::Osmium::UI::Shell::AttachPopupCornerBehavior(window);
+        window.Activated([weak = get_weak()](const ::winrt::Windows::Foundation::IInspectable&,
+            const ::winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs& args)
+        {
+            if (args.WindowActivationState() == ::winrt::Microsoft::UI::Xaml::WindowActivationState::Deactivated) return;
+            if (const ::winrt::com_ptr<MainWindow> self = weak.get(); self && self->m_selectedSection == L"Overview")
+                ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Pages::implementation::RemoteHomePage>(
+                    self->OverviewPage())->RefreshHeroWallpaper();
+        });
         Root().ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
                                   {
                                       if (auto self = weak.get()) self->UpdateChrome();
@@ -792,6 +801,9 @@ namespace winrt::Osmium::UI::Xaml::View::Windows::implementation
         m_selectedSection = section;
         m_propertyChanged(*this, PropertyChangedEventArgs{ L"SelectedSection" });
         AnimateSidebarSelection(previousTag, tag);
+        if (section == L"Overview")
+            ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Pages::implementation::RemoteHomePage>(
+                OverviewPage())->RefreshHeroWallpaper();
         if (section == L"Account")
         {
             AccountPage().SelectTab(std::exchange(m_pendingAccountTab, hstring{}));
