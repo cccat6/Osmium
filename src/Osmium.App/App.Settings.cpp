@@ -451,18 +451,10 @@ namespace winrt::Osmium::implementation
         RefreshLocalLogStatus();
     }
 
-    void App::LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile)
+    void App::LoadMediaPreferences()
     {
-        m_settingsViewModel.AutoStart(::Osmium::Core::IsAutoStartEnabled());
-        m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
-        m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
-        m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
-        m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
-        m_settingsViewModel.ShowSameAccountDevicesInSidebar(m_settingsModel.ShowSameAccountDevicesInSidebar);
-        m_settingsViewModel.ShowLocalDeviceInSidebar(m_settingsModel.ShowLocalDeviceInSidebar);
-        m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
-        m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
-        m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        const bool initialized = std::exchange(m_settingsViewModelInitialized, false);
+        const auto restore = wil::scope_exit([this, initialized] { m_settingsViewModelInitialized = initialized; });
         m_settingsViewModel.SetVideoResolution(m_settingsModel.TargetWidth, m_settingsModel.TargetHeight);
         m_settingsViewModel.SetVideoFrameRate(m_settingsModel.Fps);
         m_settingsViewModel.VideoCodecIndex(static_cast<int>(m_settingsModel.VideoCodec));
@@ -479,7 +471,6 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.ShowConfigurationWarnings(m_settingsModel.ShowConfigurationWarnings);
         m_settingsViewModel.SetVideoBitrate(m_settingsModel.BitrateKbps, m_settingsModel.AutoAdjustBitrate, m_settingsModel.UnlockBitrate);
         m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
-        m_settingsViewModel.OsdPositionLocked(m_settingsModel.OsdPositionLocked);
         m_settingsViewModel.MuteHostSpeakers(m_settingsModel.MuteHostSpeakers);
         m_settingsViewModel.AbsoluteMouseMode(m_settingsModel.AbsoluteMouseMode);
         m_settingsViewModel.AbsoluteTouchMode(m_settingsModel.AbsoluteTouchMode);
@@ -490,6 +481,42 @@ namespace winrt::Osmium::implementation
         m_settingsViewModel.GamepadMouse(m_settingsModel.GamepadMouse);
         m_settingsViewModel.BackgroundGamepad(m_settingsModel.BackgroundGamepad);
         m_settingsViewModel.MuteOnFocusLoss(m_settingsModel.MuteOnFocusLoss);
+
+        for (const bool encoder : {true, false})
+        {
+            const ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::ListEntry> options =
+                encoder ? m_settingsViewModel.EncoderGpuOptions() : m_settingsViewModel.DecoderGpuOptions();
+            if (!options || !options.Size()) continue;
+            const std::wstring& id = encoder ? m_settingsModel.PreferredEncoderGpuId : m_settingsModel.PreferredDecoderGpuId;
+            int selected = -1;
+            for (std::uint32_t index = 0; index < options.Size(); ++index)
+            {
+                const ::winrt::Osmium::ViewModels::ListEntry item = options.GetAt(index);
+                if (_wcsicmp(item.Id().c_str(), id.c_str()) == 0 || (index == 0 && (id.empty() || _wcsicmp(id.c_str(), L"auto") == 0)))
+                {
+                    selected = static_cast<int>(index);
+                    break;
+                }
+            }
+            if (encoder) m_settingsViewModel.EncoderGpuIndex(selected);
+            else m_settingsViewModel.DecoderGpuIndex(selected);
+        }
+    }
+
+    void App::LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile)
+    {
+        m_settingsViewModel.AutoStart(::Osmium::Core::IsAutoStartEnabled());
+        m_settingsViewModel.ServiceAutoStart(::Osmium::Core::IsServiceAutoStartEnabled());
+        m_settingsViewModel.CloseToTray(m_settingsModel.CloseToTray);
+        m_settingsViewModel.HideToTrayOnMinimize(m_settingsModel.HideToTrayOnMinimize);
+        m_settingsViewModel.ConfirmRemoteWindowClose(m_settingsModel.ConfirmRemoteWindowClose);
+        m_settingsViewModel.ShowSameAccountDevicesInSidebar(m_settingsModel.ShowSameAccountDevicesInSidebar);
+        m_settingsViewModel.ShowLocalDeviceInSidebar(m_settingsModel.ShowLocalDeviceInSidebar);
+        m_settingsViewModel.ConnectionModeIndex(static_cast<int>(m_settingsModel.ConnectionMode));
+        m_settingsViewModel.AutomaticRelayFallback(m_settingsModel.AutomaticRelayFallback);
+        m_settingsViewModel.ShowLaunchAnimation(m_settingsModel.ShowLaunchAnimation);
+        LoadMediaPreferences();
+        m_settingsViewModel.OsdPositionLocked(m_settingsModel.OsdPositionLocked);
         m_settingsViewModel.BossKeyText(hstring(::Osmium::Core::BossKeyController::Format(
             m_settingsModel.BossKeyModifiers, m_settingsModel.BossKeyVirtualKey)));
         m_settingsViewModel.AllowRemoteControl(m_settingsModel.AllowRemoteControl);
@@ -713,6 +740,8 @@ namespace winrt::Osmium::implementation
 
     void App::SaveMediaPreferences(bool performanceOverlay)
     {
+        bool saved = false;
+        ::winrt::hstring failure;
         try
         {
             const ::Osmium::Core::SettingsService service(::Osmium::Core::ExecutableDirectory());
@@ -729,12 +758,24 @@ namespace winrt::Osmium::implementation
             ::Osmium::Core::OsmiumSettings settings = service.ReadSettings();
             if (!ApplyMediaPreferences(settings)) return;
             service.SaveSettings(settings);
+            saved = true;
             ApplyMediaPreferences(m_settingsModel);
             ApplyConnectionWarningPreference();
             if (m_remoteSessions) m_remoteSessions->UpdateSettings(m_settingsModel);
         }
-        catch (const ::winrt::hresult_error& error) { ShowErrorDialog(error.message()); }
-        catch (const std::exception& error) { ShowErrorDialog(::winrt::to_hstring(error.what())); }
+        catch (const ::winrt::hresult_error& error) { failure = error.message(); }
+        catch (const std::exception& error) { failure = ::winrt::to_hstring(error.what()); }
+        if (!saved)
+        {
+            if (performanceOverlay)
+            {
+                const bool initialized = std::exchange(m_settingsViewModelInitialized, false);
+                const auto restore = wil::scope_exit([this, initialized] { m_settingsViewModelInitialized = initialized; });
+                m_settingsViewModel.ShowPerformanceOverlay(m_settingsModel.ShowPerformanceOverlay);
+            }
+            else LoadMediaPreferences();
+        }
+        ShowErrorDialog(failure);
     }
 
     void App::SavePreferences()

@@ -75,6 +75,7 @@ export namespace winrt::Osmium::implementation
         void UpdateSystemServiceStatus(SystemServiceStatus status);
         enum class ProfileDisplayState { Unknown, Ready, ReadFailed };
         void UpdateProfilePresentation(ProfileDisplayState state);
+        void LoadMediaPreferences();
         void LoadSettingsViewModel(::Osmium::Core::LocalProfile const& profile);
         using MessageImage = ::Osmium::UI::Xaml::Services::MessageImage;
         struct MessageImageRequest final
