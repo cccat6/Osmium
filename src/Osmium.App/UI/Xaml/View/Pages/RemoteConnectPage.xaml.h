@@ -1,6 +1,7 @@
 #pragma once
 
 import winrt.Windows.Foundation;
+import winrt.Windows.Foundation.Collections;
 import winrt.Microsoft.UI.Xaml.Controls;
 import winrt.Microsoft.UI.Xaml.Input;
 import winrt.Osmium.ViewModels;
@@ -24,7 +25,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         winrt::Osmium::ViewModels::RemoteConnectViewModel ViewModel() const { return m_viewModel; }
     private:
         void UpdateRecentEmptyState();
+        void RecentSessions_VectorChanged(
+            ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::RemoteDeviceEntry> const& sender,
+            ::winrt::Windows::Foundation::Collections::IVectorChangedEventArgs const& args);
         winrt::Osmium::ViewModels::RemoteConnectViewModel m_viewModel;
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::RemoteDeviceEntry>::VectorChanged_revoker m_recentSessionsChanged;
     };
 }
 

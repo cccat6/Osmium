@@ -31,17 +31,8 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         m_titleToolTip.Enable(deviceTitle_());
         m_profileToolTip.Enable(profile_());
         m_statusToolTip.Enable(status_());
-        m_viewModel.PropertyChanged([weak = get_weak()](auto const&, auto const& args)
-        {
-            if (auto self = weak.get())
-            {
-                const auto name = args.PropertyName();
-                if (name == L"IsConnected" || name == L"IsHosting") self->RefreshHeroWallpaper();
-                if (name == L"IsHosting") self->UpdateHostOverlay();
-                else if (std::wstring_view(name).starts_with(L"ExtendedDisplay"))
-                    self->RefreshExtendedDisplays();
-            }
-        });
+        m_viewModelChanged = m_viewModel.as<::winrt::Microsoft::UI::Xaml::Data::INotifyPropertyChanged>().PropertyChanged(
+            ::winrt::auto_revoke, {get_weak(), &RemoteHomePage::ViewModel_PropertyChanged});
         ActualThemeChanged([weak = get_weak()](auto const&, auto const&)
         {
             if (auto self = weak.get())
@@ -50,6 +41,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
                 self->RefreshHeroWallpaper();
             }
         });
+    }
+
+    void RemoteHomePage::ViewModel_PropertyChanged(::winrt::Windows::Foundation::IInspectable const&,
+        ::winrt::Microsoft::UI::Xaml::Data::PropertyChangedEventArgs const& args)
+    {
+        const hstring name = args.PropertyName();
+        if (name == L"IsConnected" || name == L"IsHosting") RefreshHeroWallpaper();
+        if (name == L"IsHosting") UpdateHostOverlay();
+        else if (std::wstring_view(name).starts_with(L"ExtendedDisplay")) RefreshExtendedDisplays();
     }
 
     hstring RemoteHomePage::InputLocalizationKey(bool enabled) const

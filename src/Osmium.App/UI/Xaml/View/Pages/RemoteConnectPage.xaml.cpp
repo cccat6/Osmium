@@ -18,10 +18,15 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
     void RemoteConnectPage::InitializeComponent()
     {
         RemoteConnectPageT::InitializeComponent();
-        m_viewModel.RecentSessions().VectorChanged([weak = get_weak()](auto const&, auto const&)
-        {
-            if (auto self = weak.get()) self->UpdateRecentEmptyState();
-        });
+        m_recentSessionsChanged = m_viewModel.RecentSessions().VectorChanged(
+            ::winrt::auto_revoke, {get_weak(), &RemoteConnectPage::RecentSessions_VectorChanged});
+        UpdateRecentEmptyState();
+    }
+
+    void RemoteConnectPage::RecentSessions_VectorChanged(
+        ::winrt::Windows::Foundation::Collections::IObservableVector<::winrt::Osmium::ViewModels::RemoteDeviceEntry> const&,
+        ::winrt::Windows::Foundation::Collections::IVectorChangedEventArgs const&)
+    {
         UpdateRecentEmptyState();
     }
 

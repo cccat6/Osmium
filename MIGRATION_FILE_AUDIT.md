@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Page event lifetime
+
+Home property changes and recent-session collection changes use revokers owned by their pages. Subscriptions are removed when the pages are destroyed. Windows interaction remains unverified.
+
 ## XAML two-phase initialization
 
 Startup pages and reusable controls initialize their XAML after construction through C++/WinRT 3.1. Setup that needs named elements runs after the generated base initializer. This avoids loading XAML inside constructors; the reported launch failure still requires Windows runtime verification.
