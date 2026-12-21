@@ -21,6 +21,28 @@ namespace Osmium::Core
         std::uintmax_t cacheFileLength{};
         std::vector<std::uint8_t> cacheJpeg;
 
+        struct HeroVariant final
+        {
+            std::wstring identity;
+            int width;
+            bool grayscale;
+            bool blur;
+            std::vector<std::uint8_t> png;
+        };
+
+        struct HeroVariants final
+        {
+            std::mutex m_mutex;
+            std::vector<HeroVariant> m_entries;
+            std::size_t m_bytes{};
+        };
+
+        HeroVariants& HeroCache()
+        {
+            static HeroVariants cache;
+            return cache;
+        }
+
         std::vector<std::uint8_t> ReadFile(std::filesystem::path const& path)
         {
             const auto size = std::filesystem::file_size(path);
@@ -220,8 +242,44 @@ namespace Osmium::Core
     {
         try
         {
+            const int width = std::clamp(decodeWidth, 64, blur ? 640 : 1280);
+            const std::wstring identity = WallpaperIdentity(sourcePath);
+            HeroVariants& cache = HeroCache();
+            const auto matches = [&](const HeroVariant& entry)
+            {
+                return entry.identity == identity && entry.width == width && entry.grayscale == grayscale && entry.blur == blur;
+            };
+            if (!identity.empty())
+            {
+                const std::scoped_lock lock(cache.m_mutex);
+                const auto found = std::ranges::find_if(cache.m_entries, matches);
+                if (found != cache.m_entries.end()) return found->png;
+            }
+
             const std::vector<std::uint8_t> source = ReadFile(sourcePath);
-            return EncodeDisplayPng(source, grayscale, blur, std::clamp(decodeWidth, 64, blur ? 640 : 1280), 0);
+            std::vector<std::uint8_t> png = EncodeDisplayPng(source, grayscale, blur, width, 0);
+            constexpr std::size_t maxEntries = 48;
+            constexpr std::size_t maxBytes = 64 * 1024 * 1024;
+            if (!identity.empty() && !png.empty() && png.size() <= maxBytes)
+            {
+                const std::scoped_lock lock(cache.m_mutex);
+                // Another page may have completed the same decode while the lock was released.
+                if (std::ranges::find_if(cache.m_entries, matches) == cache.m_entries.end())
+                {
+                    if (cache.m_entries.size() >= maxEntries || cache.m_bytes > maxBytes - png.size())
+                    {
+                        cache.m_entries.clear();
+                        cache.m_bytes = 0;
+                    }
+                    try
+                    {
+                        cache.m_entries.push_back({identity, width, grayscale, blur, png});
+                        cache.m_bytes += png.size();
+                    }
+                    catch (const std::bad_alloc&) { OutputDebugStringW(L"Could not cache hero wallpaper.\r\n"); }
+                }
+            }
+            return png;
         }
         catch (...) { return {}; }
     }
