@@ -8,6 +8,7 @@
 import std;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.UI.Xaml.Controls;
+import winrt.Microsoft.UI.Windowing;
 import Osmium.Core.LocalizationService;
 
 namespace winrt::Osmium::Updater::UI::implementation
@@ -20,6 +21,15 @@ namespace winrt::Osmium::Updater::UI::implementation
         SetCanSkip(false);
         RetryButton().Content(winrt::box_value(winrt::hstring{::Osmium::Core::LocalizationService::GetString(L"FastUpdate_Retry")}));
         CloseButton().Content(winrt::box_value(winrt::hstring{::Osmium::Core::LocalizationService::GetString(L"Dialog_Close")}));
+        AppWindow().Closing([weak = get_weak()](auto const&, auto const& args)
+        {
+            if (const auto self = weak.get(); self && self->m_running)
+            {
+                args.Cancel(true);
+                self->cancelRequested_(*self, nullptr);
+                self->CancelButton().IsEnabled(false);
+            }
+        });
     }
 
     void UpdaterWindow::SetCanSkip(bool value)
@@ -46,6 +56,7 @@ namespace winrt::Osmium::Updater::UI::implementation
 
     void UpdaterWindow::Finish(winrt::hstring const& value)
     {
+        m_running = false;
         SetStatus(value);
         ProgressIndicator().IsIndeterminate(false);
         CancelButton().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);
@@ -55,6 +66,7 @@ namespace winrt::Osmium::Updater::UI::implementation
 
     void UpdaterWindow::Fail(winrt::hstring const& value)
     {
+        m_running = false;
         SetStatus(value);
         ProgressIndicator().IsIndeterminate(false);
         CancelButton().Visibility(winrt::Microsoft::UI::Xaml::Visibility::Collapsed);

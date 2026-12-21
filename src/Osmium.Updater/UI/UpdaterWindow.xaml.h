@@ -28,6 +28,7 @@ namespace winrt::Osmium::Updater::UI::implementation
         void RetryButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
         void CloseButton_Click(winrt::Windows::Foundation::IInspectable const&, winrt::Microsoft::UI::Xaml::RoutedEventArgs const&);
     private:
+        bool m_running{true};
         winrt::event<winrt::Microsoft::UI::Xaml::RoutedEventHandler> cancelRequested_, retryRequested_;
     };
 }

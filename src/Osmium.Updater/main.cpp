@@ -21,6 +21,15 @@ namespace
 {
     std::vector<std::wstring> Arguments;
     std::stop_source OperationCancellation;
+    int ExitCode = 1;
+
+    struct WorkerApartment final
+    {
+        WorkerApartment() { winrt::init_apartment(winrt::apartment_type::multi_threaded); }
+        ~WorkerApartment() { winrt::uninit_apartment(); }
+        WorkerApartment(const WorkerApartment&) = delete;
+        WorkerApartment& operator=(const WorkerApartment&) = delete;
+    };
 
     std::wstring Localized(std::wstring_view key)
     {
@@ -175,7 +184,7 @@ namespace
         }
     }
 
-    int Run(std::vector<std::wstring> const& arguments, winrt::Osmium::Updater::UI::UpdaterWindow const& window,
+    int Run(std::vector<std::wstring> const& arguments, const winrt::weak_ref<winrt::Osmium::Updater::UI::UpdaterWindow>& window,
             winrt::Microsoft::UI::Dispatching::DispatcherQueue const& dispatcher, std::stop_token cancellation)
     {
         if (cancellation.stop_requested()) return 1;
@@ -186,7 +195,7 @@ namespace
             {
                 if (dispatcher) dispatcher.TryEnqueue([window, status = std::move(status)]
                                                       {
-                                                          window.SetStatus(status);
+                                                          if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get()) target.SetStatus(status);
                                                       });
             };
         const auto publishProgress = [window, dispatcher](Osmium::Update::UpdateProgress const& progress)
@@ -206,15 +215,18 @@ namespace
                 {
                     dispatcher.TryEnqueue([window, status]
                                           {
-                                              window.SetStatus(status);
+                                              if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get()) target.SetStatus(status);
                                           });
                     return;
                 }
                 const double percentage = 100.0 * static_cast<double>(progress.Current) / static_cast<double>(progress.Total);
                 dispatcher.TryEnqueue([window, percentage, status]
                                       {
-                                          window.SetStatus(status);
-                                          window.SetProgress(percentage);
+                                          if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get())
+                                          {
+                                              target.SetStatus(status);
+                                              target.SetProgress(percentage);
+                                          }
                                       });
             };
         const auto publishVersion = [window, dispatcher](std::wstring const& version)
@@ -224,7 +236,7 @@ namespace
                 const auto text = Osmium::Core::LocalizationService::Format(L"FastUpdate_Version", arguments);
                 dispatcher.TryEnqueue([window, text]
                                       {
-                                          window.SetVersion(text);
+                                          if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get()) target.SetVersion(text);
                                       });
             };
         if (arguments.size() == 1 && arguments[0] == L"--recover")
@@ -350,6 +362,8 @@ namespace
 
     struct UpdaterApp : winrt::Microsoft::UI::Xaml::ApplicationT<UpdaterApp>
     {
+        winrt::Osmium::Updater::UI::UpdaterWindow m_window{nullptr};
+
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&)
         {
             Osmium::Core::LocalizationService::InitializeUiLanguage(L"auto");
@@ -364,7 +378,8 @@ namespace
                 winrt::Microsoft::UI::Xaml::Application::Current().Exit();
                 return;
             }
-            auto window = winrt::Osmium::Updater::UI::UpdaterWindow{};
+            m_window = winrt::Osmium::Updater::UI::UpdaterWindow{};
+            const winrt::Osmium::Updater::UI::UpdaterWindow& window = m_window;
             window.SetCanSkip(!Arguments.empty() && Arguments[0] == L"--update");
             window.RetryRequested([arguments = Arguments](auto&&, auto&&)
                                   {
@@ -383,35 +398,58 @@ namespace
                                       ShellExecuteExW(&execute);
                                       winrt::Microsoft::UI::Xaml::Application::Current().Exit();
                                   });
-            window.CancelRequested([window](auto&&, auto&&)
+            window.CancelRequested([weak = winrt::make_weak(window)](auto&&, auto&&)
                                    {
                                        OperationCancellation.request_stop();
-                                       window.SetStatus(Osmium::Core::LocalizationService::GetString(L"FastUpdate_Cancelling"));
+                                       if (const winrt::Osmium::Updater::UI::UpdaterWindow target = weak.get())
+                                           target.SetStatus(Osmium::Core::LocalizationService::GetString(L"FastUpdate_Cancelling"));
                                    });
             window.Activate();
             const auto dispatcher = winrt::Microsoft::UI::Dispatching::DispatcherQueue::GetForCurrentThread();
-            std::thread([window, dispatcher, cancellation = OperationCancellation.get_token()]
+            std::thread([window = winrt::make_weak(window), dispatcher, cancellation = OperationCancellation.get_token()]
                         {
+                            const auto fail = [window, dispatcher]
+                            {
+                                if (!dispatcher) return;
+                                dispatcher.TryEnqueue([window]
+                                {
+                                    const std::array<std::wstring, 1> arguments{L"UP-001"};
+                                    if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get())
+                                        target.Fail(Osmium::Core::LocalizationService::Format(L"FastUpdate_Failed", arguments));
+                                });
+                            };
                             try
                             {
-                                const auto result = Run(Arguments, window, dispatcher, cancellation);
-                                if (result == 0 && dispatcher) dispatcher.TryEnqueue([window]
-                                                                                     {
-                                                                                         window.Finish(Osmium::Core::LocalizationService::GetString(L"FastUpdate_Completed"));
-                                                                                     });
-                                else if (cancellation.stop_requested() && dispatcher)
-                                    dispatcher.TryEnqueue([window]
-                                                          {
-                                                              window.Finish(Osmium::Core::LocalizationService::GetString(L"FastUpdate_Cancelling"));
-                                                          });
+                                const WorkerApartment apartment;
+                                const int result = Run(Arguments, window, dispatcher, cancellation);
+                                if (result == 0 || result == 1)
+                                {
+                                    const int exitCode = result == 0 ? 0 : 1;
+                                    if (dispatcher) dispatcher.TryEnqueue([window, exitCode]
+                                    {
+                                        ExitCode = exitCode;
+                                        if (const winrt::Osmium::Updater::UI::UpdaterWindow target = window.get())
+                                            target.Finish(Osmium::Core::LocalizationService::GetString(
+                                                exitCode == 0 ? L"FastUpdate_Completed" : L"FastUpdate_Cancelling"));
+                                        winrt::Microsoft::UI::Xaml::Application::Current().Exit();
+                                    });
+                                }
+                                else fail();
                             }
-                            catch (std::exception const& error)
+                            catch (const winrt::hresult_error& error)
                             {
-                                const auto message = winrt::to_hstring(error.what());
-                                if (dispatcher) dispatcher.TryEnqueue([window, message]
-                                                                      {
-                                                                          window.Fail(message);
-                                                                      });
+                                OutputDebugStringW(error.message().c_str());
+                                fail();
+                            }
+                            catch (const std::exception& error)
+                            {
+                                OutputDebugStringA(error.what());
+                                fail();
+                            }
+                            catch (...)
+                            {
+                                OutputDebugStringW(L"Update failed.");
+                                fail();
                             }
                         }).detach();
         }
@@ -434,7 +472,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
                                                        {
                                                            winrt::make<UpdaterApp>();
                                                        });
-        return 0;
+        return ExitCode;
     }
     catch (winrt::hresult_error const& error)
     {
