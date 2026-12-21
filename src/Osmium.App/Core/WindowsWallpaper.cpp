@@ -86,7 +86,7 @@ namespace Osmium::Core
             }
         }
 
-        std::optional<std::filesystem::path> TranscodedWallpaperPath() noexcept
+        std::optional<std::filesystem::path> TranscodedWallpaperPath()
         {
             PWSTR appData{};
             if (FAILED(SHGetKnownFolderPath(FOLDERID_RoamingAppData, KF_FLAG_DEFAULT, nullptr, &appData))) return std::nullopt;
@@ -114,29 +114,68 @@ namespace Osmium::Core
     {
         try
         {
+            const auto trim = [](std::wstring_view value)
+            {
+                while (!value.empty() && (value.front() == L'\0' || std::iswspace(value.front()))) value.remove_prefix(1);
+                while (!value.empty() && (value.back() == L'\0' || std::iswspace(value.back()))) value.remove_suffix(1);
+                return value;
+            };
+            const auto existingFile = [](std::wstring_view value) -> std::optional<std::filesystem::path>
+            {
+                if (value.empty()) return std::nullopt;
+                const std::filesystem::path path(value);
+                std::error_code error;
+                return std::filesystem::is_regular_file(path, error) ? std::optional{path} : std::nullopt;
+            };
+            const auto transcodedFile = [&]() -> std::optional<std::filesystem::path>
+            {
+                const std::optional<std::filesystem::path> path = TranscodedWallpaperPath();
+                std::error_code error;
+                return path && std::filesystem::is_regular_file(*path, error) ? path : std::nullopt;
+            };
+
             std::array<wchar_t, 1024> buffer{};
             if (SystemParametersInfoW(SPI_GETDESKWALLPAPER, static_cast<UINT>(buffer.size()), buffer.data(), 0))
             {
-                std::filesystem::path path(buffer.data());
-                if (!path.empty() && std::filesystem::is_regular_file(path)) return path;
-            }
-            if (auto transcoded = TranscodedWallpaperPath(); transcoded && std::filesystem::is_regular_file(*transcoded)) return transcoded;
-            HKEY key{};
-            if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0, KEY_QUERY_VALUE, &key) == ERROR_SUCCESS)
-            {
-                std::array<wchar_t, 32768> value{};
-                DWORD type{}, bytes = static_cast<DWORD>(value.size() * sizeof(wchar_t));
-                const auto status = RegQueryValueExW(key, L"WallPaper", nullptr, &type, reinterpret_cast<BYTE*>(value.data()), &bytes);
-                RegCloseKey(key);
-                if (status == ERROR_SUCCESS && (type == REG_SZ || type == REG_EXPAND_SZ))
+                const std::wstring_view value = trim(std::wstring_view(buffer.data(), buffer.size()));
+                if (!value.empty())
                 {
-                    std::filesystem::path path(value.data());
-                    if (std::filesystem::is_regular_file(path)) return path;
+                    if (const std::optional<std::filesystem::path> path = existingFile(value)) return path;
+                    if (const std::optional<std::filesystem::path> path = transcodedFile()) return path;
                 }
             }
+
+            HKEY key{};
+            if (RegOpenKeyExW(HKEY_CURRENT_USER, L"Control Panel\\Desktop", 0, KEY_QUERY_VALUE, &key) != ERROR_SUCCESS)
+                return std::nullopt;
+            std::array<wchar_t, 32768> bufferValue{};
+            DWORD type{}, bytes = static_cast<DWORD>(bufferValue.size() * sizeof(wchar_t));
+            const LSTATUS status = RegQueryValueExW(key, L"WallPaper", nullptr, &type,
+                reinterpret_cast<BYTE*>(bufferValue.data()), &bytes);
+            RegCloseKey(key);
+            if (status != ERROR_SUCCESS || (type != REG_SZ && type != REG_EXPAND_SZ) ||
+                bytes > bufferValue.size() * sizeof(wchar_t)) return std::nullopt;
+
+            const std::wstring_view value = trim(std::wstring_view(bufferValue.data(), bytes / sizeof(wchar_t)));
+            if (value.empty()) return std::nullopt;
+            std::wstring expanded;
+            if (type == REG_EXPAND_SZ)
+            {
+                const std::wstring source(value);
+                const DWORD size = ExpandEnvironmentStringsW(source.c_str(), nullptr, 0);
+                if (size)
+                {
+                    expanded.resize(size);
+                    const DWORD written = ExpandEnvironmentStringsW(source.c_str(), expanded.data(), size);
+                    if (written && written <= size) expanded.resize(written - 1);
+                    else expanded.clear();
+                }
+            }
+            if (const std::optional<std::filesystem::path> path = existingFile(expanded.empty() ? value : trim(expanded)))
+                return path;
+            return transcodedFile();
         }
-        catch (...) { }
-        return std::nullopt;
+        catch (...) { return std::nullopt; }
     }
 
     std::optional<std::filesystem::path> WindowsWallpaper::ResolveDefaultWindowsWallpaperPath(bool dark, bool preferSecondary) noexcept
