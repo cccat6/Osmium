@@ -202,9 +202,13 @@ jobs:
               "OSMIUM_WINDOWS_UPDATE_PUBLIC_KEY_FILE=$updateKeyPath" >> $env:GITHUB_ENV
           }
 
+      - name: Prepare FFmpeg SDK for solution dependencies
+        shell: pwsh
+        run: ./scripts/setup-ffmpeg.ps1 -Arch $env:TARGET_ARCH
+
       - name: Build Osmium.App
         shell: pwsh
-        run: msbuild src\Osmium.App\Osmium.App.vcxproj /restore /m /p:Configuration=$env:BUILD_CONFIGURATION /p:Platform=$env:TARGET_PLATFORM
+        run: msbuild Osmium.slnx -target:Osmium_App /restore /m /p:Configuration=$env:BUILD_CONFIGURATION /p:Platform=$env:TARGET_PLATFORM
 
       - name: Build Osmium CLI
         shell: pwsh

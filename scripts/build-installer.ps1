@@ -8,7 +8,7 @@
       1. stages the FFmpeg SDK (scripts/setup-ffmpeg.ps1) when it is missing or -ForceFfmpeg is given
       2. builds OsmiumEngine with MSBuild, building OsmiumVdd first only if the ARM64 package is missing
       3. verifies the native runtime files the app and installer need
-      4. builds src\Osmium.App\Osmium.App.vcxproj for the matching architecture
+      4. builds the Osmium.App solution target for the matching architecture
       5. compiles Osmium.Installer\setup.iss with Inno Setup 6
       6. with -Android also builds the arm64 (aarch64) Android APK through
          scripts\build-android-arm64.ps1
@@ -124,7 +124,7 @@ else {
 }
 
 $nativeBinDir = Join-Path $repoRoot "native\bin\$targetPlatform\$Configuration"
-$appProj = Join-Path $repoRoot "src\Osmium.App\Osmium.App.vcxproj"
+$solution = Join-Path $repoRoot "Osmium.slnx"
 $appOutDir = Join-Path $repoRoot "src\Osmium.App\bin\cpp\$targetPlatform\$Configuration"
 $installerDir = Join-Path $repoRoot "Osmium.Installer\installer"
 
@@ -406,7 +406,7 @@ Write-Ok "$($requiredNative.Count) files present in $nativeBinDir"
 
 # 3) Native C++/WinRT app ---------------------------------------------------
 Write-Step "Building Osmium.App C++/WinRT ($targetPlatform/$Configuration)"
-$appArgs = @($appProj, "/restore", "/m", "/nologo", "/v:m",
+$appArgs = @($solution, "-target:Osmium_App", "/restore", "/m", "/nologo", "/v:m",
     "/p:Configuration=$Configuration", "/p:Platform=$targetPlatform")
 $code = Invoke-Exe -Exe $msbuild -Arguments $appArgs -WorkingDirectory $repoRoot -CleanEnvironment:$needsCleanEnv
 if ($code -ne 0) { Fail "Native C++/WinRT app build failed (exit $code)." }
@@ -414,7 +414,7 @@ if (-not (Test-Path (Join-Path $appOutDir "Osmium.exe"))) {
     Fail "Osmium.exe was not produced in $appOutDir"
 }
 Write-Ok "Osmium.exe produced"
-$cliArgs = @((Join-Path $repoRoot "Osmium.slnx"), "-target:Osmium_Cli", "/m", "/nologo", "/v:m",
+$cliArgs = @($solution, "-target:Osmium_Cli", "/m", "/nologo", "/v:m",
     "/p:Configuration=$Configuration", "/p:Platform=$targetPlatform")
 $code = Invoke-Exe -Exe $msbuild -Arguments $cliArgs -WorkingDirectory $repoRoot -CleanEnvironment:$needsCleanEnv
 if ($code -ne 0 -or -not (Test-Path (Join-Path $appOutDir "Osmium-cli.exe"))) {

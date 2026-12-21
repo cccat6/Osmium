@@ -25,7 +25,7 @@ if (!(Test-Path -LiteralPath (Join-Path $osmiumUpdateApp 'osmium.ico') -PathType
 if ($osmiumUpdateExe.VersionInfo.FileVersion -ne $Version) {
     throw 'The Windows update version must match the built executable.'
 }
-$osmiumUpdaterProject = Join-Path $PSScriptRoot '..\src\Osmium.Updater\Osmium.Updater.vcxproj'
+$osmiumUpdaterSolution = Join-Path $PSScriptRoot '..\Osmium.slnx'
 $osmiumUpdaterOutput = Join-Path $osmiumUpdateApp 'updater'
 if (Test-Path -LiteralPath $osmiumUpdaterOutput) {
     $osmiumUpdaterResolved = (Resolve-Path -LiteralPath $osmiumUpdaterOutput).Path
@@ -45,9 +45,9 @@ if (-not $osmiumUpdaterMsbuild) {
 }
 if (-not $osmiumUpdaterMsbuild) { throw 'MSBuild was not found for the native updater project.' }
 $osmiumUpdaterArguments = @(
-    $osmiumUpdaterProject,
+    $osmiumUpdaterSolution,
     '/restore',
-    '/t:Build',
+    '-target:Osmium_Updater',
     "/p:Configuration=$Configuration",
     "/p:Platform=$osmiumUpdaterPlatform",
     "/p:OsmiumUpdaterOutputDir=$osmiumUpdaterOutput\"
