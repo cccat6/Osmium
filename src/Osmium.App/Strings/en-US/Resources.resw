@@ -6950,4 +6950,5 @@ is controlling {1}</value></data>
   <data name="Xaml_AccountSessionTitle.Title" xml:space="preserve"><value>Session &amp; Account</value></data>
   <data name="Xaml_AccountDelete.Content" xml:space="preserve"><value>Delete Account</value></data>
   <data name="Acc_StateAccountDeleted" xml:space="preserve"><value>Account deleted.</value></data>
+  <data name="FastUpdate_Completed" xml:space="preserve"><value>Update completed.</value></data>
 </root>

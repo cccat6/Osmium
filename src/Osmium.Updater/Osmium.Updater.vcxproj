@@ -118,6 +118,7 @@
     <ResourceCompile Include="..\Osmium.App\Core\UpdatePublicKey.rc" Condition="'$(OSMIUM_WINDOWS_UPDATE_PUBLIC_KEY_FILE)' != '' and Exists('$(OSMIUM_WINDOWS_UPDATE_PUBLIC_KEY_FILE)')">
       <PreprocessorDefinitions>OSMIUM_UPDATE_PUBLIC_KEY_FILE="$(OSMIUM_WINDOWS_UPDATE_PUBLIC_KEY_FILE)";%(PreprocessorDefinitions)</PreprocessorDefinitions>
     </ResourceCompile>
+    <ResourceCompile Include="UpdaterStrings.rc" />
     <PRIResource Include="..\Osmium.App\Strings\en-US\Resources.resw" />
     <PRIResource Include="..\Osmium.App\Strings\zh-CN\Resources.resw" />
   </ItemGroup>

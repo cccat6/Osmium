@@ -365,6 +365,7 @@ namespace
                 return;
             }
             auto window = winrt::Osmium::Updater::UI::UpdaterWindow{};
+            window.SetCanSkip(!Arguments.empty() && Arguments[0] == L"--update");
             window.RetryRequested([arguments = Arguments](auto&&, auto&&)
                                   {
                                       std::wstring executable(32768, L'\0');
@@ -396,7 +397,7 @@ namespace
                                 const auto result = Run(Arguments, window, dispatcher, cancellation);
                                 if (result == 0 && dispatcher) dispatcher.TryEnqueue([window]
                                                                                      {
-                                                                                         window.Finish(L"Update completed.");
+                                                                                         window.Finish(Osmium::Core::LocalizationService::GetString(L"FastUpdate_Completed"));
                                                                                      });
                                 else if (cancellation.stop_requested() && dispatcher)
                                     dispatcher.TryEnqueue([window]

@@ -233,10 +233,10 @@ Status legend: `Unreviewed` = mapping not established; `Candidate only` = curren
 | `src/Osmium.Update/UpdateHandoff.cs` | `src/Osmium.App/Core/UpdateHandoff.cpp`<br>`src/Osmium.App/Core/UpdateHandoff.ixx` | Candidate only; method audit pending |
 | `src/Osmium.Update/WindowsUpdateLocation.cs` | `src/Osmium.App/Core/WindowsUpdateLocation.cpp`<br>`src/Osmium.App/Core/WindowsUpdateLocation.ixx` | Candidate only; method audit pending |
 | `src/Osmium.Updater/InstalledService.cs` | `src/Osmium.Updater/InstalledService.cpp`<br>`src/Osmium.Updater/InstalledService.ixx` | Candidate only; method audit pending |
-| `src/Osmium.Updater/MainWindow.xaml.cs` | `src/Osmium.App/UI/Xaml/View/Windows/MainWindow.idl`<br>`src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml`<br>`src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.cpp`<br>`src/Osmium.App/UI/Xaml/View/Windows/MainWindow.xaml.h` | Candidate only; method audit pending |
+| `src/Osmium.Updater/MainWindow.xaml.cs` | `src/Osmium.Updater/UI/UpdaterWindow.xaml`, `src/Osmium.Updater/UI/UpdaterWindow.xaml.cpp`, `src/Osmium.Updater/main.cpp` | Partial static comparison: updater labels and skip/cancel text are localized, with embedded fallback resources. Windows rendering and update lifecycle remain unverified. |
 | `src/Osmium.Updater/Program.cs` | — | Unreviewed; manual mapping required |
 | `src/Osmium.Updater/UpdateTransaction.cs` | `src/Osmium.App/Core/UpdateTransaction.cpp`<br>`src/Osmium.App/Core/UpdateTransaction.ixx` | Candidate only; method audit pending |
-| `src/Osmium.Updater/UpdaterStrings.cs` | — | Unreviewed; manual mapping required |
+| `src/Osmium.Updater/UpdaterStrings.cs` | `src/Osmium.App/Core/LocalizationService.cpp`, `src/Osmium.Updater/UpdaterStrings.rc` | Shared localization service with embedded English and Chinese fallback resources. Windows resource loading remains unverified. |
 
 ## Current C# reference fragments added after the baseline
 

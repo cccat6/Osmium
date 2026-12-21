@@ -28,17 +28,14 @@
             Spacing="8">
             <Button
                 x:Name="CancelButton"
-                Click="CancelButton_Click"
-                Content="Cancel" />
+                Click="CancelButton_Click" />
             <Button
                 x:Name="RetryButton"
                 Click="RetryButton_Click"
-                Content="Retry"
                 Visibility="Collapsed" />
             <Button
                 x:Name="CloseButton"
                 Click="CloseButton_Click"
-                Content="Close"
                 Visibility="Collapsed" />
         </StackPanel>
     </Grid>

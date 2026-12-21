@@ -4,6 +4,7 @@ namespace Osmium.Updater.UI
     runtimeclass UpdaterWindow : Microsoft.UI.Xaml.Window
     {
         UpdaterWindow();
+        void SetCanSkip(Boolean value);
         void SetStatus(String value);
         void SetVersion(String value);
         void SetProgress(Double value);

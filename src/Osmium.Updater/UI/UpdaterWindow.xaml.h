@@ -18,6 +18,7 @@ namespace winrt::Osmium::Updater::UI::implementation
         winrt::event_token RetryRequested(winrt::Microsoft::UI::Xaml::RoutedEventHandler const& handler) { return retryRequested_.add(handler); }
         void RetryRequested(winrt::event_token const& token) noexcept { retryRequested_.remove(token); }
 
+        void SetCanSkip(bool value);
         void SetStatus(winrt::hstring const& value);
         void SetVersion(winrt::hstring const& value);
         void SetProgress(double value);

@@ -1,0 +1,3 @@
+// Embedded fallback strings used by LocalizationService in unpackaged launches.
+OSMIUM_STRINGS_EN_US RCDATA "..\\Osmium.App\\Strings\\en-US\\Resources.resw"
+OSMIUM_STRINGS_ZH_CN RCDATA "..\\Osmium.App\\Strings\\zh-CN\\Resources.resw"
