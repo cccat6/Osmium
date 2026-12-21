@@ -1269,6 +1269,7 @@
   <data name="Common_Off" xml:space="preserve">
     <value>关闭</value>
   </data>
+  <data name="Startup_ExistingInstanceUnresponsive" xml:space="preserve"><value>已运行的 Osmium 实例未响应激活请求。请关闭该实例后重试。</value></data>
   <data name="Startup_ErrorCaption" xml:space="preserve">
     <value>Osmium启动错误</value>
   </data>

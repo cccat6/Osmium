@@ -9,6 +9,7 @@ import winrt_base;
 import winrt.Microsoft.UI.Xaml;
 import winrt.Microsoft.Windows.AppLifecycle;
 import winrt.Windows.ApplicationModel.Activation;
+import winrt.Windows.Foundation;
 import Osmium.App;
 import Osmium.Core.Engine;
 import Osmium.Core.LocalizationService;
@@ -57,24 +58,32 @@ namespace
     void RedirectActivation(winrt::Microsoft::Windows::AppLifecycle::AppActivationArguments const& arguments,
                             winrt::Microsoft::Windows::AppLifecycle::AppInstance const& instance)
     {
-        HANDLE completed = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-        if (!completed) return;
-        std::thread redirect([instance, arguments, completed]
-                             {
-                                 try
-                                 {
-                                     instance.RedirectActivationToAsync(arguments).get();
-                                 }
-                                 catch (...)
-                                 {
-                                     OutputDebugStringW(L"App activation forwarding failed.\r\n");
-                                 }
-                                 SetEvent(completed);
-                             });
+        wil::unique_event completed;
+        completed.create(wil::EventOptions::ManualReset);
+        HANDLE signalHandle{};
+        if (!DuplicateHandle(GetCurrentProcess(), completed.get(), GetCurrentProcess(), &signalHandle,
+                             0, FALSE, DUPLICATE_SAME_ACCESS)) winrt::throw_last_error();
+
+        // The completion handler may outlive the wait if the target instance is unresponsive.
+        winrt::handle signal{signalHandle};
+        const winrt::Windows::Foundation::IAsyncAction operation = instance.RedirectActivationToAsync(arguments);
+        operation.Completed([signal = std::move(signal)](winrt::Windows::Foundation::IAsyncAction const&,
+                                                       winrt::Windows::Foundation::AsyncStatus) { SetEvent(signal.get()); });
+
+        constexpr DWORD RedirectTimeoutMilliseconds = 15000;
+        const HANDLE event = completed.get();
         DWORD index{};
-        CoWaitForMultipleHandles(COWAIT_DEFAULT, INFINITE, 1, &completed, &index);
-        redirect.join();
-        CloseHandle(completed);
+        const HRESULT result = CoWaitForMultipleObjects(CWMO_DEFAULT, RedirectTimeoutMilliseconds, 1, &event, &index);
+        if (FAILED(result))
+        {
+            try { operation.Cancel(); }
+            catch (const winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
+            if (result == RPC_S_CALLPENDING)
+                throw winrt::hresult_error{HRESULT_FROM_WIN32(ERROR_TIMEOUT),
+                    winrt::hstring{Osmium::Core::LocalizationService::GetString(L"Startup_ExistingInstanceUnresponsive")}};
+            winrt::check_hresult(result);
+        }
+        operation.GetResults();
         ActivateWindowForProcess(instance.ProcessId());
     }
 
