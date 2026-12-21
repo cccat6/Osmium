@@ -58,7 +58,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void WindowAccentArgb(uint32_t value) noexcept { m_windowAccentArgb = value; }
         bool CanChooseAccent() const noexcept { return !m_windowBackgroundBusy; }
         bool CanResetAccent() const noexcept { return !m_windowBackgroundBusy && (m_hasManualAccent ||
-            (m_backgroundState == WindowBackgroundState::Ready && m_useBackgroundAccent)); }
+            (m_backgroundState != WindowBackgroundState::Missing && m_useBackgroundAccent)); }
         void ThemeIndex(int32_t value);
         int32_t ConnectionModeIndex() const { return m_connectionModeIndex; }
         int32_t UiDisplayModeIndex() const { return m_uiDisplayModeIndex; }

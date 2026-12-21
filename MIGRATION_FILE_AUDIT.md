@@ -349,7 +349,7 @@ Baseline `origin/master` at `de1b3ca6`. The following source files were absent f
 | `src/Osmium.App/Views/RemoteSessionWindow.LockPin.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Views/RemoteSessionWindow.OsdPosition.cs` | Candidate: `src/Osmium.App/UI/Xaml/View/Windows/RemoteSessionWindow.OsdPosition.cpp`; method and runtime review pending |
 | `src/Osmium.App/Views/RemoteSessionWindow.Recovery.cs` | Unreviewed; mapping and behavior still need comparison |
-| `src/Osmium.App/Views/SettingsPage.Background.cs` | Candidate: `src/Osmium.App/App.WindowBackground.cpp`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`; method and runtime review pending |
+| `src/Osmium.App/Views/SettingsPage.Background.cs` | Partial static comparison: `src/Osmium.App/App.WindowBackground.cpp`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`; manual and reset actions preserve the automatic preference when no background copy exists. Windows interaction remains unverified |
 | `src/Osmium.App/Views/SettingsPage.BossKey.cs` | Candidate: `src/Osmium.App/App.BossKey.cpp`, `src/Osmium.App/UI/Xaml/View/Pages/SettingsPage.xaml`; method and runtime review pending |
 | `src/Osmium.App/Views/SettingsPage.HidMaestro.cs` | Unreviewed; mapping and behavior still need comparison |
 | `src/Osmium.App/Views/TouchLayoutManager.ButtonNames.cs` | Candidate: `src/Osmium.App/App.TouchLayouts.cpp`, `src/Osmium.App/ViewModels/TouchLayoutsViewModel.cpp`; method and runtime review pending |

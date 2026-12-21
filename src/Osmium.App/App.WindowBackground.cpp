@@ -100,12 +100,16 @@ namespace winrt::Osmium::implementation
 
     void App::SaveManualWindowAccent()
     {
-        if (!m_exiting) SaveWindowAccent(false, m_settingsViewModel.WindowAccentArgb());
+        if (m_exiting) return;
+        const bool hasCopy = m_settingsViewModel.BackgroundState() != ::winrt::Osmium::ViewModels::WindowBackgroundState::Missing;
+        SaveWindowAccent(hasCopy ? false : m_settingsModel.UseBackgroundAccent, m_settingsViewModel.WindowAccentArgb());
     }
 
     void App::ResetWindowAccent()
     {
-        if (!m_exiting) SaveWindowAccent(false, std::nullopt);
+        if (m_exiting) return;
+        const bool hasCopy = m_settingsViewModel.BackgroundState() != ::winrt::Osmium::ViewModels::WindowBackgroundState::Missing;
+        SaveWindowAccent(hasCopy ? false : m_settingsModel.UseBackgroundAccent, std::nullopt);
     }
 
     winrt::Windows::Foundation::IAsyncAction App::DisplayWindowBackground(::Osmium::Core::WindowBackground background,
@@ -225,9 +229,10 @@ namespace winrt::Osmium::implementation
                 ContentDialog dialog;
                 dialog.XamlRoot(root.XamlRoot());
                 dialog.RequestedTheme(root.ActualTheme());
-                dialog.Title(box_value(hstring(LocalizationService::GetString(L"WindowBackground_UrlTitle"))));
-                dialog.PrimaryButtonText(LocalizationService::GetString(L"Dialog_Ok"));
-                dialog.CloseButtonText(LocalizationService::GetString(L"Dialog_Cancel"));
+                dialog.Title(::winrt::box_value(::winrt::hstring{LocalizationService::GetString(L"WindowBackground_UrlTitle")}));
+                dialog.PrimaryButtonText(::winrt::hstring{LocalizationService::GetString(L"Dialog_Ok")});
+                dialog.CloseButtonText(::winrt::hstring{LocalizationService::GetString(L"Dialog_Cancel")});
+                dialog.DefaultButton(ContentDialogButton::Primary);
                 m_settingsViewModel.WindowBackgroundUrl(L"");
                 dialog.Content(m_settingsViewModel);
                 dialog.ContentTemplate(winrt::Microsoft::UI::Xaml::Application::Current().Resources().Lookup(
