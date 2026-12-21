@@ -71,6 +71,7 @@ namespace winrt::Osmium::ViewModels::implementation
         void HostEncoderIndex(int32_t value);
         int32_t HostDisplayBehaviorIndex() const { return m_hostDisplayBehaviorIndex; }
         void HostDisplayBehaviorIndex(int32_t value);
+        hstring HostDisplayBehaviorDescription() const;
         bool HostSettingsEnabled() const noexcept { return m_hostSettingsEnabled; }
         void HostSettingsEnabled(bool value);
         bool HostDisplayBehaviorEnabled() const noexcept { return m_hostDisplayBehaviorEnabled; }

@@ -41,6 +41,7 @@ namespace Osmium.ViewModels
         Int32 ConnectionModeIndex;
         Int32 UiDisplayModeIndex;
         Int32 HostDisplayBehaviorIndex;
+        String HostDisplayBehaviorDescription { get; };
         String LocalDeviceAlias;
         Int32 HostCodecIndex;
         Int32 HostEncoderIndex;

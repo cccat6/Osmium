@@ -6953,4 +6953,5 @@
   <data name="FastUpdate_Completed" xml:space="preserve"><value>更新完成。</value></data>
   <data name="Xaml_PasswordRevealAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>显示密码</value></data>
   <data name="Xaml_PasswordHideAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>隐藏密码</value></data>
+  <data name="Settings_LegacyMirrorUnavailable" xml:space="preserve"><value>已保存的此模式暂不可用。选择其他可用模式即可替换。</value></data>
 </root>

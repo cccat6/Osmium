@@ -212,7 +212,8 @@
                         <ToggleSwitch Style="{StaticResource OsmiumCompactToggleStyle}" IsEnabled="{x:Bind ViewModel.HostSettingsEnabled, Mode=OneWay}"
                                       IsOn="{x:Bind ViewModel.HostFixedFrameRate, Mode=TwoWay}" />
                     </controls:SettingsRowCard>
-                    <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;">
+                    <controls:SettingsRowCard x:Uid="Xaml_Host_DisplayBehavior_Title" loc:LiveLocalization.Key="Xaml_Host_DisplayBehavior_Title" Glyph="&#xF35A;"
+                                              Description="{x:Bind ViewModel.HostDisplayBehaviorDescription, Mode=OneWay}">
                         <ComboBox Style="{StaticResource OsmiumRowComboBoxStyle}" MinWidth="240" MaxWidth="360"
                                   IsEnabled="{x:Bind ViewModel.HostDisplayBehaviorEnabled, Mode=OneWay}"
                                   SelectedIndex="{x:Bind ViewModel.HostDisplayBehaviorIndex, Mode=TwoWay}">

@@ -247,7 +247,14 @@ namespace winrt::Osmium::ViewModels::implementation
         value = std::clamp(value, 0, 4);
         if (m_hostDisplayBehaviorIndex == value) return;
         m_hostDisplayBehaviorIndex = value;
-        m_propertyChanged(*this, Microsoft::UI::Xaml::Data::PropertyChangedEventArgs{L"HostDisplayBehaviorIndex"});
+        Notify(L"HostDisplayBehaviorIndex");
+        Notify(L"HostDisplayBehaviorDescription");
+    }
+
+    hstring SettingsViewModel::HostDisplayBehaviorDescription() const
+    {
+        if (m_hostDisplayBehaviorIndex != 4) return {};
+        return hstring{::Osmium::Core::LocalizationService::GetString(L"Settings_LegacyMirrorUnavailable")};
     }
 
     void SettingsViewModel::HostSettingsEnabled(bool value)
@@ -750,6 +757,7 @@ namespace winrt::Osmium::ViewModels::implementation
         Notify(L"CustomHostResolutionLabel");
         Notify(L"CustomHostFrameRateLabel");
         Notify(L"HostBitrateLabel");
+        Notify(L"HostDisplayBehaviorDescription");
     }
 
     void SettingsViewModel::VideoCodecIndex(int32_t value)

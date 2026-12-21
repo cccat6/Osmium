@@ -6953,4 +6953,5 @@ is controlling {1}</value></data>
   <data name="FastUpdate_Completed" xml:space="preserve"><value>Update completed.</value></data>
   <data name="Xaml_PasswordRevealAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Show password</value></data>
   <data name="Xaml_PasswordHideAction.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve"><value>Hide password</value></data>
+  <data name="Settings_LegacyMirrorUnavailable" xml:space="preserve"><value>This saved mode is currently unavailable. Select another available mode to replace it.</value></data>
 </root>
