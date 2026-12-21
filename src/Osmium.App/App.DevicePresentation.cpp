@@ -1,6 +1,7 @@
 module;
 
 #include "XamlWorkaround.h"
+#include "UI/Xaml/View/Pages/PeerDevicePage.xaml.h"
 
 module Osmium.App;
 
@@ -236,11 +237,27 @@ namespace winrt::Osmium::implementation
         auto device = SelectedPeerDevice();
         if (!device) return;
         using ::Osmium::Core::LocalizationService;
-        const std::wstring controller = device->controllerUserId == m_account->UserId() && !device->controllerDeviceName.empty() ?
-            device->controllerDeviceName : !device->controllerUserName.empty() ? device->controllerUserName :
-            !device->controllerDeviceName.empty() ? device->controllerDeviceName : LocalizationService::GetString(L"Acc_DefaultUser");
-        const std::array sessionArgs{ controller, device->hostDisplayName.empty() ? device->deviceName : device->hostDisplayName };
-        const auto sessionTitle = LocalizationService::Format(L"Session_WhoControllingWhomFmt", sessionArgs);
+        const auto hasText = [](std::wstring_view value) { return value.find_first_not_of(L" \t\r\n") != std::wstring_view::npos; };
+        const std::wstring userId = m_account->UserId();
+        const bool sameAccount = hasText(device->controllerUserId) && hasText(userId) &&
+            std::ranges::equal(device->controllerUserId, userId, [](wchar_t left, wchar_t right)
+            {
+                return std::towlower(left) == std::towlower(right);
+            });
+        const std::wstring controllerId = ::Osmium::Core::DeviceIdentity::FormatDeviceId(device->controllerDeviceId);
+        std::wstring controller = sameAccount ? device->controllerDeviceName : device->controllerUserName;
+        if (sameAccount && !device->controllerDeviceId.empty())
+        {
+            const std::optional<::Osmium::Core::AccountDevice> registered = m_account->FindDevice(device->controllerDeviceId);
+            if (registered && hasText(registered->deviceName)) controller = registered->deviceName;
+        }
+        if (!hasText(controller)) controller = device->controllerDeviceName;
+        if (!hasText(controller) && sameAccount) controller = controllerId;
+        if (!hasText(controller)) controller = LocalizationService::GetString(L"Acc_DefaultUser");
+        const std::wstring whom = !sameAccount && hasText(device->hostDisplayName) ? device->hostDisplayName : device->deviceName;
+        const std::array sessionArgs{controller, whom};
+        const std::wstring sessionTitle = LocalizationService::Format(L"Session_WhoControllingWhomFmt", sessionArgs);
+        const std::wstring overlayTitle = LocalizationService::Format(L"Session_ControllingOverlayFmt", sessionArgs);
         std::wstring lastActive = L"-";
         if (device->lastActiveAt > 0)
         {
@@ -269,9 +286,11 @@ namespace winrt::Osmium::implementation
         {
             if (m_logging) m_logging->Warn(std::string("Could not locate the device wallpaper: ") + error.what());
         }
-        m_window.PeerDetails().SetDevice(::Osmium::Core::DeviceIdentity::FormatDeviceId(device->deviceId), device->deviceName, device->osVersion,
-                                         device->lastIp, lastActive, device->online, device->isBeingControlled, sessionTitle,
-                                         ::Osmium::Core::DeviceIdentity::FormatDeviceId(device->controllerDeviceId), wallpaperPath, device->note);
+        const ::winrt::Osmium::UI::Xaml::View::Pages::PeerDevicePage page = m_window.PeerDetails();
+        page.SetDevice(::Osmium::Core::DeviceIdentity::FormatDeviceId(device->deviceId), device->deviceName, device->osVersion,
+                       device->lastIp, lastActive, device->online, device->isBeingControlled, sessionTitle,
+                       controllerId.empty() ? device->deviceName : controllerId, wallpaperPath, device->note);
+        ::winrt::get_self<::winrt::Osmium::UI::Xaml::View::Pages::implementation::PeerDevicePage>(page)->SetControlOverlayTitle(::winrt::hstring{overlayTitle});
         RefreshPeerActions();
     }
 

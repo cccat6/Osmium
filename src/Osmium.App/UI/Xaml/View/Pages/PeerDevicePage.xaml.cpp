@@ -80,7 +80,6 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         ActivePeerBannerMessage().Text(sessionDetail);
         if (changed || !streaming) ActivePeerBanner().IsExpanded(false);
         ActivePeerBanner().Visibility(streaming ? Visibility::Visible : Visibility::Collapsed);
-        PeerControllingTitleText().Text(sessionTitle);
         PeerControllingOverlay().Visibility(streaming ? Visibility::Visible : Visibility::Collapsed);
         PeerControllingOverlay().Opacity(streaming ? 1.0 : 0.0);
         m_wallpaperPath = wallpaperPath;
@@ -175,6 +174,11 @@ namespace winrt::Osmium::UI::Xaml::View::Pages::implementation
         catch (const ::winrt::hresult_error& error) { OutputDebugStringW(error.message().c_str()); }
         catch (const std::exception& error) { OutputDebugStringA(error.what()); }
         if (revision == m_wallpaperRevision) m_wallpaperPending = false;
+    }
+
+    void PeerDevicePage::SetControlOverlayTitle(hstring const& title)
+    {
+        PeerControllingTitleText().Text(title);
     }
 
     void PeerDevicePage::SetActions(bool computer, bool connect, bool disconnect, bool blacklist, int32_t cooldownSeconds, hstring const& duration)

@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Peer status presentation
+
+Peer details now distinguish the banner title from the controlling overlay title, resolve the same-account device name when available, and fall back to the device name when no controller ID is present. Changing the UI language refreshes the selected peer presentation. Windows rendering remains unverified.
+
 ## Settings About platform artwork
 
 The About panel follows the C# platform grouping and uses its vector artwork, including the HarmonyOS wordmark and Linux penguin. Platform labels retain live localization. Windows rendering remains unverified.

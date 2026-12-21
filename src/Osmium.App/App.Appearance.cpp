@@ -203,6 +203,7 @@ namespace winrt::Osmium::implementation
                     m_localizationRefreshIncomplete = true;
             });
             refresh("device summary", [&] { RefreshDeviceSummary(); });
+            refresh("peer details", [&] { RefreshPeerDetails(); });
             refresh("GPU options", [&]
             {
                 if (m_settingsViewModel && m_settingsViewModel.EncoderGpuOptions().Size()) RefreshGpuOptions();
