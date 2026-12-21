@@ -54,6 +54,7 @@ import Osmium.Core.RelaySendWindow;
 import Osmium.Core.LocalProxyPolicy;
 import Osmium.Core.RemotePowerService;
 import Osmium.Core.StartupService;
+import Osmium.Core.StartupDiagnostics;
 import Osmium.Core.ServiceBootHostSupervisor;
 import Osmium.Core.ServiceHostRuntime;
 import Osmium.Core.SystemServiceControl;
@@ -110,6 +111,37 @@ namespace winrt::Osmium::implementation
 
     void App::OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&)
     {
+        std::wstring_view stage = L"settings and theme";
+        const auto report = [](std::wstring const& detail)
+        {
+            OutputDebugStringW((detail + L"\r\n").c_str());
+            ::Osmium::Core::ReportStartupFailure(detail, false);
+        };
+        try { InitializeLaunch(stage); }
+        catch (const ::winrt::hresult_error& error)
+        {
+            const ::winrt::hstring message = error.message();
+            report(std::format(L"App.OnLaunched / {} (0x{:08X}): {}", stage,
+                static_cast<std::uint32_t>(error.code().value), std::wstring_view(message)));
+            throw;
+        }
+        catch (const std::exception& error)
+        {
+            std::wstring detail{stage};
+            detail += L": ";
+            detail += ::winrt::to_hstring(error.what()).c_str();
+            report(detail);
+            throw;
+        }
+        catch (...)
+        {
+            report(std::wstring(L"App.OnLaunched / ") + std::wstring(stage) + L": unknown exception");
+            throw;
+        }
+    }
+
+    void App::InitializeLaunch(std::wstring_view& stage)
+    {
         ::Osmium::Core::SyncExecutablePathIfEnabled();
         m_active = this;
         m_settingsModel = ::Osmium::Core::SettingsService(::Osmium::Core::ExecutableDirectory()).ReadSettings();
@@ -117,6 +149,7 @@ namespace winrt::Osmium::implementation
         m_activeUiLanguage = ::Osmium::Core::LocalizationService::ActiveLanguage();
         ::Osmium::Helpers::ThemeHelper::Initialize(
             ::Osmium::UI::Xaml::Services::WindowThemeService::ResolveTheme(m_settingsModel.UiTheme));
+        stage = L"main window XAML";
         m_window = winrt::Osmium::UI::Xaml::View::Windows::MainWindow{};
         try
         {
@@ -158,6 +191,7 @@ namespace winrt::Osmium::implementation
         {
             OutputDebugStringW(L"Osmium could not subscribe to redirected activation.\r\n");
         }
+        stage = L"window bindings";
         m_window.Title(std::wstring(::Osmium::AppRuntime::ProductName) + L" · v" + ::Osmium::Core::AppVersionInfo::Current());
         BindViewModels();
         m_window.SettingsOpened([weak = get_weak()](auto const&, auto const&)
@@ -358,7 +392,9 @@ namespace winrt::Osmium::implementation
                                              }
                                          }
                                      });
+        stage = L"tray initialization";
         InitializeTrayIcon();
+        stage = L"initial refresh";
         Refresh();
         RestoreWindowBackground();
         InitializeBossKey();
@@ -371,6 +407,7 @@ namespace winrt::Osmium::implementation
             ShowMainWindow();
         }
         const auto windowHandle = winrt::Microsoft::UI::GetWindowFromWindowId(m_window.AppWindow().Id());
+        stage = L"window chrome";
         m_window.InitializeChrome();
         m_taskbarFlash = std::make_unique<::Osmium::Core::TaskbarFlashController>(reinterpret_cast<std::uintptr_t>(windowHandle));
         m_window.Activated([weak = get_weak(), windowHandle](auto const&, winrt::Microsoft::UI::Xaml::WindowActivatedEventArgs const& args)
@@ -384,6 +421,7 @@ namespace winrt::Osmium::implementation
                                      if (auto app = weak.get(); app && app->m_taskbarFlash)
                                          app->m_taskbarFlash->Clear(reinterpret_cast<std::uintptr_t>(windowHandle));
                                  });
+        stage = L"update status";
         if (m_updateCheckState == UpdateCheckState::Idle) CheckForUpdates(false);
         else RefreshUpdateStatus();
     }

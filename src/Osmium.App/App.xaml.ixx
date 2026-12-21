@@ -63,6 +63,7 @@ export namespace winrt::Osmium::implementation
         void OnLaunched(winrt::Microsoft::UI::Xaml::LaunchActivatedEventArgs const&);
 
     private:
+        void InitializeLaunch(std::wstring_view& stage);
         enum class MessageCenterStatus { None, Loading, Empty, Failed, DeleteSignIn, DeleteFailed };
         enum class MessageRefreshRequest { None, Background, Acknowledge };
         void SetMessageCenterStatus(MessageCenterStatus status);
