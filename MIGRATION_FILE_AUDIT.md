@@ -1,5 +1,9 @@
 ﻿# Per-file Windows C# migration audit
 
+## Settings row accessibility
+
+Direct input controls in settings rows use the localized row title as their automation label unless an explicit label already exists. Replaced controls release the old label. Windows screen-reader behavior remains unverified.
+
 ## Accent color preview
 
 The color picker updates its hex and RGB preview while dragging the spectrum or hue control. The trigger and palette selection retain the committed color until release. Windows interaction remains unverified.

@@ -5,6 +5,8 @@
 #include "UI/Xaml/Control/SettingsRowCard.g.cpp"
 #endif
 
+import winrt.Microsoft.UI.Xaml.Automation;
+
 namespace winrt::Osmium::UI::Xaml::Control::implementation
 {
     using namespace Microsoft::UI::Xaml;
@@ -88,8 +90,27 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
     {
         static auto const property = DependencyProperty::Register(
             L"ActionContent", winrt::xaml_typename<Windows::Foundation::IInspectable>(), winrt::xaml_typename<class_type>(),
-            PropertyMetadata{ nullptr });
+            PropertyMetadata{ nullptr, PropertyChangedCallback{ &SettingsRowCard::OnActionContentChanged } });
         return property;
+    }
+
+    void SettingsRowCard::OnActionContentChanged(DependencyObject const& sender, DependencyPropertyChangedEventArgs const& args)
+    {
+        using ::winrt::Microsoft::UI::Xaml::Automation::AutomationProperties;
+        const class_type card = sender.try_as<class_type>();
+        if (!card) return;
+        const UIElement label = get_self<SettingsRowCard>(card)->RowTitleText();
+        if (const DependencyObject previous = args.OldValue().try_as<DependencyObject>();
+            previous && AutomationProperties::GetLabeledBy(previous) == label)
+            AutomationProperties::SetLabeledBy(previous, nullptr);
+
+        const IInspectable content = args.NewValue();
+        if (!content) return;
+        const DependencyObject action = content.try_as<DependencyObject>();
+        if (!action || !AutomationProperties::GetName(action).empty() || AutomationProperties::GetLabeledBy(action)) return;
+        if (action.try_as<ToggleSwitch>() || action.try_as<ComboBox>() || action.try_as<Slider>() ||
+            action.try_as<NumberBox>() || action.try_as<TextBox>())
+            AutomationProperties::SetLabeledBy(action, label);
     }
 
     Windows::Foundation::IInspectable SettingsRowCard::ActionContent()

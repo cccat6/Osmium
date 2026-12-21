@@ -43,6 +43,8 @@ namespace winrt::Osmium::UI::Xaml::Control::implementation
         Microsoft::UI::Xaml::Thickness TextMargin(bool showIcon);
 
     private:
+        static void OnActionContentChanged(::winrt::Microsoft::UI::Xaml::DependencyObject const& sender,
+            ::winrt::Microsoft::UI::Xaml::DependencyPropertyChangedEventArgs const& args);
         ::Osmium::UI::Shell::TrimmedToolTipController m_titleToolTip;
     };
 }
