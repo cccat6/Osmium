@@ -4086,6 +4086,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Check the Wayland remote desktop portal and try again.';
 
   @override
+  String get dismissForSession => 'Dismiss for this session';
+
+  @override
+  String get hideNetworkQualityWarnings => 'Hide network quality warnings';
+
+  @override
   String get weakNetworkNotice =>
       'Unstable network. Video and input may be delayed.';
 

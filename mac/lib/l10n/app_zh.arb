@@ -1190,6 +1190,8 @@
   "wakeViaLan": "已通过本机局域网向「{device}」发送远程开机信号。若不在同一Wi-Fi/局域网，需目标局域网内有同账号在线电脑协助唤醒。",
   "wakeViaPeers": "已向「{device}」发送远程开机信号（通过本机局域网及{count}台在线设备协助唤醒），请等待15-60秒。",
   "waylandPortalHint": "无法开启 Wayland 屏幕共享。请检查当前桌面的远程控制门户，再重试。",
+  "dismissForSession": "本次不再提示",
+  "hideNetworkQualityWarnings": "不提示网络连接质量",
   "weakNetworkNotice": "网络不稳定，画面和操作可能延迟",
   "wechat": " · 微信",
   "wechatLabel": "微信",

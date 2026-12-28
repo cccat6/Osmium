@@ -2049,6 +2049,15 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       _Group(
         children: [
           _Row(
+            icon: CupertinoIcons.bell_slash,
+            title: context.l10n.hideNetworkQualityWarnings,
+            trailing: _Switch(
+              label: context.l10n.hideNetworkQualityWarnings,
+              value: !s.connectionWarnings,
+              onChanged: (hide) => save(s.copyWith(connectionWarnings: !hide)),
+            ),
+          ),
+          _Row(
             icon: CupertinoIcons.globe,
             title: context.l10n.bypassLocalProxy,
             trailing: _Switch(

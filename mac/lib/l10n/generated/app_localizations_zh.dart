@@ -3801,6 +3801,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get waylandPortalHint => '无法开启 Wayland 屏幕共享。请检查当前桌面的远程控制门户，再重试。';
 
   @override
+  String get dismissForSession => '本次不再提示';
+
+  @override
+  String get hideNetworkQualityWarnings => '不提示网络连接质量';
+
+  @override
   String get weakNetworkNotice => '网络不稳定，画面和操作可能延迟';
 
   @override

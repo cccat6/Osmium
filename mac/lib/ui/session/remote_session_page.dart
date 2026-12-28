@@ -55,6 +55,77 @@ double remotePointerY(
   return (start + band * progress) / videoHeight;
 }
 
+class NetworkQualityWarning extends StatelessWidget {
+  const NetworkQualityWarning({
+    super.key,
+    required this.visible,
+    required this.onDismiss,
+  });
+
+  final bool visible;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!visible) return const SizedBox.shrink();
+    const foreground = Color(0xFFFFD890);
+    const style = TextStyle(color: foreground, fontSize: 12, fontWeight: FontWeight.w600);
+    return Center(
+      child: Stack(
+        children: [
+          // Only the button consumes pointer events over the remote desktop.
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Color(0xE0241C12),
+                  borderRadius: BorderRadius.all(Radius.circular(6)),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 4,
+              children: [
+                IgnorePointer(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: OsmiumText(
+                        context.l10n.weakNetworkNotice,
+                        textAlign: TextAlign.center,
+                        style: style,
+                      ),
+                    ),
+                  ),
+                ),
+                CupertinoButton(
+                  color: const Color(0x24FFD890),
+                  minimumSize: const Size(0, 28),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  borderRadius: BorderRadius.circular(5),
+                  onPressed: onDismiss,
+                  child: OsmiumText(
+                    context.l10n.dismissForSession,
+                    textAlign: TextAlign.center,
+                    style: style,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class RemoteSessionPage extends ConsumerStatefulWidget {
   const RemoteSessionPage({
     super.key,
@@ -209,10 +280,13 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     if (app != null) {
       ref.listenManual(
         appControllerProvider.select(
-          (app) => app.settings.clipboardInlineLimitMiB,
+          (app) => (app.settings.clipboardInlineLimitMiB, app.settings.connectionWarnings),
         ),
-        (_, limit) => _session.applySettings(
-          _session.settings.copyWith(clipboardInlineLimitMiB: limit),
+        (_, options) => _session.applySettings(
+          _session.settings.copyWith(
+            clipboardInlineLimitMiB: options.$1,
+            connectionWarnings: options.$2,
+          ),
         ),
       );
     }
@@ -409,10 +483,12 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     _reportViewing();
     widget.window?.syncMappings(_closing ? null : _session);
     final window = widget.window!;
-    if (_session.settings.clipboardInlineLimitMiB != window.clipboardLimitMiB) {
+    if (_session.settings.clipboardInlineLimitMiB != window.clipboardLimitMiB ||
+        _session.settings.connectionWarnings != window.connectionWarnings) {
       _session.applySettings(
         _session.settings.copyWith(
           clipboardInlineLimitMiB: window.clipboardLimitMiB,
+          connectionWarnings: window.connectionWarnings,
         ),
       );
     }
@@ -1801,61 +1877,6 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
     );
   }
 
-  Widget _networkWarning(BuildContext context) {
-    if (_weakNetworkDismissed || !_session.weakNetwork) {
-      return const SizedBox.shrink();
-    }
-    const foreground = Color(0xFFFFD890);
-    return Center(
-      child: Stack(
-        alignment: Alignment.centerRight,
-        children: [
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: const Color(0xE0241C12),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 9, 38, 9),
-                child: Semantics(
-                  liveRegion: true,
-                  child: OsmiumText(
-                    context.l10n.weakNetworkNotice,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: foreground,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            right: 3,
-            child: MacosIconButton(
-              semanticLabel: CupertinoLocalizations.of(context)
-                  .modalBarrierDismissLabel,
-              mouseCursor: SystemMouseCursors.click,
-              boxConstraints: const BoxConstraints.tightFor(
-                width: 28,
-                height: 28,
-              ),
-              icon: const MacosIcon(
-                CupertinoIcons.xmark,
-                color: foreground,
-                size: 13,
-              ),
-              onPressed: () => setState(() => _weakNetworkDismissed = true),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _status() {
     final failed =
         _session.phase == SessionPhase.failed ||
@@ -1949,7 +1970,12 @@ class _RemoteSessionPageState extends ConsumerState<RemoteSessionPage> {
                         right: 12,
                         child: ListenableBuilder(
                           listenable: _session,
-                          builder: (context, _) => _networkWarning(context),
+                          builder: (context, _) => NetworkQualityWarning(
+                            visible: _session.settings.connectionWarnings &&
+                                !_weakNetworkDismissed &&
+                                _session.weakNetwork,
+                            onDismiss: () => setState(() => _weakNetworkDismissed = true),
+                          ),
                         ),
                       ),
                       Positioned(
